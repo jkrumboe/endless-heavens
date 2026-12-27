@@ -29,6 +29,9 @@ public final class Milestones {
         ALL.put("nascent_soul", c -> c.realm().ordinal() >= 4);
         ALL.put("domain_lord", c -> c.realm().ordinal() >= 5);
         ALL.put("dragon", c -> c.hasDiscovered(DRAGON));
+        ALL.put("tested", Cultivation::isTested);
+        ALL.put("heaven_root", c -> c.isTested() && c.grade() == RootGrade.HEAVEN);
+        ALL.put("proved", c -> c.hasDiscovered(RootTest.PROVED));
         ALL.put("sect", c -> c.standing.sect != null);
         ALL.put("core_disciple", c -> c.standing.sect != null && c.standing.rank.ordinal() >= Rank.CORE.ordinal());
         ALL.put("own_sect", c -> c.standing.own != null);

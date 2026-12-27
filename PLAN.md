@@ -155,7 +155,7 @@ Each version is playable, and is tested by you before the next one starts.
 | **0.8 The Spirit World** | Second world, realms 5 and 6, domains | Done |
 | **1.0** | Own sect, guide book, advancements, multiplayer testing, release | Done, balance needs real play |
 | **1.1 Great Cities** | New blocks and look, villages, towns, cities, citizens, graded auctions, larger sects | Done |
-| **1.2 The Testing Stone** | Spirit root grades, testing ceremony in towns and sects, mixed and mutant roots, treasures that raise a root | A bad root is a harder but possible path |
+| **1.2 The Testing Stone** | Spirit root grades, testing ceremony in towns and sects, mixed and mutant roots, treasures that raise a root | Done, balance needs real play |
 | **1.3 City Life** | Jobs and requests from citizens, city reputation, bidding rivals who come after you, property in a city, festivals | A city is worth visiting ten times |
 | **1.4 Clans and Secret Realms** | Family clans in cities, secret realms that open for a short time, young masters as rivals | |
 | **Later** | Star Sea, Open Heaven, realms 7 and 8 | |
@@ -164,9 +164,9 @@ Each version is playable, and is tested by you before the next one starts.
 - **Grades:** Waste, Yellow, Black, Earth, Heaven. The grade sets the speed, never the limit.
 - **Purity:** one element is fast, four or five are slow but can use more techniques.
 - **Mixed roots:** two elements that fit each other open a technique of their own.
-- **Mutant roots:** lightning, ice, shadow and later space and time. The testing stone cracks.
+- **Mutant roots:** lightning, ice, shadow. Space and time are still to come. The testing stone cracks.
 - **People react:** a sect elder greets a Heaven root and ignores a Waste root, until you beat their best disciple.
-- **Raising a root** is rare and dangerous: marrow cleansing, a treasure from a secret realm, or an auction that everyone wants to win.
+- **Raising a root** is rare and dangerous: marrow cleansing, a lotus from tombs, ruins and the sky dragon (later also secret realms), or an auction that everyone wants to win.
 
 ## Who does what
 **Claude:** code, world generation, simple textures, first versions of buildings, automated tests.

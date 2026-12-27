@@ -7,6 +7,7 @@ import dev.endlessheavens.cultivation.Foundation;
 import dev.endlessheavens.cultivation.Meridian;
 import dev.endlessheavens.cultivation.QiDensity;
 import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.cultivation.RootTest;
 import dev.endlessheavens.cultivation.SpiritRoot;
 import dev.endlessheavens.cultivation.Stat;
 import dev.endlessheavens.item.ManualItem;
@@ -133,7 +134,10 @@ public class CultivationScreen extends Screen {
 
         x = left + 164;
         y = top + 10;
-        y = row(g, "root", c.root() == SpiritRoot.NONE ? Component.translatable("screen.endlessheavens.root_unknown") : c.root().displayName(), x, y);
+        y = row(g, "root", c.root() == SpiritRoot.NONE ? Component.translatable("screen.endlessheavens.root_unknown") : c.rootName(), x, y);
+        int dot = x + font.width(Component.translatable("screen.endlessheavens.root")) + 6;
+        if (c.root() != SpiritRoot.NONE) for (int i = -1; i < c.minorRoots().size(); i++, dot += 8) // one jewel for each element
+            g.fill(dot, y - 23 + (i < 0 ? 0 : 1), dot + (i < 0 ? 7 : 5), y - 23 + (i < 0 ? 7 : 6), 0xFF000000 | (i < 0 ? c.root() : c.minorRoots().get(i)).color);
         int manualY = y;
         y = row(g, "manual", c.manual().displayName(), x, y);
         y = row(g, "density", Component.translatable("density.endlessheavens." + QiDensity.tier(c.density)), x, y);
@@ -165,6 +169,7 @@ public class CultivationScreen extends Screen {
             g.drawString(font, Component.translatable("screen.endlessheavens.more", bonuses.size() - shown), x, y, Ui.MUTED);
             if (mx >= x && mx < left + W && my >= bonusY && my < top + H) g.renderComponentTooltip(font, bonuses, mx, my);
         }
+        if (c.root() != SpiritRoot.NONE && mx >= left + 164 && mx < left + W && my >= top + 10 && my < top + 31) g.renderComponentTooltip(font, rootLines(c), mx, my);
         if (mx >= left + 164 && my >= manualY && my < manualY + 20 && mx < left + W) {
             List<Component> lines = new ArrayList<>(List.of(c.manual().displayName()));
             ManualItem.describe(c.manual(), lines);
@@ -183,6 +188,20 @@ public class CultivationScreen extends Screen {
         g.drawString(font, text, x + 140 - font.width(text), y, Ui.TEXT);
         Ui.bar(g, x, y + 10, 140, 5, value / max, color, null);
         return y + 21;
+    }
+
+    private static List<Component> rootLines(Cultivation c) {
+        List<Component> lines = new ArrayList<>(List.of(c.rootName()));
+        if (!c.minorRoots().isEmpty()) lines.add(Component.translatable("screen.endlessheavens.root_minor", RootTest.names(c.minorRoots())));
+        lines.add(Component.translatable("screen.endlessheavens.root_purity." + c.minorRoots().size()).withColor(Ui.MUTED));
+        if (Math.abs(c.purity()) > 0.001) lines.add(Stat.CULTIVATION.of(c.purity()).text());
+        if (c.isTested()) {
+            lines.add(Component.translatable("screen.endlessheavens.root_grade", c.grade().displayName()).withColor(Ui.MUTED));
+            for (Stat.Bonus b : c.grade().bonuses) lines.add(b.text());
+        } else lines.add(Component.translatable("screen.endlessheavens.root_untested").withColor(Ui.GOLD));
+        for (Technique t : Technique.values()) if (t.isFused() && c.hasElement(t.first) && c.hasElement(t.second))
+            lines.add(Component.translatable("screen.endlessheavens.root_fusion", t.first.displayName(), t.second.displayName(), t.displayName()).withColor(Ui.MUTED));
+        return lines;
     }
 
     private int row(GuiGraphics g, String label, Component value, int x, int y) {
@@ -312,7 +331,7 @@ public class CultivationScreen extends Screen {
             y += 11;
         }
         if (!c.knows(technique)) {
-            Ui.paragraph(g, Component.translatable("screen.endlessheavens.technique_unknown", technique.realm().displayName()), x, y + 4, 156, Ui.MUTED);
+            Ui.paragraph(g, technique.isFused() ? Component.translatable("screen.endlessheavens.technique_fused", technique.first.displayName(), technique.second.displayName()) : Component.translatable("screen.endlessheavens.technique_unknown", technique.realm().displayName()), x, y + 4, 156, Ui.MUTED);
             return;
         }
         int level = Technique.masteryLevel(c.mastery(technique));
@@ -383,7 +402,7 @@ public class CultivationScreen extends Screen {
 
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 18;
+    private static final int GUIDE_PAGES = 21;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);

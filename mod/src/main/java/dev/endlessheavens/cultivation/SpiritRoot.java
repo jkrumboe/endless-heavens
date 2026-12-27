@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 
-/** A cultivator's element, found on reaching Qi Awakening. */
+/** The elements a spirit root can have. The last three are mutations, which are rare and always pure. */
 public enum SpiritRoot implements StringRepresentable {
     NONE(0, 0x999999),
     FIRE(18, 0xFF6A3D, TECHNIQUE_DAMAGE.of(0.12)),
@@ -31,6 +31,8 @@ public enum SpiritRoot implements StringRepresentable {
 
     @Override
     public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
+
+    public boolean isMutant() { return ordinal() >= LIGHTNING.ordinal(); }
 
     public Component displayName() {
         return Component.translatable("root.endlessheavens." + getSerializedName()).withColor(color);

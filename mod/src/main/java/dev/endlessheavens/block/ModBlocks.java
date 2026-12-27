@@ -40,6 +40,10 @@ public final class ModBlocks {
     public static final DeferredBlock<FormationBlock> FORMATION_CORE = block("formation_core", () -> new FormationBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.GOLD).requiresCorrectToolForDrops().strength(2F, 6F).sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> s.getValue(FormationBlock.LIT) ? 10 : 2)));
 
+    public static final DeferredBlock<TestingStoneBlock> TESTING_STONE = block("testing_stone", () -> new TestingStoneBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops().strength(6F, 1200F).sound(SoundType.DEEPSLATE).noOcclusion().pushReaction(PushReaction.BLOCK)
+            .lightLevel(s -> s.getValue(TestingStoneBlock.LIT) == 0 ? 3 : 5 + 2 * s.getValue(TestingStoneBlock.LIT))));
+
     /** Cannot be broken by hand: a sect ends through its own pages. */
     public static final DeferredBlock<SectBannerBlock> SECT_BANNER = block("sect_banner", () -> new SectBannerBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_RED).strength(-1F, 3600000F).noLootTable().sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 9).pushReaction(PushReaction.BLOCK)));

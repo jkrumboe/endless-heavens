@@ -20,6 +20,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.attachment.IAttachmentSerializer;
 
@@ -41,6 +42,12 @@ public class Cultivation {
     private int stage;
     private float qi = 50, progress, body, insight, deviation;
     private SpiritRoot root = SpiritRoot.NONE;
+    /** Further elements, weaker than the first. */
+    private final List<SpiritRoot> minorRoots = new ArrayList<>();
+    /** Null for characters from before 1.2 until a testing stone has seen them. */
+    @Nullable RootGrade grade;
+    /** The grade is known, to the player and to everyone who listens to gossip. */
+    boolean tested;
     private Manual manual = Manual.BREATHING_BASICS;
     /** 0 closed, 1 first effect, 2 second effect. */
     private final int[] meridians = new int[Meridian.ALL.length];
@@ -85,6 +92,12 @@ public class Cultivation {
 
     // Not saved: these reset on death and when leaving the world.
     int strikesLeft;
+    /** The testing stone under this player's hand. */
+    @Nullable BlockPos testing;
+    int testTicks;
+    final List<Component> crowd = new ArrayList<>();
+    /** Ticks left of a marrow washing. */
+    int washing;
     int strikeTimer;
     float tribulationDamage;
     boolean changed = true;
@@ -114,6 +127,11 @@ public class Cultivation {
         tag.putFloat("insight", insight);
         tag.putFloat("deviation", deviation);
         tag.putString("root", root.getSerializedName());
+        ListTag minor = new ListTag();
+        minorRoots.forEach(r -> minor.add(StringTag.valueOf(r.getSerializedName())));
+        tag.put("minorRoots", minor);
+        if (grade != null) tag.putString("grade", grade.id());
+        tag.putBoolean("tested", tested);
         tag.putString("manual", manual.getSerializedName());
         tag.putIntArray("meridians", meridians.clone());
         tag.putIntArray("foundations", foundations.stream().mapToInt(Enum::ordinal).toArray());
@@ -152,6 +170,9 @@ public class Cultivation {
         c.insight = tag.getFloat("insight");
         c.deviation = tag.getFloat("deviation");
         for (SpiritRoot r : SpiritRoot.values()) if (r.getSerializedName().equals(tag.getString("root"))) c.root = r;
+        for (Tag t : tag.getList("minorRoots", Tag.TAG_STRING)) for (SpiritRoot r : SpiritRoot.values()) if (r.getSerializedName().equals(t.getAsString())) c.minorRoots.add(r);
+        c.grade = RootGrade.byName(tag.getString("grade"));
+        c.tested = tag.getBoolean("tested") && c.grade != null;
         for (Manual m : Manual.values()) if (m.getSerializedName().equals(tag.getString("manual"))) c.manual = m;
         int[] opened = tag.getIntArray("meridians");
         for (int i = 0; i < Math.min(opened.length, c.meridians.length); i++) c.meridians[i] = Mth.clamp(opened[i], 0, 2);
@@ -200,6 +221,15 @@ public class Cultivation {
     public float insight() { return insight; }
     public float deviation() { return deviation; }
     public SpiritRoot root() { return root; }
+    public List<SpiritRoot> minorRoots() { return minorRoots; }
+    /** Unknown grades count as Black, which changes nothing. */
+    public RootGrade grade() { return grade == null ? RootGrade.BLACK : grade; }
+    public boolean isTested() { return tested; }
+    public boolean hasElement(SpiritRoot r) { return root == r || minorRoots.contains(r); }
+    /** One element draws in Qi without a quarrel. Five of them argue about every breath. */
+    public double purity() { return root == SpiritRoot.NONE ? 0 : new double[] {0.1, 0, -0.05, -0.1, -0.15}[Math.min(minorRoots.size(), 4)]; }
+    /** With the grade, if it is known. */
+    public Component rootName() { return tested ? Component.translatable("root.endlessheavens.graded", grade().displayName(), root.displayName()) : root.displayName(); }
     public Manual manual() { return manual; }
     public List<Foundation> foundations() { return foundations; }
     public int meridian(Meridian m) { return meridians[m.ordinal()]; }
@@ -237,7 +267,12 @@ public class Cultivation {
                 if (b.stat() == stat) sum += b.amount();
             }
         }
-        for (Stat.Bonus b : root.bonuses) if (b.stat() == stat) sum += b.amount();
+        if (root != SpiritRoot.NONE) {
+            for (Stat.Bonus b : root.bonuses) if (b.stat() == stat) sum += b.amount();
+            for (SpiritRoot r : minorRoots) for (Stat.Bonus b : r.bonuses) if (b.stat() == stat) sum += b.amount() / 2;
+            for (Stat.Bonus b : grade().bonuses) if (b.stat() == stat) sum += b.amount();
+            if (stat == Stat.CULTIVATION) sum += purity();
+        }
         for (Stat.Bonus b : manual.bonuses) if (b.stat() == stat) sum += b.amount();
         return sum;
     }
@@ -313,7 +348,38 @@ public class Cultivation {
         deviation = clamped;
     }
 
-    public void setRoot(SpiritRoot root) { this.root = root; changed = true; }
+    /** A pure root of this element. The grade stays. */
+    public void setRoot(SpiritRoot root) { setRoots(root, List.of()); }
+
+    public void setRoots(SpiritRoot main, List<SpiritRoot> minor) {
+        root = main;
+        minorRoots.clear();
+        minorRoots.addAll(minor);
+        changed = true;
+    }
+
+    public void setGrade(RootGrade grade) { this.grade = grade; changed = true; }
+    public void setTested(boolean tested) { this.tested = tested; changed = true; }
+
+    /** Draws new elements. A mutated root is never a poor one. */
+    void rollRoot(RandomSource random) {
+        SpiritRoot main = SpiritRoot.random(random);
+        List<SpiritRoot> others = new ArrayList<>();
+        if (main.isMutant()) {
+            if (grade != null && grade.ordinal() < RootGrade.BLACK.ordinal()) grade = RootGrade.BLACK;
+        } else {
+            for (SpiritRoot r : SpiritRoot.values()) if (r != SpiritRoot.NONE && r != main && !r.isMutant()) others.add(r);
+            int roll = random.nextInt(100), count = roll < 20 ? 0 : roll < 62 ? 1 : roll < 86 ? 2 : roll < 95 ? 3 : 4;
+            while (others.size() > count) others.remove(random.nextInt(others.size()));
+        }
+        setRoots(main, others);
+    }
+
+    void forget(Technique t) {
+        if (techniques.remove(t) == null) return;
+        for (int i = 0; i < slots.length; i++) if (slots[i] == t) slots[i] = null;
+        changed = true;
+    }
     public void setManual(Manual manual) { this.manual = manual; changed = true; }
     public void setMeridian(Meridian m, int choice) { meridians[m.ordinal()] = choice; changed = true; }
     /** Returns true the first time something is discovered. */

@@ -21,7 +21,8 @@ A cultivation mod for Minecraft 1.21.1 (NeoForge). You start as a nobody in a mu
 All keys can be changed in the controls menu.
 
 ## What is in it
-- **Six realms** with three stages each, heavenly tribulations, foundations, 12 meridians, spirit roots, Qi deviation
+- **Six realms** with three stages each, heavenly tribulations, foundations, 12 meridians, Qi deviation
+- **Spirit roots** with grade and elements, shown by the testing stones of towns, cities and sects. Sects run after a Heaven root and laugh at a Waste root, until it wins
 - **Techniques** with mastery, parrying, sword flight, soul travel and domains
 - **The Jianghu:** six regions, spirit veins, shrines, tombs, bandit forts, spirit beasts
 - **Villages, towns and great cities** with citizens, guards, inns, shops, a palace and auction houses
@@ -34,7 +35,7 @@ All keys can be changed in the controls menu.
 
 ## Commands
 - `/sect rename <name>` renames your own sect.
-- `/cultivation set <realm 1-6> <stage 1-3>`, `fill`, `root`, `reset` are for testing and need cheats.
+- `/cultivation set <realm 1-6> <stage 1-3>`, `fill`, `root <element>`, `grade <grade>`, `reset` are for testing and need cheats.
 
 ## Settings
 `serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage.

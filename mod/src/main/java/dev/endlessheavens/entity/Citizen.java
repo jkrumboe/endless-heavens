@@ -1,5 +1,7 @@
 package dev.endlessheavens.entity;
 
+import dev.endlessheavens.cultivation.RootTest;
+import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.craft.WeaponItem;
@@ -166,6 +168,8 @@ public class Citizen extends CultivatorMob {
             case CHILD -> "citizen.child." + random.nextInt(4);
             default -> "citizen." + place + "." + random.nextInt(LINES / 2);
         });
+        String mood = RootTest.mood(CultivationLogic.get(p)); // word gets around
+        if (!mood.isEmpty() && !mood.equals("plain") && random.nextInt(3) == 0) page = Page.of("root.citizen." + mood + "." + random.nextInt(2));
         if (getKind() == Kind.CHILD) return page.leave();
         page.option("option.ask_sect", q -> {
             Sect[] sects = Sect.values();

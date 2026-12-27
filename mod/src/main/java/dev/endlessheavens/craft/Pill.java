@@ -4,6 +4,7 @@ import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.cultivation.RootTest;
 import dev.endlessheavens.cultivation.SpiritRoot;
 import dev.endlessheavens.item.ModItems;
 import java.util.Locale;
@@ -78,10 +79,7 @@ public enum Pill {
             }
             case MARROW_CLEANSING -> {
                 if (c.root() == SpiritRoot.NONE) break;
-                SpiritRoot before = c.root();
-                while (c.root() == before) c.setRoot(SpiritRoot.random(p.getRandom()));
-                CultivationLogic.applyBonuses(p);
-                p.sendSystemMessage(Component.translatable("message.endlessheavens.root", c.root().displayName()));
+                RootTest.cleanse(p, quality == Quality.HEAVENLY);
             }
         }
         float poisoned = poison * quality.poison;

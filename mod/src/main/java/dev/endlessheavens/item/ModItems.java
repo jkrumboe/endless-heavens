@@ -55,6 +55,7 @@ public final class ModItems {
 
     public static final DeferredItem<QiItem> SPIRIT_STONE = ITEMS.registerItem("spirit_stone", p -> new QiItem(p, 80, 0, 0));
     public static final DeferredItem<QiItem> BEAST_CORE = ITEMS.registerItem("beast_core", p -> new QiItem(p, 60, 15, 12));
+    public static final DeferredItem<SoulLotusItem> SOUL_LOTUS = ITEMS.registerItem("soul_lotus", SoulLotusItem::new, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
     public static final DeferredItem<SectLetterItem> SECT_LETTER = ITEMS.registerItem("sect_letter", SectLetterItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Quality>> QUALITY =
             COMPONENTS.registerComponentType("quality", b -> b.persistent(Quality.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(Quality.CODEC)));
@@ -80,7 +81,7 @@ public final class ModItems {
         TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.endlessheavens"))
                 .icon(() -> manual(Manual.HEAVEN_SWALLOWING)).displayItems((params, out) -> {
                     for (Manual m : Manual.values()) if (m != Manual.BREATHING_BASICS) out.accept(manual(m));
-                    for (Technique t : Technique.values()) if (t != Technique.QI_PALM) out.accept(scroll(t));
+                    for (Technique t : Technique.values()) if (t != Technique.QI_PALM && !t.isFused()) out.accept(scroll(t));
                     ITEMS.getEntries().forEach(e -> { if (!DecoBlocks.ITEMS.contains(e) && e.get() != CULTIVATION_MANUAL.get() && e.get() != TECHNIQUE_SCROLL.get()) out.accept(e.get()); });
                 }).build());
         TABS.register("building", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.endlessheavens.building"))

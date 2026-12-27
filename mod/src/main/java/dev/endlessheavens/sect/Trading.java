@@ -116,6 +116,7 @@ public final class Trading {
 
     /** The value is what rivals think it is worth, more or less. */
     private static Offer lot(RandomSource r, int grade) {
+        if (grade > 0 && r.nextInt(7) == 0) return new Offer(new ItemStack(ModItems.SOUL_LOTUS.get()), grade == 1 ? 140 : 220);
         ItemStack weapon = new ItemStack(ModItems.WEAPONS.get(WeaponItem.Kind.values()[r.nextInt(3)]).get());
         weapon.set(ModItems.SOUL.get(), new WeaponSoul(1, 60, 1));
         List<Offer> all = List.of(new Offer(weapon, 40), new Offer(ModItems.manual(Manual.HEAVEN_SWALLOWING), 60), new Offer(ModItems.manual(Manual.BLAZING_SUN), 26),
@@ -144,12 +145,14 @@ public final class Trading {
         if (s.lots >= lotsPerDay(grade)) return Page.of("auction_over").leave();
         RandomSource r = p.getRandom();
         Offer lot = lot(r, grade);
-        int start = Math.max(1, lot.price / 3), limit = Math.max(start, (int) (lot.price * (0.5 + r.nextDouble())));
+        int start = Math.max(1, lot.price / 3), limit = Math.max(start, (int) (lot.price * ((isTreasure(lot) ? 1 : 0.5) + r.nextDouble()))); // nobody lets a lotus go cheaply
         return Page.of("auction", lotsPerDay(grade) - s.lots, stones(p)).option("option.next_lot", q -> {
             s.lots++;
             return bidding(q, lot, start, limit, rival(q), grade);
         }).leave();
     }
+
+    private static boolean isTreasure(Offer lot) { return lot.item.is(ModItems.SOUL_LOTUS.get()); }
 
     private static int lotsPerDay(int grade) { return LOTS_PER_DAY + 2 * grade; }
 
@@ -158,7 +161,7 @@ public final class Trading {
     }
 
     private static Page bidding(ServerPlayer p, Offer lot, int bid, int limit, Component holder, int grade) {
-        Page page = new Page(text("bidding", count(lot.item), bid, holder, stones(p)));
+        Page page = new Page(text(isTreasure(lot) ? "bidding_treasure" : "bidding", count(lot.item), bid, holder, stones(p)));
         for (int raise : new int[] {1, Math.max(3, lot.price / 6), Math.max(6, lot.price / 3)}) {
             int mine = bid + raise;
             page.option(text("option.bid", mine), stones(p) >= mine, lot.item, q -> {

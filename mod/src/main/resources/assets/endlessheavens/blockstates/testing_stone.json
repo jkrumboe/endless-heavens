@@ -1,0 +1,328 @@
+{
+  "variants": {
+    "half=lower,element=none,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=none,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=none,lit=1": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=none,lit=1": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=none,lit=2": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=none,lit=2": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=none,lit=3": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=none,lit=3": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=none,lit=4": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=none,lit=4": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=none,lit=5": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=none,lit=5": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=fire,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=fire,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=fire,lit=1": {
+      "model": "endlessheavens:block/testing_stone_fire_1"
+    },
+    "half=upper,element=fire,lit=1": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=fire,lit=2": {
+      "model": "endlessheavens:block/testing_stone_fire_2"
+    },
+    "half=upper,element=fire,lit=2": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=fire,lit=3": {
+      "model": "endlessheavens:block/testing_stone_fire_3"
+    },
+    "half=upper,element=fire,lit=3": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=fire,lit=4": {
+      "model": "endlessheavens:block/testing_stone_fire_4"
+    },
+    "half=upper,element=fire,lit=4": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=fire,lit=5": {
+      "model": "endlessheavens:block/testing_stone_fire_5"
+    },
+    "half=upper,element=fire,lit=5": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=water,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=water,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=water,lit=1": {
+      "model": "endlessheavens:block/testing_stone_water_1"
+    },
+    "half=upper,element=water,lit=1": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=water,lit=2": {
+      "model": "endlessheavens:block/testing_stone_water_2"
+    },
+    "half=upper,element=water,lit=2": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=water,lit=3": {
+      "model": "endlessheavens:block/testing_stone_water_3"
+    },
+    "half=upper,element=water,lit=3": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=water,lit=4": {
+      "model": "endlessheavens:block/testing_stone_water_4"
+    },
+    "half=upper,element=water,lit=4": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=water,lit=5": {
+      "model": "endlessheavens:block/testing_stone_water_5"
+    },
+    "half=upper,element=water,lit=5": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=wood,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=wood,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=wood,lit=1": {
+      "model": "endlessheavens:block/testing_stone_wood_1"
+    },
+    "half=upper,element=wood,lit=1": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=wood,lit=2": {
+      "model": "endlessheavens:block/testing_stone_wood_2"
+    },
+    "half=upper,element=wood,lit=2": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=wood,lit=3": {
+      "model": "endlessheavens:block/testing_stone_wood_3"
+    },
+    "half=upper,element=wood,lit=3": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=wood,lit=4": {
+      "model": "endlessheavens:block/testing_stone_wood_4"
+    },
+    "half=upper,element=wood,lit=4": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=wood,lit=5": {
+      "model": "endlessheavens:block/testing_stone_wood_5"
+    },
+    "half=upper,element=wood,lit=5": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=metal,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=metal,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=metal,lit=1": {
+      "model": "endlessheavens:block/testing_stone_metal_1"
+    },
+    "half=upper,element=metal,lit=1": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=metal,lit=2": {
+      "model": "endlessheavens:block/testing_stone_metal_2"
+    },
+    "half=upper,element=metal,lit=2": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=metal,lit=3": {
+      "model": "endlessheavens:block/testing_stone_metal_3"
+    },
+    "half=upper,element=metal,lit=3": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=metal,lit=4": {
+      "model": "endlessheavens:block/testing_stone_metal_4"
+    },
+    "half=upper,element=metal,lit=4": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=metal,lit=5": {
+      "model": "endlessheavens:block/testing_stone_metal_5"
+    },
+    "half=upper,element=metal,lit=5": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=earth,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=earth,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=earth,lit=1": {
+      "model": "endlessheavens:block/testing_stone_earth_1"
+    },
+    "half=upper,element=earth,lit=1": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=earth,lit=2": {
+      "model": "endlessheavens:block/testing_stone_earth_2"
+    },
+    "half=upper,element=earth,lit=2": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=earth,lit=3": {
+      "model": "endlessheavens:block/testing_stone_earth_3"
+    },
+    "half=upper,element=earth,lit=3": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=earth,lit=4": {
+      "model": "endlessheavens:block/testing_stone_earth_4"
+    },
+    "half=upper,element=earth,lit=4": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=earth,lit=5": {
+      "model": "endlessheavens:block/testing_stone_earth_5"
+    },
+    "half=upper,element=earth,lit=5": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=lightning,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=lightning,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=lightning,lit=1": {
+      "model": "endlessheavens:block/testing_stone_lightning_1"
+    },
+    "half=upper,element=lightning,lit=1": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=lightning,lit=2": {
+      "model": "endlessheavens:block/testing_stone_lightning_2"
+    },
+    "half=upper,element=lightning,lit=2": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=lightning,lit=3": {
+      "model": "endlessheavens:block/testing_stone_lightning_3"
+    },
+    "half=upper,element=lightning,lit=3": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=lightning,lit=4": {
+      "model": "endlessheavens:block/testing_stone_lightning_4"
+    },
+    "half=upper,element=lightning,lit=4": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=lightning,lit=5": {
+      "model": "endlessheavens:block/testing_stone_lightning_5"
+    },
+    "half=upper,element=lightning,lit=5": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=ice,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=ice,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=ice,lit=1": {
+      "model": "endlessheavens:block/testing_stone_ice_1"
+    },
+    "half=upper,element=ice,lit=1": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=ice,lit=2": {
+      "model": "endlessheavens:block/testing_stone_ice_2"
+    },
+    "half=upper,element=ice,lit=2": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=ice,lit=3": {
+      "model": "endlessheavens:block/testing_stone_ice_3"
+    },
+    "half=upper,element=ice,lit=3": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=ice,lit=4": {
+      "model": "endlessheavens:block/testing_stone_ice_4"
+    },
+    "half=upper,element=ice,lit=4": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=ice,lit=5": {
+      "model": "endlessheavens:block/testing_stone_ice_5"
+    },
+    "half=upper,element=ice,lit=5": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=shadow,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=upper,element=shadow,lit=0": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=shadow,lit=1": {
+      "model": "endlessheavens:block/testing_stone_shadow_1"
+    },
+    "half=upper,element=shadow,lit=1": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=shadow,lit=2": {
+      "model": "endlessheavens:block/testing_stone_shadow_2"
+    },
+    "half=upper,element=shadow,lit=2": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=shadow,lit=3": {
+      "model": "endlessheavens:block/testing_stone_shadow_3"
+    },
+    "half=upper,element=shadow,lit=3": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=shadow,lit=4": {
+      "model": "endlessheavens:block/testing_stone_shadow_4"
+    },
+    "half=upper,element=shadow,lit=4": {
+      "model": "endlessheavens:block/testing_stone"
+    },
+    "half=lower,element=shadow,lit=5": {
+      "model": "endlessheavens:block/testing_stone_shadow_5"
+    },
+    "half=upper,element=shadow,lit=5": {
+      "model": "endlessheavens:block/testing_stone"
+    }
+  }
+}

@@ -143,9 +143,9 @@ def buildings():
     pill = lambda n, w, lo=1, hi=2: entry(M + n + "_pill", w, lo, hi)
     for n, pools in {"spirit_hall": [pool(3, 5, STONE(5, 6, 16), pill("spirit_ascent", 2), pill("heaven_ward", 2), entry("diamond", 2, 1, 3), HERB("cloud_ginseng", 3, 2, 5))],
                      "spirit_ruin": [pool(3, 6, STONE(5, 8, 24), entry(M + "beast_core", 3, 2, 5), entry("diamond", 3, 2, 5), entry("netherite_scrap", 2, 1, 3), pill("marrow_cleansing", 1), pill("heaven_ward", 2)),
-                                     pool(1, 1, entry("golden_apple", 5), *scrolls(3, "star_fall", "sword_array"), *manuals(1, "nine_heavens", "nine_phoenix"))]}.items():
+                                     pool(1, 1, entry("golden_apple", 5), *scrolls(3, "star_fall", "sword_array"), *manuals(1, "nine_heavens", "nine_phoenix")), {**pool(1, 1, entry(M + "soul_lotus")), "conditions": [{"condition": "minecraft:random_chance", "chance": .12}]}]}.items():
         write_json(D + f"loot_table/chests/{n}.json", {"type": "minecraft:chest", "pools": pools})
-    write_json(D + "loot_table/entities/sky_dragon.json", {"type": "minecraft:entity", "pools": [pool(1, 1, entry(M + "cultivation_manual", 1, component={M + "manual": "nine_heavens"})), pool(1, 1, STONE(1, 40, 64)), pool(1, 1, entry(M + "beast_core", 1, 12, 20)), pool(2, 2, *scrolls(1, "star_fall", "sword_array"))]})
+    write_json(D + "loot_table/entities/sky_dragon.json", {"type": "minecraft:entity", "pools": [pool(1, 1, entry(M + "cultivation_manual", 1, component={M + "manual": "nine_heavens"})), pool(1, 1, entry(M + "soul_lotus")), pool(1, 1, STONE(1, 40, 64)), pool(1, 1, entry(M + "beast_core", 1, 12, 20)), pool(2, 2, *scrolls(1, "star_fall", "sword_array"))]})
 
 # --- The dragon's texture ----------------------------------------------------------------------
 def dragon():

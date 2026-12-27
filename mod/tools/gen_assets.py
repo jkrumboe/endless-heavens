@@ -96,6 +96,20 @@ def icons():
         d.line((13, 0, 8, 7), fill=Y, width=2); d.line((15, 3, 9, 8), fill=(255, 150, 60, 255)); d.ellipse((3, 6, 9, 12), fill=Y); d.ellipse((4, 7, 8, 11), fill=W); d.line((1, 14, 14, 14), fill=(255, 150, 60, 255))
     def domain(d):
         d.arc((1, 3, 14, 17), 180, 360, fill=W); d.arc((3, 5, 12, 15), 180, 360, fill=C); d.line((0, 12, 15, 12), fill=Y); d.ellipse((6, 7, 9, 10), fill=Y)
+    F, O, L = (255, 140, 50, 255), (255, 214, 92, 255), (120, 214, 110, 255)
+    def wildfire(d):
+        for x, h in ((3, 8), (7, 3), (11, 7)): d.polygon(((x - 2, 14), (x, h), (x + 2, 14)), fill=F); d.line((x, h + 4, x, 13), fill=O)
+        d.line((1, 14, 14, 14), fill=L); d.point((5, 4), fill=O); d.point((12, 3), fill=O)
+    def magma(d):
+        d.polygon(((2, 14), (6, 8), (9, 8), (13, 14)), fill=(120, 84, 66, 255)); d.line((7, 8, 7, 2), fill=F, width=2); d.line((5, 9, 3, 4), fill=O); d.line((10, 9, 12, 4), fill=O); d.line((7, 9, 6, 14), fill=F)
+    def bell(d):
+        d.polygon(((5, 4), (10, 4), (12, 12), (3, 12)), fill=O); d.line((3, 12, 12, 12), fill=W); d.rectangle((7, 2, 8, 3), fill=O); d.line((6, 5, 5, 11), fill=W); d.rectangle((7, 13, 8, 14), fill=F)
+    def mirror(d):
+        for i, a in enumerate((-60, -30, 0, 30, 60)): t = math.radians(a - 90); d.line((8, 14, 8 + 12 * math.cos(t), 14 + 12 * math.sin(t)), fill=W if i % 2 else C, width=1)
+        d.arc((2, 2, 14, 14), 200, 340, fill=C)
+    def tide(d):
+        d.arc((0, 6, 8, 14), 180, 340, fill=C, width=2); d.arc((7, 6, 15, 14), 180, 340, fill=C, width=2); d.line((8, 8, 8, 2), fill=L); d.ellipse((4, 2, 7, 4), fill=L); d.ellipse((9, 1, 12, 3), fill=L); d.line((1, 14, 14, 14), fill=L)
+    for n, b, f in (("wildfire", (96, 38, 20), wildfire), ("magma_burst", (70, 34, 30), magma), ("golden_bell", (96, 74, 24), bell), ("mirror_blades", (32, 58, 88), mirror), ("verdant_tide", (24, 74, 66), tide)): icon(n, b, f)
     for n, b, f in (("star_fall", (70, 28, 40), star), ("domain", (54, 34, 96), domain), ("mountain_crush", (92, 70, 50), crush), ("spring_rain", (34, 84, 66), spring), ("sword_array", (92, 66, 24), array), ("sword_rain", (36, 60, 120), rain), ("shadow_step", (44, 34, 66), shadow), ("blood_palm", (76, 12, 22), blood), ("qi_palm", (28, 74, 104), palm), ("flash_step", (40, 60, 90), step), ("sword_wave", (50, 52, 96), wave), ("iron_body", (74, 70, 66), iron),
                     ("dragon_uppercut", (120, 40, 30), dragon), ("needle_rain", (36, 70, 60), needles), ("petal_blades", (104, 44, 78), petals), ("lions_roar", (116, 70, 24), roar)):
         icon(n, b, f)
@@ -154,7 +168,7 @@ def ores():
             {"type": "minecraft:item", "name": "endlessheavens:spirit_stone", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}},
                 {"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"}, {"function": "minecraft:explosion_decay"}]}]}]}]})
     both = ["endlessheavens:spirit_stone_ore", "endlessheavens:deepslate_spirit_stone_ore"]
-    write_json(MC + "tags/block/mineable/pickaxe.json", {"values": both + ["endlessheavens:" + n for n in ("alchemy_cauldron", "spirit_forge", "formation_core")] + DECO})
+    write_json(MC + "tags/block/mineable/pickaxe.json", {"values": both + ["endlessheavens:" + n for n in ("alchemy_cauldron", "spirit_forge", "formation_core", "testing_stone")] + DECO})
     write_json(MC + "tags/block/needs_iron_tool.json", {"values": both})
 
 def egg(name): write_json(A + f"models/item/{name}_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})

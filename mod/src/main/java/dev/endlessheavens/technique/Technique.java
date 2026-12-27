@@ -3,6 +3,7 @@ package dev.endlessheavens.technique;
 import com.mojang.serialization.Codec;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.cultivation.SpiritRoot;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
@@ -26,7 +27,13 @@ public enum Technique implements StringRepresentable {
     SPRING_RAIN(60, 360, 1, 0),
     SWORD_ARRAY(120, 500, 3, 5),
     STAR_FALL(110, 600, 3, 15),
-    DOMAIN(250, 1500, 5, 4);
+    DOMAIN(250, 1500, 5, 4),
+    // Each of these opens by itself in a root that holds both elements.
+    WILDFIRE(55, 260, 1, 2.6, SpiritRoot.WOOD, SpiritRoot.FIRE),
+    MAGMA_BURST(55, 180, 1, 11, SpiritRoot.FIRE, SpiritRoot.EARTH),
+    GOLDEN_BELL(60, 420, 1, 0, SpiritRoot.EARTH, SpiritRoot.METAL),
+    MIRROR_BLADES(50, 140, 1, 5, SpiritRoot.METAL, SpiritRoot.WATER),
+    VERDANT_TIDE(60, 240, 1, 6, SpiritRoot.WATER, SpiritRoot.WOOD);
 
     public static final Codec<Technique> CODEC = StringRepresentable.fromEnum(Technique::values);
     /** Slots 0 to 3 are for techniques, 4 is the movement skill. */
@@ -38,13 +45,21 @@ public enum Technique implements StringRepresentable {
     /** Damage before the user's level is added. */
     public final double damage;
 
-    Technique(float cost, int cooldown, int realm, double damage) {
+    /** The two elements that open it, or null for techniques that are taught. */
+    @Nullable public final SpiritRoot first, second;
+
+    Technique(float cost, int cooldown, int realm, double damage) { this(cost, cooldown, realm, damage, null, null); }
+
+    Technique(float cost, int cooldown, int realm, double damage, @Nullable SpiritRoot first, @Nullable SpiritRoot second) {
+        this.first = first;
+        this.second = second;
         this.cost = cost;
         this.cooldown = cooldown;
         this.realm = realm;
         this.damage = damage;
     }
 
+    public boolean isFused() { return first != null; }
     public boolean isMovement() { return this == FLASH_STEP; }
     public Realm realm() { return Realm.byIndex(realm); }
     @Override

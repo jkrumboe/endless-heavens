@@ -125,6 +125,30 @@ final class Walkthrough {
         step(5, () -> shot(mc, "09_sect_people"));
         step(15, () -> server(mc, p -> SectDialogues.talk(p, elder(p, Sect.AZURE_CLOUD))));
         step(5, () -> shot(mc, "10_elder_stranger"));
+        step(100, () -> { // a testing stone among the people of the sects
+            mc.setScreen(null);
+            server(mc, p -> {
+                var c = CultivationLogic.get(p);
+                c.setRoots(dev.endlessheavens.cultivation.SpiritRoot.WATER, java.util.List.of(dev.endlessheavens.cultivation.SpiritRoot.WOOD, dev.endlessheavens.cultivation.SpiritRoot.METAL));
+                c.setGrade(dev.endlessheavens.cultivation.RootGrade.HEAVEN);
+                for (int x = -3; x < 3; x++) p.serverLevel().removeBlock(p.blockPosition().offset(x, 0, 3), false);
+                useOn(p, new net.minecraft.world.item.ItemStack(ModBlocks.TESTING_STONE.get()), p.blockPosition().offset(1, -1, 3), 0);
+                p.getMainHandItem().setCount(0);
+                dev.endlessheavens.cultivation.RootTest.start(p, p.blockPosition().offset(1, 0, 3));
+            });
+        });
+        step(75, () -> shot(mc, "10b_testing"));
+        step(5, () -> { shot(mc, "10c_reaction"); mc.setScreen(CultivationScreen.open(0)); });
+        step(8, () -> shot(mc, "10d_root"));
+        step(110, () -> { mc.setScreen(null); server(mc, p -> {
+            CultivationLogic.get(p).setRoot(dev.endlessheavens.cultivation.SpiritRoot.LIGHTNING);
+        }); });
+        step(90, () -> server(mc, p -> dev.endlessheavens.cultivation.RootTest.start(p, p.blockPosition().offset(1, 0, 3))));
+        step(5, () -> shot(mc, "10e_crack"));
+        step(5, () -> { mc.setScreen(null); server(mc, p -> {
+            p.serverLevel().setBlockAndUpdate(p.blockPosition().offset(1, 0, 3), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            CultivationLogic.get(p).setTested(false);
+        }); });
         step(15, () -> server(mc, p -> {
             SectLogic.join(p, Sect.AZURE_CLOUD);
             SectLogic.addContribution(p, 90);

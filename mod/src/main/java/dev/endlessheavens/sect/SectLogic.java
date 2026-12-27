@@ -6,6 +6,7 @@ import dev.endlessheavens.craft.Cost;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.cultivation.RootTest;
 import dev.endlessheavens.entity.RogueCultivator;
 import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.entity.SpiritBeast;
@@ -73,6 +74,16 @@ public final class SectLogic {
         CultivationLogic.addInsight(p, 10);
         say(p, "sect_joined", sect.displayName());
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1F, 0.7F);
+        changed(p);
+    }
+
+    /** For those whom every sect wants: no trial, no broom. */
+    public static void joinFavoured(ServerPlayer p, Sect sect) {
+        join(p, sect);
+        Standing s = get(p);
+        if (s.sect != sect) return;
+        s.rank = Rank.OUTER;
+        s.contribution = s.earned = Rank.OUTER.contribution;
         changed(p);
     }
 
@@ -403,6 +414,12 @@ public final class SectLogic {
         rival.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
         int realm = CultivationLogic.get(p).realm().ordinal();
         rival.setRealm(Realm.byIndex(stake == Standing.Stake.TOURNAMENT ? realm - 1 + Math.min(round, 1) : realm));
+        if (stake == Standing.Stake.PROVE) { // the best the sect has to offer
+            rival.setCustomName(Component.translatable("role.endlessheavens.best_disciple", rival.getName()));
+            var health = rival.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            health.setBaseValue(health.getBaseValue() * 1.4);
+            rival.setHealth(rival.getMaxHealth());
+        }
         rival.setHome(pos);
         level.addFreshEntity(rival);
         rival.startDuel(p);
@@ -427,6 +444,11 @@ public final class SectLogic {
         }
         switch (duel.stake()) {
             case TRIAL -> join(p, duel.sect());
+            case PROVE -> {
+                if (CultivationLogic.get(p).discover(RootTest.PROVED)) CultivationLogic.addInsight(p, 20);
+                say(p, "proved");
+                if (s.sect == null) join(p, duel.sect());
+            }
             case PROMOTION -> promote(p);
             case SPAR -> { }
             case TOURNAMENT -> {

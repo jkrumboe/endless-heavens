@@ -24,6 +24,16 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "name": "endlessheavens:soul_lotus",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
           "name": "endlessheavens:spirit_stone",
           "weight": 1,
           "functions": [

@@ -4,6 +4,7 @@ import dev.endlessheavens.craft.Pill;
 import dev.endlessheavens.craft.Quality;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.cultivation.RootTest;
 import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.world.Gate;
 import dev.endlessheavens.world.SpiritWorld;
@@ -39,7 +40,10 @@ public final class SectDialogues {
     // --- Disciples ---
 
     private static Page disciple(ServerPlayer p, SectMember npc, Standing s) {
-        Page page = Page.of(npc.getSect().getSerializedName() + ".chat." + Math.floorMod(npc.getUUID().hashCode() + p.tickCount / 600, CHATTER));
+        String mood = RootTest.mood(CultivationLogic.get(p));
+        boolean gossip = !mood.isEmpty() && !mood.equals("plain") && p.getRandom().nextInt(3) == 0;
+        Page page = gossip ? Page.of("root.disciple." + mood + "." + p.getRandom().nextInt(2))
+                : Page.of(npc.getSect().getSerializedName() + ".chat." + Math.floorMod(npc.getUUID().hashCode() + p.tickCount / 600, CHATTER));
         if (s.duel == null && s.endurance == null) page.option("option.spar", q -> {
             SectLogic.startDuel(q, npc, Standing.Stake.SPAR, 0);
             return null;
@@ -51,7 +55,12 @@ public final class SectDialogues {
 
     private static Page stranger(ServerPlayer p, SectMember npc, Standing s) {
         Sect sect = npc.getSect();
-        Page page = Page.of(sect.getSerializedName() + ".greeting", sect.displayName());
+        String mood = RootTest.mood(CultivationLogic.get(p));
+        boolean free = s.sect == null && s.own == null;
+        // Above the sealed gate nobody is impressed by a good root.
+        boolean favoured = free && !sect.isAbove() && RootTest.isFavoured(CultivationLogic.get(p)), scorned = free && mood.equals("waste");
+        Page page = favoured || scorned || free && mood.equals("proved") || free && mood.equals("earth") && !sect.isAbove()
+                ? Page.of("root.elder." + mood, sect.displayName()) : Page.of(sect.getSerializedName() + ".greeting", sect.displayName());
         page.option("option.about", q -> Page.of(sect.getSerializedName() + ".about").option("option.back", r -> start(r, npc)).leave());
         if (s.mission != null && s.mission.trial && s.mission.sect.equals(sect.getSerializedName())) {
             SectLogic.updateGathering(p);
@@ -61,6 +70,14 @@ public final class SectDialogues {
             });
         } else if (s.own != null) {
             page.option(text("option.own_sect"), false, q -> null);
+        } else if (scorned) {
+            page.option(text("option.join_scorned"), false, q -> null);
+            challenge(page, npc, s);
+        } else if (favoured) {
+            page.option("option.join_favoured", q -> {
+                SectLogic.joinFavoured(q, sect);
+                return start(q, npc);
+            });
         } else if (s.sect == null) {
             page.option("option.join", q -> Page.of(sect.getSerializedName() + ".trial").option("option.accept_trial", r -> {
                 SectLogic.startTrial(r, npc);
@@ -72,10 +89,20 @@ public final class SectDialogues {
         return page.leave();
     }
 
+    /** A duel that makes everybody forget a waste root. */
+    private static void challenge(Page page, SectMember npc, Standing s) {
+        page.option(text("option.challenge_best"), s.duel == null, q -> {
+            SectLogic.startDuel(q, npc, Standing.Stake.PROVE, 0);
+            return null;
+        });
+    }
+
     // --- Elders and their own disciples ---
 
     private static Page member(ServerPlayer p, SectMember npc, Standing s) {
-        Page page = Page.of("elder.member", s.rank.displayName(), s.contribution);
+        boolean scorned = RootTest.mood(CultivationLogic.get(p)).equals("waste");
+        Page page = Page.of(scorned ? "root.elder.member_waste" : "elder.member", s.rank.displayName(), s.contribution);
+        if (scorned) challenge(page, npc, s);
         SectLogic.updateGathering(p);
         if (s.mission == null) page.option("option.mission", q -> missions(q, npc));
         else if (s.mission.isDone()) page.option(text("option.turn_in", s.mission.reward), true, q -> {

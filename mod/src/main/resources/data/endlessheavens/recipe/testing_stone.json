@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SAS",
+    "DBD",
+    "DDD"
+  ],
+  "key": {
+    "S": {
+      "item": "endlessheavens:spirit_stone"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "B": {
+      "item": "endlessheavens:beast_core"
+    },
+    "D": {
+      "item": "minecraft:polished_deepslate"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:testing_stone",
+    "count": 1
+  }
+}

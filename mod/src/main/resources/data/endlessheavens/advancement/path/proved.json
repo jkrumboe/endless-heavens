@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/tested",
+  "display": {
+    "icon": {
+      "id": "minecraft:rooted_dirt"
+    },
+    "title": {
+      "translate": "path.endlessheavens.proved"
+    },
+    "description": {
+      "translate": "path.endlessheavens.proved.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

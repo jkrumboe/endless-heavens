@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/first_breath",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:testing_stone"
+    },
+    "title": {
+      "translate": "path.endlessheavens.tested"
+    },
+    "description": {
+      "translate": "path.endlessheavens.tested.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

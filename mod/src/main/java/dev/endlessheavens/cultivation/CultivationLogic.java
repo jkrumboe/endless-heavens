@@ -53,6 +53,11 @@ public final class CultivationLogic {
     public static void tick(ServerPlayer player) {
         Cultivation c = get(player);
         c.tickCooldowns();
+        if (!player.isAlive()) {
+            RootTest.died(player, c);
+            return;
+        }
+        RootTest.tick(player, c);
         if (!player.isAlive()) return;
         if (c.inTribulation()) tickTribulation(player, c);
         Flight.tick(player, c);
@@ -262,9 +267,10 @@ public final class CultivationLogic {
         c.set(realm, stage);
         CultivationEvents.showRealm(player);
         if (realm != Realm.BODY_TEMPERING && c.root() == SpiritRoot.NONE) {
-            c.setRoot(SpiritRoot.random(player.getRandom()));
+            RootTest.ensure(player, c);
             player.sendSystemMessage(Component.translatable("message.endlessheavens.root", c.root().displayName()));
         }
+        RootTest.awakenFusions(player);
         if (c.level() >= 1 && !c.knows(Technique.FLASH_STEP)) Techniques.learn(player, Technique.FLASH_STEP);
         while (c.foundations().size() < realm.ordinal()) c.foundations().add(Foundation.SOLID); // only commands skip breakthroughs
         if (realm.ordinal() >= Realm.GOLDEN_CORE.ordinal() && c.core == null) c.core = Quality.COMMON;

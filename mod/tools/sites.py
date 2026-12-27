@@ -132,6 +132,14 @@ def crowd(s, x1, z1, x2, z2, n, realm=0):
         if any((x, y + k, z) in s.blocks for k in (1, 2)): continue
         citizen(s, x, y + 1, z, s.rng.choice((0, 0, 0, 0, 0, 0, 2, 3)), realm + (s.rng.random() < .15)); n -= 1
 
+def testing_stone(s, x, y, z):
+    """Where the young find out what heaven gave them. y is the ground."""
+    for a in range(x - 2, x + 3):
+        for b in range(z - 2, z + 3):
+            if (a, y + 1, b) in s.blocks or (a, y + 2, b) in s.blocks: raise ValueError(f"something stands where the testing stone belongs: {a}, {b}")
+    s.fill(x - 1, y + 1, z - 1, x + 1, y + 1, z + 1, E + "carved_marble"); s.used[z - 2:z + 3, x - 2:x + 3] = True
+    for i, half in enumerate(("lower", "upper")): s.set(x, y + 2 + i, z, E + "testing_stone", half=half, element="none", lit="0")
+
 def canal(s, x1, z1, x2, z2, style, depth=4):
     s.land(x1, z1, x2, z2, ["gravel", "sand", "clay"], -depth, True)
     s.fill(x1, -depth + 1, z1, x2, -1, z2, "water", level="0")
@@ -179,6 +187,7 @@ def town(heaven=False):
     s.set(px, 1, 97, E + "incense_burner", facing="south"); citizen(s, px - 2, 1, 96, 2, 1 + realm); citizen(s, px + 2, 1, 96, 2, realm)
     for i, (x, z) in enumerate(((37, 51), (43, 51), (58, 51), (64, 51), (37, 71), (43, 71), (58, 71), (64, 71))): stall(s, x, 0, z, CLOTH[i % 7], i); s.used[z:z + 3, x:x + 4] = True; (merchant if i % 3 == 0 else citizen)(s, x + 1, 1, z + 1)
     s.set(c, 1, 63, E + "incense_burner", facing="south")
+    testing_stone(s, c, 0, 55)
     row(s, c + 5, 3, 25, "west", mix); row(s, c - 5, 3, 25, "east", mix); row(s, c + 5, 77, W - 4, "west", mix); row(s, c - 5, 77, W - 4, "east", mix)
     quarter(s, 3, 3, c - 18, 25, mix, pitch=40); quarter(s, c + 18, 3, W - 4, 25, mix, pitch=40); quarter(s, 3, 67, c - 18, W - 4, mix, .3); quarter(s, 3, 36, 34, 59, mix, pitch=40)
     for z in (10, 20, 40, 48, 80, 90, 98): s.lamp(c - 4, z, st); s.lamp(c + 4, z, st)
@@ -262,6 +271,7 @@ def city(heaven=False):
         for z in (81, 95):
             if s.blocks.get((x, 1, z)) is None and min(abs(x - v) for v in (c, 30, 178, 66, 142)) > 7: s.tree("willow" if not heaven else "blossom", x, z)
     s.set(c, 1, 141, E + "carved_marble"); s.set(c, 2, 141, E + "incense_burner", facing="south")
+    testing_stone(s, c, 0, 125)
     crowd(s, c - 26, 118, c + 26, 164, 34, realm); crowd(s, c - 5, 97, c + 5, W - 12, 14, realm); crowd(s, 12, 138, W - 13, 144, 14, realm); crowd(s, 12, 94, W - 13, 97, 8, realm)
     for x, z in ((c - 5, W - 14), (c + 5, W - 14), (14, 137), (14, 145), (W - 15, 137), (W - 15, 145), (c - 20, 118), (c + 20, 164), (c - 5, 100), (c + 5, 100)): citizen(s, x, 1, z, 1, 2 + realm)
     return s
@@ -326,6 +336,7 @@ def sect(name, W, style, levels, tree, centre, realm=0, wall=None, seed=3, extra
     for x in (c - 11, c + 11):
         for z in range(zc - 8, zc + 12, 5): s.lamp(x, z, style) if z % 2 else brazier(s, x, z, style)
     for i, x in enumerate((c - 9, c - 7, c + 7, c + 9)): dummy(s, x, a + 1, zc - 6)
+    testing_stone(s, c, a, zc)
     # inner court: the heart of the sect, library and treasury on both sides
     zi = (z2 + max(h3 - b, 0) + z3) // 2; centre(s, c, b, zi, style)
     lib = hall(17, 11, style, 5, upper=(3, 3), furnish=library("sect_library"), plaque=True, porch=2); s.paste(lib, in_ + n2 + (6 if wall else 2), b, zi - 10, 3)
@@ -458,6 +469,7 @@ def nine_heavens():
 def fallen_palace():
     """The home of a sect that somebody ended long ago."""
     s = sect("nine_heavens", 129, HEAVEN, (0, 6, 14, 22), "pine", lambda s, c, y, z, st: sword(s, c + 2, y - 4, z, 26, "polished_blackstone", "gold_block"), floating=True, seed=13, people=0)
+    for q in [q for q, b in s.blocks.items() if "testing_stone" in b[0]]: del s.blocks[q]
     s.entities = []; W, Z = s.size[0], s.size[2]; r = np.random.default_rng(3); n = [ndimage.zoom(r.random((Z // 9 + 3, W // 9 + 3)), 9, order=1)[:Z, :W] for _ in range(2)]
     gone = ("tile_", "lattice", "bracket", "painted", "lantern", "planks", "bed", "bookshelf", "chest", "barrel", "plaque", "railing", "door", "lightning", "carpet", "candle", "lectern", "table", "stairs_x")
     for (x, y, z), (name, props) in list(s.blocks.items()):

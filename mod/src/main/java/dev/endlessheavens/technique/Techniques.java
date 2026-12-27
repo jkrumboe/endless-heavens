@@ -101,6 +101,10 @@ public final class Techniques {
             CultivationLogic.hint(player, "technique_known");
             return false;
         }
+        if (t.isFused()) {
+            CultivationLogic.hint(player, "technique_fused");
+            return false;
+        }
         if (c.realm().ordinal() < t.realm().ordinal()) {
             CultivationLogic.hint(player, "technique_realm");
             return false;
@@ -240,6 +244,64 @@ public final class Techniques {
                 }
                 return 0;
             }
+            case WILDFIRE -> {
+                sound(user, SoundEvents.FIRECHARGE_USE, 0.8F);
+                ONGOING.add(new Ongoing(cast, master ? 160 : 100, aim(user, 16)));
+                return 1;
+            }
+            case MAGMA_BURST -> {
+                Vec3 at = aim(user, 18);
+                double range = master ? 5 : 3.5;
+                level.sendParticles(ParticleTypes.LAVA, at.x, at.y + 0.3, at.z, 50, range / 3, 0.3, range / 3, 0);
+                level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 1, at.z, 80, 0.6, 1.6, 0.6, 0.08);
+                level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.MAGMA_BLOCK.defaultBlockState()), at.x, at.y + 0.5, at.z, 90, range / 2, 0.6, range / 2, 0.3);
+                level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 0.9F);
+                int hits = 0;
+                for (LivingEntity t : around(cast, at, range)) if (hit(cast, t)) {
+                    t.igniteForSeconds(5);
+                    t.setDeltaMovement(t.getDeltaMovement().add(0, 0.8, 0));
+                    t.hurtMarked = true;
+                    hits++;
+                }
+                return hits;
+            }
+            case GOLDEN_BELL -> {
+                int ticks = 20 * (8 + 2 * cast.mastery);
+                user.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, ticks, 2, false, false, true));
+                user.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ticks, 2 + cast.mastery, false, false, true));
+                sound(user, SoundEvents.BELL_BLOCK, 0.5F);
+                for (int i = 0; i < 60; i++) {
+                    double a = i * 0.7, up = i / 60.0;
+                    level.sendParticles(ParticleTypes.WAX_ON, user.getX() + Math.cos(a) * (1.5 - up * 0.6), user.getY() + up * 2.4, user.getZ() + Math.sin(a) * (1.5 - up * 0.6), 1, 0, 0, 0, 0);
+                }
+                for (LivingEntity t : targets(user, master ? 7 : 4.5)) {
+                    Vec3 away = t.position().subtract(user.position());
+                    t.knockback(1.6, -away.x, -away.z);
+                }
+                return 0;
+            }
+            case MIRROR_BLADES -> {
+                sound(user, SoundEvents.TRIDENT_RIPTIDE_2.value(), 1.5F);
+                int blades = master ? 7 : 5;
+                for (int i = 0; i < blades; i++) shoot(cast, look.yRot((float) Math.toRadians((i - blades / 2) * 9)), 1.7, QiProjectile.WAVE, 3);
+                level.sendParticles(ParticleTypes.SPLASH, user.getX() + look.x, user.getY() + 1.2, user.getZ() + look.z, 40, 0.6, 0.3, 0.6, 0.1);
+                return blades;
+            }
+            case VERDANT_TIDE -> {
+                double range = master ? 9 : 6.5;
+                sound(user, SoundEvents.AZALEA_LEAVES_BREAK, 0.6F);
+                for (double r = 1; r <= range; r++) for (int i = 0; i < 6 * r; i++) {
+                    double a = Math.PI * 2 * i / (6 * r);
+                    level.sendParticles(i % 2 == 0 ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.SPLASH, user.getX() + Math.cos(a) * r, user.getY() + 0.3, user.getZ() + Math.sin(a) * r, 1, 0.1, 0.2, 0.1, 0);
+                }
+                int hits = strike(cast, range, t -> {
+                    t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 4), user);
+                    t.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0), user);
+                    return true;
+                }, 0.1, 0);
+                user.heal(user.getMaxHealth() * 0.05F * Math.min(hits, 4));
+                return hits;
+            }
             case SWORD_ARRAY -> {
                 sound(user, SoundEvents.BEACON_ACTIVATE, 1.6F);
                 ONGOING.add(new Ongoing(cast, master ? 100 : 70, null));
@@ -287,6 +349,13 @@ public final class Techniques {
             LivingEntity user = o.cast.user;
             if (o.ticks-- <= 0 || !user.isAlive() || user.isRemoved()) {
                 it.remove();
+                continue;
+            }
+            if (o.cast.technique == Technique.WILDFIRE) {
+                if (o.ticks % 2 == 0) o.cast.level().sendParticles(ParticleTypes.FLAME, o.place.x, o.place.y + 0.3, o.place.z, 22, 2, 0.3, 2, 0.03);
+                if (o.ticks % 10 != 0) continue;
+                o.cast.level().playSound(null, o.place.x, o.place.y, o.place.z, SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 1.2F, 1);
+                for (LivingEntity t : around(o, 4)) if (hit(o.cast, t)) t.igniteForSeconds(4);
                 continue;
             }
             if (o.cast.technique == Technique.STAR_FALL) {
@@ -347,8 +416,10 @@ public final class Techniques {
         return user.level().clip(new ClipContext(user.getEyePosition(), end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user)).getLocation();
     }
 
-    private static List<LivingEntity> around(Ongoing o, double range) {
-        return o.cast.level().getEntitiesOfClass(LivingEntity.class, new AABB(o.place, o.place).inflate(range), t -> t != o.cast.user && canHit(o.cast.user, t) && t.position().distanceTo(o.place) <= range);
+    private static List<LivingEntity> around(Ongoing o, double range) { return around(o.cast, o.place, range); }
+
+    private static List<LivingEntity> around(Cast cast, Vec3 place, double range) {
+        return cast.level().getEntitiesOfClass(LivingEntity.class, new AABB(place, place).inflate(range), t -> t != cast.user && canHit(cast.user, t) && t.position().distanceTo(place) <= range);
     }
 
     /** A burning star comes down. A circle on the ground warns of it. */

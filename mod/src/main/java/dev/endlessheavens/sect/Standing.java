@@ -35,7 +35,7 @@ public final class Standing {
     @Nullable public Endurance endurance;
 
     /** What a duel is about. */
-    public enum Stake { SPAR, TRIAL, PROMOTION, TOURNAMENT }
+    public enum Stake { SPAR, TRIAL, PROMOTION, TOURNAMENT, PROVE }
     public record Duel(UUID opponent, Sect sect, Stake stake, int round) {}
     /** Waves of enemies: the blood trial, or an attack on the sect. */
     public static final class Endurance {

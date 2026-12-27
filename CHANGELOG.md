@@ -1,5 +1,6 @@
 # Changes
 
+- **1.2.0** Spirit root grades from Waste to Heaven, roots with several elements, testing stones in towns, cities and sects, five techniques that open where two elements meet, people who react to your root, the Nine-Leaf Soul Lotus. Characters from older versions keep their element and never become slower. Testing stones only stand in newly created land, but you can also craft one
 - **1.1.0** Villages, towns and walled great cities with citizens and guards; auction houses in three grades; all sects rebuilt much larger; the City of Ten Thousand Clouds; over 60 new building blocks with curved tile roofs. Needs a new world, or land nobody has visited yet
 - **1.0.2** Pines and blood trees have full tops again
 - **1.0.1** Towns, sects and all other buildings appear in the released file, where 1.0.0 had left them out

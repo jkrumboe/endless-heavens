@@ -155,7 +155,7 @@ public final class CultivationEvents {
         }
     }
 
-    /** Shortcuts for testing: /cultivation set|fill|root|reset */
+    /** Shortcuts for testing: /cultivation set|fill|root|grade|reset */
     @SubscribeEvent
     static void onCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("sect").then(Commands.literal("rename").then(Commands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
@@ -196,10 +196,21 @@ public final class CultivationEvents {
                 ServerPlayer player = ctx.getSource().getPlayerOrException();
                 CultivationLogic.get(player).setRoot(r);
                 CultivationLogic.applyBonuses(player);
+                RootTest.awakenFusions(player);
                 return 1;
             }));
         }
         root.then(roots);
+        var grades = Commands.literal("grade");
+        for (RootGrade g : RootGrade.values()) {
+            grades.then(Commands.literal(g.id()).executes(ctx -> {
+                ServerPlayer player = ctx.getSource().getPlayerOrException();
+                CultivationLogic.get(player).setGrade(g);
+                CultivationLogic.applyBonuses(player);
+                return 1;
+            }));
+        }
+        root.then(grades);
         event.getDispatcher().register(root);
     }
 

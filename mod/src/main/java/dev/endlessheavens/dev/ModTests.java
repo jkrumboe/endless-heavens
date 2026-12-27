@@ -2,6 +2,10 @@ package dev.endlessheavens.dev;
 
 import com.mojang.authlib.GameProfile;
 import dev.endlessheavens.EndlessHeavens;
+import net.minecraft.network.chat.Component;
+import dev.endlessheavens.block.TestingStoneBlock;
+import dev.endlessheavens.cultivation.RootTest;
+import dev.endlessheavens.cultivation.RootGrade;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.Foundation;
@@ -1313,5 +1317,163 @@ public class ModTests {
         h.assertTrue(p.getAdvancements().getOrStartProgress(p.server.getAdvancements().get(EndlessHeavens.id("path/golden_core"))).isDone(), "not awarded");
         h.assertFalse(p.getAdvancements().getOrStartProgress(p.server.getAdvancements().get(EndlessHeavens.id("path/domain_lord"))).isDone(), "too early");
         done(h, p);
+    }
+
+    // --- 1.2: spirit roots ---
+
+    @GameTest(template = ARENA)
+    public static void rootsHaveGradesAndElements(GameTestHelper h) {
+        Cultivation c = new Cultivation(1, 0, 10, 0);
+        near(h, c.stat(Stat.CULTIVATION), 0, "no root, no bonus");
+        c.setRoots(SpiritRoot.WATER, List.of(SpiritRoot.WOOD, SpiritRoot.FIRE));
+        c.setGrade(RootGrade.WASTE);
+        c.setTested(true);
+        near(h, c.stat(Stat.CULTIVATION), -0.4, "a waste root with three elements is slow");
+        near(h, c.stat(Stat.HEALTH), 0.06, "further elements count half");
+        Cultivation copy = Cultivation.load(c.save());
+        h.assertTrue(copy.root() == SpiritRoot.WATER && copy.minorRoots().equals(c.minorRoots()) && copy.grade() == RootGrade.WASTE && copy.isTested(), "roots must survive saving");
+        var old = c.save();
+        old.remove("grade"); old.remove("tested"); old.remove("minorRoots");
+        copy = Cultivation.load(old);
+        h.assertTrue(copy.root() == SpiritRoot.WATER && !copy.isTested() && copy.stat(Stat.CULTIVATION) >= 0, "a character from 1.1 must not become slower");
+        c.setRoot(SpiritRoot.ICE);
+        c.setGrade(RootGrade.HEAVEN);
+        near(h, c.stat(Stat.CULTIVATION), 0.5, "a pure heaven root is fast");
+        ServerPlayer p = player(h, 4.5, 3.5);
+        int waste = 0, pure = 0;
+        for (int i = 0; i < 300; i++) {
+            p.setData(EndlessHeavens.CULTIVATION, new Cultivation());
+            CultivationLogic.advance(p, Realm.QI_AWAKENING, 0);
+            Cultivation x = CultivationLogic.get(p);
+            h.assertTrue(x.root() != SpiritRoot.NONE && !x.minorRoots().contains(x.root()), "every root needs one main element");
+            h.assertTrue(!x.root().isMutant() || x.minorRoots().isEmpty() && x.grade().ordinal() >= RootGrade.BLACK.ordinal(), "a mutated root is pure and never poor");
+            for (Technique t : Technique.values()) if (t.isFused()) h.assertTrue(x.knows(t) == (x.hasElement(t.first) && x.hasElement(t.second)), t + " must follow the elements");
+            if (x.grade() == RootGrade.WASTE) waste++;
+            if (x.minorRoots().isEmpty()) pure++;
+        }
+        h.assertTrue(waste > 15 && waste < 80 && pure > 40 && pure < 130, "odd luck: waste " + waste + ", pure " + pure);
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void testingStoneShowsTheRoot(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        Cultivation c = CultivationLogic.get(p);
+        BlockPos stone = new BlockPos(4, 2, 4);
+        h.setBlock(stone, ModBlocks.TESTING_STONE.get());
+        h.setBlock(stone.above(), ModBlocks.TESTING_STONE.get().defaultBlockState().setValue(TestingStoneBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        c.setRoot(SpiritRoot.SHADOW);
+        c.setGrade(RootGrade.EARTH);
+        h.onEachTick(() -> CultivationLogic.tick(p));
+        RootTest.start(p, h.absolutePos(stone));
+        h.assertTrue(!c.isTested() && h.getBlockState(stone).getValue(TestingStoneBlock.LIT) == 1, "one rune at first");
+        h.runAfterDelay(85, () -> {
+            h.assertTrue(c.isTested() && RootTest.mood(c).equals("mutant"), "should be tested");
+            h.assertTrue(h.getBlockState(stone).getValue(TestingStoneBlock.LIT) == 4 && h.getBlockState(stone).getValue(TestingStoneBlock.ELEMENT) == SpiritRoot.SHADOW, "four runes for an Earth root");
+        });
+        h.runAfterDelay(250, () -> {
+            h.assertTrue(h.getBlockState(stone).getValue(TestingStoneBlock.LIT) == 0, "the glow should fade");
+            h.setBlock(stone, net.minecraft.world.level.block.Blocks.AIR);
+            h.assertTrue(h.getBlockState(stone.above()).isAir(), "the halves belong together");
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA)
+    public static void wasteRootsMustProveThemselves(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        SectMember elder = member(h, Sect.AZURE_CLOUD, SectMember.Role.ELDER, 4, 4);
+        Cultivation c = CultivationLogic.get(p);
+        c.setRoot(SpiritRoot.FIRE);
+        c.setGrade(RootGrade.WASTE);
+        c.setTested(true);
+        SectDialogues.talk(p, elder);
+        h.assertTrue(Dialogue.options(p).stream().noneMatch(o -> o.enabled() && o.text().getString().contains("join")), "nobody takes a waste root");
+        answer(h, p, "option.challenge_best");
+        SectMember rival = rival(h, p);
+        rival.setHealth(6);
+        rival.hurt(h.getLevel().damageSources().playerAttack(p), 100);
+        h.assertTrue(c.hasDiscovered(RootTest.PROVED) && SectLogic.get(p).sect == Sect.AZURE_CLOUD && RootTest.mood(c).equals("proved"), "should be respected now");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void heavenRootsAreWelcome(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        SectMember elder = member(h, Sect.CRIMSON_MOON, SectMember.Role.ELDER, 4, 4), above = member(h, Sect.NINE_HEAVENS, SectMember.Role.ELDER, 6, 4);
+        Cultivation c = CultivationLogic.get(p);
+        c.setRoot(SpiritRoot.WOOD);
+        c.setGrade(RootGrade.HEAVEN);
+        c.setTested(true);
+        SectDialogues.talk(p, above);
+        String welcome = Component.translatable("dialogue.endlessheavens.option.join_favoured").getString();
+        h.assertTrue(Dialogue.options(p).stream().noneMatch(o -> o.text().getString().equals(welcome)), "above the gate a Heaven root is nothing special");
+        SectDialogues.talk(p, elder);
+        answer(h, p, "option.join_favoured");
+        h.assertTrue(SectLogic.get(p).sect == Sect.CRIMSON_MOON && SectLogic.get(p).rank == Rank.OUTER && SectLogic.get(p).duel == null, "should be an outer disciple without a trial");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 500)
+    public static void theLotusRaisesARoot(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 3.5), weak = player(h, 2.5, 3.5);
+        for (int i = 0; i < 70; i++) { p.tick(); weak.tick(); }
+        for (ServerPlayer x : List.of(p, weak)) {
+            CultivationLogic.get(x).setRoot(SpiritRoot.METAL);
+            CultivationLogic.get(x).setGrade(RootGrade.WASTE);
+            x.setHealth(x.getMaxHealth());
+        }
+        weak.setHealth(8);
+        h.assertTrue("lotus_no_root".equals(RootTest.raiseProblem(new Cultivation())), "needs a root");
+        RootTest.beginWash(p);
+        RootTest.beginWash(weak);
+        h.assertTrue("lotus_already".equals(RootTest.raiseProblem(CultivationLogic.get(p))), "one at a time");
+        h.onEachTick(() -> { CultivationLogic.tick(p); CultivationLogic.tick(weak); });
+        h.runAfterDelay(200, () -> {
+            h.assertTrue(p.isAlive() && p.getHealth() < 0.35F * p.getMaxHealth(), "it must hurt, but a healthy body survives, health " + p.getHealth());
+            h.assertTrue(CultivationLogic.get(p).grade() == RootGrade.YELLOW, "one grade higher");
+            h.assertTrue(!weak.isAlive() && CultivationLogic.get(weak).grade() == RootGrade.WASTE, "the weak do not survive it");
+            CultivationLogic.get(p).setGrade(RootGrade.WASTE);
+            Pill.MARROW_CLEANSING.apply(p, Quality.COMMON);
+            h.assertTrue(CultivationLogic.get(p).grade() == RootGrade.WASTE || CultivationLogic.get(p).root().isMutant(), "a common pill does not raise");
+            CultivationLogic.get(p).setGrade(RootGrade.YELLOW);
+            Pill.MARROW_CLEANSING.apply(p, Quality.HEAVENLY);
+            h.assertTrue(CultivationLogic.get(p).grade() == RootGrade.BLACK, "a heavenly pill lifts poor roots");
+            weak.server.getPlayerList().remove(weak);
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void fusedTechniquesWork(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        Cultivation c = CultivationLogic.get(p);
+        c.setRoots(SpiritRoot.METAL, List.of(SpiritRoot.FIRE, SpiritRoot.WATER, SpiritRoot.WOOD, SpiritRoot.EARTH));
+        CultivationLogic.advance(p, Realm.QI_AWAKENING, 0);
+        h.assertTrue(!Techniques.learn(p, Technique.WILDFIRE), "no scroll teaches it");
+        Technique[] all = {Technique.WILDFIRE, Technique.MAGMA_BURST, Technique.MIRROR_BLADES, Technique.VERDANT_TIDE, Technique.GOLDEN_BELL};
+        Zombie[] zombie = new Zombie[1];
+        for (int i = 0; i < all.length; i++) {
+            Technique t = all[i];
+            h.runAfterDelay(1 + i * 24, () -> {
+                Vec3 pos = h.absoluteVec(new Vec3(4.5, 2, 2.5));
+                p.moveTo(pos.x, pos.y, pos.z, 0, 0);
+                p.setYHeadRot(0);
+                zombie[0] = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 5));
+                zombie[0].getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(79);
+                zombie[0].setHealth(79);
+                h.assertTrue(c.knows(t), t + " should have opened by itself");
+                if (c.slot(0) != t) c.assign(0, t);
+                c.setQi(c.maxQi());
+                Techniques.use(p, 0);
+                h.assertTrue(c.cooldown(t) > 0, t + " was not used");
+            });
+            h.runAfterDelay(22 + i * 24, () -> {
+                Techniques.clearOngoing();
+                h.assertTrue(t == Technique.GOLDEN_BELL ? p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE) : zombie[0].getHealth() < 79, t + " did nothing");
+                zombie[0].discard();
+            });
+        }
+        h.runAfterDelay(130, () -> done(h, p));
     }
 }

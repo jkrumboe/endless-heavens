@@ -105,6 +105,15 @@ def run(item, canvas, shade, save, loot_self):
         write_json(A + f"models/block/{n}.json", {"parent": "minecraft:block/block", "textures": {**tx, "particle": "#" + p}, "elements": e})
         write_json(A + f"blockstates/{n}.json", {"variants": {"": {"model": M + "block/" + n}}}); write_json(A + f"models/item/{n}.json", {"parent": M + "block/" + n})
     for n in ("alchemy_cauldron", "spirit_forge", "formation_core"): loot_self(n)
+    testing_stone(cube, tex, canvas, shade, save)
+    write_json(D + "loot_table/blocks/testing_stone.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + "testing_stone"}],
+        "conditions": [{"condition": "minecraft:survives_explosion"}, {"condition": "minecraft:block_state_property", "block": M + "testing_stone", "properties": {"half": "lower"}}]}]})
+
+    def lotus(d):
+        for x, y, c in ((2, 8, (190, 120, 220)), (13, 8, (190, 120, 220)), (4, 5, (222, 160, 240)), (11, 5, (222, 160, 240))): d.polygon(((8, 12), (x, y), ((x + 8) // 2, y - 1)), fill=(*c, 255))
+        d.polygon(((8, 1), (11, 6), (8, 12), (5, 6)), fill=(248, 214, 255, 255)); d.line((8, 2, 8, 10), fill=(255, 255, 255, 255)); d.ellipse((7, 7, 9, 9), fill=(255, 224, 110, 255))
+        d.line((3, 13, 12, 13), fill=(70, 170, 130, 255)); d.line((1, 12, 5, 12), fill=(96, 206, 160, 255)); d.line((10, 12, 14, 12), fill=(96, 206, 160, 255)); d.line((5, 14, 10, 14), fill=(44, 120, 96, 255))
+    img, d = canvas(); lotus(d); item("soul_lotus", img)
 
     def swirl(d):
         for i in range(260):
@@ -121,5 +130,53 @@ def run(item, canvas, shade, save, loot_self):
         write_json(D + f"recipe/{result}.json", {"type": "minecraft:crafting_shapeless", "category": "misc", "ingredients": [{"item": v if ":" in v else "minecraft:" + v} for v in items], "result": {"id": M + result, "count": count}})
     shaped("alchemy_cauldron", ["C C", "CSC", "CFC"], C="copper_ingot", S=M + "spirit_stone", F="campfire")
     shaped("spirit_forge", ["III", "BSB", "BLB"], I="iron_ingot", B="bricks", S=M + "spirit_stone", L="lava_bucket")
+    shaped("testing_stone", ["SAS", "DBD", "DDD"], S=M + "spirit_stone", A="amethyst_shard", B=M + "beast_core", D="polished_deepslate")
     shaped("formation_core", ["SAS", "AGA", "DDD"], S=M + "spirit_stone", A="amethyst_shard", G="gold_block", D="polished_deepslate")
     for n, herb in (("fire", "fire_lily"), ("thunder", "moon_orchid"), ("shield", "jade_shoot"), ("escape", "cloud_ginseng")): shapeless(n + "_talisman", 2, "paper", "paper", "red_dye", M + herb, M + "spirit_stone")
+
+ELEMENTS = {"none": (74, 84, 92), "fire": (255, 106, 61), "water": (77, 157, 224), "wood": (107, 191, 89), "metal": (236, 226, 176), "earth": (206, 142, 84), "lightning": (245, 230, 99), "ice": (168, 232, 249), "shadow": (166, 112, 232)}
+RUNES = (("..##..", "##..##", "..##..", ".#..#.", "#....#", "######"), ("#.##.#", "#....#", ".####.", "..##..", ".#..#.", "#....#"), ("######", "..#...", ".####.", "#.#..#", "#.#.#.", "..#..#"), (".#..#.", "######", ".#..#.", "..##..", ".####.", "#.##.#"), ("..##..", ".####.", "#.##.#", "..##..", ".#..#.", "##..##"))
+
+def testing_stone(cube, tex, canvas, shade, save):
+    """A dark pillar with five runes on every side. They light up from below, in the colour of the root."""
+    r = random.Random(21)
+    def veins(d):
+        for _ in range(4):
+            x, y = r.randrange(32), r.randrange(32)
+            for _ in range(16): d.point((x % 32, y % 32), fill=(74, 88, 100, 255)); x += r.choice((-1, 0, 1)); y += 1
+    tex("testing_stone", (40, 46, 56), veins, .1, 32)
+    tex("testing_stone_base", (92, 96, 108), lambda d: (d.rectangle((0, 0, 31, 31), outline=(128, 134, 148, 255)), d.rectangle((3, 3, 28, 28), outline=(62, 66, 76, 255))), .06, 32)
+    for name, c in ELEMENTS.items():
+        img, d = canvas(32)
+        for i, rows in enumerate(RUNES):
+            ox, oy = i % 4 * 8 + 1, i // 4 * 8 + 1
+            for y, row in enumerate(rows):
+                for x, q in enumerate(row):
+                    if q == "#": d.point((ox + x, oy + y), fill=shade(c, 1 if name == "none" or (x + y) % 3 else 1.25))
+        save(img, f"textures/block/testing_rune_{name}.png")
+    img, d = canvas(32)
+    for x0, y0, way in ((9, 0, 1), (22, 6, -1), (12, 16, 1)):
+        x, y = x0, y0
+        while y < min(32, y0 + 18): d.point((x, y), fill=(8, 8, 12, 255)); d.point((x + 1, y), fill=(8, 8, 12, 255)); (r.random() < .3) and d.point((x - 1, y), fill=(120, 132, 146, 255)); y += r.choice((0, 1, 1)); x = max(1, min(30, x + r.choice((0, way, way, -way))))
+    save(img, "textures/block/testing_crack.png")
+    all_ = ("up", "down", "north", "south", "east", "west"); sides = all_[2:]
+    def box(a, b, t, uv, faces=all_, light=False):
+        e = {"from": a, "to": b, "faces": {f: {"texture": "#" + t, "uv": uv} for f in faces}}
+        if light: e["neoforge_data"] = {"block_light": 15, "sky_light": 15}
+        return e
+    body = [box([1, 0, 1], [15, 3, 15], "base", [0, 0, 16, 4], sides), box([1, 0, 1], [15, 3, 15], "base", [0, 0, 16, 16], ("up", "down")), box([3, 3, 3], [13, 18, 13], "stone", [0, 0, 10, 15], sides), box([3, 18, 3], [13, 29, 13], "stone", [4, 4, 14, 15], sides),
+            box([2, 28, 2], [14, 30, 14], "base", [0, 0, 16, 2], sides), box([2, 28, 2], [14, 30, 14], "base", [0, 0, 16, 16], ("up", "down")), box([5, 30, 5], [11, 31, 11], "stone", [0, 0, 6, 6], ("up", "north", "south", "east", "west"))]
+    variants = {}
+    for name in ELEMENTS:
+        for lit in range(6):
+            n = "testing_stone" if name == "none" or lit == 0 else f"testing_stone_{name}_{lit}"
+            variants[f"half=lower,element={name},lit={lit}"] = {"model": M + "block/" + n}; variants[f"half=upper,element={name},lit={lit}"] = {"model": M + "block/testing_stone"}
+            if n == "testing_stone" and (name != "none" or lit): continue
+            parts = list(body)
+            for i in range(5):
+                on = i < lit; y = 4 + i * 4.8; u, v = i % 4 * 4, i // 4 * 4
+                parts.append(box([5.5, y, 2.95], [10.5, y + 4.6, 13.05], "on" if on else "off", [u, v, u + 4, v + 4], ("north", "south"), on)); parts.append(box([2.95, y, 5.5], [13.05, y + 4.6, 10.5], "on" if on else "off", [u, v, u + 4, v + 4], ("east", "west"), on))
+            if name in ("lightning", "ice", "shadow") and lit >= 3: parts.append(box([2.9, 3, 2.9], [13.1, 28, 13.1], "crack", [0, 0, 16, 16], sides))
+            write_json(A + f"models/block/{n}.json", {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {"stone": M + "block/testing_stone", "base": M + "block/testing_stone_base", "off": M + "block/testing_rune_none", "on": M + "block/testing_rune_" + name, "crack": M + "block/testing_crack", "particle": "#stone"}, "elements": parts})
+    write_json(A + "blockstates/testing_stone.json", {"variants": variants})
+    write_json(A + "models/item/testing_stone.json", {"parent": M + "block/testing_stone_water_5", "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, -3.5, 0], "scale": [.45, .45, .45]}, "ground": {"scale": [.3, .3, .3]}, "fixed": {"translation": [0, -5, 0], "scale": [.5, .5, .5]}, "thirdperson_righthand": {"translation": [0, 2, 1], "scale": [.3, .3, .3]}, "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 0, 0], "scale": [.2, .2, .2]}}})

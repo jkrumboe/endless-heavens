@@ -128,6 +128,19 @@ final class WorldTour {
                     step(5, () -> shot(mc, "p_" + place + "_walk" + n));
                 }
             }
+            if (dev.endlessheavens.world.Site.exists(place)) { // the testing stone
+                step(40, () -> server(mc, p -> {
+                    for (int x = (int) -half; x <= half; x++) for (int z = (int) -half; z <= half; z++) {
+                        BlockPos top = p.serverLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, BlockPos.containing(viewed.add(x, 0, z))).below();
+                        if (!p.serverLevel().getBlockState(top).is(dev.endlessheavens.block.ModBlocks.TESTING_STONE.get())) continue;
+                        look(p, Vec3.atCenterOf(top).add(front.scale(11)).add(3, 3, 3), Vec3.atCenterOf(top));
+                        EndlessHeavens.LOGGER.info("SHOTRUN testing stone of {} at {}", place, top);
+                        return;
+                    }
+                    EndlessHeavens.LOGGER.info("SHOTRUN no testing stone in {}", place);
+                }));
+                step(5, () -> shot(mc, "p_" + place + "_stone"));
+            }
             if (place.endsWith("city") || place.equals("sky_market")) {
                 step(40, () -> server(mc, p -> p.serverLevel().getEntitiesOfClass(dev.endlessheavens.entity.Merchant.class, p.getBoundingBox().inflate(250), dev.endlessheavens.entity.Merchant::isAuctioneer).stream().findFirst()
                         .ifPresentOrElse(m -> { Vec3 d = place.equals("sky_market") ? front.reverse() : front; look(p, m.getEyePosition().add(d.scale(15)).add(d.z * 4, 3, -d.x * 4), m.getEyePosition()); EndlessHeavens.LOGGER.info("SHOTRUN auction grade {} at {} yaw {}", m.grade(), m.blockPosition(), m.getYRot()); }, () -> EndlessHeavens.LOGGER.error("SHOTRUN no auctioneer"))));
