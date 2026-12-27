@@ -42,7 +42,7 @@ public final class CultivationEvents {
             player.sendSystemMessage(Component.translatable("message.endlessheavens.welcome",
                     Component.keybind("key.endlessheavens.meditate"),
                     Component.keybind("key.endlessheavens.qi_palm"),
-                    Component.keybind("key.endlessheavens.breakthrough")));
+                    Component.keybind("key.endlessheavens.screen")));
         }
     }
 
@@ -84,7 +84,15 @@ public final class CultivationEvents {
     static void onDamaged(LivingDamageEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0 && CultivationLogic.isMeditating(player)) {
             player.stopRiding();
-            player.displayClientMessage(Component.translatable("message.endlessheavens.meditation_broken"), true);
+            CultivationLogic.addDeviation(player, 5);
+            CultivationLogic.hint(player, "meditation_broken");
+        }
+        // Taking and dealing blows hardens the body.
+        if (event.getEntity() instanceof ServerPlayer player && event.getSource().getEntity() != player) {
+            CultivationLogic.addBody(player, event.getNewDamage() * 0.5F);
+        }
+        if (event.getSource().getEntity() instanceof ServerPlayer player && event.getEntity() != player && event.getEntity() instanceof Enemy) {
+            CultivationLogic.addBody(player, Math.min(event.getNewDamage(), 40) * 0.2F);
         }
     }
 
@@ -97,28 +105,56 @@ public final class CultivationEvents {
             // Fighting teaches you something, unless the enemy was beneath you.
             int above = Realm.of(victim).ordinal() - Realm.of(killer).ordinal();
             float factor = above < 0 ? 0.1F : 1 + above;
-            CultivationLogic.addProgress(killer, Math.min(victim.getMaxHealth() / 4, 40) * factor);
+            Cultivation c = CultivationLogic.get(killer);
+            CultivationLogic.addProgress(killer, Math.min(victim.getMaxHealth() / 4, 40) * factor * c.manual().combatProgress);
+            CultivationLogic.addInsight(killer, (above < 0 ? 0.2F : 1 + 5 * above) * (c.realm().ordinal() + 1));
         }
     }
 
-    /** Testing shortcuts: /cultivation set &lt;realm&gt; &lt;stage&gt; and /cultivation fill. */
+    /** Shortcuts for testing: /cultivation set|fill|root|reset */
     @SubscribeEvent
     static void onCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("cultivation").requires(s -> s.hasPermission(2))
-                .then(Commands.literal("set")
-                        .then(Commands.argument("realm", IntegerArgumentType.integer(1, Realm.values().length))
-                                .then(Commands.argument("stage", IntegerArgumentType.integer(1, Realm.STAGES))
-                                        .executes(ctx -> {
-                                            CultivationLogic.advance(ctx.getSource().getPlayerOrException(),
-                                                    Realm.byIndex(IntegerArgumentType.getInteger(ctx, "realm") - 1),
-                                                    IntegerArgumentType.getInteger(ctx, "stage") - 1);
-                                            return 1;
-                                        }))))
-                .then(Commands.literal("fill").executes(ctx -> {
-                    Cultivation c = CultivationLogic.get(ctx.getSource().getPlayerOrException());
-                    c.setQi(c.maxQi());
-                    c.setProgress(c.requiredProgress() - 1); // the next second of meditation completes it
-                    return 1;
-                })));
+        var root = Commands.literal("cultivation").requires(s -> s.hasPermission(2));
+        root.then(Commands.literal("set")
+                .then(Commands.argument("realm", IntegerArgumentType.integer(1, Realm.values().length))
+                        .then(Commands.argument("stage", IntegerArgumentType.integer(1, Realm.STAGES)).executes(ctx -> {
+                            CultivationLogic.advance(ctx.getSource().getPlayerOrException(),
+                                    Realm.byIndex(IntegerArgumentType.getInteger(ctx, "realm") - 1),
+                                    IntegerArgumentType.getInteger(ctx, "stage") - 1);
+                            return 1;
+                        }))));
+        root.then(Commands.literal("fill").executes(ctx -> {
+            fill(ctx.getSource().getPlayerOrException());
+            return 1;
+        }));
+        root.then(Commands.literal("reset").executes(ctx -> {
+            ServerPlayer player = ctx.getSource().getPlayerOrException();
+            player.setData(EndlessHeavens.CULTIVATION, new Cultivation());
+            CultivationLogic.applyBonuses(player);
+            return 1;
+        }));
+        var roots = Commands.literal("root");
+        for (SpiritRoot r : SpiritRoot.values()) {
+            roots.then(Commands.literal(r.getSerializedName()).executes(ctx -> {
+                ServerPlayer player = ctx.getSource().getPlayerOrException();
+                CultivationLogic.get(player).setRoot(r);
+                CultivationLogic.applyBonuses(player);
+                return 1;
+            }));
+        }
+        root.then(roots);
+        event.getDispatcher().register(root);
+    }
+
+    /** Makes the player ready for the next stage or breakthrough. */
+    public static void fill(ServerPlayer player) {
+        Cultivation c = CultivationLogic.get(player);
+        c.setBody(c.trainingCap());
+        c.setInsight(c.trainingCap());
+        if (c.realm() != Realm.BODY_TEMPERING) for (Meridian m : Meridian.ALL) if (c.meridian(m) == 0) c.setMeridian(m, 1);
+        CultivationLogic.applyBonuses(player);
+        c.setQi(c.maxQi());
+        c.setProgress(c.requiredProgress());
+        if (!c.isLastStage()) CultivationLogic.advance(player, c.realm(), c.stage() + 1);
     }
 }

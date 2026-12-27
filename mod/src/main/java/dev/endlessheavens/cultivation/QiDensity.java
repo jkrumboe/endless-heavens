@@ -1,0 +1,75 @@
+package dev.endlessheavens.cultivation;
+
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
+
+/** How rich the Qi is somewhere. Worked out from the world seed, so nothing has to be stored. */
+public final class QiDensity {
+    /** The world is split into squares of this many chunks, and each one hides a spirit vein. */
+    private static final int CELL = 14;
+    private static final int VEIN_RADIUS = 36;
+
+    private QiDensity() {}
+
+    public record Vein(int x, int z, int grade) {}
+
+    public static float at(ServerLevel level, BlockPos pos) {
+        var biome = level.getBiome(pos);
+        float density = 1;
+        if (biome.is(BiomeTags.IS_MOUNTAIN)) density += 0.4F;
+        else if (biome.is(BiomeTags.IS_FOREST) || biome.is(BiomeTags.IS_JUNGLE)) density += 0.2F;
+        else if (biome.is(BiomeTags.IS_NETHER)) density -= 0.4F;
+        else if (biome.is(BiomeTags.IS_END)) density += 0.3F;
+        density += Mth.clamp((pos.getY() - 80) / 200F, -0.2F, 0.4F);
+        Vein vein = nearestVein(level, pos);
+        if (vein != null) {
+            double distance = Math.sqrt(square(pos.getX() - vein.x) + square(pos.getZ() - vein.z));
+            if (distance < VEIN_RADIUS) density += (float) ((0.8 + 0.5 * vein.grade) * (1 - distance / VEIN_RADIUS));
+        }
+        return Math.max(0.3F, density);
+    }
+
+    /** The closest vein in the surrounding squares, or null where there are none. */
+    @Nullable
+    public static Vein nearestVein(ServerLevel level, BlockPos pos) {
+        if (level.dimensionType().hasCeiling()) return null;
+        ChunkPos chunk = new ChunkPos(pos);
+        int cx = Math.floorDiv(chunk.x, CELL), cz = Math.floorDiv(chunk.z, CELL);
+        Vein best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (int x = cx - 1; x <= cx + 1; x++) {
+            for (int z = cz - 1; z <= cz + 1; z++) {
+                Vein vein = veinInCell(level.getSeed(), x, z);
+                double distance = square(pos.getX() - vein.x) + square(pos.getZ() - vein.z);
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = vein;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static Vein veinInCell(long seed, int cellX, int cellZ) {
+        long h = seed ^ cellX * 341873128712L ^ cellZ * 132897987541L ^ 0x51F7L;
+        h = (h ^ h >>> 33) * 0xff51afd7ed558ccdL;
+        h = (h ^ h >>> 33) * 0xc4ceb9fe1a85ec53L;
+        h ^= h >>> 33;
+        int size = CELL * 16;
+        int x = cellX * size + (int) Math.floorMod(h, (long) size);
+        int z = cellZ * size + (int) Math.floorMod(h >>> 20, (long) size);
+        int roll = (int) Math.floorMod(h >>> 40, 10L);
+        return new Vein(x, z, roll < 6 ? 1 : roll < 9 ? 2 : 3);
+    }
+
+    /** 0 thin to 4 overflowing, for display. */
+    public static int tier(float density) {
+        return density < 0.9F ? 0 : density < 1.3F ? 1 : density < 1.8F ? 2 : density < 2.4F ? 3 : 4;
+    }
+
+    private static double square(double v) { return v * v; }
+}

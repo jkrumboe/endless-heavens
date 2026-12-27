@@ -4,6 +4,7 @@ import dev.endlessheavens.Config;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.entity.MeditationSeat;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -11,16 +12,21 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.levelgen.Heightmap;
 
-/** Server-side rules: gaining Qi, meditating, advancing and tribulations. */
+/** Server-side rules: gaining Qi, meditating, training, advancing and tribulations. */
 public final class CultivationLogic {
     private static final int STRIKE_INTERVAL = 40;
-    private static final float PASSIVE_QI_PER_SECOND = 1F;
+    public static final float DANGEROUS_DEVIATION = 60;
 
     private CultivationLogic() {}
 
@@ -33,15 +39,48 @@ public final class CultivationLogic {
         if (c.techniqueCooldown > 0) c.techniqueCooldown--;
         if (!player.isAlive()) return;
         if (c.inTribulation()) tickTribulation(player, c);
-
         if (player.tickCount % 20 != 0) return;
+
+        float density = QiDensity.at(player.serverLevel(), player.blockPosition());
+        if (Math.abs(density - c.density) > 0.02F) {
+            c.density = density;
+            c.markChanged();
+        }
+        float regen = (float) (1 + c.stat(Stat.QI_REGEN));
         if (isMeditating(player)) {
-            c.setQi(c.qi() + c.maxQi() * 0.05F);
-            addProgress(player, 1F);
+            c.setQi(c.qi() + c.maxQi() * 0.05F * density * regen);
+            addProgress(player, (float) (density * Math.max(0.1, 1 + c.stat(Stat.CULTIVATION))));
+            addInsight(player, 0.05F);
+            c.setDeviation(c.deviation() - 0.4F);
             player.serverLevel().sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.6, player.getZ(),
-                    12, 0.4, 0.3, 0.4, 0.6);
+                    Math.round(10 * density), 0.4, 0.3, 0.4, 0.6);
         } else {
-            c.setQi(c.qi() + PASSIVE_QI_PER_SECOND);
+            c.setQi(c.qi() + (1 + c.maxQi() * 0.004F) * regen);
+        }
+        tickDeviation(player, c);
+        if (player.tickCount % 100 == 0) discoverBiome(player, c);
+        if (c.realm() != Realm.BODY_TEMPERING) showNearbyVein(player);
+    }
+
+    private static void discoverBiome(ServerPlayer player, Cultivation c) {
+        player.serverLevel().getBiome(player.blockPosition()).unwrapKey().ifPresent(key -> {
+            if (c.discover("biome/" + key.location())) {
+                addInsight(player, 5);
+                player.displayClientMessage(Component.translatable("message.endlessheavens.discovery"), true);
+            }
+        });
+    }
+
+    /** Qi Sight: cultivators of the second realm see a pillar of light over spirit veins. */
+    private static void showNearbyVein(ServerPlayer player) {
+        QiDensity.Vein vein = QiDensity.nearestVein(player.serverLevel(), player.blockPosition());
+        if (vein == null || player.distanceToSqr(vein.x(), player.getY(), vein.z()) > 64 * 64) return;
+        BlockPos pos = new BlockPos(vein.x(), 0, vein.z());
+        if (!player.serverLevel().isLoaded(pos)) return;
+        int ground = player.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, vein.x(), vein.z());
+        for (int y = 0; y < 14; y++) {
+            player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true, vein.x() + 0.5, ground + y, vein.z() + 0.5,
+                    vein.grade(), 0.3, 0.4, 0.3, 0.005);
         }
     }
 
@@ -58,7 +97,7 @@ public final class CultivationLogic {
         }
         if (!player.isAlive() || player.isSpectator()) return;
         if (!player.onGround() || player.isPassenger() || player.isInWater() || get(player).inTribulation()) {
-            player.displayClientMessage(Component.translatable("message.endlessheavens.cannot_meditate"), true);
+            hint(player, "cannot_meditate");
             return;
         }
         MeditationSeat seat = new MeditationSeat(EndlessHeavens.MEDITATION_SEAT.get(), player.serverLevel());
@@ -68,70 +107,163 @@ public final class CultivationLogic {
         player.startRiding(seat, true);
     }
 
-    // --- Advancing ---
+    // --- Training the three pillars ---
+
+    public static void addBody(ServerPlayer player, float amount) {
+        Cultivation c = get(player);
+        int before = (int) c.body() / 20;
+        c.setBody(c.body() + amount * (float) (1 + c.stat(Stat.BODY_GAIN)) * speed());
+        if ((int) c.body() / 20 != before) applyBonuses(player);
+    }
+
+    public static void addInsight(ServerPlayer player, float amount) {
+        Cultivation c = get(player);
+        c.setInsight(c.insight() + amount * (float) (1 + c.stat(Stat.INSIGHT_GAIN)) * speed());
+    }
+
+    private static float speed() { return Config.CULTIVATION_SPEED.get().floatValue(); }
 
     public static void addProgress(ServerPlayer player, float amount) {
         Cultivation c = get(player);
         if (c.isProgressFull() || c.inTribulation()) return;
-        c.setProgress(c.progress() + amount * Config.CULTIVATION_SPEED.get().floatValue());
+        c.setProgress(c.progress() + amount * speed());
         if (!c.isProgressFull()) return;
 
         if (!c.isLastStage()) {
             advance(player, c.realm(), c.stage() + 1);
         } else if (!c.realm().isLast()) {
             player.sendSystemMessage(Component.translatable("message.endlessheavens.bottleneck",
-                    Component.keybind("key.endlessheavens.breakthrough")).withStyle(ChatFormatting.GOLD));
+                    Component.keybind("key.endlessheavens.breakthrough"), Component.keybind("key.endlessheavens.screen")).withStyle(ChatFormatting.GOLD));
         } else {
             player.sendSystemMessage(Component.translatable("message.endlessheavens.world_limit")
                     .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
         }
     }
 
+    public static void openMeridian(ServerPlayer player, Meridian meridian, int choice) {
+        Cultivation c = get(player);
+        if (choice < 1 || choice > 2 || c.meridian(meridian) != 0) return;
+        if (c.realm() == Realm.BODY_TEMPERING) hint(player, "meridian_realm");
+        else if (c.insight() < c.insightForNextMeridian()) hint(player, "meridian_insight");
+        else if (c.qi() < c.qiCostOfNextMeridian()) hint(player, "not_enough_qi");
+        else {
+            c.setQi(c.qi() - c.qiCostOfNextMeridian());
+            c.setMeridian(meridian, choice);
+            applyBonuses(player);
+            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1F, 1.2F);
+            player.serverLevel().sendParticles(ParticleTypes.GLOW, player.getX(), player.getY() + 1, player.getZ(), 25, 0.4, 0.6, 0.4, 0.05);
+        }
+    }
+
+    /** Changing the main art unsettles your Qi, unless you were still on the basics. */
+    public static boolean learnManual(ServerPlayer player, Manual manual) {
+        Cultivation c = get(player);
+        if (c.manual() == manual) {
+            hint(player, "manual_known");
+            return false;
+        }
+        if (c.manual() != Manual.BREATHING_BASICS) {
+            c.setProgress(c.progress() / 2);
+            addDeviation(player, 15);
+        }
+        c.setManual(manual);
+        if (c.discover("manual/" + manual.getSerializedName())) addInsight(player, 10);
+        applyBonuses(player);
+        player.sendSystemMessage(Component.translatable("message.endlessheavens.manual_learned", manual.displayName()));
+        return true;
+    }
+
+    // --- Qi deviation ---
+
+    public static void addDeviation(ServerPlayer player, float amount) {
+        Cultivation c = get(player);
+        c.setDeviation(c.deviation() + amount * (float) Math.max(0.1, 1 - c.stat(Stat.CALM)));
+        if (c.deviation() < 100) return;
+        c.setDeviation(50);
+        c.setProgress(c.progress() * 0.6F);
+        c.setQi(0);
+        player.hurt(player.damageSources().magic(), player.getMaxHealth() * 0.4F);
+        player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200));
+        player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 1200));
+        player.sendSystemMessage(Component.translatable("message.endlessheavens.backlash").withStyle(ChatFormatting.DARK_RED));
+    }
+
+    private static void tickDeviation(ServerPlayer player, Cultivation c) {
+        if (player.tickCount % 40 == 0) c.setDeviation(c.deviation() - 0.05F);
+        if (c.deviation() >= DANGEROUS_DEVIATION && player.getRandom().nextInt(45) == 0) {
+            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 120));
+            hint(player, "deviation_warning");
+        }
+    }
+
+    // --- Advancing ---
+
     public static void advance(ServerPlayer player, Realm realm, int stage) {
         Cultivation c = get(player);
+        boolean newRealm = realm != c.realm();
         c.set(realm, stage);
+        if (realm != Realm.BODY_TEMPERING && c.root() == SpiritRoot.NONE) {
+            c.setRoot(SpiritRoot.random(player.getRandom()));
+            player.sendSystemMessage(Component.translatable("message.endlessheavens.root", c.root().displayName()));
+        }
+        while (c.foundations().size() < realm.ordinal()) c.foundations().add(Foundation.SOLID); // only commands skip breakthroughs
         c.setQi(c.maxQi());
         applyBonuses(player);
         player.setHealth(player.getMaxHealth());
         ServerLevel level = player.serverLevel();
-        level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1F, 0.7F);
-        level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0.08);
+        level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1F, newRealm ? 0.5F : 0.8F);
+        level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1, player.getZ(), newRealm ? 120 : 30, 0.5, 0.8, 0.5, newRealm ? 0.25 : 0.08);
         player.sendSystemMessage(Component.translatable("message.endlessheavens.advanced", c.title()));
+        if (newRealm) player.sendSystemMessage(Component.translatable("message.endlessheavens.realm." + realm.ordinal()).withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
     }
 
     public static void applyBonuses(ServerPlayer player) {
         Cultivation c = get(player);
         int realm = c.realm().ordinal();
-        bonus(player, Attributes.MAX_HEALTH, 2 * c.level() + 4 * realm, AttributeModifier.Operation.ADD_VALUE);
-        bonus(player, Attributes.ATTACK_DAMAGE, 0.5 * c.level() + realm, AttributeModifier.Operation.ADD_VALUE);
-        bonus(player, Attributes.MOVEMENT_SPEED, 0.02 * c.level(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        double foundation = c.foundationBonus();
+        bonus(player, Attributes.MAX_HEALTH, "cultivation", 2 * c.level() + 4 * realm + Math.floor(c.body() / 20), Operation.ADD_VALUE);
+        bonus(player, Attributes.MAX_HEALTH, "arts", c.stat(Stat.HEALTH) + foundation, Operation.ADD_MULTIPLIED_TOTAL);
+        bonus(player, Attributes.ATTACK_DAMAGE, "cultivation", 0.5 * c.level() + realm, Operation.ADD_VALUE);
+        bonus(player, Attributes.ATTACK_DAMAGE, "arts", c.stat(Stat.ATTACK) + foundation, Operation.ADD_MULTIPLIED_TOTAL);
+        bonus(player, Attributes.MOVEMENT_SPEED, "cultivation", 0.015 * c.level() + c.stat(Stat.SPEED), Operation.ADD_MULTIPLIED_BASE);
+        bonus(player, Attributes.ARMOR, "cultivation", (2 + 2 * realm) * c.stat(Stat.ARMOR) * 5, Operation.ADD_VALUE);
+        if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
     }
 
-    private static void bonus(ServerPlayer player, Holder<Attribute> attribute, double amount, AttributeModifier.Operation op) {
+    private static void bonus(ServerPlayer player, Holder<Attribute> attribute, String id, double amount, Operation op) {
         var instance = player.getAttribute(attribute);
         if (instance != null) {
             // Saved with the player, so health above 20 survives a relog.
-            instance.addOrReplacePermanentModifier(new AttributeModifier(EndlessHeavens.id("cultivation"), amount, op));
+            instance.addOrReplacePermanentModifier(new AttributeModifier(EndlessHeavens.id(id), amount, op));
         }
     }
 
     // --- Tribulation: survive the lightning to enter the next realm ---
 
+    /** The reason a breakthrough cannot start yet, or null. Also used by the screen. */
+    public static String breakthroughProblem(Cultivation c) {
+        if (c.realm().isLast()) return c.isLastStage() && c.isProgressFull() ? "world_limit" : "not_ready";
+        if (!c.isLastStage() || !c.isProgressFull()) return "not_ready";
+        if (c.body() < c.trainingNeeded()) return "need_body";
+        if (c.insight() < c.trainingNeeded()) return "need_insight";
+        if (c.realm() == Realm.QI_AWAKENING && c.openMeridians() < Meridian.ALL.length) return "need_meridians";
+        if (c.qi() < c.maxQi()) return "need_full_qi";
+        return null;
+    }
+
     public static void tryBreakthrough(ServerPlayer player) {
         Cultivation c = get(player);
         if (!player.isAlive() || player.isSpectator() || c.inTribulation()) return;
-        String problem = null;
-        if (!c.isLastStage() || !c.isProgressFull()) problem = "not_ready";
-        else if (c.realm().isLast()) problem = "world_limit";
-        else if (c.qi() < c.maxQi()) problem = "need_full_qi";
-        else if (!player.serverLevel().canSeeSky(player.blockPosition())) problem = "need_sky";
+        String problem = breakthroughProblem(c);
+        if (problem == null && !player.serverLevel().canSeeSky(player.blockPosition())) problem = "need_sky";
         if (problem != null) {
-            player.displayClientMessage(Component.translatable("message.endlessheavens." + problem), true);
+            hint(player, problem);
             return;
         }
         if (isMeditating(player)) player.stopRiding();
-        c.strikesLeft = 3 + c.realm().ordinal();
+        c.strikesLeft = 3 + c.realm().ordinal() + (c.deviation() >= DANGEROUS_DEVIATION ? 2 : 0);
         c.strikeTimer = STRIKE_INTERVAL;
+        c.tribulationDamage = 0;
         player.sendSystemMessage(Component.translatable("message.endlessheavens.tribulation", c.strikesLeft)
                 .withStyle(ChatFormatting.RED));
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 2F, 0.5F);
@@ -147,12 +279,27 @@ public final class CultivationLogic {
             bolt.setVisualOnly(true); // no fire and no harm to anything nearby
             level.addFreshEntity(bolt);
         }
+        float before = player.getHealth();
         player.hurt(level.damageSources().lightningBolt(),
-                Config.TRIBULATION_DAMAGE.get().floatValue() + c.realm().ordinal());
+                Config.TRIBULATION_DAMAGE.get().floatValue() + 2 * c.realm().ordinal());
+        c.tribulationDamage += Math.max(0, before - player.getHealth());
         // Death is handled by failTribulation, which has already ended it.
-        if (player.isAlive() && c.inTribulation() && --c.strikesLeft == 0) {
-            advance(player, Realm.byIndex(c.realm().ordinal() + 1), 0);
-        }
+        if (player.isAlive() && c.inTribulation() && --c.strikesLeft == 0) completeBreakthrough(player, c);
+    }
+
+    private static void completeBreakthrough(ServerPlayer player, Cultivation c) {
+        Foundation foundation = Foundation.fromScore(foundationScore(c, c.tribulationDamage / player.getMaxHealth()));
+        c.foundations().add(foundation);
+        advance(player, Realm.byIndex(c.realm().ordinal() + 1), 0);
+        addInsight(player, 15);
+        player.sendSystemMessage(Component.translatable("message.endlessheavens.foundation", foundation.displayName()));
+    }
+
+    /** 0 to about 110. Training beyond the minimum, a clean tribulation and a calm mind all count. */
+    public static double foundationScore(Cultivation c, double healthLost) {
+        double body = Mth.clamp(c.body() / c.trainingNeeded() - 1, 0, 1);
+        double insight = Mth.clamp(c.insight() / c.trainingNeeded() - 1, 0, 1);
+        return 25 * body + 25 * insight + 30 * (1 - Mth.clamp(healthLost, 0, 1)) + 20 * (1 - c.deviation() / 100) + c.manual().foundation;
     }
 
     public static void failTribulation(ServerPlayer player) {
@@ -161,6 +308,10 @@ public final class CultivationLogic {
         c.strikesLeft = 0;
         c.setProgress(c.progress() / 2);
         player.sendSystemMessage(Component.translatable("message.endlessheavens.tribulation_failed").withStyle(ChatFormatting.RED));
+    }
+
+    public static void hint(ServerPlayer player, String key) {
+        player.displayClientMessage(Component.translatable("message.endlessheavens." + key), true);
     }
 
     // --- Realm suppression ---

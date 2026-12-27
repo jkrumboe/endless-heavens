@@ -2,6 +2,7 @@ package dev.endlessheavens.client;
 
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Cultivation;
+import dev.endlessheavens.cultivation.QiDensity;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -20,13 +21,18 @@ final class CultivationHud {
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator() || mc.getDebugOverlay().showDebugScreen()) return;
         Cultivation c = mc.player.getData(EndlessHeavens.CULTIVATION);
 
-        g.fill(X - 3, Y - 3, X + WIDTH + 3, Y + 37, 0x90000000);
+        g.fill(X - 3, Y - 3, X + WIDTH + 3, Y + (c.deviation() >= 20 ? 50 : 46), 0x90000000);
         g.drawString(mc.font, c.title(), X, Y, 0xFFFFFF);
         bar(g, mc, Y + 11, c.qi() / c.maxQi(), 0xFF2F8FD8,
                 Component.translatable("hud.endlessheavens.qi", (int) c.qi(), (int) c.maxQi()));
         bar(g, mc, Y + 24, c.progress() / c.requiredProgress(), 0xFFB8862B, c.isProgressFull()
                 ? Component.translatable("hud.endlessheavens.bottleneck")
                 : Component.translatable("hud.endlessheavens.progress", (int) (100 * c.progress() / c.requiredProgress())));
+        g.drawString(mc.font, Component.translatable("hud.endlessheavens.density",
+                Component.translatable("density.endlessheavens." + QiDensity.tier(c.density))), X, Y + 36, 0xB8B0A0);
+        if (c.deviation() >= 20) { // a red line that fills up as control slips away
+            g.fill(X, Y + 46, X + Math.round(WIDTH * c.deviation() / 100), Y + 48, 0xFFD02828);
+        }
     }
 
     private static void bar(GuiGraphics g, Minecraft mc, int y, float fraction, int color, Component label) {

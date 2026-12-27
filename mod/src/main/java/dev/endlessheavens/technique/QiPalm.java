@@ -2,6 +2,7 @@ package dev.endlessheavens.technique;
 
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
+import dev.endlessheavens.cultivation.Stat;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -32,8 +33,8 @@ public final class QiPalm {
             return;
         }
         c.setQi(c.qi() - COST);
-        c.techniqueCooldown = COOLDOWN;
-        strike(player, 5F + 1.5F * c.level());
+        c.techniqueCooldown = (int) (COOLDOWN * (1 - c.stat(Stat.COOLDOWN)));
+        strike(player, (float) ((5 + 1.5 * c.level()) * (1 + c.stat(Stat.TECHNIQUE_DAMAGE) + c.foundationBonus())));
     }
 
     public static void strike(LivingEntity user, float damage) {

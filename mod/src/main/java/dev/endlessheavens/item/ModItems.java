@@ -1,0 +1,55 @@
+package dev.endlessheavens.item;
+
+import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.cultivation.Manual;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModItems {
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndlessHeavens.MODID);
+    private static final DeferredRegister.DataComponents COMPONENTS =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, EndlessHeavens.MODID);
+    private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, EndlessHeavens.MODID);
+
+    /** Which cultivation art a manual teaches. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Manual>> MANUAL =
+            COMPONENTS.registerComponentType("manual", b -> b.persistent(Manual.CODEC)
+                    .networkSynchronized(ByteBufCodecs.fromCodec(Manual.CODEC)));
+
+    public static final DeferredItem<ManualItem> CULTIVATION_MANUAL = ITEMS.registerItem("cultivation_manual", ManualItem::new,
+            new Item.Properties().stacksTo(1));
+    public static final DeferredItem<Item> ROGUE_CULTIVATOR_EGG = ITEMS.register("rogue_cultivator_spawn_egg",
+            () -> new DeferredSpawnEggItem(EndlessHeavens.ROGUE_CULTIVATOR, 0x2B2B3A, 0x4FD8E8, new Item.Properties()));
+
+    static {
+        TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.endlessheavens"))
+                .icon(() -> manual(Manual.HEAVEN_SWALLOWING)).displayItems((params, out) -> {
+                    for (Manual m : Manual.values()) if (m != Manual.BREATHING_BASICS) out.accept(manual(m));
+                    ITEMS.getEntries().forEach(e -> { if (e.get() != CULTIVATION_MANUAL.get()) out.accept(e.get()); });
+                }).build());
+    }
+
+    private ModItems() {}
+
+    public static ItemStack manual(Manual manual) {
+        ItemStack stack = new ItemStack(CULTIVATION_MANUAL.get());
+        stack.set(MANUAL.get(), manual);
+        return stack;
+    }
+
+    public static void register(IEventBus modBus) {
+        COMPONENTS.register(modBus);
+        ITEMS.register(modBus);
+        TABS.register(modBus);
+    }
+}

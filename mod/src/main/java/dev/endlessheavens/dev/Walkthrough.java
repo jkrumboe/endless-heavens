@@ -1,0 +1,63 @@
+package dev.endlessheavens.dev;
+
+import static dev.endlessheavens.dev.ScreenshotRun.*;
+
+import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.client.screen.CultivationScreen;
+import dev.endlessheavens.cultivation.Cultivation;
+import dev.endlessheavens.cultivation.CultivationEvents;
+import dev.endlessheavens.cultivation.CultivationLogic;
+import dev.endlessheavens.cultivation.Manual;
+import dev.endlessheavens.cultivation.Meridian;
+import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.entity.RogueCultivator;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.level.ServerPlayer;
+import org.lwjgl.glfw.GLFW;
+
+/** What the scripted playthrough does. */
+final class Walkthrough {
+    static void plan(Minecraft mc) {
+        step(5, () -> press(GLFW.GLFW_KEY_V));
+        step(60, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        step(5, () -> { log(mc); shot(mc, "01_meditating"); });
+        step(20, () -> { press(GLFW.GLFW_KEY_V); mc.options.setCameraType(CameraType.FIRST_PERSON); });
+        step(20, () -> server(mc, p -> spawnRogue(p, Realm.QI_TRANSFORMATION)));
+        step(4, () -> press(GLFW.GLFW_KEY_R));
+        step(10, () -> { log(mc); shot(mc, "02_palm_on_stronger"); });
+        step(20, () -> server(mc, p -> {
+            CultivationLogic.advance(p, Realm.QI_AWAKENING, 2);
+            CultivationLogic.learnManual(p, Manual.HEAVEN_SWALLOWING);
+            Cultivation c = CultivationLogic.get(p);
+            c.setInsight(170);
+            c.setBody(120);
+            for (Meridian m : new Meridian[] {Meridian.CROWN, Meridian.THROAT, Meridian.HEART, Meridian.RIGHT_ARM}) c.setMeridian(m, m.ordinal() % 2 + 1);
+            c.setQi(c.maxQi());
+        }));
+        step(8, () -> press(GLFW.GLFW_KEY_K));
+        step(5, () -> { log(mc); shot(mc, "03_overview"); });
+        step(8, () -> {
+            CultivationScreen screen = CultivationScreen.open(1);
+            screen.select(Meridian.DANTIAN);
+            mc.setScreen(screen);
+        });
+        step(5, () -> shot(mc, "04_meridians"));
+        step(8, () -> mc.setScreen(CultivationScreen.open(2)));
+        step(5, () -> shot(mc, "05_guide"));
+        step(20, () -> { mc.setScreen(null); server(mc, CultivationEvents::fill); });
+        step(44, () -> press(GLFW.GLFW_KEY_B));
+        step(150, () -> shot(mc, "06_tribulation"));
+        step(5, () -> { log(mc); shot(mc, "07_after_breakthrough"); });
+    }
+
+    static void spawnRogue(ServerPlayer p, Realm realm) {
+        RogueCultivator mob = new RogueCultivator(EndlessHeavens.ROGUE_CULTIVATOR.get(), p.serverLevel());
+        var pos = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(3.5));
+        mob.moveTo(pos.x, pos.y, pos.z, p.getYRot() + 180, 0);
+        mob.setYHeadRot(p.getYRot() + 180);
+        mob.setNoAi(true);
+        mob.setRealm(realm);
+        p.serverLevel().addFreshEntity(mob);
+    }
+}

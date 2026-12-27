@@ -3,8 +3,10 @@ package dev.endlessheavens.network;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
+import dev.endlessheavens.cultivation.Meridian;
 import dev.endlessheavens.technique.QiPalm;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -18,25 +20,22 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public final class Network {
     private Network() {}
 
-    /** Server to client: the player's own cultivation, for the HUD. */
-    public record SyncPayload(int realm, int stage, float qi, float progress) implements CustomPacketPayload {
+    /** Server to client: the player's own cultivation, for the HUD and screens. */
+    public record SyncPayload(CompoundTag data) implements CustomPacketPayload {
         public static final Type<SyncPayload> TYPE = new Type<>(EndlessHeavens.id("sync"));
-        public static final StreamCodec<ByteBuf, SyncPayload> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, SyncPayload::realm, ByteBufCodecs.VAR_INT, SyncPayload::stage,
-                ByteBufCodecs.FLOAT, SyncPayload::qi, ByteBufCodecs.FLOAT, SyncPayload::progress, SyncPayload::new);
+        public static final StreamCodec<ByteBuf, SyncPayload> CODEC = ByteBufCodecs.COMPOUND_TAG.map(SyncPayload::new, SyncPayload::data);
 
         @Override
         public Type<SyncPayload> type() { return TYPE; }
     }
 
-    /** Client to server: a key was pressed. The server decides whether it is allowed. */
-    public record ActionPayload(int action) implements CustomPacketPayload {
-        public static final int MEDITATE = 0;
-        public static final int QI_PALM = 1;
-        public static final int BREAKTHROUGH = 2;
+    /** What a key press or button asks for. The server decides whether it is allowed. */
+    public enum Action { MEDITATE, TECHNIQUE, BREAKTHROUGH, OPEN_MERIDIAN }
+
+    public record ActionPayload(int action, int a, int b) implements CustomPacketPayload {
         public static final Type<ActionPayload> TYPE = new Type<>(EndlessHeavens.id("action"));
-        public static final StreamCodec<ByteBuf, ActionPayload> CODEC =
-                ByteBufCodecs.VAR_INT.map(ActionPayload::new, ActionPayload::action);
+        public static final StreamCodec<ByteBuf, ActionPayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, ActionPayload::action,
+                ByteBufCodecs.VAR_INT, ActionPayload::a, ByteBufCodecs.VAR_INT, ActionPayload::b, ActionPayload::new);
 
         @Override
         public Type<ActionPayload> type() { return TYPE; }
@@ -44,24 +43,35 @@ public final class Network {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
+        var registrar = event.registrar("2");
         registrar.playToClient(SyncPayload.TYPE, SyncPayload.CODEC, (payload, context) ->
-                context.player().setData(EndlessHeavens.CULTIVATION,
-                        new Cultivation(payload.realm, payload.stage, payload.qi, payload.progress)));
+                context.player().setData(EndlessHeavens.CULTIVATION, Cultivation.load(payload.data)));
         registrar.playToServer(ActionPayload.TYPE, ActionPayload.CODEC, (payload, context) -> {
-            if (!(context.player() instanceof ServerPlayer player)) return;
-            switch (payload.action) {
-                case ActionPayload.MEDITATE -> CultivationLogic.toggleMeditation(player);
-                case ActionPayload.QI_PALM -> QiPalm.tryUse(player);
-                case ActionPayload.BREAKTHROUGH -> CultivationLogic.tryBreakthrough(player);
-                default -> { }
+            if (context.player() instanceof ServerPlayer player && payload.action >= 0 && payload.action < Action.values().length) {
+                handle(player, Action.values()[payload.action], payload.a, payload.b);
             }
         });
     }
 
+    private static void handle(ServerPlayer player, Action action, int a, int b) {
+        switch (action) {
+            case MEDITATE -> CultivationLogic.toggleMeditation(player);
+            case TECHNIQUE -> QiPalm.tryUse(player);
+            case BREAKTHROUGH -> CultivationLogic.tryBreakthrough(player);
+            case OPEN_MERIDIAN -> {
+                if (a >= 0 && a < Meridian.ALL.length) CultivationLogic.openMeridian(player, Meridian.ALL[a], b);
+            }
+        }
+    }
+
+    /** Client side only. */
+    public static void send(Action action, int a, int b) {
+        PacketDistributor.sendToServer(new ActionPayload(action.ordinal(), a, b));
+    }
+
     public static void sync(ServerPlayer player, Cultivation c) {
         if (player.connection != null && player.connection.hasChannel(SyncPayload.TYPE)) {
-            PacketDistributor.sendToPlayer(player, new SyncPayload(c.realm().ordinal(), c.stage(), c.qi(), c.progress()));
+            PacketDistributor.sendToPlayer(player, new SyncPayload(c.save()));
         }
     }
 }

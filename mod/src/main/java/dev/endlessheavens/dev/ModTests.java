@@ -1,14 +1,20 @@
 package dev.endlessheavens.dev;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.serialization.JsonOps;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
+import dev.endlessheavens.cultivation.Foundation;
+import dev.endlessheavens.cultivation.Manual;
+import dev.endlessheavens.cultivation.Meridian;
+import dev.endlessheavens.cultivation.QiDensity;
 import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.cultivation.SpiritRoot;
+import dev.endlessheavens.cultivation.Stat;
 import dev.endlessheavens.entity.RogueCultivator;
 import dev.endlessheavens.technique.QiPalm;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -61,8 +67,17 @@ public class ModTests {
 
     @GameTest(template = ARENA)
     public static void dataSurvivesSaving(GameTestHelper h) {
-        var json = Cultivation.CODEC.encodeStart(JsonOps.INSTANCE, new Cultivation(1, 2, 77, 33)).getOrThrow();
-        Cultivation c = Cultivation.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        Cultivation original = new Cultivation(1, 2, 77, 33);
+        original.setRoot(SpiritRoot.ICE);
+        original.setManual(Manual.STONE_BODY);
+        original.setMeridian(Meridian.HEART, 2);
+        original.foundations().add(Foundation.PERFECT);
+        original.setBody(44);
+        original.discover("biome/test");
+        Cultivation c = Cultivation.load(original.save());
+        h.assertTrue(c.save().equals(original.save()), "saving twice should give the same data");
+        h.assertTrue(c.root() == SpiritRoot.ICE && c.manual() == Manual.STONE_BODY && c.meridian(Meridian.HEART) == 2
+                && c.foundations().equals(List.of(Foundation.PERFECT)) && !c.discover("biome/test"), "details lost");
         h.assertTrue(c.realm() == Realm.QI_AWAKENING && c.stage() == 2, "realm or stage lost");
         near(h, c.qi(), 77, "qi");
         near(h, c.progress(), 33, "progress");
@@ -106,8 +121,8 @@ public class ModTests {
         h.onEachTick(() -> CultivationLogic.tick(p));
         h.runAfterDelay(105, () -> {
             h.assertTrue(CultivationLogic.isMeditating(p), "should still be sitting");
-            h.assertTrue(c.qi() >= 24, "qi should rise, was " + c.qi());
-            h.assertTrue(c.progress() >= 4.9, "progress should rise, was " + c.progress());
+            h.assertTrue(c.qi() >= 15, "qi should rise, was " + c.qi());
+            h.assertTrue(c.progress() >= 3, "progress should rise, was " + c.progress());
             p.hurt(h.getLevel().damageSources().generic(), 1);
             h.assertTrue(!CultivationLogic.isMeditating(p), "damage should end meditation");
             done(h, p);
@@ -123,9 +138,16 @@ public class ModTests {
         CultivationLogic.addProgress(p, 1000);
         CultivationLogic.addProgress(p, 1000);
         h.assertTrue(c.realm() == Realm.BODY_TEMPERING && c.stage() == 2 && c.isProgressFull(), "should wait at the bottleneck");
+        h.assertTrue("need_body".equals(CultivationLogic.breakthroughProblem(c)), "needs body");
+        c.setBody(50);
+        h.assertTrue("need_insight".equals(CultivationLogic.breakthroughProblem(c)), "needs insight");
+        c.setInsight(50);
         c.setQi(10);
+        h.assertTrue("need_full_qi".equals(CultivationLogic.breakthroughProblem(c)), "needs qi");
         CultivationLogic.tryBreakthrough(p);
-        h.assertTrue(!c.inTribulation(), "needs full qi");
+        h.assertTrue(!c.inTribulation(), "must not start without full qi");
+        c.setQi(c.maxQi());
+        h.assertTrue(CultivationLogic.breakthroughProblem(c) == null, "should be ready");
         done(h, p);
     }
 
@@ -142,7 +164,8 @@ public class ModTests {
         h.runAfterDelay(65 + 130, () -> {
             h.assertTrue(p.isAlive(), "should survive at full health");
             h.assertTrue(c.realm() == Realm.QI_AWAKENING && c.stage() == 0, "should enter Qi Awakening");
-            near(h, p.getMaxHealth(), 30, "max health");
+            h.assertTrue(p.getMaxHealth() > 30, "max health should grow, was " + p.getMaxHealth());
+            h.assertTrue(c.foundations().size() == 1 && c.root() != SpiritRoot.NONE, "should get a foundation and a root");
             done(h, p);
         });
     }
@@ -167,6 +190,10 @@ public class ModTests {
     private static Cultivation atBottleneck(ServerPlayer p) {
         CultivationLogic.advance(p, Realm.BODY_TEMPERING, 2);
         Cultivation c = CultivationLogic.get(p);
+        c.setBody(c.trainingCap());
+        c.setInsight(c.trainingCap());
+        CultivationLogic.applyBonuses(p);
+        p.setHealth(p.getMaxHealth());
         c.setProgress(c.requiredProgress());
         return c;
     }
@@ -212,5 +239,89 @@ public class ModTests {
         h.assertTrue(plains.getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream()
                 .anyMatch(s -> s.type == EndlessHeavens.ROGUE_CULTIVATOR.get()), "missing from plains spawns");
         h.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void oldSavesStillLoad(GameTestHelper h) {
+        CompoundTag old = new CompoundTag(); // exactly what version 0.1 wrote
+        old.putInt("realm", 2);
+        old.putInt("stage", 1);
+        old.putFloat("qi", 120);
+        old.putFloat("progress", 99);
+        Cultivation c = Cultivation.load(old);
+        h.assertTrue(c.realm() == Realm.QI_TRANSFORMATION && c.stage() == 1 && c.foundations().size() == 2, "0.1 character damaged");
+        near(h, c.qi(), 120, "qi");
+        near(h, c.progress(), 99, "progress");
+        h.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void meridiansCostQiAndGiveTheChosenEffect(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        Cultivation c = CultivationLogic.get(p);
+        CultivationLogic.openMeridian(p, Meridian.HEART, 1);
+        h.assertTrue(c.openMeridians() == 0, "locked in the first realm");
+        CultivationLogic.advance(p, Realm.QI_AWAKENING, 2);
+        c.setRoot(SpiritRoot.FIRE);
+        c.setInsight(200);
+        CultivationLogic.applyBonuses(p);
+        float health = p.getMaxHealth(), qi = c.qi();
+        CultivationLogic.openMeridian(p, Meridian.HEART, 1);
+        h.assertTrue(c.meridian(Meridian.HEART) == 1 && p.getMaxHealth() > health && c.qi() < qi, "heart meridian should add health and cost qi");
+        CultivationLogic.openMeridian(p, Meridian.HEART, 2);
+        h.assertTrue(c.meridian(Meridian.HEART) == 1, "the choice is permanent");
+        for (Meridian m : Meridian.ALL) {
+            c.setQi(c.maxQi());
+            CultivationLogic.openMeridian(p, m, 2);
+        }
+        h.assertTrue(c.openMeridians() == 12, "all twelve should be reachable within the realm, got " + c.openMeridians());
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void foundationDependsOnPreparation(GameTestHelper h) {
+        Cultivation c = new Cultivation(0, 2, 100, 0);
+        c.setBody(50);
+        c.setInsight(50);
+        h.assertTrue(Foundation.fromScore(CultivationLogic.foundationScore(c, 0.95)) == Foundation.FLAWED, "bare minimum should be flawed");
+        c.setBody(100);
+        c.setInsight(100);
+        h.assertTrue(Foundation.fromScore(CultivationLogic.foundationScore(c, 0.3)) == Foundation.HEAVENLY, "full preparation should be heavenly");
+        c.setDeviation(90);
+        h.assertTrue(Foundation.fromScore(CultivationLogic.foundationScore(c, 0.3)).ordinal() < Foundation.HEAVENLY.ordinal(), "deviation should hurt");
+        h.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void deviationCausesBacklash(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        for (int i = 0; i < 70; i++) p.tick();
+        Cultivation c = CultivationLogic.get(p);
+        c.setProgress(40);
+        CultivationLogic.addDeviation(p, 100);
+        h.assertTrue(c.deviation() <= 50.1 && c.qi() == 0 && c.progress() < 30 && p.getHealth() < p.getMaxHealth(), "backlash should hurt");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void spiritVeinsAreRicher(GameTestHelper h) {
+        var origin = h.absolutePos(BlockPos.ZERO);
+        var vein = QiDensity.nearestVein(h.getLevel(), origin);
+        float at = QiDensity.at(h.getLevel(), new BlockPos(vein.x(), 64, vein.z()));
+        float away = QiDensity.at(h.getLevel(), new BlockPos(vein.x() + 60, 64, vein.z()));
+        h.assertTrue(at > away + 1, "vein " + at + " should beat " + away);
+        h.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void manualsChangeTheirReader(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        Cultivation c = CultivationLogic.get(p);
+        h.assertTrue(CultivationLogic.learnManual(p, Manual.STONE_BODY) && !CultivationLogic.learnManual(p, Manual.STONE_BODY), "learn once");
+        h.assertTrue(p.getMaxHealth() > 20 && c.stat(Stat.BODY_GAIN) == 1.0, "bonuses missing");
+        c.setProgress(40);
+        CultivationLogic.learnManual(p, Manual.BLAZING_SUN);
+        near(h, c.progress(), 20, "switching costs progress");
+        done(h, p);
     }
 }

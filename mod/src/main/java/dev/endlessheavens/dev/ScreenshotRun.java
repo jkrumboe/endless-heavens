@@ -3,11 +3,9 @@ package dev.endlessheavens.dev;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Cultivation;
-import dev.endlessheavens.cultivation.CultivationLogic;
-import dev.endlessheavens.cultivation.Realm;
-import dev.endlessheavens.entity.RogueCultivator;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -32,7 +30,8 @@ import org.lwjgl.glfw.GLFW;
 public class ScreenshotRun {
     private static final boolean ACTIVE = Boolean.getBoolean("endlessheavens.screenshots");
     private static boolean started;
-    private static int tick;
+    private static final List<Step> steps = new ArrayList<>();
+    private static int next, wait = 60;
 
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
@@ -42,6 +41,7 @@ public class ScreenshotRun {
             if (mc.screen == null || mc.getOverlay() != null) return;
             started = true;
             mc.options.pauseOnLostFocus = false;
+            mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
             GameRules rules = new GameRules();
             rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
@@ -51,55 +51,46 @@ public class ScreenshotRun {
                     r -> r.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(), mc.screen);
             return;
         }
-        if (mc.player == null || mc.level == null || mc.screen != null) return;
-        switch (++tick) {
-            case 60 -> shot(mc, "1_hud");
-            case 65 -> press(GLFW.GLFW_KEY_V);
-            case 70 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            case 130 -> { log(mc); shot(mc, "2_meditating"); }
-            case 135 -> { press(GLFW.GLFW_KEY_V); mc.options.setCameraType(CameraType.FIRST_PERSON); }
-            case 145 -> server(mc, p -> {
-                RogueCultivator mob = new RogueCultivator(EndlessHeavens.ROGUE_CULTIVATOR.get(), p.serverLevel());
-                var pos = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(3.5));
-                mob.moveTo(pos.x, pos.y, pos.z, p.getYRot() + 180, 0);
-                mob.setYHeadRot(p.getYRot() + 180);
-                mob.setNoAi(true);
-                mob.setRealm(Realm.QI_TRANSFORMATION);
-                p.serverLevel().addFreshEntity(mob);
-            });
-            case 165 -> shot(mc, "3_hidden_realm");
-            case 170 -> press(GLFW.GLFW_KEY_R);
-            case 174 -> { log(mc); shot(mc, "4_qi_palm"); }
-            case 180 -> server(mc, p -> {
-                CultivationLogic.advance(p, Realm.QI_AWAKENING, 2);
-                Cultivation c = CultivationLogic.get(p);
-                c.setProgress(c.requiredProgress());
-            });
-            case 200 -> { log(mc); press(GLFW.GLFW_KEY_B); mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); }
-            case 243 -> shot(mc, "5_tribulation");
-            case 400 -> { log(mc); mc.options.setCameraType(CameraType.FIRST_PERSON); }
-            case 405 -> shot(mc, "6_new_realm");
-            case 415 -> mc.stop();
-            default -> { }
+        if (mc.player == null || mc.level == null) return;
+        if (steps.isEmpty()) Walkthrough.plan(mc);
+        if (--wait > 0) return;
+        if (next >= steps.size()) {
+            EndlessHeavens.LOGGER.info("SHOTRUN finished {} steps", next);
+            mc.stop();
+            next = -100000; // only once
+            wait = Integer.MAX_VALUE;
+            return;
         }
+        Step step = steps.get(next++);
+        try {
+            step.action.run();
+        } catch (RuntimeException e) {
+            EndlessHeavens.LOGGER.error("SHOTRUN step {} failed", next, e);
+        }
+        wait = step.waitAfter;
     }
 
-    private static void press(int key) {
+    private record Step(Runnable action, int waitAfter) {}
+
+    /** Adds a step, then waits the given number of ticks. */
+    static void step(int waitAfter, Runnable action) { steps.add(new Step(action, waitAfter)); }
+
+    static void press(int key) {
         KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(key));
     }
 
-    private static void server(Minecraft mc, Consumer<ServerPlayer> action) {
+    static void server(Minecraft mc, Consumer<ServerPlayer> action) {
         var server = mc.getSingleplayerServer();
         server.execute(() -> action.accept(server.getPlayerList().getPlayers().getFirst()));
     }
 
-    private static void shot(Minecraft mc, String name) {
+    static void shot(Minecraft mc, String name) {
         Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), m -> { });
     }
 
-    private static void log(Minecraft mc) {
+    static void log(Minecraft mc) {
         Cultivation c = mc.player.getData(EndlessHeavens.CULTIVATION);
-        EndlessHeavens.LOGGER.info("SHOTRUN tick={} title={} qi={} progress={} health={}/{} riding={}", tick, c.title().getString(),
+        EndlessHeavens.LOGGER.info("SHOTRUN step={} title={} qi={} progress={} health={}/{} riding={}", next, c.title().getString(),
                 c.qi(), c.progress(), mc.player.getHealth(), mc.player.getMaxHealth(), mc.player.isPassenger());
     }
 }
