@@ -1,0 +1,49 @@
+# Endless Heavens
+
+A cultivation mod for Minecraft 1.21.1 (NeoForge). You start as a nobody in a murim world, climb from sect servant to legend, and then learn that your whole world was the smallest one.
+
+## Start
+1. Create a world. The world type **Jianghu** is chosen for you.
+2. Press **V** to meditate and **K** for your cultivation and the guide. The handbook in your inventory opens the guide too.
+3. After your first stage you get a letter that points the way to the sects.
+
+| Key | Does |
+|---|---|
+| V | Meditate |
+| R, G, X, Z | Techniques |
+| Left Alt | Movement technique |
+| C | Guard and parry |
+| B | Breakthrough |
+| H | Ride your sword (Golden Core) |
+| J | Leave your body (Nascent Soul) |
+| K | Cultivation screen |
+
+All keys can be changed in the controls menu.
+
+## What is in it
+- **Six realms** with three stages each, heavenly tribulations, foundations, 12 meridians, spirit roots, Qi deviation
+- **Techniques** with mastery, parrying, sword flight, soul travel and domains
+- **The Jianghu:** six regions, spirit veins, towns, shrines, tombs, bandit forts, spirit beasts
+- **Six sects** with trials, ranks, missions, libraries, tournaments and war
+- **Alchemy, spirit weapons, talismans, formations, merchants and auctions**
+- **The Spirit World** behind the Sealed Gate: floating islands, four regions, and people who find you weak
+- **Your own sect:** raise a banner, take in disciples, build five halls, survive raids, invite friends
+- English and German
+
+## Commands
+- `/sect rename <name>` renames your own sect.
+- `/cultivation set <realm 1-6> <stage 1-3>`, `fill`, `root`, `reset` are for testing and need cheats.
+
+## Settings
+`serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage.
+
+## For development
+| Script (in `mod/`) | Does |
+|---|---|
+| `python tools/gen_assets.py` | Makes all textures, texts, buildings and world files |
+| `bash tools/check.sh` | Builds, runs the tests and a scripted playthrough with screenshots |
+| `bash tools/multi.sh` | Two real games that play together |
+| `bash tools/worlds.sh` | Tours generated worlds |
+| `bash tools/release.sh <version> "<what is new>"` | Saves a finished version |
+
+`main` is always the last finished version, `dev` is where work happens, and every version has a tag and a jar in `releases/`.

@@ -1,0 +1,31 @@
+{
+  "parent": "endlessheavens:path/first_breath",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:cultivation_manual"
+    },
+    "title": {
+      "translate": "path.endlessheavens.manual"
+    },
+    "description": {
+      "translate": "path.endlessheavens.manual.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "endlessheavens:cultivation_manual"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

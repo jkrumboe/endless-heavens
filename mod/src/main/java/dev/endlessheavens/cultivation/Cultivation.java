@@ -35,7 +35,7 @@ public class Cultivation {
 
     /** Seconds of plain meditation needed to finish each stage. */
     private static final double[] CORE_BONUS = {0, 0.05, 0.11, 0.2};
-    private static final int[] REQUIRED = {60, 90, 120, 180, 240, 300, 360, 420, 480, 560, 640, 720, 800, 900, 1000, 1150, 1300, 1500};
+    private static final int[] REQUIRED = {60, 90, 120, 180, 240, 300, 360, 420, 480, 660, 780, 900, 1050, 1200, 1400, 1650, 1900, 2200};
 
     private Realm realm = Realm.BODY_TEMPERING;
     private int stage;

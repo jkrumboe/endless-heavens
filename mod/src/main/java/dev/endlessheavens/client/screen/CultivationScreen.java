@@ -12,6 +12,7 @@ import dev.endlessheavens.cultivation.Stat;
 import dev.endlessheavens.item.ManualItem;
 import dev.endlessheavens.network.Network;
 import dev.endlessheavens.client.EndlessHeavensClient;
+import dev.endlessheavens.own.OwnSect;
 import dev.endlessheavens.sect.Sect;
 import dev.endlessheavens.world.SpiritWorld;
 import dev.endlessheavens.sect.Standing;
@@ -338,7 +339,16 @@ public class CultivationScreen extends Screen {
     private void sect(GuiGraphics g, Cultivation c) {
         Standing s = c.standing;
         int x = left + 12, y = top + 12;
-        if (s.sect == null) {
+        if (s.own != null) {
+            var own = s.own;
+            y = Ui.paragraph(g, Component.literal(own.getString("name")).withColor(OwnSect.COLORS[Math.floorMod(own.getInt("color"), OwnSect.COLORS.length)]), x, y, 150, 0xFFFFFF) + 4;
+            y = row(g, "sect_level", Component.literal(own.getInt("level") + " / " + OwnSect.MAX_LEVEL), x, y);
+            y = row(g, "sect_people", Component.translatable("screen.endlessheavens.sect_people.count", own.getInt("members"), own.getInt("pupils"), own.getInt("capacity")), x, y);
+            y = row(g, "sect_stones", Component.literal(String.valueOf(own.getInt("stones"))), x, y);
+            int fame = own.getInt("fame"), needed = own.getInt("next");
+            g.drawString(font, Component.translatable("screen.endlessheavens.sect_fame", needed == 0 ? String.valueOf(fame) : fame + " / " + needed), x, y, Ui.MUTED);
+            Ui.bar(g, x, y + 11, 140, 5, needed == 0 ? 1 : (float) fame / needed, 0xFFB8862B, null);
+        } else if (s.sect == null) {
             y = Ui.paragraph(g, Component.translatable("screen.endlessheavens.no_sect"), x, y, 150, Ui.MUTED);
         } else {
             y = Ui.paragraph(g, s.sect.displayName(), x, y, 150, 0xFFFFFF) + 4;
@@ -373,7 +383,7 @@ public class CultivationScreen extends Screen {
 
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 17;
+    private static final int GUIDE_PAGES = 18;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);

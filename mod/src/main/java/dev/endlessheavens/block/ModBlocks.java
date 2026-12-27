@@ -40,6 +40,10 @@ public final class ModBlocks {
     public static final DeferredBlock<FormationBlock> FORMATION_CORE = block("formation_core", () -> new FormationBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.GOLD).requiresCorrectToolForDrops().strength(2F, 6F).sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> s.getValue(FormationBlock.LIT) ? 10 : 2)));
 
+    /** Cannot be broken by hand: a sect ends through its own pages. */
+    public static final DeferredBlock<SectBannerBlock> SECT_BANNER = block("sect_banner", () -> new SectBannerBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_RED).strength(-1F, 3600000F).noLootTable().sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 9).pushReaction(PushReaction.BLOCK)));
+
     /** Fills the sealed gate. */
     public static final DeferredBlock<StationBlock> GATE_SEAL = block("gate_seal", () -> new StationBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_PURPLE).strength(-1F, 3600000F).noLootTable().sound(SoundType.AMETHYST).lightLevel(s -> 12), Block.box(0, 0, 0, 16, 16, 16), Gate::touch));

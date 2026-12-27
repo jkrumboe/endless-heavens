@@ -1,0 +1,33 @@
+{
+  "parent": "endlessheavens:path/first_breath",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:spirit_spear"
+    },
+    "title": {
+      "translate": "path.endlessheavens.weapon"
+    },
+    "description": {
+      "translate": "path.endlessheavens.weapon.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "endlessheavens:spirit_sword",
+              "endlessheavens:spirit_spear",
+              "endlessheavens:spirit_fan"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

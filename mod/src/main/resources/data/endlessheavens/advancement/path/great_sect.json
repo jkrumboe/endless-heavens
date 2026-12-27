@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/own_sect",
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_block"
+    },
+    "title": {
+      "translate": "path.endlessheavens.great_sect"
+    },
+    "description": {
+      "translate": "path.endlessheavens.great_sect.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

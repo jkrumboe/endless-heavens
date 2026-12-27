@@ -1,0 +1,128 @@
+"""A player's own sect: halls, banner, blueprints, handbook. Also the advancements. Run through gen_assets.py."""
+import math
+from build import *
+from common import A, D, write_json
+from structures import bed, table, library
+M = "endlessheavens:"
+OWN = Style("deepslate_tile", "stripped_dark_oak_log", "white_terracotta", "dark_oak", floor="spruce_planks")
+
+def ground(b, w, d, path="stone_bricks"):
+    """Puts a hall on its own piece of courtyard."""
+    out = Build(b.size[0], b.size[1], b.size[2] + 2, clear=False)
+    out.fill(0, 0, 0, out.size[0] - 1, 0, out.size[2] - 1, ["stone_bricks", "stone_bricks", "andesite", "cracked_stone_bricks", "mossy_stone_bricks"])
+    out.paste(b, 0, 0, 0)
+    return out
+
+def quarters():
+    def inside(h, x1, y, z1, x2, z2):
+        for i, x in enumerate(range(x1, x2 + 1, 2)): bed(h, x, y, z1 + 1, ("red", "white", "blue", "green", "white", "red")[i % 6])
+        h.set(x1, y, z2, "barrel", facing="up", open="false"); h.set(x2, y, z2, "barrel", facing="up", open="false"); table(h, x1 + 2, y, z2 - 1)
+        for x in (x1, x2): h.set(x, y, z2 - 1, "chest", facing="east" if x == x1 else "west", type="single", waterlogged="false")
+    return ground(hall(13, 9, OWN, 4, furnish=inside), 13, 9)
+
+def training():
+    b = Build(17, 9, 17, clear=False); b.fill(0, 0, 0, 16, 0, 16, ["stone_bricks", "andesite", "stone_bricks"]); b.fill(0, 1, 0, 16, 8, 16, "air")
+    b.fill(3, 0, 3, 13, 0, 13, ["coarse_dirt", "packed_mud", "packed_mud"]); b.ring(2, 0, 2, 14, 14, "polished_andesite")
+    b.ring(0, 1, 0, 16, 16, "dark_oak_fence"); b.fill(6, 1, 16, 10, 1, 16, "air")
+    for x, z in ((0, 0), (16, 0), (0, 16), (16, 16), (5, 16), (11, 16)): b.fill(x, 1, z, x, 4, z, "stripped_dark_oak_log", axis="y"); b.set(x, 5, z, "deepslate_tile_slab", type="bottom", waterlogged="false"); b.lantern(x, 6, z, hanging=False) if z == 0 else None
+    for x in (4, 8, 12): b.set(x, 1, 3, "hay_block", axis="y"); b.set(x, 2, 3, "carved_pumpkin", facing="south"); b.set(x, 1, 2, "dark_oak_fence")
+    for x, t in ((2, 1), (2, 2)): pass
+    for z, t in ((6, 1), (8, 2), (10, 3), (12, 2)): b.fill(2, 1, z, 2, t, z, "stripped_dark_oak_log", axis="y")                # posts to balance on
+    b.set(14, 1, 6, "anvil", facing="north"); b.set(14, 1, 8, "smithing_table"); b.set(14, 1, 10, "target"); b.set(14, 2, 10, "target")
+    for x in (1, 15): b.set(x, 1, 1, "decorated_pot", facing="south", cracked="false", waterlogged="false")
+    return b
+
+def books(): return ground(hall(11, 11, OWN, 5, upper=(3, 3), furnish=lambda h, x1, y, z1, x2, z2: ([h.fill(x, y, z, x, y + 2, z, "bookshelf") for x in (x1, x2) for z in range(z1, z2, 1) if z != (z1 + z2) // 2],
+    h.fill(x1 + 2, y, z1, x2 - 2, y + 2, z1, "bookshelf"), h.set((x1 + x2) // 2, y, z1 + 3, "lectern", facing="south", has_book="false", powered="false"), table(h, (x1 + x2) // 2, y, z2 - 2))), 11, 11)
+
+def garden():
+    b = Build(17, 8, 15, clear=False); b.fill(0, 0, 0, 16, 0, 14, "stone_bricks"); b.fill(0, 1, 0, 16, 7, 14, "air")
+    b.ring(0, 1, 0, 16, 14, "dark_oak_fence"); b.fill(7, 1, 14, 9, 1, 14, "air"); b.fill(7, 0, 0, 9, 0, 14, "gravel")
+    for i, (x0, z0) in enumerate(((2, 2), (10, 2), (2, 8), (10, 8))):
+        b.fill(x0, 0, z0, x0 + 4, 0, z0 + 4, "moss_block"); b.ring(x0 - 1, 0, z0 - 1, x0 + 5, z0 + 5, "polished_andesite"); b.set(x0 + 2, 0, z0 + 2, "water", level="0")
+        for x in range(x0, x0 + 5):
+            for z in range(z0, z0 + 5):
+                if (x, z) != (x0 + 2, z0 + 2) and (x + z) % 2 == 0: b.set(x, 1, z, M + ("spirit_grass", "moon_orchid", "jade_shoot", "fire_lily")[i])
+    for x, z in ((0, 0), (16, 0), (0, 14), (16, 14), (6, 14), (10, 14)): b.fill(x, 1, z, x, 3, z, "stripped_cherry_log", axis="y"); b.lantern(x, 4, z, hanging=False)
+    b.set(8, 1, 2, M + "alchemy_cauldron"); b.set(7, 1, 1, "composter", level="0"); b.set(9, 1, 1, "barrel", facing="up", open="false")
+    return b
+
+def pool():
+    b = Build(17, 14, 17, clear=False)
+    b.fill(0, 0, 0, 16, 0, 16, ["stone_bricks", "polished_andesite"]); b.fill(0, 1, 0, 16, 13, 16, "air")
+    for x in range(17):
+        for z in range(17):
+            r = math.hypot(x - 8, z - 8)
+            if r < 4.4: b.set(x, 0, z, "water", level="0")
+            elif r < 5.5: b.set(x, 0, z, "chiseled_stone_bricks" if (x + z) % 3 == 0 else "smooth_quartz")
+            elif 6.4 < r < 7.3 and not (z > 8 and abs(x - 8) < 2): b.set(x, 1, z, "stone_brick_slab", type="bottom", waterlogged="false")
+    b.set(8, 0, 8, "amethyst_block"); b.set(8, 1, 8, "amethyst_block"); b.set(8, 2, 8, "amethyst_cluster", facing="up", waterlogged="false")
+    for x, z in ((6, 6), (10, 7), (9, 11)): b.set(x, 1, z, "lily_pad")
+    for x, z in ((2, 2), (14, 2), (2, 14), (14, 14)): b.fill(x, 1, z, x, 6, z, OWN.pillar, axis="y"); b.set(x, 1, z, "chiseled_stone_bricks")
+    b.ring(2, 7, 2, 14, 14, "stripped_dark_oak_log", axis="x"); b.roof(0, 8, 0, 16, 16, "deepslate_tile", layers=4)
+    b.ring(3, 11, 3, 13, 13, "deepslate_tiles")
+    for x in range(4, 13):                                       # open to the sky in the middle
+        for z in range(4, 13): [b.set(x, y, z, "air") for y in range(8, 14)]
+    return b
+
+def art(item, canvas, shade, save, book):
+    item("handbook", book((150, 44, 48, 255), (232, 200, 110, 255)))
+    for n, c in (("quarters", (200, 80, 70)), ("training", (190, 140, 70)), ("library", (90, 120, 200)), ("garden", (90, 170, 80)), ("pool", (150, 110, 220))):
+        img, d = canvas(); d.rectangle((2, 2, 13, 13), fill=(58, 92, 140, 255)); d.rectangle((1, 2, 2, 13), fill=(226, 214, 180, 255)); d.rectangle((13, 2, 14, 13), fill=(226, 214, 180, 255))
+        W = (214, 230, 246, 255); d.line((3, 7, 7, 3), fill=W); d.line((8, 3, 12, 7), fill=W); d.rectangle((5, 7, 10, 11), outline=W); d.rectangle((7, 9, 8, 11), fill=(*c, 255)); d.line((4, 7, 11, 7), fill=W); d.rectangle((6, 5, 9, 6), fill=(*c, 255))
+        item("blueprint_" + n, img)
+    # The banner: a pole with a long cloth
+    img, d = canvas(32)
+    d.rectangle((0, 0, 31, 31), fill=(150, 30, 38, 255))
+    for y in range(32):
+        for x in range(16): d.point((x, y), fill=shade((166, 34, 42), 1 + .08 * math.sin(x * 1.3 + y * .4)))
+    d.rectangle((0, 0, 15, 1), fill=(226, 184, 84, 255)); d.rectangle((0, 30, 15, 31), fill=(226, 184, 84, 255)); d.line((0, 0, 0, 31), fill=(226, 184, 84, 255)); d.line((15, 0, 15, 31), fill=(226, 184, 84, 255))
+    d.ellipse((3, 6, 12, 15), outline=(244, 214, 120, 255)); d.pieslice((3, 6, 12, 15), 90, 270, fill=(244, 214, 120, 255))
+    d.line((7, 18, 7, 27), fill=(244, 214, 120, 255)); d.line((4, 20, 11, 20), fill=(244, 214, 120, 255)); d.line((5, 24, 10, 24), fill=(244, 214, 120, 255))
+    d.rectangle((16, 0, 23, 31), fill=(74, 48, 34, 255)); d.line((18, 0, 18, 31), fill=(100, 68, 46, 255)); d.rectangle((24, 0, 31, 31), fill=(226, 184, 84, 255)); d.rectangle((24, 16, 31, 31), fill=(110, 112, 122, 255))
+    save(img, "textures/block/sect_banner.png")
+    def cube(a, b, uv, cloth=False):
+        faces = {f: {"texture": "#t", "uv": uv} for f in ("up", "down", "north", "south", "east", "west")}
+        if cloth: faces = {"north": {"texture": "#t", "uv": [0, 0, 8, 16]}, "south": {"texture": "#t", "uv": [0, 0, 8, 16]}, **{f: {"texture": "#t", "uv": [0, 0, .5, 16]} for f in ("east", "west", "up", "down")}}
+        return {"from": a, "to": b, "faces": faces}
+    parts = [cube([4, 0, 4], [12, 3, 12], [12, 8, 16, 16]), cube([7, 3, 7], [9, 32, 9], [8, 0, 12, 16]), cube([-1, 28, 7.4], [17, 29.5, 8.6], [8, 0, 12, 4]), cube([6.5, 31, 6.5], [9.5, 32, 9.5], [12, 0, 16, 8]),
+             cube([1, 6, 6.2], [15, 28, 6.9], None, True), cube([1, 6, 9.1], [15, 28, 9.8], None, True)]
+    write_json(A + "models/block/sect_banner.json", {"parent": "minecraft:block/block", "textures": {"t": M + "block/sect_banner", "particle": "#t"}, "elements": parts})
+    write_json(A + "blockstates/sect_banner.json", {"variants": {"": {"model": M + "block/sect_banner"}}})
+    write_json(A + "models/item/sect_banner.json", {"parent": M + "block/sect_banner", "display": {"gui": {"rotation": [15, 25, 0], "translation": [0, -4, 0], "scale": [.5, .5, .5]}, "ground": {"scale": [.4, .4, .4]}, "fixed": {"translation": [0, -5, 0], "scale": [.6, .6, .6]}, "thirdperson_righthand": {"translation": [0, 2, 1], "scale": [.4, .4, .4]}, "firstperson_righthand": {"rotation": [0, 30, 0], "translation": [0, -2, 0], "scale": [.4, .4, .4]}}})
+    write_json(D + "recipe/sect_banner.json", {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["SGS", "WCW", "SPS"], "key": {"S": {"item": M + "spirit_stone"}, "G": {"item": "minecraft:gold_block"}, "W": {"item": "minecraft:red_wool"}, "C": {"item": M + "beast_core"}, "P": {"tag": "minecraft:logs"}}, "result": {"id": M + "sect_banner", "count": 1}})
+    write_json(D + "recipe/handbook.json", {"type": "minecraft:crafting_shapeless", "category": "misc", "ingredients": [{"item": "minecraft:book"}, {"item": M + "spirit_grass"}], "result": {"id": M + "handbook", "count": 1}})
+
+def milestones(add):
+    """name: (parent, icon, frame, english, german). The code gives those without a trigger."""
+    have = lambda *i: {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": list(i)}]}}
+    pills = [M + p + "_pill" for p in ("qi_gathering", "healing", "clear_mind", "body_tempering", "spirit_ascent", "raging_blood", "heaven_ward", "marrow_cleansing")]
+    rows = [
+        ("first_breath", None, M + "handbook", "task", ("Endless Heavens", "Gather your first Qi: meditate with [V]"), ("Endless Heavens", "Sammle dein erstes Qi: meditiere mit [V]"), None),
+        ("qi_awakening", "first_breath", M + "spirit_stone", "task", ("Struck by Heaven", "Survive the tribulation and reach Qi Awakening"), ("Vom Himmel getroffen", "Überlebe die Prüfung und erreiche das Qi-Erwachen"), None),
+        ("meridians", "qi_awakening", "minecraft:amethyst_shard", "task", ("Twelve Rivers", "Open all twelve meridians"), ("Zwölf Flüsse", "Öffne alle zwölf Meridiane"), None),
+        ("qi_transformation", "meridians", "minecraft:feather", "task", ("Light as a Leaf", "Reach Qi Transformation and run up a wall"), ("Leicht wie ein Blatt", "Erreiche die Qi-Wandlung und lauf eine Wand hoch"), None),
+        ("golden_core", "qi_transformation", M + "spirit_sword", "goal", ("A Sun Within", "Form your Golden Core"), ("Eine Sonne im Innern", "Forme deinen goldenen Kern"), None),
+        ("heavenly_foundation", "qi_awakening", "minecraft:nether_star", "challenge", ("Without a Flaw", "Earn a Heavenly foundation"), ("Ohne Makel", "Erlange ein himmlisches Fundament"), None),
+        ("gate", "golden_core", M + "gate_seal", "goal", ("The Seal Breaks", "Defeat the guardian of the Sealed Gate"), ("Das Siegel bricht", "Besiege den Wächter des versiegelten Tores"), None),
+        ("spirit_world", "gate", "minecraft:cherry_sapling", "goal", ("Out of the Well", "Arrive in the Spirit World"), ("Aus dem Brunnen", "Erreiche die Geisterwelt"), None),
+        ("nascent_soul", "spirit_world", "minecraft:totem_of_undying", "goal", ("Know Yourself", "Defeat your inner demon and reach Nascent Soul"), ("Erkenne dich selbst", "Besiege deinen inneren Dämon und erreiche die Werdende Seele"), None),
+        ("domain_lord", "nascent_soul", "minecraft:beacon", "challenge", ("My World, My Rules", "Become a Domain Lord"), ("Meine Welt, meine Regeln", "Werde Domänenherr"), None),
+        ("dragon", "spirit_world", "minecraft:dragon_head", "challenge", ("It Cares Now", "Defeat the Azure Sky Dragon"), ("Jetzt kümmert es ihn", "Besiege den Azurnen Himmelsdrachen"), None),
+        ("sect", "first_breath", M + "sect_letter", "task", ("Sweep the Courtyard", "Pass a trial and join a sect"), ("Feg den Hof", "Bestehe eine Prüfung und tritt einer Sekte bei"), None),
+        ("core_disciple", "sect", "minecraft:golden_helmet", "goal", ("Known by Name", "Become a Core Disciple"), ("Man kennt deinen Namen", "Werde Kernschüler"), None),
+        ("own_sect", "first_breath", M + "sect_banner", "goal", ("Raise the Banner", "Found or join a sect of your own"), ("Hisse das Banner", "Gründe eine eigene Sekte oder tritt einer bei"), None),
+        ("great_sect", "own_sect", "minecraft:gold_block", "challenge", ("Known Under Heaven", "Bring your own sect to level 5"), ("Unter dem Himmel bekannt", "Bringe deine eigene Sekte auf Stufe 5"), None),
+        ("pill", "first_breath", M + "healing_pill", "task", ("Trust the Cauldron", "Get hold of a pill"), ("Vertrau dem Kessel", "Nimm eine Pille in Besitz"), have(*pills)),
+        ("weapon", "first_breath", M + "spirit_spear", "task", ("It Knows Your Hand", "Get hold of a spirit weapon"), ("Sie kennt deine Hand", "Nimm eine Geistwaffe in Besitz"), have(M + "spirit_sword", M + "spirit_spear", M + "spirit_fan")),
+        ("manual", "first_breath", M + "cultivation_manual", "task", ("A Better Path", "Find a cultivation manual"), ("Ein besserer Weg", "Finde eine Kultivierungsschrift"), have(M + "cultivation_manual")),
+    ]
+    for name, parent, icon, frame, en, de, trigger in rows:
+        add("path.endlessheavens.", {name: (en[0], de[0]), name + ".text": (en[1], de[1])})
+        display = {"icon": {"id": icon}, "title": {"translate": f"path.endlessheavens.{name}"}, "description": {"translate": f"path.endlessheavens.{name}.text"}, "frame": frame, "show_toast": parent is not None, "announce_to_chat": frame != "task"}
+        if not parent: display["background"] = "minecraft:textures/block/deepslate_tiles.png"
+        write_json(D + f"advancement/path/{name}.json", {**({"parent": M + "path/" + parent} if parent else {}), "display": display, "criteria": {"reached": trigger or {"trigger": "minecraft:impossible"}}})
+
+def run(item, canvas, shade, save, book):
+    for n, f in (("quarters", quarters), ("training", training), ("library", books), ("garden", garden), ("pool", pool)): f().save(D + f"structure/own_{n}.nbt")
+    art(item, canvas, shade, save, book)

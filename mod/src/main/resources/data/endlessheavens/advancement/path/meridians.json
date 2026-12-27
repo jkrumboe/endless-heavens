@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/qi_awakening",
+  "display": {
+    "icon": {
+      "id": "minecraft:amethyst_shard"
+    },
+    "title": {
+      "translate": "path.endlessheavens.meridians"
+    },
+    "description": {
+      "translate": "path.endlessheavens.meridians.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

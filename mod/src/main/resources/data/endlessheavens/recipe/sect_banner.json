@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SGS",
+    "WCW",
+    "SPS"
+  ],
+  "key": {
+    "S": {
+      "item": "endlessheavens:spirit_stone"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "W": {
+      "item": "minecraft:red_wool"
+    },
+    "C": {
+      "item": "endlessheavens:beast_core"
+    },
+    "P": {
+      "tag": "minecraft:logs"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:sect_banner",
+    "count": 1
+  }
+}

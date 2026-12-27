@@ -1,0 +1,47 @@
+package dev.endlessheavens.cultivation;
+
+import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.own.OwnSect;
+import dev.endlessheavens.sect.Rank;
+import dev.endlessheavens.world.Gate;
+import dev.endlessheavens.world.SpiritWorld;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Predicate;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.server.level.ServerPlayer;
+
+/** Advancements that depend on cultivation. The pictures and texts are made by tools/own.py. */
+public final class Milestones {
+    /** Set when the sky dragon falls. */
+    public static final String DRAGON = "dragon";
+    public static final Map<String, Predicate<Cultivation>> ALL = new LinkedHashMap<>();
+
+    static {
+        ALL.put("first_breath", c -> c.progress() > 0 || c.level() > 0);
+        ALL.put("qi_awakening", c -> c.realm().ordinal() >= 1);
+        ALL.put("meridians", c -> c.openMeridians() == Meridian.ALL.length);
+        ALL.put("qi_transformation", c -> c.realm().ordinal() >= 2);
+        ALL.put("golden_core", c -> c.realm().ordinal() >= 3);
+        ALL.put("heavenly_foundation", c -> c.foundations().contains(Foundation.HEAVENLY));
+        ALL.put("gate", c -> c.hasDiscovered(Gate.OPENED));
+        ALL.put("spirit_world", c -> c.hasDiscovered(SpiritWorld.ARRIVED));
+        ALL.put("nascent_soul", c -> c.realm().ordinal() >= 4);
+        ALL.put("domain_lord", c -> c.realm().ordinal() >= 5);
+        ALL.put("dragon", c -> c.hasDiscovered(DRAGON));
+        ALL.put("sect", c -> c.standing.sect != null);
+        ALL.put("core_disciple", c -> c.standing.sect != null && c.standing.rank.ordinal() >= Rank.CORE.ordinal());
+        ALL.put("own_sect", c -> c.standing.own != null);
+        ALL.put("great_sect", c -> c.standing.own != null && c.standing.own.getInt("level") >= OwnSect.MAX_LEVEL);
+    }
+
+    private Milestones() {}
+
+    static void check(ServerPlayer p, Cultivation c) {
+        ALL.forEach((name, reached) -> {
+            if (!reached.test(c)) return;
+            AdvancementHolder advancement = p.server.getAdvancements().get(EndlessHeavens.id("path/" + name));
+            if (advancement != null && !p.getAdvancements().getOrStartProgress(advancement).isDone()) p.getAdvancements().award(advancement, "reached");
+        });
+    }
+}

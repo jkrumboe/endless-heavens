@@ -7,7 +7,9 @@ import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.SpiritRoot;
 import dev.endlessheavens.cultivation.Stat;
 import dev.endlessheavens.entity.QiProjectile;
+import dev.endlessheavens.entity.Disciple;
 import dev.endlessheavens.entity.SectMember;
+import dev.endlessheavens.own.OwnSects;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -232,7 +234,7 @@ public final class Techniques {
                 level.sendParticles(ParticleTypes.FALLING_WATER, user.getX(), user.getY() + 3, user.getZ(), 120, 3, 0.3, 3, 0);
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER, user.getX(), user.getY() + 1, user.getZ(), 40, 3, 0.6, 3, 0);
                 float part = master ? 0.4F : 0.25F;
-                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, user.getBoundingBox().inflate(8), e -> e == user || user instanceof Player p && (e instanceof Player || e instanceof SectMember m && m.isFriendTo(p)))) {
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, user.getBoundingBox().inflate(8), e -> e == user || user instanceof Player p && (e instanceof Player || e instanceof SectMember m && m.isFriendTo(p) || e instanceof Disciple d && d.isFriendTo(p)))) {
                     e.heal(e.getMaxHealth() * part);
                     if (e instanceof ServerPlayer p) CultivationLogic.get(p).setDeviation(CultivationLogic.get(p).deviation() - 4);
                 }
@@ -503,6 +505,7 @@ public final class Techniques {
         if (target == user || !target.isAlive() || target.isSpectator() || target instanceof ArmorStand) return false;
         if (user instanceof Mob mob) return target == mob.getTarget();
         if (user instanceof Player p && target instanceof SectMember m && m.isFriendTo(p) && !m.isDuelling(p)) return false;
+        if (user instanceof Player p && (target instanceof Disciple d && d.isFriendTo(p) || target instanceof Player q && OwnSects.together(p, q))) return false;
         if (target instanceof OwnableEntity pet && user.getUUID().equals(pet.getOwnerUUID())) return false;
         return !user.isAlliedTo(target);
     }

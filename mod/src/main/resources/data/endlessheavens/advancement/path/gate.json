@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/golden_core",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:gate_seal"
+    },
+    "title": {
+      "translate": "path.endlessheavens.gate"
+    },
+    "description": {
+      "translate": "path.endlessheavens.gate.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

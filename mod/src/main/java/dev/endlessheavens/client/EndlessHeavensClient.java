@@ -16,9 +16,13 @@ import net.minecraft.world.effect.MobEffects;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import dev.endlessheavens.craft.WeaponItem;
+import dev.endlessheavens.entity.Disciple;
+import dev.endlessheavens.own.OwnSect;
 import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.item.ModItems;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -39,6 +43,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -61,6 +66,8 @@ public class EndlessHeavensClient {
     private static final KeyMapping SOUL = key("soul", GLFW.GLFW_KEY_J);
     /** Players who are riding a sword, by entity id. */
     private static final Set<Integer> FLYING = new HashSet<>();
+    /** Realms of other players, by entity id. */
+    private static final Map<Integer, Realm> REALMS = new HashMap<>();
     private static boolean guarding;
     private static final KeyMapping BREAKTHROUGH = key("breakthrough", GLFW.GLFW_KEY_B);
     private static final KeyMapping SCREEN = key("screen", GLFW.GLFW_KEY_K);
@@ -95,6 +102,7 @@ public class EndlessHeavensClient {
         event.registerEntityRenderer(EndlessHeavens.PLAYER_DOUBLE.get(), DoubleRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.SKY_DRAGON.get(), DragonRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.MERCHANT.get(), c -> new CultivatorRenderer<>(c, e -> "merchant"));
+        event.registerEntityRenderer(EndlessHeavens.DISCIPLE.get(), c -> new CultivatorRenderer<>(c, e -> "disciple_" + e.color()));
         event.registerEntityRenderer(EndlessHeavens.SECT_MEMBER.get(), c -> new CultivatorRenderer<>(c, EndlessHeavensClient::skin));
         EndlessHeavens.BEASTS.forEach((kind, type) -> event.registerEntityRenderer(type.get(), c -> new BeastRenderer(c, kind)));
     }
@@ -104,6 +112,16 @@ public class EndlessHeavensClient {
     public static void setFlying(Network.FlightPayload payload) {
         if (payload.flying()) FLYING.add(payload.player());
         else FLYING.remove(payload.player());
+    }
+
+    public static void setRealm(Network.RealmPayload payload) { REALMS.put(payload.player(), Realm.byIndex(payload.realm())); }
+
+    public static void openGuide() { Minecraft.getInstance().setScreen(CultivationScreen.open(4)); }
+
+    @SubscribeEvent
+    static void onLeave(ClientPlayerNetworkEvent.LoggingOut event) {
+        FLYING.clear();
+        REALMS.clear();
     }
 
     /** Draws the sword under the feet of flying cultivators. */
@@ -213,6 +231,11 @@ public class EndlessHeavensClient {
     @SubscribeEvent
     static void onNameTag(RenderNameTagEvent event) {
         var player = Minecraft.getInstance().player;
+        if (player != null && REALMS.get(event.getEntity().getId()) instanceof Realm other && event.getEntity() instanceof net.minecraft.world.entity.player.Player) {
+            Component shown = other.ordinal() > Realm.of(player).ordinal() ? Component.literal("???").withStyle(ChatFormatting.RED) : other.displayName();
+            event.setContent(Component.empty().append(event.getContent()).append(" [").append(shown).append("]"));
+            return;
+        }
         if (player == null || !(event.getEntity() instanceof CultivatorMob enemy)) return;
         if (DialogueScreen.drawingPortrait) {
             event.setCanRender(TriState.FALSE);
@@ -226,7 +249,8 @@ public class EndlessHeavensClient {
             event.setCanRender(TriState.TRUE);
             return;
         }
-        event.setContent(Component.empty().append(enemy.getName()).append(" [").append(realm).append("]"));
+        Component name = enemy instanceof Disciple d ? d.getName().copy().withColor(OwnSect.COLORS[d.color()]) : enemy.getName();
+        event.setContent(Component.empty().append(name).append(" [").append(realm).append("]"));
         event.setCanRender(TriState.TRUE);
     }
 }

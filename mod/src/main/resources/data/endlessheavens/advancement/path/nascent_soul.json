@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/spirit_world",
+  "display": {
+    "icon": {
+      "id": "minecraft:totem_of_undying"
+    },
+    "title": {
+      "translate": "path.endlessheavens.nascent_soul"
+    },
+    "description": {
+      "translate": "path.endlessheavens.nascent_soul.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

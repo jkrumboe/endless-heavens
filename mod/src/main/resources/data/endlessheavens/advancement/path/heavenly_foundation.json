@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/qi_awakening",
+  "display": {
+    "icon": {
+      "id": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "path.endlessheavens.heavenly_foundation"
+    },
+    "description": {
+      "translate": "path.endlessheavens.heavenly_foundation.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

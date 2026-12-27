@@ -2,7 +2,7 @@
 import math, json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import beasts, crafts, lang, skins, spirit, structures, worldgen
+import beasts, crafts, lang, own, skins, spirit, structures, worldgen
 from common import A, D, MC, write_json
 
 def shade(c, f):
@@ -204,7 +204,27 @@ def data():
             {"function": "minecraft:set_components", "components": {"endlessheavens:technique": t}}]}
             for t, w in (("sword_wave", 5), ("iron_body", 5), ("dragon_uppercut", 3), ("needle_rain", 3), ("petal_blades", 2), ("lions_roar", 2))]}]})
 
+def logo():
+    """The picture in the mod list."""
+    r = random.Random(3); img = Image.new("RGB", (400, 160)); d = ImageDraw.Draw(img)
+    for y in range(160): d.line((0, y, 400, y), fill=tuple(int(a + (b - a) * y / 160) for a, b in zip((24, 26, 62), (232, 150, 120))))
+    for _ in range(70): d.point((r.randrange(400), r.randrange(80)), fill=(240, 236, 220))
+    d.ellipse((270, 14, 350, 94), fill=(250, 236, 200))
+    for layer, (c, base, tall) in enumerate((((120, 96, 140), 130, 70), ((70, 62, 104), 145, 60), ((30, 30, 58), 162, 50))):
+        for x0 in range(-20, 420, 38):
+            w, t = r.randrange(16, 34), r.randrange(tall // 2, tall + 20); x = x0 + r.randrange(14)
+            d.polygon(((x - w, 160), (x - w // 2, base - t), (x - w // 4, base - t - 9), (x + w // 4, base - t - 6), (x + w // 2, base - t + 6), (x + w, 160)), fill=c)
+        d.rectangle((0, min(159, base + 8), 400, 160), fill=tuple(int(q * .9 + 20) for q in c))
+    for x, y, s in ((96, 92, 1), (318, 100, .8)):               # pagodas
+        for i in range(4):
+            w = (20 - 4 * i) * s; yy = y - i * 13 * s
+            d.rectangle((x - w * .6, yy - 7 * s, x + w * .6, yy), fill=(120, 34, 40)); d.polygon(((x - w - 4, yy - 5 * s), (x - w * .5, yy - 12 * s), (x + w * .5, yy - 12 * s), (x + w + 4, yy - 5 * s)), fill=(20, 22, 40))
+    d.line((186, 70, 222, 58), fill=(240, 246, 255), width=3); d.rectangle((201, 44, 206, 60), fill=(20, 22, 40)); d.ellipse((200, 37, 207, 45), fill=(20, 22, 40)); d.polygon(((201, 48), (182, 58), (201, 58)), fill=(170, 40, 46))
+    img.save("src/main/resources/endlessheavens_logo.png")
+
 if __name__ == "__main__":
+    logo()
+    own.milestones(lang.add)
     texts = lang.finish()
     for i, code in enumerate(("en_us", "de_de")):
         write_json(A + f"lang/{code}.json", {k: v[i] for k, v in texts.items()})
@@ -219,4 +239,5 @@ if __name__ == "__main__":
     worldgen.run()
     structures.run()
     spirit.run()
+    own.run(item, canvas, shade, save, book)
     print(len(texts), "texts")

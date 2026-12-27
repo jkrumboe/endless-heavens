@@ -59,6 +59,8 @@ public final class SectDialogues {
                 SectLogic.finishTrial(q, sect);
                 return start(q, npc);
             });
+        } else if (s.own != null) {
+            page.option(text("option.own_sect"), false, q -> null);
         } else if (s.sect == null) {
             page.option("option.join", q -> Page.of(sect.getSerializedName() + ".trial").option("option.accept_trial", r -> {
                 SectLogic.startTrial(r, npc);

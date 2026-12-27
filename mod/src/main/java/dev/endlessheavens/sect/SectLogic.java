@@ -10,6 +10,7 @@ import dev.endlessheavens.entity.RogueCultivator;
 import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.item.ModItems;
+import dev.endlessheavens.own.OwnSects;
 import dev.endlessheavens.technique.Technique;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,6 +61,7 @@ public final class SectLogic {
     // --- Membership ---
 
     public static void join(ServerPlayer p, Sect sect) {
+        if (OwnSects.of(p) != null) return;
         Standing s = get(p);
         s.sect = sect;
         s.rank = Rank.SERVANT;
@@ -300,6 +302,10 @@ public final class SectLogic {
         Sect enemy = enemy(p);
         if (enemy == null) return;
         get(p).lastRaid = day(p);
+        startRaid(p, enemy);
+    }
+
+    public static void startRaid(ServerPlayer p, Sect enemy) {
         get(p).endurance = new Standing.Endurance(p.blockPosition(), enemy);
         say(p, "raid", enemy.displayName());
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 60F, 1F);
@@ -330,8 +336,7 @@ public final class SectLogic {
         if (e == null) return;
         ServerLevel level = p.serverLevel();
         if (p.blockPosition().distSqr(e.centre) > 40 * 40) {
-            s.endurance = null;
-            say(p, "trial_failed");
+            endRaid(p, s, e);
             return;
         }
         if (e.enemies.stream().anyMatch(id -> level.getEntity(id) instanceof LivingEntity l && l.isAlive())) return;
@@ -339,6 +344,7 @@ public final class SectLogic {
         if (e.wave == 3) {
             s.endurance = null;
             if (e.raiders == null) join(p, Sect.CRIMSON_MOON);
+            else if (s.own != null) OwnSects.raidOver(p, true);
             else {
                 say(p, "raid_won");
                 addContribution(p, 120);
@@ -369,6 +375,14 @@ public final class SectLogic {
         }
         e.enemies = enemies;
         nextWave(p, e);
+    }
+
+    /** The player fled or fell. */
+    private static void endRaid(ServerPlayer p, Standing s, Standing.Endurance e) {
+        s.endurance = null;
+        for (UUID id : e.enemies) if (p.serverLevel().getEntity(id) instanceof SectMember raider) raider.endDuel();
+        if (e.raiders != null && s.own != null) OwnSects.raidOver(p, false);
+        else say(p, "trial_failed");
     }
 
     private static void nextWave(ServerPlayer p, Standing.Endurance e) {
@@ -461,7 +475,8 @@ public final class SectLogic {
         LivingEntity victim = event.getEntity();
         if (victim instanceof ServerPlayer p) {
             Standing s = get(p);
-            if (s.endurance != null || s.duel != null) say(p, "trial_failed");
+            if (s.endurance != null) endRaid(p, s, s.endurance);
+            else if (s.duel != null) say(p, "trial_failed");
             if (s.duel != null && p.serverLevel().getEntity(s.duel.opponent()) instanceof SectMember rival) rival.endDuel();
             s.endurance = null;
             s.duel = null;
@@ -532,7 +547,7 @@ public final class SectLogic {
     private static BlockPos ground(ServerLevel level, BlockPos pos) { return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos); }
 
     /** A free place to stand near here, or the place itself. */
-    private static BlockPos openSpot(ServerLevel level, BlockPos near, int distance, RandomSource random) {
+    public static BlockPos openSpot(ServerLevel level, BlockPos near, int distance, RandomSource random) {
         for (int tries = 0; tries < 40; tries++) {
             double a = random.nextDouble() * Math.PI * 2;
             BlockPos flat = near.offset((int) Math.round(Math.cos(a) * distance), 0, (int) Math.round(Math.sin(a) * distance));

@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/spirit_world",
+  "display": {
+    "icon": {
+      "id": "minecraft:dragon_head"
+    },
+    "title": {
+      "translate": "path.endlessheavens.dragon"
+    },
+    "description": {
+      "translate": "path.endlessheavens.dragon.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

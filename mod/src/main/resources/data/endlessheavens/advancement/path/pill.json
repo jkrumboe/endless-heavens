@@ -1,0 +1,38 @@
+{
+  "parent": "endlessheavens:path/first_breath",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:healing_pill"
+    },
+    "title": {
+      "translate": "path.endlessheavens.pill"
+    },
+    "description": {
+      "translate": "path.endlessheavens.pill.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "endlessheavens:qi_gathering_pill",
+              "endlessheavens:healing_pill",
+              "endlessheavens:clear_mind_pill",
+              "endlessheavens:body_tempering_pill",
+              "endlessheavens:spirit_ascent_pill",
+              "endlessheavens:raging_blood_pill",
+              "endlessheavens:heaven_ward_pill",
+              "endlessheavens:marrow_cleansing_pill"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "endlessheavens:handbook"
+    },
+    "title": {
+      "translate": "path.endlessheavens.first_breath"
+    },
+    "description": {
+      "translate": "path.endlessheavens.first_breath.text"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "background": "minecraft:textures/block/deepslate_tiles.png"
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

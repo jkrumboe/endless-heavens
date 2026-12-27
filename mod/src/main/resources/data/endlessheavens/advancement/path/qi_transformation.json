@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/meridians",
+  "display": {
+    "icon": {
+      "id": "minecraft:feather"
+    },
+    "title": {
+      "translate": "path.endlessheavens.qi_transformation"
+    },
+    "description": {
+      "translate": "path.endlessheavens.qi_transformation.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

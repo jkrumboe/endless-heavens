@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/qi_transformation",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:spirit_sword"
+    },
+    "title": {
+      "translate": "path.endlessheavens.golden_core"
+    },
+    "description": {
+      "translate": "path.endlessheavens.golden_core.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

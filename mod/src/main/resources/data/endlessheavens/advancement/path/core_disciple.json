@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/sect",
+  "display": {
+    "icon": {
+      "id": "minecraft:golden_helmet"
+    },
+    "title": {
+      "translate": "path.endlessheavens.core_disciple"
+    },
+    "description": {
+      "translate": "path.endlessheavens.core_disciple.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

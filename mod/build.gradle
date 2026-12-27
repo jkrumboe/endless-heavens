@@ -94,6 +94,27 @@ neoForge {
             jvmArgument '-Xmx3g'
         }
 
+        // Starts a server with the finished jar from run-jar/mods instead of the project's classes. Used by tools/release.sh
+        jarTest {
+            type = "gameTestServer"
+            gameDirectory = project.file('run-jar')
+            loadedMods = []
+            jvmArgument '-Xmx1536m'
+        }
+
+        // Two games that play together. Started by tools/multi.sh
+        ['Host', 'Guest'].each { who ->
+            create("client$who") {
+                client()
+                gameDirectory = project.file((project.findProperty('shotsDir') ?: 'run-shots') + '-' + who.toLowerCase())
+                systemProperty 'endlessheavens.screenshots', 'true'
+                systemProperty 'endlessheavens.multi', who.toLowerCase()
+                systemProperty 'endlessheavens.multiReady', project.file((project.findProperty('shotsDir') ?: 'run-shots') + '-ready').absolutePath
+                programArguments.addAll '--username', who
+                jvmArgument '-Xmx2g'
+            }
+        }
+
         data {
             data()
             // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
@@ -215,4 +236,9 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+// Tests and scripted playthroughs stay out of the released file.
+tasks.named('jar', Jar) {
+    exclude 'dev/endlessheavens/dev/**', 'data/endlessheavens/structure/arena.nbt'
 }

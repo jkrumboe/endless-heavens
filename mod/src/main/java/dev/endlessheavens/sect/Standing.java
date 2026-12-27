@@ -17,6 +17,8 @@ public final class Standing {
     public int missionsDone;
     public long lastStipend = -1, lastTournament = -100, lastRaid = -100;
     @Nullable public Mission mission;
+    /** What the screen shows about the player's own sect, or null. Kept up to date by OwnSects. */
+    @Nullable public CompoundTag own;
     private final Map<Sect, Integer> reputation = new EnumMap<>(Sect.class);
 
     /** A place the HUD points to, with the translation key of its name. */
@@ -65,6 +67,7 @@ public final class Standing {
         tag.putLong("auctionDay", auctionDay);
         tag.putInt("lots", lots);
         if (mission != null) tag.put("mission", mission.save());
+        if (own != null) tag.put("own", own);
         CompoundTag rep = new CompoundTag();
         reputation.forEach((s, v) -> rep.putInt(s.getSerializedName(), v));
         tag.put("reputation", rep);
@@ -89,6 +92,7 @@ public final class Standing {
         s.lots = tag.getInt("lots");
         s.hasLetter = tag.getBoolean("hasLetter");
         if (tag.contains("mission")) s.mission = Mission.load(tag.getCompound("mission"));
+        if (tag.contains("own")) s.own = tag.getCompound("own");
         CompoundTag rep = tag.getCompound("reputation");
         for (Sect sect : Sect.values()) if (rep.contains(sect.getSerializedName())) s.reputation.put(sect, rep.getInt(sect.getSerializedName()));
         if (tag.contains("tracked")) {

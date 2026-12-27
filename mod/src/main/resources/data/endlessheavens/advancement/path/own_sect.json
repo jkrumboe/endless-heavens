@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/first_breath",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:sect_banner"
+    },
+    "title": {
+      "translate": "path.endlessheavens.own_sect"
+    },
+    "description": {
+      "translate": "path.endlessheavens.own_sect.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

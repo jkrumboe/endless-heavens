@@ -14,6 +14,12 @@ import dev.endlessheavens.cultivation.Stat;
 import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.cultivation.Flight;
 import dev.endlessheavens.entity.GateGuardian;
+import dev.endlessheavens.cultivation.Milestones;
+import dev.endlessheavens.entity.Disciple;
+import dev.endlessheavens.own.Hall;
+import dev.endlessheavens.own.OwnSect;
+import dev.endlessheavens.own.OwnSects;
+import dev.endlessheavens.own.Pupil;
 import dev.endlessheavens.world.Gate;
 import dev.endlessheavens.world.SpiritWorld;
 import dev.endlessheavens.entity.PlayerDouble;
@@ -1160,5 +1166,117 @@ public class ModTests {
             h.assertTrue(zombie.getHealth() < 1024, "the star missed");
             done(h, p);
         });
+    }
+
+    // --- 1.0: a sect of your own ---
+
+    @GameTest(template = ARENA)
+    public static void ownSectGrowsAndIsSaved(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        BlockPos pos = h.absolutePos(new BlockPos(4, 2, 6));
+        h.assertTrue("found_realm".equals(OwnSects.problem(p, pos)), "too weak to found a sect");
+        CultivationLogic.advance(p, Realm.GOLDEN_CORE, 0);
+        OwnSect s = OwnSects.found(p, pos, "A Name That Is Much Too Long For Any Sect");
+        h.assertTrue(s.name.length() <= OwnSect.NAME_LENGTH && CultivationLogic.get(p).standing.own != null, "name or summary wrong");
+        h.assertTrue("found_member".equals(OwnSects.problem(p, pos)), "one sect is enough");
+        SectLogic.join(p, Sect.AZURE_CLOUD);
+        h.assertTrue(SectLogic.get(p).sect == null, "cannot serve another sect as well");
+        h.assertTrue(OwnSects.homeQi(p) > 0.3F, "home should gather Qi");
+        var server = p.server;
+        Pupil first = OwnSects.applicant(server, s);
+        h.assertTrue(OwnSects.applicant(server, s).id.equals(first.id), "the same person should wait");
+        OwnSects.answer(server, s, first, true);
+        h.assertTrue(s.pupils.isEmpty(), "nobody comes for free");
+        s.stones = 100;
+        OwnSects.answer(server, s, first, true);
+        OwnSects.answer(server, s, first, true); // a second click changes nothing
+        Pupil second = OwnSects.applicant(server, s);
+        OwnSects.answer(server, s, second, true);
+        h.assertTrue(s.pupils.size() == 2 && s.stones == 100 - OwnSects.price(first) - OwnSects.price(second), "wrong price or number");
+        h.assertTrue(OwnSects.applicant(server, s) == null, "two people a day at level 1");
+        first.job = Pupil.Job.MINE;
+        s.halls.add(Hall.TRAINING);
+        int stones = s.stones;
+        for (int day = 0; day < 40; day++) OwnSects.work(server, s);
+        h.assertTrue(s.stones > stones + 40 && second.realm.ordinal() >= 2 && s.fame > 0, "forty days of work should show");
+        for (int day = 0; day < 400; day++) OwnSects.work(server, s);
+        h.assertTrue(second.realm == Realm.GOLDEN_CORE, "nobody passes their master, but is " + second.realm);
+        OwnSects.addFame(server, s, 1000);
+        h.assertTrue(s.level() == 5 && s.nextFame() == 0 && s.capacity() == 10, "level 5 expected");
+        OwnSects.dissolve(h.getLevel(), s);
+        h.assertTrue(OwnSects.of(p) == null && CultivationLogic.get(p).standing.own == null, "should be gone");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void disciplesServeAndRecover(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        CultivationLogic.advance(p, Realm.GOLDEN_CORE, 0);
+        OwnSect s = OwnSects.found(p, h.absolutePos(new BlockPos(4, 2, 6)), null);
+        s.stones = 50;
+        OwnSects.answer(p.server, s, OwnSects.applicant(p.server, s), true);
+        Pupil pupil = s.pupils.getFirst();
+        pupil.job = Pupil.Job.GUARD;
+        OwnSects.tick(p.server, s);
+        OwnSects.tick(p.server, s);
+        var list = h.getLevel().getEntitiesOfClass(Disciple.class, p.getBoundingBox().inflate(8), d -> pupil.id.equals(d.pupilId()));
+        h.assertTrue(list.size() == 1, "one disciple expected, found " + list.size());
+        Disciple d = list.getFirst();
+        h.assertFalse(d.hurt(h.getLevel().damageSources().playerAttack(p), 5), "the master cannot hurt them");
+        h.assertFalse(Techniques.canHit(p, d), "techniques pass by");
+        d.setTarget(p);
+        h.assertTrue(d.getTarget() == null, "no attack on the master");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(6, 2, 4));
+        dev.endlessheavens.own.OwnSectDialogues.talk(p, d);
+        h.assertTrue(Dialogue.options(p).size() >= 6, "teach, four jobs, dismiss and leave");
+        h.runAfterDelay(100, () -> {
+            h.assertTrue(zombie.getHealth() < zombie.getMaxHealth(), "a guard should fight monsters");
+            d.invulnerableTime = 0;
+            d.hurt(h.getLevel().damageSources().genericKill(), Float.MAX_VALUE);
+            h.assertTrue(pupil.body == null && s.pupils.contains(pupil), "wounded, not lost");
+            OwnSects.tick(p.server, s);
+            h.assertTrue(pupil.body == null, "needs rest first");
+            pupil.hurtUntil = 0;
+            OwnSects.tick(p.server, s);
+            h.assertTrue(pupil.body != null, "should be back");
+            OwnSects.dissolve(h.getLevel(), s);
+        });
+        h.runAfterDelay(150, () -> {
+            h.assertTrue(h.getLevel().getEntitiesOfClass(Disciple.class, p.getBoundingBox().inflate(8), x -> pupil.id.equals(x.pupilId()) && x.isAlive()).isEmpty(), "disciples leave a dissolved sect");
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void ownSectIsDefended(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        CultivationLogic.advance(p, Realm.QI_TRANSFORMATION, 0);
+        OwnSect s = OwnSects.found(p, h.absolutePos(new BlockPos(4, 2, 6)), null);
+        s.stones = 40;
+        OwnSects.startRaid(p, s);
+        OwnSects.raidOver(p, false);
+        h.assertTrue(s.stones == 30, "a lost raid costs a quarter");
+        h.onEachTick(() -> {
+            if (SectLogic.get(p).endurance != null) SectLogic.get(p).endurance.enemies.forEach(id -> { if (h.getLevel().getEntity(id) instanceof SectMember m) m.discard(); });
+            p.setHealth(p.getMaxHealth());
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(p));
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(SectLogic.get(p).endurance == null && s.fame == 40 && s.stones == 38, "raid not won yet");
+            OwnSects.dissolve(h.getLevel(), s);
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+
+    @GameTest(template = ARENA)
+    public static void milestonesAreAwarded(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        for (String name : Milestones.ALL.keySet()) h.assertTrue(p.server.getAdvancements().get(EndlessHeavens.id("path/" + name)) != null, "no advancement " + name);
+        CultivationLogic.advance(p, Realm.GOLDEN_CORE, 0);
+        p.tickCount = 100;
+        CultivationLogic.tick(p);
+        h.assertTrue(p.getAdvancements().getOrStartProgress(p.server.getAdvancements().get(EndlessHeavens.id("path/golden_core"))).isDone(), "not awarded");
+        h.assertFalse(p.getAdvancements().getOrStartProgress(p.server.getAdvancements().get(EndlessHeavens.id("path/domain_lord"))).isDone(), "too early");
+        done(h, p);
     }
 }

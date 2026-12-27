@@ -11,6 +11,7 @@ import dev.endlessheavens.entity.GateGuardian;
 import dev.endlessheavens.entity.CultivatorMob;
 import dev.endlessheavens.entity.PlayerDouble;
 import dev.endlessheavens.entity.SkyDragon;
+import dev.endlessheavens.entity.Disciple;
 import dev.endlessheavens.entity.Merchant;
 import dev.endlessheavens.entity.SectMember;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -93,6 +94,9 @@ public class EndlessHeavens {
     public static final DeferredHolder<EntityType<?>, EntityType<SkyDragon>> SKY_DRAGON =
             ENTITIES.register("sky_dragon", () -> EntityType.Builder.of(SkyDragon::new, MobCategory.MISC)
                     .sized(2.6F, 2.4F).fireImmune().clientTrackingRange(16).updateInterval(1).build("sky_dragon"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Disciple>> DISCIPLE =
+            ENTITIES.register("disciple", () -> EntityType.Builder.of(Disciple::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).build("disciple"));
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FormationEntity>> FORMATION =
             BLOCK_ENTITIES.register("formation", () -> BlockEntityType.Builder.of(FormationEntity::new, ModBlocks.FORMATION_CORE.get()).build(null));
@@ -134,6 +138,7 @@ public class EndlessHeavens {
         event.put(PLAYER_DOUBLE.get(), CultivatorMob.createAttributes().build());
         event.put(SKY_DRAGON.get(), SkyDragon.createAttributes().build());
         event.put(MERCHANT.get(), Merchant.createAttributes().build());
+        event.put(DISCIPLE.get(), Disciple.createAttributes().build());
         event.put(SECT_MEMBER.get(), SectMember.createAttributes().build());
         BEASTS.values().forEach(type -> event.put(type.get(), SpiritBeast.createAttributes().build()));
     }

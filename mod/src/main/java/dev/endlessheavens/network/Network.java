@@ -74,6 +74,15 @@ public final class Network {
         public Type<FlightPayload> type() { return TYPE; }
     }
 
+    /** Server to client: the realm of another player. */
+    public record RealmPayload(int player, int realm, int stage) implements CustomPacketPayload {
+        public static final Type<RealmPayload> TYPE = new Type<>(EndlessHeavens.id("realm"));
+        public static final StreamCodec<ByteBuf, RealmPayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, RealmPayload::player, ByteBufCodecs.VAR_INT, RealmPayload::realm, ByteBufCodecs.VAR_INT, RealmPayload::stage, RealmPayload::new);
+
+        @Override
+        public Type<RealmPayload> type() { return TYPE; }
+    }
+
     /** Server to client: starts a small skill game. */
     public record MinigamePayload(int kind, int difficulty, Component title) implements CustomPacketPayload {
         public static final Type<MinigamePayload> TYPE = new Type<>(EndlessHeavens.id("minigame"));
@@ -86,7 +95,8 @@ public final class Network {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("7");
+        var registrar = event.registrar("8");
+        registrar.playToClient(RealmPayload.TYPE, RealmPayload.CODEC, (payload, context) -> EndlessHeavensClient.setRealm(payload));
         registrar.playToClient(FlightPayload.TYPE, FlightPayload.CODEC, (payload, context) -> EndlessHeavensClient.setFlying(payload));
         registrar.playToClient(MinigamePayload.TYPE, MinigamePayload.CODEC, (payload, context) -> EndlessHeavensClient.openMinigame(payload));
         registrar.playToClient(DialoguePayload.TYPE, DialoguePayload.CODEC, (payload, context) -> EndlessHeavensClient.openDialogue(payload));

@@ -32,14 +32,23 @@ public class ScreenshotRun {
     private static final boolean ACTIVE = Boolean.getBoolean("endlessheavens.screenshots");
     /** Tours the Jianghu instead of playing through the mechanics. */
     private static final boolean TOUR = Boolean.getBoolean("endlessheavens.tour");
+    /** "host" or "guest": two games that play together over the local network. */
+    private static final String MULTI = System.getProperty("endlessheavens.multi", "");
     private static boolean started;
     private static final List<Step> steps = new ArrayList<>();
-    private static int next, wait = 60;
+    private static int next, wait = 60, repeats;
+    private static boolean repeat;
 
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
         if (!ACTIVE) return;
         Minecraft mc = Minecraft.getInstance();
+        if (MULTI.equals("guest") && !started) {
+            if (mc.screen == null || mc.getOverlay() != null || !MultiRun.hostReady()) return;
+            started = true;
+            MultiRun.connect(mc);
+            return;
+        }
         if (!started) {
             if (mc.screen == null || mc.getOverlay() != null) return;
             started = true;
@@ -57,6 +66,8 @@ public class ScreenshotRun {
         if (mc.player == null || mc.level == null) return;
         if (steps.isEmpty()) {
             if (TOUR) WorldTour.plan(mc);
+            else if (MULTI.equals("host")) MultiRun.host(mc);
+            else if (MULTI.equals("guest")) MultiRun.guest(mc);
             else Walkthrough.plan(mc);
         }
         if (--wait > 0) return;
@@ -68,18 +79,24 @@ public class ScreenshotRun {
             return;
         }
         Step step = steps.get(next++);
+        repeat = false;
         try {
             step.action.run();
         } catch (RuntimeException e) {
             EndlessHeavens.LOGGER.error("SHOTRUN step {} failed", next, e);
         }
         wait = step.waitAfter;
+        if (repeat && ++repeats < 400) next--;
+        else if (repeats >= 400) EndlessHeavens.LOGGER.error("SHOTRUN multi PROBLEM: gave up waiting at step {}", next);
     }
 
     private record Step(Runnable action, int waitAfter) {}
 
     /** Adds a step, then waits the given number of ticks. */
     static void step(int waitAfter, Runnable action) { steps.add(new Step(action, waitAfter)); }
+
+    /** Called inside a step: runs the same step once more. Gives up after a minute, when the copies run out. */
+    static void again() { repeat = true; }
 
     static void press(int key) {
         KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(key));

@@ -22,6 +22,10 @@ import dev.endlessheavens.entity.PlayerDouble;
 import dev.endlessheavens.world.SpiritWorld;
 import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.item.ModItems;
+import dev.endlessheavens.own.Hall;
+import dev.endlessheavens.own.OwnSect;
+import dev.endlessheavens.own.OwnSects;
+import dev.endlessheavens.own.Pupil;
 import dev.endlessheavens.sect.Trading;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.network.Network;
@@ -245,6 +249,56 @@ final class Walkthrough {
         step(5, () -> shot(mc, "33_six_sects"));
         step(8, () -> mc.setScreen(CultivationScreen.open(2)));
         step(5, () -> shot(mc, "34_techniques"));
+        ownSect(mc);
+    }
+
+    /** Founds a sect with the real items and builds every hall. */
+    private static void ownSect(Minecraft mc) {
+        step(120, () -> { mc.setScreen(null); server(mc, p -> {
+            SectLogic.leave(p);
+            dev.endlessheavens.cultivation.CultivationLogic.get(p).standing.mission = null;
+            p.teleportTo(p.server.overworld(), 300.5, -60, 300.5, 0, 30);
+            p.server.overworld().setDayTime(3000);
+        }); });
+        step(20, () -> server(mc, p -> {
+            var banner = new net.minecraft.world.item.ItemStack(ModBlocks.SECT_BANNER.get());
+            banner.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Hall of Quiet Rain"));
+            useOn(p, banner, new net.minecraft.core.BlockPos(300, -61, 304), 0);
+            OwnSect s = OwnSects.of(p);
+            EndlessHeavens.LOGGER.info("SHOTRUN sect founded: {}", s == null ? null : s.name);
+            s.stones = 200;
+            for (int i = 0; i < 2; i++) OwnSects.answer(p.server, s, OwnSects.applicant(p.server, s), true);
+            Object[][] plans = {{Hall.QUARTERS, 284, 300, 90}, {Hall.TRAINING, 316, 296, -90}, {Hall.LIBRARY, 300, 316, 0}, {Hall.GARDEN, 284, 320, 90}, {Hall.POOL, 318, 318, -90}};
+            for (Object[] plan : plans) for (int i = 0; i < 2; i++)
+                useOn(p, new net.minecraft.world.item.ItemStack(ModItems.BLUEPRINTS.get((Hall) plan[0]).get()), new net.minecraft.core.BlockPos((int) plan[1], -61, (int) plan[2]), (int) plan[3]);
+            EndlessHeavens.LOGGER.info("SHOTRUN halls built: {}", s.halls);
+            useOn(p, new net.minecraft.world.item.ItemStack(ModItems.BLUEPRINTS.get(Hall.QUARTERS).get()), new net.minecraft.core.BlockPos(300, -61, 296), 180);
+            s.pupils.get(1).job = Pupil.Job.FOLLOW;
+            OwnSects.changed(p.server, s);
+            OwnSects.tick(p.server, s);
+        }));
+        step(40, () -> server(mc, p -> p.teleportTo(p.server.overworld(), 302.5, -59, 301.5, 40, 5)));
+        step(5, () -> shot(mc, "35_banner"));
+        step(10, () -> server(mc, p -> dev.endlessheavens.own.OwnSectDialogues.banner(p, new net.minecraft.core.BlockPos(300, -60, 304))));
+        step(5, () -> shot(mc, "36_banner_page"));
+        step(10, () -> Network.send(Network.Action.DIALOGUE, 2, 0));
+        step(5, () -> shot(mc, "37_halls"));
+        step(10, () -> { mc.setScreen(null); server(mc, p -> p.serverLevel().getEntitiesOfClass(dev.endlessheavens.entity.Disciple.class, p.getBoundingBox().inflate(30)).stream().findFirst().ifPresent(d -> dev.endlessheavens.own.OwnSectDialogues.talk(p, d))); });
+        step(5, () -> shot(mc, "38_disciple"));
+        step(8, () -> mc.setScreen(CultivationScreen.open(3)));
+        step(5, () -> shot(mc, "39_own_sect_tab"));
+        step(40, () -> { mc.setScreen(null); server(mc, p -> { p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR); p.teleportTo(p.server.overworld(), 300.5, -34, 276, 0, 38); }); });
+        step(5, () -> shot(mc, "40_own_sect"));
+        step(10, () -> mc.setScreen(new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(mc.player.connection.getAdvancements())));
+        step(5, () -> shot(mc, "41_advancements"));
+        step(8, () -> { mc.setScreen(null); server(mc, p -> OwnSects.dissolve(p.server.overworld(), OwnSects.of(p))); });
+    }
+
+    private static void useOn(ServerPlayer p, net.minecraft.world.item.ItemStack stack, net.minecraft.core.BlockPos ground, int yaw) {
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+        p.setYRot(yaw);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(ground).add(0, 0.5, 0), net.minecraft.core.Direction.UP, ground, false);
+        stack.useOn(new net.minecraft.world.item.context.UseOnContext(p.level(), p, net.minecraft.world.InteractionHand.MAIN_HAND, stack, hit));
     }
 
     private static SectMember elder(ServerPlayer p, Sect sect) {

@@ -36,7 +36,7 @@ displayName="${mod_name}" #mandatory
 #displayURL="https://change.me.to.your.mods.homepage.example.invalid/" #optional
 
 # A file name (in the root of the mod JAR) containing a logo for display
-#logoFile="examplemod.png" #optional
+logoFile="endlessheavens_logo.png"
 
 # A text field displayed in the mod UI
 #credits="" #optional
@@ -46,7 +46,9 @@ displayName="${mod_name}" #mandatory
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-A cultivation mod. Meditate, gather Qi, survive heavenly tribulation, and find out how small your world really is.
+You start as a nobody in a murim world. Gather Qi, survive heavenly tribulation, join a sect or found your own, and learn that your whole world was the smallest one.
+
+Press K for your cultivation and the guide. Choose the world type "Jianghu" for new worlds.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.

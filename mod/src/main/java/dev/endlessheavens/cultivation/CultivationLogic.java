@@ -6,6 +6,7 @@ import dev.endlessheavens.craft.Minigame;
 import dev.endlessheavens.craft.Quality;
 import dev.endlessheavens.world.SpiritWorld;
 import dev.endlessheavens.entity.MeditationSeat;
+import dev.endlessheavens.own.OwnSects;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.technique.Techniques;
 import net.minecraft.ChatFormatting;
@@ -63,7 +64,7 @@ public final class CultivationLogic {
         }
         if (player.tickCount % 20 != 0) return;
 
-        float density = QiDensity.at(player.serverLevel(), player.blockPosition()) + (c.atHome ? 0.6F : 0);
+        float density = QiDensity.at(player.serverLevel(), player.blockPosition()) + (c.atHome ? 0.6F : 0) + OwnSects.homeQi(player);
         if (Math.abs(density - c.density) > 0.02F) {
             c.density = density;
             c.markChanged();
@@ -86,6 +87,7 @@ public final class CultivationLogic {
         }
         tickDeviation(player, c);
         if (player.tickCount % 100 == 0) {
+            Milestones.check(player, c);
             discoverBiome(player, c);
             discoverPlace(player, c);
         }
@@ -258,6 +260,7 @@ public final class CultivationLogic {
         Cultivation c = get(player);
         boolean newRealm = realm != c.realm();
         c.set(realm, stage);
+        CultivationEvents.showRealm(player);
         if (realm != Realm.BODY_TEMPERING && c.root() == SpiritRoot.NONE) {
             c.setRoot(SpiritRoot.random(player.getRandom()));
             player.sendSystemMessage(Component.translatable("message.endlessheavens.root", c.root().displayName()));

@@ -4,7 +4,14 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.craft.WeaponItem;
 import dev.endlessheavens.entity.CultivatorMob;
+import dev.endlessheavens.entity.SkyDragon;
+import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.network.Network;
+import dev.endlessheavens.own.OwnSect;
+import dev.endlessheavens.own.OwnSects;
+import dev.endlessheavens.sect.SectLogic;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,16 +47,32 @@ public final class CultivationEvents {
     @SubscribeEvent
     static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        boolean firstTime = !player.hasData(EndlessHeavens.CULTIVATION);
+        boolean firstTime = CultivationLogic.get(player).discover("welcome"); // the data itself can exist before this event
         CultivationLogic.applyBonuses(player);
         Soul.back(player, 0); // the game was closed while the soul was out
         Network.sync(player, CultivationLogic.get(player));
         if (firstTime) {
+            SectLogic.give(player, new ItemStack(ModItems.HANDBOOK.get()));
             player.sendSystemMessage(Component.translatable("message.endlessheavens.welcome",
                     Component.keybind("key.endlessheavens.meditate"),
                     Component.keybind("key.endlessheavens.technique1"),
                     Component.keybind("key.endlessheavens.screen")));
         }
+    }
+
+    /** Other players see a cultivator's realm above their head. */
+    static void showRealm(ServerPlayer player) {
+        for (ServerPlayer viewer : player.serverLevel().players()) if (viewer != player) Network.send(viewer, realm(player));
+    }
+
+    private static Network.RealmPayload realm(ServerPlayer p) {
+        Cultivation c = CultivationLogic.get(p);
+        return new Network.RealmPayload(p.getId(), c.realm().ordinal(), c.stage());
+    }
+
+    @SubscribeEvent
+    static void onSeen(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof ServerPlayer other && event.getEntity() instanceof ServerPlayer viewer) Network.send(viewer, realm(other));
     }
 
     @SubscribeEvent
@@ -121,6 +144,7 @@ public final class CultivationEvents {
             }
             CultivationLogic.failTribulation(player);
         } else if (isWorthyOpponent(victim) && event.getSource().getEntity() instanceof ServerPlayer killer) {
+            if (victim instanceof SkyDragon) CultivationLogic.get(killer).discover(Milestones.DRAGON);
             // Fighting teaches you something, unless the enemy was beneath you.
             int above = Realm.of(victim).ordinal() - Realm.of(killer).ordinal();
             float factor = above < 0 ? 0.1F : 1 + above;
@@ -134,6 +158,19 @@ public final class CultivationEvents {
     /** Shortcuts for testing: /cultivation set|fill|root|reset */
     @SubscribeEvent
     static void onCommands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("sect").then(Commands.literal("rename").then(Commands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
+            ServerPlayer p = ctx.getSource().getPlayerOrException();
+            OwnSect s = OwnSects.of(p);
+            String name = OwnSects.clean(StringArgumentType.getString(ctx, "name"));
+            if (s == null || !s.leader.equals(p.getUUID()) || name.isEmpty()) {
+                ctx.getSource().sendFailure(Component.translatable("message.endlessheavens.rename_failed"));
+                return 0;
+            }
+            s.name = name;
+            OwnSects.changed(p.server, s);
+            ctx.getSource().sendSuccess(() -> Component.translatable("message.endlessheavens.renamed", s.displayName()), false);
+            return 1;
+        }))));
         var root = Commands.literal("cultivation").requires(s -> s.hasPermission(2));
         root.then(Commands.literal("set")
                 .then(Commands.argument("realm", IntegerArgumentType.integer(1, Realm.values().length))

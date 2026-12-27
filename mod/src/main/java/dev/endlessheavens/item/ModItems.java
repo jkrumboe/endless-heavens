@@ -3,6 +3,8 @@ package dev.endlessheavens.item;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Manual;
 import dev.endlessheavens.entity.SpiritBeast;
+import dev.endlessheavens.own.BlueprintItem;
+import dev.endlessheavens.own.Hall;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.craft.Pill;
 import dev.endlessheavens.craft.PillItem;
@@ -57,12 +59,15 @@ public final class ModItems {
             COMPONENTS.registerComponentType("quality", b -> b.persistent(Quality.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(Quality.CODEC)));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<WeaponSoul>> SOUL =
             COMPONENTS.registerComponentType("weapon_soul", b -> b.persistent(WeaponSoul.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(WeaponSoul.CODEC)));
+    public static final DeferredItem<HandbookItem> HANDBOOK = ITEMS.registerItem("handbook", HandbookItem::new, new Item.Properties().stacksTo(1));
+    public static final Map<Hall, DeferredItem<BlueprintItem>> BLUEPRINTS = new EnumMap<>(Hall.class);
     public static final Map<Pill, DeferredItem<PillItem>> PILLS = new EnumMap<>(Pill.class);
     public static final Map<TalismanItem.Kind, DeferredItem<TalismanItem>> TALISMANS = new EnumMap<>(TalismanItem.Kind.class);
     public static final Map<WeaponItem.Kind, DeferredItem<WeaponItem>> WEAPONS = new EnumMap<>(WeaponItem.Kind.class);
     public static final TagKey<Item> HERBS = TagKey.create(Registries.ITEM, EndlessHeavens.id("herbs"));
 
     static {
+        for (Hall hall : Hall.values()) BLUEPRINTS.put(hall, ITEMS.registerItem("blueprint_" + hall.id(), p -> new BlueprintItem(p, hall)));
         for (Pill pill : Pill.values()) PILLS.put(pill, ITEMS.registerItem(pill.id() + "_pill", p -> new PillItem(p, pill), new Item.Properties().stacksTo(16)));
         for (TalismanItem.Kind kind : TalismanItem.Kind.values()) TALISMANS.put(kind, ITEMS.registerItem(kind.id(), p -> new TalismanItem(p, kind), new Item.Properties().stacksTo(16)));
         for (WeaponItem.Kind kind : WeaponItem.Kind.values()) WEAPONS.put(kind, ITEMS.registerItem("spirit_" + kind.name().toLowerCase(Locale.ROOT), p -> new WeaponItem(p, kind)));
