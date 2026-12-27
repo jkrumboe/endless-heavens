@@ -291,6 +291,15 @@ final class Walkthrough {
         step(5, () -> shot(mc, "40_own_sect"));
         step(10, () -> mc.setScreen(new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(mc.player.connection.getAdvancements())));
         step(5, () -> shot(mc, "41_advancements"));
+        for (int part = 0; part < 2; part++) { // all building blocks as items
+            int first = part * 36;
+            step(10, () -> server(mc, p -> {
+                p.getInventory().clearContent();
+                dev.endlessheavens.block.DecoBlocks.ITEMS.stream().skip(first).limit(36).forEach(i -> p.getInventory().add(new net.minecraft.world.item.ItemStack(i.get())));
+            }));
+            step(10, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+            step(5, () -> shot(mc, "42_blocks_" + first));
+        }
         step(8, () -> { mc.setScreen(null); server(mc, p -> OwnSects.dissolve(p.server.overworld(), OwnSects.of(p))); });
     }
 

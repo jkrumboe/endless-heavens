@@ -84,6 +84,33 @@ A new **world type** you choose when creating a world, so normal worlds and modp
 
 **Creatures:** spirit beasts with their own realms and beast cores, some of which can become companions.
 
+### Look
+One building language for the whole mod, taken from murim comics and old Chinese architecture. **The roof colour tells you who lives there.**
+
+| Who | Roof | Walls and pillars | Ground | Mood |
+|---|---|---|---|---|
+| Common people | Grey tile | White plaster, dark lacquer | Dirt paths, flagstones | Lanterns, blossoms, willows |
+| Rich houses, inns | Grey tile | Vermilion | Marble steps | Crowded, bright |
+| Emperor's governor | Gold | Vermilion, gilded pillars | Three marble terraces | Distance, power |
+| Azure Cloud | Blue | White plaster | Marble on bare rock | Sea of clouds, pines, giant sword |
+| Hundred Herbs | Jade green | White, cherry wood | Gardens | Steam, blossom |
+| Thousand Shadows | Grey | Dark wood | Black stone, still water | Soul fire |
+| Iron Mountain | Grey | City brick, blackstone | Black walls | Forge in the middle |
+| Crimson Moon | Dark red | Black brick | Black paving | Red light, blood trees |
+| Spirit World | Gold and jade | White marble | White stone, water | Everything one size too large |
+
+Every hall follows the same order from bottom to top: stone base, pillars, lattice windows, painted beam, brackets, curved eaves with raised corners, ridge with dragon ends.
+
+### Settlements
+| Size | Jianghu | Spirit World | What only this size has |
+|---|---|---|---|
+| Village | 65 x 65, about 10 people | - | Fields, one shop |
+| Town | 105 x 105, about 60 | Floating Cloud Market, about 65 | Canal, market, inns, pagoda. Above: an auction house |
+| Great city | 209 x 209, about 150 | City of Ten Thousand Clouds, about 150 | Walls, palace or cloud tower, great auction house, arena, lake |
+| Sect | 129 to 177 | Nine Heavens, 201 x 201 | Outer court, inner court, great hall, master's tower |
+
+Each new world should be larger than the last. In the Star Sea a single city should fill a whole island star.
+
 ## 4. Sects
 **Three powers plus the neutral ones**
 - **Righteous Alliance:** Azure Cloud Sword Sect, Iron Mountain Hall
@@ -127,7 +154,19 @@ Each version is playable, and is tested by you before the next one starts.
 | **0.7 Golden Core** | Realm 4, flying sword, remaining sects, sect wars, first world's final boss, sealed gate | Done |
 | **0.8 The Spirit World** | Second world, realms 5 and 6, domains | Done |
 | **1.0** | Own sect, guide book, advancements, multiplayer testing, release | Done, balance needs real play |
+| **1.1 Great Cities** | New blocks and look, villages, towns, cities, citizens, graded auctions, larger sects | Done |
+| **1.2 The Testing Stone** | Spirit root grades, testing ceremony in towns and sects, mixed and mutant roots, treasures that raise a root | A bad root is a harder but possible path |
+| **1.3 City Life** | Jobs and requests from citizens, city reputation, bidding rivals who come after you, property in a city, festivals | A city is worth visiting ten times |
+| **1.4 Clans and Secret Realms** | Family clans in cities, secret realms that open for a short time, young masters as rivals | |
 | **Later** | Star Sea, Open Heaven, realms 7 and 8 | |
+
+### Notes for 1.2: spirit roots
+- **Grades:** Waste, Yellow, Black, Earth, Heaven. The grade sets the speed, never the limit.
+- **Purity:** one element is fast, four or five are slow but can use more techniques.
+- **Mixed roots:** two elements that fit each other open a technique of their own.
+- **Mutant roots:** lightning, ice, shadow and later space and time. The testing stone cracks.
+- **People react:** a sect elder greets a Heaven root and ignores a Waste root, until you beat their best disciple.
+- **Raising a root** is rare and dangerous: marrow cleansing, a treasure from a secret realm, or an auction that everyone wants to win.
 
 ## Who does what
 **Claude:** code, world generation, simple textures, first versions of buildings, automated tests.

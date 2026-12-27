@@ -1,0 +1,16 @@
+{
+  "type": "endlessheavens:site",
+  "biomes": "#endlessheavens:has_structure/sky_city",
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "site": "sky_city",
+  "rough": 90,
+  "lowest": 100,
+  "floating": true
+}

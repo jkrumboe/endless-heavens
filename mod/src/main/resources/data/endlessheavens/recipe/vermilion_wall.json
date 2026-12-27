@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "ppp",
+    "pdp",
+    "ppp"
+  ],
+  "key": {
+    "p": {
+      "item": "endlessheavens:white_plaster"
+    },
+    "d": {
+      "item": "minecraft:red_dye"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:vermilion_wall",
+    "count": 8
+  }
+}

@@ -6,7 +6,7 @@
     "separation": 5,
     "exclusion_zone": {
       "other_set": "endlessheavens:great_places",
-      "chunk_count": 7
+      "chunk_count": 11
     }
   },
   "structures": [

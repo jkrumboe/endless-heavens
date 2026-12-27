@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "l",
+    "d",
+    "l"
+  ],
+  "key": {
+    "l": {
+      "tag": "minecraft:logs"
+    },
+    "d": {
+      "item": "minecraft:red_dye"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:vermilion_pillar",
+    "count": 4
+  }
+}

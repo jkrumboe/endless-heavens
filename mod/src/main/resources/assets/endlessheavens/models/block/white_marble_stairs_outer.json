@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "endlessheavens:block/white_marble",
+    "top": "endlessheavens:block/white_marble",
+    "side": "endlessheavens:block/white_marble"
+  }
+}

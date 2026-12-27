@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "ccc",
+    "cqc",
+    "ccc"
+  ],
+  "key": {
+    "c": {
+      "item": "minecraft:calcite"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:white_marble",
+    "count": 8
+  }
+}

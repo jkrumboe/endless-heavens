@@ -23,7 +23,9 @@ All keys can be changed in the controls menu.
 ## What is in it
 - **Six realms** with three stages each, heavenly tribulations, foundations, 12 meridians, spirit roots, Qi deviation
 - **Techniques** with mastery, parrying, sword flight, soul travel and domains
-- **The Jianghu:** six regions, spirit veins, towns, shrines, tombs, bandit forts, spirit beasts
+- **The Jianghu:** six regions, spirit veins, shrines, tombs, bandit forts, spirit beasts
+- **Villages, towns and great cities** with citizens, guards, inns, shops, a palace and auction houses
+- **Building blocks** in their own creative tab: curved tile roofs in five colours, pillars, brackets, lanterns, marble
 - **Six sects** with trials, ranks, missions, libraries, tournaments and war
 - **Alchemy, spirit weapons, talismans, formations, merchants and auctions**
 - **The Spirit World** behind the Sealed Gate: floating islands, four regions, and people who find you weak
@@ -43,7 +45,8 @@ All keys can be changed in the controls menu.
 | `python tools/gen_assets.py` | Makes all textures, texts, buildings and world files |
 | `bash tools/check.sh` | Builds, runs the tests and a scripted playthrough with screenshots |
 | `bash tools/multi.sh` | Two real games that play together |
-| `bash tools/worlds.sh` | Tours generated worlds |
+| `bash tools/worlds.sh <folder> <sheet.png> "<seed>:<places>" ...` | Tours several worlds at once. `find` as the place only measures distances |
+| `python tools/sites.py <name>` | Rebuilds one village, city or sect |
 | `bash tools/release.sh <version> "<what is new>"` | Saves a finished version |
 
 `main` is always the last finished version, `dev` is where work happens, and every version has a tag and a jar in `releases/`.

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/stone_lion"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/stone_lion",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/stone_lion",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/stone_lion",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "endlessheavens:block/crimson_tile_slope",
+    "slope": "endlessheavens:block/crimson_tile_slope",
+    "under": "endlessheavens:block/rafters",
+    "lip": "endlessheavens:block/crimson_tile_ends",
+    "ridge": "endlessheavens:block/crimson_tile_ridge",
+    "ox": "endlessheavens:block/crimson_tile_outer_x",
+    "oz": "endlessheavens:block/crimson_tile_outer_z",
+    "ix": "endlessheavens:block/crimson_tile_inner_x",
+    "iz": "endlessheavens:block/crimson_tile_inner_z",
+    "uox": "endlessheavens:block/rafters_outer_x",
+    "uoz": "endlessheavens:block/rafters_outer_z",
+    "uix": "endlessheavens:block/rafters_inner_x",
+    "uiz": "endlessheavens:block/rafters_inner_z",
+    "gable": "endlessheavens:block/gable_low"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        3.5,
+        0
+      ],
+      "to": [
+        16,
+        4.7,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#ix",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#uix",
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          4.7,
+          8
+        ],
+        "axis": "z",
+        "angle": 22.5,
+        "rescale": true
+      }
+    },
+    {
+      "from": [
+        0,
+        3.5,
+        0
+      ],
+      "to": [
+        16,
+        4.7,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#iz",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#uiz",
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          4.7,
+          8
+        ],
+        "axis": "x",
+        "angle": -22.5,
+        "rescale": true
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        1.6,
+        3.2,
+        1.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lip",
+          "uv": [
+            0,
+            12.8,
+            1.6,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#lip",
+          "uv": [
+            0,
+            12.8,
+            1.6,
+            16.0
+          ]
+        },
+        "east": {
+          "texture": "#lip",
+          "uv": [
+            0,
+            12.8,
+            1.6,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#lip",
+          "uv": [
+            0,
+            12.8,
+            1.6,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#lip",
+          "uv": [
+            0,
+            0,
+            1.6,
+            1.6
+          ]
+        },
+        "down": {
+          "texture": "#lip",
+          "uv": [
+            0,
+            0,
+            1.6,
+            1.6
+          ]
+        }
+      }
+    }
+  ]
+}

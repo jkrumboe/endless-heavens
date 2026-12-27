@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "b b",
+    "bpb",
+    "bbb"
+  ],
+  "key": {
+    "b": {
+      "item": "minecraft:brick"
+    },
+    "p": {
+      "item": "minecraft:potion"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:wine_jars",
+    "count": 2
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "bbb",
+    "bdb",
+    "bbb"
+  ],
+  "key": {
+    "b": {
+      "item": "minecraft:brick"
+    },
+    "d": {
+      "item": "minecraft:red_dye"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:crimson_tiles",
+    "count": 16
+  }
+}

@@ -26,6 +26,8 @@ public class Merchant extends CultivatorMob {
     private static final String[] NAMES = {"Fat Cat Jin", "Old Qian", "Madam Bao", "Smiling Du", "Uncle Fu", "Lady Yin", "Three Coins Hai", "Granny Cai"};
     /** Leads auctions instead of a shop. */
     private boolean auctioneer;
+    /** 0 in towns, 1 in great cities, 2 in the Spirit World: better houses sell more and better things. */
+    private int grade;
 
     public Merchant(EntityType<? extends Merchant> type, Level level) { super(type, level); }
 
@@ -48,6 +50,8 @@ public class Merchant extends CultivatorMob {
     public boolean hurt(DamageSource source, float amount) { return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurt(source, amount); }
 
     public boolean isAuctioneer() { return auctioneer; }
+    public int grade() { return grade; }
+    public void setGrade(int value) { grade = net.minecraft.util.Mth.clamp(value, 0, 2); }
     public void setAuctioneer(boolean value) { auctioneer = value; }
 
     @Override
@@ -73,6 +77,7 @@ public class Merchant extends CultivatorMob {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Auctioneer", auctioneer);
+        tag.putInt("Grade", grade);
         tag.putLong("Home", getRestrictCenter().asLong());
     }
 
@@ -80,6 +85,7 @@ public class Merchant extends CultivatorMob {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         auctioneer = tag.getBoolean("Auctioneer");
+        setGrade(tag.getInt("Grade"));
         if (tag.contains("Home")) restrictTo(net.minecraft.core.BlockPos.of(tag.getLong("Home")), 4);
     }
 }

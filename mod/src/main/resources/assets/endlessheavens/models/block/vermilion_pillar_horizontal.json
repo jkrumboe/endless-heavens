@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "side": "endlessheavens:block/vermilion_pillar",
+    "end": "endlessheavens:block/vermilion_pillar_top"
+  }
+}

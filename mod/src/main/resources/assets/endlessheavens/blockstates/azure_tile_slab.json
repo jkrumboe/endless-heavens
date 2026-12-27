@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "endlessheavens:block/azure_tile_slab"
+    },
+    "type=top": {
+      "model": "endlessheavens:block/azure_tile_slab_top"
+    },
+    "type=double": {
+      "model": "endlessheavens:block/azure_tiles"
+    }
+  }
+}

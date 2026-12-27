@@ -5,7 +5,7 @@
 cd "$(dirname "$0")/.."
 export JAVA_HOME="${JAVA_21_HOME:-/c/Program Files/Eclipse Adoptium/jdk-21.0.9.10-hotspot}"
 export SHIM_MCCOMPAT=0x800000001   # this PC's AMD driver crashes, so use the NVIDIA card
-SHOTS="${1:-run-shots}"; mkdir -p "$SHOTS"; rm -rf "$SHOTS/saves/shots" "$SHOTS/screenshots" run-test/world
+SHOTS="${1:-run-shots}"; mkdir -p "$SHOTS"; rm -rf "$SHOTS/saves/shots" "$SHOTS/screenshots" run-test/world run-test/logs/latest.log   # an old log must not count as passed
 [[ "$TASKS" == *Tour* ]] && { mkdir -p "$SHOTS-tour"; rm -rf "$SHOTS-tour/saves/shots" "$SHOTS-tour/screenshots"; }
 timeout 280 ./gradlew --continue ${TASKS:-build runGameTestServer runClientShots} ${SEED:+-Pseed=$SEED} ${ONLY:+-Ponly=$ONLY} -PshotsDir="$SHOTS" --console=plain > build/check.log 2>&1
 echo "exit $?"

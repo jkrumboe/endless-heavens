@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/azure_tile_ridge_end"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/azure_tile_ridge_end",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/azure_tile_ridge_end",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/azure_tile_ridge_end",
+      "y": 270
+    }
+  }
+}

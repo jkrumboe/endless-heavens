@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 /** Flies to every region and building of the Jianghu and takes pictures. */
 final class WorldTour {
     private static final String[] REGIONS = {"cloud_pillars", "bamboo_sea", "plum_valley", "jade_lakes", "ashen_wasteland", "blood_marsh"};
-    private static final String[] PLACES = {"shrine", "tomb", "bandit_fort", "town", "giant_sword", "azure_cloud", "thousand_shadows", "crimson_moon", "iron_mountain", "hundred_herbs", "sealed_gate"};
+    private static final String[] PLACES = {"shrine", "tomb", "bandit_fort", "village", "town", "great_city", "giant_sword", "azure_cloud", "thousand_shadows", "crimson_moon", "iron_mountain", "hundred_herbs", "sealed_gate"};
     private static BlockPos target = BlockPos.ZERO;
 
     static void plan(Minecraft mc) {
@@ -33,9 +33,14 @@ final class WorldTour {
             p.serverLevel().setDayTime(4000);
             EndlessHeavens.LOGGER.info("SHOTRUN spawn={} biome={}", p.serverLevel().getSharedSpawnPos(), p.serverLevel().getBiome(p.blockPosition()).getRegisteredName());
         }));
+        if (only.contains("find")) { // only measures how far away everything is
+            step(400, () -> server(mc, p -> find(p.serverLevel(), PLACES)));
+            step(400, () -> server(mc, p -> find(p.server.getLevel(SpiritWorld.KEY), SPIRIT_PLACES)));
+            return;
+        }
         regions(mc, only, REGIONS);
         places(mc, only, PLACES);
-        if (!"spirit".matches(only + ".*")) return;
+        if (!"spirit".matches(only + ".*") && !only.contains("spirit")) return;
         step(160, () -> server(mc, p -> {
             p.setGameMode(GameType.CREATIVE);
             CultivationLogic.advance(p, Realm.GOLDEN_CORE, 2);
@@ -46,11 +51,22 @@ final class WorldTour {
         step(5, () -> shot(mc, "s_gate"));
         step(20, () -> server(mc, p -> p.serverLevel().getEntitiesOfClass(SkyDragon.class, p.getBoundingBox().inflate(150)).stream().findFirst().ifPresent(d -> look(p, d.position().add(16, 5, 16), d.position()))));
         step(5, () -> shot(mc, "s_dragon"));
-        regions(mc, "", SPIRIT_REGIONS);
-        places(mc, "", SPIRIT_PLACES);
+        String part = only.replaceFirst("\\(?spirit_?", "").replace(")", ""); // "spirit_sky_city" shows only the city
+        if (part.isEmpty()) regions(mc, "", SPIRIT_REGIONS);
+        places(mc, part.isEmpty() ? "" : "(" + part + ")", SPIRIT_PLACES);
     }
 
-    private static final String[] SPIRIT_REGIONS = {"heavenly_plains", "maple_sea", "star_forest", "thunder_peaks"}, SPIRIT_PLACES = {"nine_heavens", "sky_market", "fallen_palace"};
+    private static final String[] SPIRIT_REGIONS = {"heavenly_plains", "maple_sea", "star_forest", "thunder_peaks"}, SPIRIT_PLACES = {"sky_city", "nine_heavens", "sky_market", "fallen_palace"};
+
+    private static void find(ServerLevel level, String[] places) {
+        BlockPos spawn = level.getServer().overworld().getSharedSpawnPos();
+        for (String place : places) {
+            long start = System.nanoTime();
+            var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, EndlessHeavens.id(place)));
+            var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure), spawn, 10, false);
+            EndlessHeavens.LOGGER.info("SHOTRUN find {}: {} blocks away, {} ms", place, found == null ? "NOWHERE" : (int) Math.sqrt(found.getFirst().distSqr(spawn.atY(found.getFirst().getY()))), (System.nanoTime() - start) / 1000000);
+        }
+    }
 
     private static void regions(Minecraft mc, String only, String[] regions) {
         for (String region : regions) {
@@ -80,30 +96,57 @@ final class WorldTour {
                 EndlessHeavens.LOGGER.info("SHOTRUN place {} at {}", place, found == null ? "NOWHERE" : found.getFirst().toShortString());
                 if (found != null) go(p, found.getFirst(), 0, 45);
             }));
-            step(120, () -> server(mc, p -> {
+            step(dev.endlessheavens.world.Site.exists(place) ? place.endsWith("city") ? 700 : 320 : 120, () -> server(mc, p -> {
                 var start = p.serverLevel().structureManager().startsForStructure(new net.minecraft.world.level.ChunkPos(target), s -> true).stream()
                         .filter(s -> p.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(s.getStructure()).getPath().equals(place)).findFirst();
                 if (start.isEmpty()) { EndlessHeavens.LOGGER.error("SHOTRUN {} is missing", place); return; }
                 var box = start.get().getBoundingBox();
-                Vec3 middle = Vec3.atCenterOf(box.getCenter());
+                boolean site = dev.endlessheavens.world.Site.exists(place);
+                Vec3 middle = site ? new Vec3(box.getCenter().getX(), box.minY() + 24, box.getCenter().getZ()) : Vec3.atCenterOf(box.getCenter());
+                front = start.get().getPieces().getFirst() instanceof dev.endlessheavens.world.SiteStructure.Land land ? land.front() : new Vec3(0, 0, 1);
+                half = Math.min(box.getXSpan(), box.getZSpan()) / 2.0 - 16;
                 double size = Math.max(box.getXSpan(), box.getZSpan());
                 Vec3 eye = middle.add(size * 0.45, size * 0.45 + 5, size * 0.85);
                 viewed = middle;
+                if (site) eye = middle.add(front.scale(half * 1.55)).add(new Vec3(-front.z, 0, front.x).scale(half * 0.5)).add(0, half * 0.75 + 12, 0);
                 look(p, eye, middle);
                 EndlessHeavens.LOGGER.info("SHOTRUN {} people: {}", place, p.serverLevel().getEntitiesOfClass(SectMember.class, net.minecraft.world.phys.AABB.of(box).inflate(4)).stream().map(m -> m.getRole() + "@" + m.blockPosition().subtract(box.getCenter()).toShortString()).toList());
             }));
+            step(dev.endlessheavens.world.Site.exists(place) ? 160 : 1, () -> { });
             step(5, () -> shot(mc, "p_" + place));
-            step(30, () -> server(mc, p -> look(p, viewed.add(-65, 45, -45), viewed)));
+            step(dev.endlessheavens.world.Site.exists(place) ? 100 : 30, () -> server(mc, p -> look(p, dev.endlessheavens.world.Site.exists(place) ? viewed.add(front.scale(-half * 0.9)).add(half * 0.5 * front.z, half * 0.6 + 20, half * 0.5 * front.x) : viewed.add(-65, 45, -45), viewed)));
             step(5, () -> shot(mc, "p_" + place + "_above"));
-            if (place.contains("_") && !place.equals("bandit_fort") && !place.equals("giant_sword") && !place.equals("fallen_palace")) { // walk up to the elder
-                step(30, () -> server(mc, p -> p.serverLevel().getEntitiesOfClass(SectMember.class, p.getBoundingBox().inflate(150), m -> m.getRole() == SectMember.Role.ELDER).stream().findFirst()
+            if (dev.endlessheavens.world.Site.exists(place)) { // on foot: before the gate, on the street, and from the side
+                for (int i = 0; i < 4; i++) {
+                    int n = i;
+                    step(40, () -> server(mc, p -> {
+                        Vec3 side = new Vec3(-front.z, 0, front.x);
+                        Vec3 eye = viewed.add(front.scale(half * new double[] {1.12, 0.62, 0.36, -0.1}[n])).add(side.scale(half * new double[] {0, 0.02, 0.12, 0.75}[n]));
+                        Vec3 at = viewed.add(front.scale(half * new double[] {0.4, 0, 0.3, 0.1}[n])).add(side.scale(half * new double[] {0, 0, -0.5, 0}[n]));
+                        look(p, ground(p, eye, new double[] {3, 3, 5, 14}[n]), ground(p, at, new double[] {9, 7, 4, 4}[n]));
+                    }));
+                    step(5, () -> shot(mc, "p_" + place + "_walk" + n));
+                }
+            }
+            if (place.endsWith("city") || place.equals("sky_market")) {
+                step(40, () -> server(mc, p -> p.serverLevel().getEntitiesOfClass(dev.endlessheavens.entity.Merchant.class, p.getBoundingBox().inflate(250), dev.endlessheavens.entity.Merchant::isAuctioneer).stream().findFirst()
+                        .ifPresentOrElse(m -> { Vec3 d = place.equals("sky_market") ? front.reverse() : front; look(p, m.getEyePosition().add(d.scale(15)).add(d.z * 4, 3, -d.x * 4), m.getEyePosition()); EndlessHeavens.LOGGER.info("SHOTRUN auction grade {} at {} yaw {}", m.grade(), m.blockPosition(), m.getYRot()); }, () -> EndlessHeavens.LOGGER.error("SHOTRUN no auctioneer"))));
+                step(5, () -> shot(mc, "p_" + place + "_auction"));
+            }
+            if (!place.equals("great_city") && !place.equals("sky_city") && place.contains("_") && !place.equals("bandit_fort") && !place.equals("giant_sword") && !place.equals("fallen_palace")) { // walk up to the elder
+                step(30, () -> server(mc, p -> p.serverLevel().getEntitiesOfClass(SectMember.class, p.getBoundingBox().inflate(250), m -> m.getRole() == SectMember.Role.ELDER).stream().findFirst()
                         .ifPresent(m -> look(p, m.getEyePosition().add(4, 2, 9), m.getEyePosition()))));
                 step(5, () -> shot(mc, "p_" + place + "_yard"));
             }
         }
     }
 
-    private static Vec3 viewed;
+    private static Vec3 viewed, front;
+    private static double half;
+
+    private static Vec3 ground(ServerPlayer p, Vec3 at, double above) {
+        return new Vec3(at.x, p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(at.x), (int) Math.floor(at.z)) + above, at.z);
+    }
 
     /** The nearest spot that is well inside the region. */
     private static BlockPos middleOf(ServerLevel level, String region) {

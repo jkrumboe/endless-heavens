@@ -41,7 +41,7 @@ public final class Trading {
 
     public static void talk(ServerPlayer p, Merchant m) {
         Component name = Component.empty().append(m.getName()).append(", ").append(Component.translatable(m.isAuctioneer() ? "role.endlessheavens.auctioneer" : "role.endlessheavens.merchant"));
-        Dialogue.open(p, m, name, m.isAuctioneer() ? auction(p) : shop(p, m));
+        Dialogue.open(p, m, name, m.isAuctioneer() ? auction(p, m.grade()) : shop(p, m));
     }
 
     // --- Shop ---
@@ -115,51 +115,62 @@ public final class Trading {
     // --- Auction ---
 
     /** The value is what rivals think it is worth, more or less. */
-    private static Offer lot(RandomSource r) {
+    private static Offer lot(RandomSource r, int grade) {
         ItemStack weapon = new ItemStack(ModItems.WEAPONS.get(WeaponItem.Kind.values()[r.nextInt(3)]).get());
         weapon.set(ModItems.SOUL.get(), new WeaponSoul(1, 60, 1));
         List<Offer> all = List.of(new Offer(weapon, 40), new Offer(ModItems.manual(Manual.HEAVEN_SWALLOWING), 60), new Offer(ModItems.manual(Manual.BLAZING_SUN), 26),
                 new Offer(ModItems.manual(Manual.CRIMSON_BATTLE), 26), new Offer(ModItems.scroll(Technique.PETAL_BLADES), 24), new Offer(ModItems.scroll(Technique.LIONS_ROAR), 24),
                 new Offer(ModItems.scroll(Technique.DRAGON_UPPERCUT), 20), new Offer(Pill.MARROW_CLEANSING.stack(Quality.FINE, 1), 45), new Offer(Pill.SPIRIT_ASCENT.stack(Quality.HEAVENLY, 2), 30),
                 new Offer(Pill.HEAVEN_WARD.stack(Quality.HEAVENLY, 1), 34), new Offer(new ItemStack(ModBlocks.FORMATION_CORE.get()), 20), new Offer(new ItemStack(Items.NETHERITE_SCRAP, 2), 28));
+        if (grade > 0 && r.nextInt(3) > 0) { // the treasures of the great houses
+            ItemStack fine = weapon.copy();
+            fine.set(ModItems.SOUL.get(), new WeaponSoul(grade + 1, 60, 1));
+            all = grade == 1
+                    ? List.of(new Offer(fine, 95), new Offer(ModItems.scroll(Technique.SWORD_RAIN), 70), new Offer(ModItems.scroll(Technique.SPRING_RAIN), 65), new Offer(ModItems.manual(Manual.HEAVEN_SWALLOWING), 60),
+                            new Offer(Pill.MARROW_CLEANSING.stack(Quality.HEAVENLY, 1), 80), new Offer(Pill.SPIRIT_ASCENT.stack(Quality.HEAVENLY, 4), 58), new Offer(new ItemStack(ModItems.BEAST_CORE.get(), 12), 40))
+                    : List.of(new Offer(fine, 180), new Offer(ModItems.scroll(Technique.STAR_FALL), 130), new Offer(ModItems.scroll(Technique.SWORD_ARRAY), 120), new Offer(ModItems.manual(Manual.NINE_PHOENIX), 170),
+                            new Offer(Pill.MARROW_CLEANSING.stack(Quality.HEAVENLY, 3), 210), new Offer(Pill.HEAVEN_WARD.stack(Quality.HEAVENLY, 4), 120), new Offer(new ItemStack(Items.NETHERITE_INGOT, 2), 150));
+        }
         return all.get(r.nextInt(all.size()));
     }
 
-    private static Page auction(ServerPlayer p) {
+    private static Page auction(ServerPlayer p, int grade) {
         Standing s = SectLogic.get(p);
         long day = SectLogic.day(p);
         if (s.auctionDay != day) {
             s.auctionDay = day;
             s.lots = 0;
         }
-        if (s.lots >= LOTS_PER_DAY) return Page.of("auction_over").leave();
+        if (s.lots >= lotsPerDay(grade)) return Page.of("auction_over").leave();
         RandomSource r = p.getRandom();
-        Offer lot = lot(r);
+        Offer lot = lot(r, grade);
         int start = Math.max(1, lot.price / 3), limit = Math.max(start, (int) (lot.price * (0.5 + r.nextDouble())));
-        return Page.of("auction", LOTS_PER_DAY - s.lots, stones(p)).option("option.next_lot", q -> {
+        return Page.of("auction", lotsPerDay(grade) - s.lots, stones(p)).option("option.next_lot", q -> {
             s.lots++;
-            return bidding(q, lot, start, limit, rival(q));
+            return bidding(q, lot, start, limit, rival(q), grade);
         }).leave();
     }
+
+    private static int lotsPerDay(int grade) { return LOTS_PER_DAY + 2 * grade; }
 
     private static Component rival(ServerPlayer p) {
         return p.getRandom().nextInt(4) == 0 ? text("bidder.stranger") : Sect.values()[p.getRandom().nextInt(Sect.values().length)].displayName();
     }
 
-    private static Page bidding(ServerPlayer p, Offer lot, int bid, int limit, Component holder) {
+    private static Page bidding(ServerPlayer p, Offer lot, int bid, int limit, Component holder, int grade) {
         Page page = new Page(text("bidding", count(lot.item), bid, holder, stones(p)));
         for (int raise : new int[] {1, Math.max(3, lot.price / 6), Math.max(6, lot.price / 3)}) {
             int mine = bid + raise;
             page.option(text("option.bid", mine), stones(p) >= mine, lot.item, q -> {
                 // Big raises can scare the others away early.
                 boolean scared = q.getRandom().nextInt(100) < 60 * raise / lot.price;
-                if (mine < limit && !scared) return bidding(q, lot, mine + 1 + q.getRandom().nextInt(Math.max(1, lot.price / 10)), limit, rival(q));
-                if (stones(q) < mine) return auction(q);
+                if (mine < limit && !scared) return bidding(q, lot, mine + 1 + q.getRandom().nextInt(Math.max(1, lot.price / 10)), limit, rival(q), grade);
+                if (stones(q) < mine) return auction(q, grade);
                 Cost.take(q, ModItems.SPIRIT_STONE.get(), mine);
                 SectLogic.give(q, lot.item.copy());
-                return new Page(text("auction_won", count(lot.item), mine)).option("option.back", Trading::auction);
+                return new Page(text("auction_won", count(lot.item), mine)).option("option.back", x -> auction(x, grade));
             });
         }
-        return page.option("option.withdraw", Trading::auction);
+        return page.option("option.withdraw", x -> auction(x, grade));
     }
 }

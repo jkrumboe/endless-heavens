@@ -1,0 +1,249 @@
+package dev.endlessheavens.world;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.endlessheavens.EndlessHeavens;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+
+/** A whole settlement: first the land is shaped, then the buildings are placed tile by tile, so that size costs little. */
+public class SiteStructure extends Structure {
+    public static final MapCodec<SiteStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(settingsCodec(i),
+            Codec.STRING.fieldOf("site").forGetter(s -> s.site),
+            Codec.INT.optionalFieldOf("rough", 16).forGetter(s -> s.rough),
+            Codec.INT.optionalFieldOf("lowest", 64).forGetter(s -> s.lowest),
+            Codec.BOOL.optionalFieldOf("floating", false).forGetter(s -> s.floating)).apply(i, SiteStructure::new));
+
+    private final String site;
+    /** How uneven the land may be, in blocks. */
+    private final int rough, lowest;
+    /** Brings its own island and does not need any ground. */
+    private final boolean floating;
+
+    public SiteStructure(StructureSettings settings, String site, int rough, int lowest, boolean floating) {
+        super(settings);
+        this.site = site;
+        this.rough = rough;
+        this.lowest = lowest;
+        this.floating = floating;
+    }
+
+    @Override
+    protected Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
+        Site s = Site.get(site);
+        BlockPos middle = c.chunkPos().getMiddleBlockPosition(0);
+        // The game checks the biome last, but it is much cheaper than looking at the land, and most places fail here.
+        if (!c.validBiome().test(c.biomeSource().getNoiseBiome(middle.getX() >> 2, 100 >> 2, middle.getZ() >> 2, c.randomState().sampler()))) return Optional.empty();
+        int bottom = c.heightAccessor().getMinBuildHeight();
+        int[] heights = new int[49];
+        for (int i = 0; i < 49; i++) heights[i] = ground(c, middle.getX() + (i % 7 - 3) * s.width / 7, middle.getZ() + (i / 7 - 3) * s.depth / 7);
+        if (floating) {
+            for (int i = 0; i < 49; i++) if (heights[i] < bottom + 20) heights[i] = lowest;
+        }
+        Arrays.sort(heights);
+        if (heights[0] <= bottom + 20 || heights[44] - heights[4] > rough) return Optional.empty();
+        int base = Math.max(lowest, heights[24]);
+        // The front of the template is in the south. Turn it to where the way in is most even.
+        List<Rotation> rotations = Util.toShuffledList(Arrays.stream(Rotation.values()), c.random());
+        Rotation best = rotations.getFirst();
+        int bestStep = Integer.MAX_VALUE;
+        if (!floating) for (Rotation r : rotations) {
+            BlockPos front = middle.offset(new BlockPos(0, 0, s.depth / 2 + 6).rotate(r));
+            int step = Math.abs(ground(c, front.getX(), front.getZ()) - base);
+            if (step < bestStep) {
+                best = r;
+                bestStep = step;
+            }
+        }
+        BlockPos centre = middle.atY(base);
+        Rotation rotation = best;
+        return Optional.of(new GenerationStub(centre, builder -> addPieces(builder, site, centre, rotation)));
+    }
+
+    private static int ground(GenerationContext c, int x, int z) {
+        return c.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, c.heightAccessor(), c.randomState());
+    }
+
+    private static void addPieces(StructurePiecesBuilder builder, String site, BlockPos centre, Rotation rotation) {
+        Site s = Site.get(site);
+        builder.addPiece(new Land(site, centre, rotation, s.box(centre, rotation, 0, -24, 0, s.width, s.top + 24, s.depth)));
+        for (int i = 0; i < s.tiles.length; i++) builder.addPiece(new Tile(site, i, centre, rotation, s.tileBox(i, centre, rotation)));
+    }
+
+    public String site() { return site; }
+
+    /** During world generation: whether a settlement will stand here. Ores and caves far below are not affected. */
+    public static boolean isBuiltUp(WorldGenLevel level, BlockPos pos) {
+        if (!(level instanceof net.minecraft.server.level.WorldGenRegion region)) return false;
+        // Only the chunk in the middle may be asked: the starts of its neighbours can be out of reach.
+        for (var start : region.getLevel().structureManager().forWorldGenRegion(region).startsForStructure(region.getCenter(), s -> s instanceof SiteStructure)) {
+            if (start.getPieces().getFirst() instanceof Land land && land.covers(pos)) return true;
+        }
+        return false;
+    }
+
+    @Override
+    public StructureType<?> type() { return EndlessHeavens.SITE_STRUCTURE.get(); }
+
+    /** What both kinds of pieces have to remember. */
+    private abstract static class SitePiece extends StructurePiece {
+        final String site;
+        final BlockPos centre;
+        final Rotation rotation;
+
+        SitePiece(net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType type, String site, BlockPos centre, Rotation rotation, BoundingBox box) {
+            super(type, 0, box);
+            this.site = site;
+            this.centre = centre;
+            this.rotation = rotation;
+            setOrientation(Direction.NORTH);
+        }
+
+        SitePiece(net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType type, CompoundTag tag) {
+            super(type, tag);
+            site = tag.getString("Site");
+            centre = BlockPos.of(tag.getLong("Centre"));
+            rotation = Rotation.valueOf(tag.getString("Rot"));
+        }
+
+        @Override
+        protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
+            tag.putString("Site", site);
+            tag.putLong("Centre", centre.asLong());
+            tag.putString("Rot", rotation.name());
+        }
+    }
+
+    private static final Block[] FLOWERS = {Blocks.AZURE_BLUET, Blocks.OXEYE_DAISY, Blocks.CORNFLOWER, Blocks.DANDELION};
+
+    private static final Block[] CROPS = {Blocks.WHEAT, Blocks.CARROTS, Blocks.POTATOES, Blocks.BEETROOTS};
+
+    /** Levels the ground and blends its edge into the land around. */
+    public static class Land extends SitePiece {
+        Land(String site, BlockPos centre, Rotation rotation, BoundingBox box) { super(EndlessHeavens.SITE_LAND.get(), site, centre, rotation, box); }
+        public Land(StructurePieceSerializationContext context, CompoundTag tag) { super(EndlessHeavens.SITE_LAND.get(), tag); }
+
+        private static Rotation reverse(Rotation r) { return r == Rotation.CLOCKWISE_90 ? Rotation.COUNTERCLOCKWISE_90 : r == Rotation.COUNTERCLOCKWISE_90 ? Rotation.CLOCKWISE_90 : r; }
+
+        private int index(Site s, int x, int z) {
+            BlockPos local = new BlockPos(x - centre.getX(), 0, z - centre.getZ()).rotate(reverse(rotation));
+            return s.index(local.getX() + s.width / 2, local.getZ() + s.depth / 2);
+        }
+
+        boolean covers(BlockPos pos) {
+            if (pos.getY() < centre.getY() - 24) return false;
+            Site s = Site.get(site);
+            int i = index(s, pos.getX(), pos.getZ());
+            return i >= 0 && s.material[i] >= 0 && s.blend[i] < 12;
+        }
+
+        /** Where the main gate looks. */
+        public net.minecraft.world.phys.Vec3 front() { return net.minecraft.world.phys.Vec3.atLowerCornerOf(new BlockPos(0, 0, 1).rotate(rotation)); }
+
+        @Override
+        public void postProcess(WorldGenLevel level, StructureManager manager, ChunkGenerator generator, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
+            Site s = Site.get(site);
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            int min = level.getMinBuildHeight() + 1;
+            for (int x = Math.max(box.minX(), boundingBox.minX()); x <= Math.min(box.maxX(), boundingBox.maxX()); x++) {
+                for (int z = Math.max(box.minZ(), boundingBox.minZ()); z <= Math.min(box.maxZ(), boundingBox.maxZ()); z++) {
+                    int i = index(s, x, z);
+                    if (i < 0 || s.material[i] < 0) continue;
+                    column(level, s, i, x, z, min, pos);
+                }
+            }
+        }
+
+        private void column(WorldGenLevel level, Site s, int i, int x, int z, int min, BlockPos.MutableBlockPos pos) {
+            int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1, floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
+            int goal = centre.getY() + s.height[i];
+            BlockState top = s.palette[s.material[i]];
+            if (s.blend[i] > 0) { // outside: slowly back to the natural height
+                if (floor <= min + 8) return;
+                float t = s.blend[i] / 16F;
+                goal = Math.round(Mth.lerp(t * t * (3 - 2 * t), goal, floor));
+                BlockState natural = level.getBlockState(pos.set(x, floor, z));
+                if (goal == floor) return;
+                if (goal >= surface || floor == surface) top = natural.is(net.minecraft.tags.BlockTags.DIRT) && floor == surface || !natural.isSolidRender(level, pos) ? Blocks.GRASS_BLOCK.defaultBlockState() : natural;
+                else top = natural;
+            }
+            // Plants grew before the settlement came, so the present height counts here.
+            int highest = s.blend[i] > 8 ? surface : Math.max(surface, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1);
+            for (int y = goal + 1; y <= highest; y++) if (!level.isEmptyBlock(pos.set(x, y, z))) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(pos.set(x, goal, z), top, 2);
+            boolean rock = !top.is(net.minecraft.tags.BlockTags.DIRT);
+            int deep = s.thickness[i] & 255; // 0: down to solid ground
+            for (int y = goal - 1; y > min; y--) {
+                int d = goal - y;
+                if (deep > 0 ? d > deep : d > 4 && y <= floor && level.getBlockState(pos.set(x, y, z)).isSolidRender(level, pos)) break;
+                if (deep > 0 && y <= floor && d > 4 && level.getBlockState(pos.set(x, y, z)).isSolidRender(level, pos)) continue;
+                Block block = !rock && d < 4 ? Blocks.DIRT : s.rock(x, y, z);
+                level.setBlock(pos.set(x, y, z), block.defaultBlockState(), 2);
+            }
+            if (top.is(Blocks.GRASS_BLOCK)) {
+                int r = Math.floorMod((x * 73428767 ^ z * 912931) >> 4, 100);
+                Block plant = r < 12 ? Blocks.SHORT_GRASS : r < 14 ? FLOWERS[Math.floorMod(x / 7 + z / 9, FLOWERS.length)] : null;
+                if (plant != null) level.setBlock(pos.set(x, goal + 1, z), plant.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    /** One square of buildings. */
+    public static class Tile extends SitePiece {
+        private final int index;
+
+        Tile(String site, int index, BlockPos centre, Rotation rotation, BoundingBox box) {
+            super(EndlessHeavens.SITE_TILE.get(), site, centre, rotation, box);
+            this.index = index;
+        }
+
+        public Tile(StructurePieceSerializationContext context, CompoundTag tag) {
+            super(EndlessHeavens.SITE_TILE.get(), tag);
+            index = tag.getInt("Tile");
+        }
+
+        @Override
+        protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
+            super.addAdditionalSaveData(context, tag);
+            tag.putInt("Tile", index);
+        }
+
+        @Override
+        public void postProcess(WorldGenLevel level, StructureManager manager, ChunkGenerator generator, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
+            Site s = Site.get(site);
+            if (index >= s.tiles.length) return;
+            Site.TileInfo t = s.tiles[index];
+            StructureTemplate template = level.getLevel().getStructureManager().getOrCreate(EndlessHeavens.id("site/" + site + "/" + t.name()));
+            BlockPos at = centre.offset(new BlockPos(t.x() - s.width / 2, t.y(), t.z() - s.depth / 2).rotate(rotation));
+            StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation).setBoundingBox(box).setRandom(random).setFinalizeEntities(true);
+            template.placeInWorld(level, at, at, settings, random, 2);
+            // There is no light yet, so crops do not survive the way blocks are normally placed. Sow them again.
+            for (Block crop : CROPS) for (var b : template.filterBlocks(at, settings, crop)) level.setBlock(b.pos(), b.state(), 2 | 16);
+        }
+    }
+}

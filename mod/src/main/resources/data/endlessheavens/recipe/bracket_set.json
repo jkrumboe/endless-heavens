@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "ppp",
+    " p ",
+    " p "
+  ],
+  "key": {
+    "p": {
+      "item": "endlessheavens:vermilion_pillar"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:bracket_set",
+    "count": 4
+  }
+}

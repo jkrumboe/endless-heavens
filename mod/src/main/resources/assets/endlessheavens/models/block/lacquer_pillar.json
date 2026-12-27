@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "endlessheavens:block/lacquer_pillar",
+    "end": "endlessheavens:block/lacquer_pillar_top"
+  }
+}

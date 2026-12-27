@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "ccc",
+    "cgc",
+    "ccc"
+  ],
+  "key": {
+    "c": {
+      "item": "minecraft:stone_bricks"
+    },
+    "g": {
+      "item": "minecraft:gravel"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:city_bricks",
+    "count": 8
+  }
+}

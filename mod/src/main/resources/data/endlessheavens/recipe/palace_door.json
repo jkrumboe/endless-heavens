@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "pp",
+    "pg",
+    "pp"
+  ],
+  "key": {
+    "p": {
+      "item": "endlessheavens:vermilion_pillar"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:palace_door",
+    "count": 3
+  }
+}

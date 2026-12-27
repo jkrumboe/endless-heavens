@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "g",
+    "l",
+    "g"
+  ],
+  "key": {
+    "l": {
+      "item": "endlessheavens:paper_lantern"
+    },
+    "g": {
+      "item": "minecraft:gold_nugget"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:palace_lantern",
+    "count": 1
+  }
+}

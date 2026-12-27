@@ -100,17 +100,20 @@ def features():
     write_json(pf + "spirit_stone_ore.json", {"feature": M + "spirit_stone_ore", "placement": [{"type": "minecraft:count", "count": 6}, {"type": "minecraft:in_square"},
         {"type": "minecraft:height_range", "height": {"type": "minecraft:trapezoid", "min_inclusive": {"absolute": -48}, "max_inclusive": {"absolute": 72}}}, {"type": "minecraft:biome"}]})
     def state(n, **p): return {"type": "minecraft:simple_state_provider", "state": {"Name": "minecraft:" + n, **({"Properties": p} if p else {})}}
-    def tree(name, log, leaves, height, rand, radius, foliage, count, extra=None):
+    # Leaves have to reach above the trunk: it bends flat at the top and would lie bare otherwise.
+    crown = {"type": "minecraft:blob_foliage_placer", "radius": 3, "offset": 2, "height": 3}
+    loose = {"type": "minecraft:random_spread_foliage_placer", "radius": 3, "offset": 0, "foliage_height": 2, "leaf_placement_attempts": 70}
+    def tree(name, log, leaves, height, rand, foliage, count, extra=None):
         write_json(cf + name + ".json", {"type": "minecraft:tree", "config": {"dirt_provider": state("dirt"), "decorators": extra or [], "force_dirt": False, "ignore_vines": True,
             "trunk_provider": state(log, axis="y"), "foliage_provider": state(leaves, **({"distance": "7", "persistent": "true", "waterlogged": "false"} if "leaves" in leaves else {})),
             "trunk_placer": {"type": "minecraft:bending_trunk_placer", "base_height": height, "height_rand_a": rand, "height_rand_b": 0, "min_height_for_leaves": 3, "bend_length": {"type": "minecraft:uniform", "min_inclusive": 1, "max_inclusive": 2}},
-            "foliage_placer": {"type": "minecraft:random_spread_foliage_placer", "radius": radius, "offset": 0, "foliage_height": foliage, "leaf_placement_attempts": 70},
+            "foliage_placer": foliage,
             "minimum_size": {"type": "minecraft:two_layers_feature_size", "limit": 1, "lower_size": 0, "upper_size": 1}}})
         write_json(pf + name + ".json", {"feature": M + name, "placement": [{"type": "minecraft:count", "count": count}, {"type": "minecraft:in_square"}, {"type": "minecraft:surface_water_depth_filter", "max_water_depth": 0},
             {"type": "minecraft:heightmap", "heightmap": "OCEAN_FLOOR"}, {"type": "minecraft:biome"}, {"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:would_survive", "state": {"Name": "minecraft:oak_sapling", "Properties": {"stage": "0"}}}}]})
-    tree("cliff_pine", "spruce_log", "spruce_leaves", 5, 2, 3, 1, 5)
-    tree("blood_tree", "mangrove_log", "nether_wart_block", 5, 3, 3, 1, 3)
-    tree("lake_willow", "oak_log", "azalea_leaves", 4, 2, 3, 2, 1)
+    tree("cliff_pine", "spruce_log", "spruce_leaves", 5, 2, crown, 5)
+    tree("blood_tree", "mangrove_log", "nether_wart_block", 5, 3, crown, 3)
+    tree("lake_willow", "oak_log", "azalea_leaves", 4, 2, loose, 1)
     def thin(name, feature, count, *more): write_json(pf + name + ".json", {"feature": feature, "placement": [{"type": "minecraft:count", "count": count}, {"type": "minecraft:in_square"}, *more, {"type": "minecraft:biome"}]})
     ground = {"type": "minecraft:heightmap", "heightmap": "MOTION_BLOCKING"}
     thin("bamboo_forest", "minecraft:bamboo_some_podzol", 38, ground)

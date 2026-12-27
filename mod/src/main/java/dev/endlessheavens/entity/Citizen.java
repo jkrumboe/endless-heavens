@@ -1,0 +1,198 @@
+package dev.endlessheavens.entity;
+
+import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.item.ModItems;
+import dev.endlessheavens.craft.WeaponItem;
+import dev.endlessheavens.sect.Dialogue;
+import dev.endlessheavens.sect.Dialogue.Page;
+import dev.endlessheavens.sect.Sect;
+import dev.endlessheavens.sect.SectLogic;
+import dev.endlessheavens.technique.Technique;
+import dev.endlessheavens.world.SpiritWorld;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+
+/** The people of towns and cities. They walk about, know the way, and call the guards if somebody attacks them. */
+public class Citizen extends CultivatorMob {
+    public enum Kind { CITIZEN, GUARD, MONK, CHILD }
+    public static final int LOOKS = 10, LINES = 12;
+    private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.INT);
+
+    public Citizen(EntityType<? extends Citizen> type, Level level) { super(type, level); }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new PanicGoal(this, 1.3) {
+            @Override
+            public boolean canUse() { return getKind() != Kind.GUARD && super.canUse(); }
+        });
+        goalSelector.addGoal(1, new CastGoal(Technique.QI_PALM, 0, 0, 4, 20, 100));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.1, false));
+        goalSelector.addGoal(3, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(4, new MoveTowardsRestrictionGoal(this, 0.7));
+        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.55));
+        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6F));
+        goalSelector.addGoal(8, new LookAtPlayerGoal(this, Citizen.class, 5F));
+        goalSelector.addGoal(9, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this) {
+            @Override
+            public boolean canUse() { return getKind() == Kind.GUARD && super.canUse(); }
+        });
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 20, true, false, e -> e instanceof Enemy && !(e instanceof Creeper)) {
+            @Override
+            public boolean canUse() { return getKind() == Kind.GUARD && super.canUse(); }
+        });
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(KIND, 0);
+        builder.define(LOOK, 0);
+    }
+
+    public Kind getKind() { return Kind.values()[Mth.clamp(entityData.get(KIND), 0, Kind.values().length - 1)]; }
+    public String skin() {
+        return switch (getKind()) {
+            case GUARD -> SpiritWorld.is(level()) ? "heaven_guard" : "city_guard";
+            case MONK -> "monk";
+            default -> "citizen_" + Math.floorMod(entityData.get(LOOK), LOOKS);
+        };
+    }
+
+    public void setKind(Kind kind) {
+        entityData.set(KIND, kind.ordinal());
+        refreshDimensions();
+        if (kind == Kind.GUARD) {
+            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.WEAPONS.get(WeaponItem.Kind.SPEAR).get()));
+            setDropChance(EquipmentSlot.MAINHAND, 0);
+        }
+    }
+
+    @Override
+    public boolean isBaby() { return entityData != null && getKind() == Kind.CHILD; }
+    /** A whole street of name tags would be too much: they only show when looked at. */
+    @Override
+    public boolean shouldShowName() { return false; }
+    @Override
+    protected double healthFactor() { return 1; }
+    @Override
+    protected boolean hasAura() { return false; }
+    @Override
+    protected boolean dodges() { return false; }
+    @Override
+    public boolean removeWhenFarAway(double distance) { return false; }
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.PLAYER_HURT; }
+    @Override
+    protected SoundEvent getDeathSound() { return SoundEvents.PLAYER_DEATH; }
+
+    @Override
+    @Nullable
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType type, @Nullable SpawnGroupData data) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, type, data);
+        entityData.set(LOOK, random.nextInt(LOOKS));
+        setPersistenceRequired();
+        restrictTo(blockPosition(), getKind() == Kind.GUARD ? 12 : 22);
+        return result;
+    }
+
+    /** Hitting someone in a city is a bad idea. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !level().isClientSide && source.getEntity() instanceof Player p && !p.isCreative()) {
+            for (Citizen c : level().getEntitiesOfClass(Citizen.class, getBoundingBox().inflate(32, 10, 32))) if (c.getKind() == Kind.GUARD && c.getTarget() == null) c.setTarget(p);
+        }
+        return hurt;
+    }
+
+    // --- Talking ---
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || getTarget() != null) return super.mobInteract(player, hand);
+        if (player instanceof ServerPlayer p) {
+            getNavigation().stop();
+            getLookControl().setLookAt(p);
+            Dialogue.open(p, this, Component.translatable("role.endlessheavens." + getKind().name().toLowerCase(java.util.Locale.ROOT)), greet(p));
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    private Page greet(ServerPlayer p) {
+        String place = SpiritWorld.is(level()) ? "spirit" : "jianghu";
+        Page page = Page.of(switch (getKind()) {
+            case GUARD -> "citizen.guard." + random.nextInt(4);
+            case MONK -> "citizen.monk." + random.nextInt(4);
+            case CHILD -> "citizen.child." + random.nextInt(4);
+            default -> "citizen." + place + "." + random.nextInt(LINES / 2);
+        });
+        if (getKind() == Kind.CHILD) return page.leave();
+        page.option("option.ask_sect", q -> {
+            Sect[] sects = Sect.values();
+            int first = random.nextInt(sects.length);
+            for (int i = 0; i < sects.length; i++) if (SectLogic.home(q, sects[(first + i) % sects.length])) return Page.of("citizen.way", Component.translatable("sect.endlessheavens." + sects[(first + i) % sects.length].getSerializedName())).leave();
+            return Page.of("citizen.no_way").leave();
+        });
+        String city = SpiritWorld.is(level()) ? "sky_city" : "great_city";
+        return page.option("option.ask_city", q -> SectLogic.find(q, ResourceKey.create(Registries.STRUCTURE, EndlessHeavens.id(city)), "place.endlessheavens." + city)
+                ? Page.of("citizen.way", Component.translatable("place.endlessheavens." + city)).leave() : Page.of("citizen.no_way").leave()).leave();
+    }
+
+    // --- Saving ---
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Kind", getKind().ordinal());
+        tag.putInt("Look", entityData.get(LOOK));
+        tag.putLong("Home", getRestrictCenter().asLong());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setKind(Kind.values()[Mth.clamp(tag.getInt("Kind"), 0, Kind.values().length - 1)]);
+        entityData.set(LOOK, tag.getInt("Look"));
+        if (tag.contains("Home")) restrictTo(BlockPos.of(tag.getLong("Home")), getKind() == Kind.GUARD ? 12 : 22);
+    }
+}

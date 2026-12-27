@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "endlessheavens:gold_tiles"
+  },
+  "result": {
+    "id": "endlessheavens:gold_tile_eaves",
+    "count": 1
+  }
+}

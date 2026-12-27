@@ -1,14 +1,16 @@
 {
-  "type": "endlessheavens:place",
+  "type": "endlessheavens:site",
   "biomes": "#endlessheavens:has_structure/iron_mountain",
-  "step": "surface_structures",
-  "terrain_adaptation": "beard_thin",
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none",
   "spawn_overrides": {
     "monster": {
       "bounding_box": "full",
       "spawns": []
     }
   },
-  "template": "endlessheavens:iron_mountain",
-  "height": 0
+  "site": "iron_mountain",
+  "rough": 45,
+  "lowest": 64,
+  "floating": false
 }

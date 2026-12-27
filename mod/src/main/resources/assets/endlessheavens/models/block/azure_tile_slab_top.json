@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "endlessheavens:block/azure_tiles",
+    "top": "endlessheavens:block/azure_tiles",
+    "side": "endlessheavens:block/azure_tile_ends"
+  }
+}

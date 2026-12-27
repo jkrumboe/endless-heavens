@@ -202,6 +202,9 @@ public final class SectDialogues {
                 return Page.of("letter.nothing").option("option.back", r -> { letter(r); return null; }).leave();
             });
         }
+        String city = above ? "sky_city" : "great_city";
+        page.option("option.ask_city", q -> SectLogic.find(q, net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, dev.endlessheavens.EndlessHeavens.id(city)), "place.endlessheavens." + city)
+                ? Page.of("letter.tracking", Component.translatable("place.endlessheavens." + city)).leave() : Page.of("letter.nothing").leave());
         if (!above && CultivationLogic.get(p).realm().ordinal() >= Realm.GOLDEN_CORE.ordinal()) page.option("option.seek_gate", q -> Page.of(Gate.track(q) ? "letter.gate" : "letter.nothing").leave());
         if (SectLogic.get(p).tracked != null) page.option("option.stop_tracking", q -> {
             SectLogic.track(q, null, "");

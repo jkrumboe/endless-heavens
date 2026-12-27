@@ -1,0 +1,284 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "endlessheavens:block/paper_lantern",
+    "p": "endlessheavens:block/paper_lantern",
+    "g": "endlessheavens:block/gilding"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        2,
+        3
+      ],
+      "to": [
+        13,
+        10,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#p",
+          "uv": [
+            3,
+            6,
+            13,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#p",
+          "uv": [
+            3,
+            6,
+            13,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#p",
+          "uv": [
+            3,
+            6,
+            13,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#p",
+          "uv": [
+            3,
+            6,
+            13,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#p",
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ]
+        },
+        "down": {
+          "texture": "#p",
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ]
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        4,
+        1,
+        4
+      ],
+      "to": [
+        12,
+        11,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#p",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#p",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ]
+        },
+        "east": {
+          "texture": "#p",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#p",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ]
+        },
+        "up": {
+          "texture": "#p",
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ]
+        },
+        "down": {
+          "texture": "#p",
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ]
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        5,
+        0,
+        5
+      ],
+      "to": [
+        11,
+        1,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#g",
+          "uv": [
+            5,
+            15,
+            11,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#g",
+          "uv": [
+            5,
+            15,
+            11,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#g",
+          "uv": [
+            5,
+            15,
+            11,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#g",
+          "uv": [
+            5,
+            15,
+            11,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#g",
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ]
+        },
+        "down": {
+          "texture": "#g",
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        11,
+        5
+      ],
+      "to": [
+        11,
+        12,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#g",
+          "uv": [
+            5,
+            4,
+            11,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#g",
+          "uv": [
+            5,
+            4,
+            11,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#g",
+          "uv": [
+            5,
+            4,
+            11,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#g",
+          "uv": [
+            5,
+            4,
+            11,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#g",
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ]
+        },
+        "down": {
+          "texture": "#g",
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ]
+        }
+      }
+    }
+  ]
+}

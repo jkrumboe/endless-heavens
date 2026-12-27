@@ -1,0 +1,343 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "endlessheavens:block/gold_tile_slope",
+    "slope": "endlessheavens:block/gold_tile_slope",
+    "under": "endlessheavens:block/rafters",
+    "lip": "endlessheavens:block/gold_tile_ends",
+    "ridge": "endlessheavens:block/gold_tile_ridge",
+    "ox": "endlessheavens:block/gold_tile_outer_x",
+    "oz": "endlessheavens:block/gold_tile_outer_z",
+    "ix": "endlessheavens:block/gold_tile_inner_x",
+    "iz": "endlessheavens:block/gold_tile_inner_z",
+    "uox": "endlessheavens:block/rafters_outer_x",
+    "uoz": "endlessheavens:block/rafters_outer_z",
+    "uix": "endlessheavens:block/rafters_inner_x",
+    "uiz": "endlessheavens:block/rafters_inner_z",
+    "gable": "endlessheavens:block/gable_high"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        10.4,
+        0
+      ],
+      "to": [
+        16,
+        11.6,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#ox",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#uox",
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          11.6,
+          8
+        ],
+        "axis": "z",
+        "angle": 22.5,
+        "rescale": true
+      }
+    },
+    {
+      "from": [
+        0,
+        10.4,
+        0
+      ],
+      "to": [
+        16,
+        11.6,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#oz",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#uoz",
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          11.6,
+          8
+        ],
+        "axis": "x",
+        "angle": -22.5,
+        "rescale": true
+      }
+    },
+    {
+      "from": [
+        0,
+        7.300000000000001,
+        0
+      ],
+      "to": [
+        4,
+        11.55,
+        4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ridge",
+          "uv": [
+            0,
+            4.45,
+            4,
+            8.7
+          ]
+        },
+        "south": {
+          "texture": "#ridge",
+          "uv": [
+            0,
+            4.45,
+            4,
+            8.7
+          ]
+        },
+        "east": {
+          "texture": "#ridge",
+          "uv": [
+            0,
+            4.45,
+            4,
+            8.7
+          ]
+        },
+        "west": {
+          "texture": "#ridge",
+          "uv": [
+            0,
+            4.45,
+            4,
+            8.7
+          ]
+        },
+        "up": {
+          "texture": "#ridge",
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        8.950000000000001,
+        4
+      ],
+      "to": [
+        8,
+        13.200000000000001,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ridge",
+          "uv": [
+            4,
+            2.8,
+            8,
+            7.05
+          ]
+        },
+        "south": {
+          "texture": "#ridge",
+          "uv": [
+            4,
+            2.8,
+            8,
+            7.05
+          ]
+        },
+        "east": {
+          "texture": "#ridge",
+          "uv": [
+            4,
+            2.8,
+            8,
+            7.05
+          ]
+        },
+        "west": {
+          "texture": "#ridge",
+          "uv": [
+            4,
+            2.8,
+            8,
+            7.05
+          ]
+        },
+        "up": {
+          "texture": "#ridge",
+          "uv": [
+            4,
+            4,
+            8,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        10.600000000000001,
+        8
+      ],
+      "to": [
+        12,
+        14.85,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ridge",
+          "uv": [
+            8,
+            1.15,
+            12,
+            5.4
+          ]
+        },
+        "south": {
+          "texture": "#ridge",
+          "uv": [
+            8,
+            1.15,
+            12,
+            5.4
+          ]
+        },
+        "east": {
+          "texture": "#ridge",
+          "uv": [
+            8,
+            1.15,
+            12,
+            5.4
+          ]
+        },
+        "west": {
+          "texture": "#ridge",
+          "uv": [
+            8,
+            1.15,
+            12,
+            5.4
+          ]
+        },
+        "up": {
+          "texture": "#ridge",
+          "uv": [
+            8,
+            8,
+            12,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        12.25,
+        12
+      ],
+      "to": [
+        16,
+        16.5,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ridge",
+          "uv": [
+            12,
+            0,
+            16,
+            4.25
+          ]
+        },
+        "south": {
+          "texture": "#ridge",
+          "uv": [
+            12,
+            0,
+            16,
+            4.25
+          ]
+        },
+        "east": {
+          "texture": "#ridge",
+          "uv": [
+            12,
+            0,
+            16,
+            4.25
+          ]
+        },
+        "west": {
+          "texture": "#ridge",
+          "uv": [
+            12,
+            0,
+            16,
+            4.25
+          ]
+        },
+        "up": {
+          "texture": "#ridge",
+          "uv": [
+            12,
+            12,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -220,12 +220,6 @@ publishing {
     }
 }
 
-// Automated tests live in the 'dev' package and are left out of the released jar.
-tasks.named('jar', Jar).configure {
-    exclude 'dev/endlessheavens/dev/**'
-    exclude 'data/endlessheavens/structure/**'
-}
-
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }

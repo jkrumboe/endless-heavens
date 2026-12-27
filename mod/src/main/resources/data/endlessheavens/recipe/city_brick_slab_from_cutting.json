@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "endlessheavens:city_bricks"
+  },
+  "result": {
+    "id": "endlessheavens:city_brick_slab",
+    "count": 2
+  }
+}

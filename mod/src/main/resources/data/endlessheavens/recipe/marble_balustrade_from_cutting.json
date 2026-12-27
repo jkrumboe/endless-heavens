@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "endlessheavens:white_marble"
+  },
+  "result": {
+    "id": "endlessheavens:marble_balustrade",
+    "count": 1
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " w ",
+    "wtw",
+    " w "
+  ],
+  "key": {
+    "w": {
+      "item": "endlessheavens:dark_lattice_window"
+    },
+    "t": {
+      "item": "minecraft:torch"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:lattice_window",
+    "count": 4
+  }
+}

@@ -54,6 +54,7 @@ public class ScreenshotRun {
             started = true;
             mc.options.pauseOnLostFocus = false;
             mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+            if (Boolean.getBoolean("endlessheavens.tour")) mc.options.renderDistance().set(15);
             mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
             GameRules rules = new GameRules();
             rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "endlessheavens:jade_tiles"
+  },
+  "result": {
+    "id": "endlessheavens:jade_tile_ridge",
+    "count": 2
+  }
+}

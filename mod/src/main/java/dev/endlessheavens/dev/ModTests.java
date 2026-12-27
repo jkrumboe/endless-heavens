@@ -505,6 +505,41 @@ public class ModTests {
         h.succeed();
     }
 
+    /** Every settlement has a plan, and every tile of the plan is there and as large as the plan says. */
+    @GameTest(template = ARENA)
+    public static void settlementsAreComplete(GameTestHelper h) {
+        var structures = h.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
+        int people = 0, sites = 0;
+        for (var e : structures.entrySet()) {
+            if (!(e.getValue() instanceof dev.endlessheavens.world.SiteStructure s)) continue;
+            sites++;
+            var site = dev.endlessheavens.world.Site.get(s.site());
+            h.assertTrue(site.width() <= 256 && site.depth() <= 256, s.site() + " is too large for the game");
+            for (int i = 0; i < site.tileCount(); i++) {
+                var template = h.getLevel().getServer().getStructureManager().get(EndlessHeavens.id("site/" + s.site() + "/" + site.tile(i)));
+                h.assertTrue(template.isPresent() && template.get().getSize().getX() > 0, s.site() + " lacks the tile " + site.tile(i));
+            }
+        }
+        h.assertTrue(sites == 12, "expected 12 settlements, found " + sites);
+        h.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void guardsProtectCitizens(GameTestHelper h) {
+        var citizen = h.spawn(EndlessHeavens.CITIZEN.get(), 2, 2, 2);
+        var guard = h.spawn(EndlessHeavens.CITIZEN.get(), 5, 2, 5);
+        guard.setKind(dev.endlessheavens.entity.Citizen.Kind.GUARD);
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        citizen.hurt(h.getLevel().damageSources().playerAttack(player), 1);
+        h.assertTrue(guard.getTarget() == player, "the guard looks away");
+        h.assertTrue(citizen.getTarget() == null, "citizens do not fight");
+        CompoundTag tag = new CompoundTag();
+        guard.addAdditionalSaveData(tag);
+        citizen.readAdditionalSaveData(tag);
+        h.assertTrue(citizen.getKind() == dev.endlessheavens.entity.Citizen.Kind.GUARD, "the kind is lost when saving");
+        h.succeed();
+    }
+
     private static LootTable lootTable(GameTestHelper h, String id) {
         return h.getLevel().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(id)));
     }

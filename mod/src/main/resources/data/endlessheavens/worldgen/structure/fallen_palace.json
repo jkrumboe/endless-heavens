@@ -1,14 +1,16 @@
 {
-  "type": "endlessheavens:place",
+  "type": "endlessheavens:site",
   "biomes": "#endlessheavens:has_structure/fallen_palace",
-  "step": "surface_structures",
-  "terrain_adaptation": "beard_thin",
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none",
   "spawn_overrides": {
     "monster": {
       "bounding_box": "full",
       "spawns": []
     }
   },
-  "template": "endlessheavens:fallen_palace",
-  "height": 0
+  "site": "fallen_palace",
+  "rough": 80,
+  "lowest": 100,
+  "floating": true
 }

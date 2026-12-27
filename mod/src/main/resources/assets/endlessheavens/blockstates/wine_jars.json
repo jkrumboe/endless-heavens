@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/wine_jars"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/wine_jars",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/wine_jars",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/wine_jars",
+      "y": 270
+    }
+  }
+}

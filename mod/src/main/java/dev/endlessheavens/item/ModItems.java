@@ -1,6 +1,7 @@
 package dev.endlessheavens.item;
 
 import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.block.DecoBlocks;
 import dev.endlessheavens.cultivation.Manual;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.own.BlueprintItem;
@@ -80,8 +81,10 @@ public final class ModItems {
                 .icon(() -> manual(Manual.HEAVEN_SWALLOWING)).displayItems((params, out) -> {
                     for (Manual m : Manual.values()) if (m != Manual.BREATHING_BASICS) out.accept(manual(m));
                     for (Technique t : Technique.values()) if (t != Technique.QI_PALM) out.accept(scroll(t));
-                    ITEMS.getEntries().forEach(e -> { if (e.get() != CULTIVATION_MANUAL.get() && e.get() != TECHNIQUE_SCROLL.get()) out.accept(e.get()); });
+                    ITEMS.getEntries().forEach(e -> { if (!DecoBlocks.ITEMS.contains(e) && e.get() != CULTIVATION_MANUAL.get() && e.get() != TECHNIQUE_SCROLL.get()) out.accept(e.get()); });
                 }).build());
+        TABS.register("building", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.endlessheavens.building"))
+                .icon(() -> new ItemStack(DecoBlocks.ALL.get("gray_tile_eaves").get())).displayItems((params, out) -> DecoBlocks.ITEMS.forEach(i -> out.accept(i.get()))).build());
     }
 
     private ModItems() {}

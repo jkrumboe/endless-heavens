@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "endlessheavens:gray_tiles"
+  },
+  "result": {
+    "id": "endlessheavens:gray_tile_ridge_end",
+    "count": 1
+  }
+}

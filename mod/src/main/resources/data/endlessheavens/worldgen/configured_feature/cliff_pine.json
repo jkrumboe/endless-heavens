@@ -43,11 +43,10 @@
       }
     },
     "foliage_placer": {
-      "type": "minecraft:random_spread_foliage_placer",
+      "type": "minecraft:blob_foliage_placer",
       "radius": 3,
-      "offset": 0,
-      "foliage_height": 1,
-      "leaf_placement_attempts": 70
+      "offset": 2,
+      "height": 3
     },
     "minimum_size": {
       "type": "minecraft:two_layers_feature_size",

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "p",
+    "g",
+    "p"
+  ],
+  "key": {
+    "p": {
+      "item": "endlessheavens:vermilion_pillar"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:gilded_pillar",
+    "count": 4
+  }
+}

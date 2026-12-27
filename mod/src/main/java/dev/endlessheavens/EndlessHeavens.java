@@ -11,6 +11,7 @@ import dev.endlessheavens.entity.GateGuardian;
 import dev.endlessheavens.entity.CultivatorMob;
 import dev.endlessheavens.entity.PlayerDouble;
 import dev.endlessheavens.entity.SkyDragon;
+import dev.endlessheavens.entity.Citizen;
 import dev.endlessheavens.entity.Disciple;
 import dev.endlessheavens.entity.Merchant;
 import dev.endlessheavens.entity.SectMember;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.world.PlaceStructure;
+import dev.endlessheavens.world.SiteStructure;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.registries.Registries;
@@ -77,6 +79,13 @@ public class EndlessHeavens {
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
     public static final DeferredHolder<StructureType<?>, StructureType<PlaceStructure>> PLACE_STRUCTURE = STRUCTURES.register("place", () -> () -> PlaceStructure.CODEC);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> PLACE_PIECE = PIECES.register("place", () -> PlaceStructure.Piece::new);
+    public static final DeferredHolder<StructureType<?>, StructureType<SiteStructure>> SITE_STRUCTURE = STRUCTURES.register("site", () -> () -> SiteStructure.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> SITE_LAND = PIECES.register("site_land", () -> SiteStructure.Land::new);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> SITE_TILE = PIECES.register("site_tile", () -> SiteStructure.Tile::new);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Citizen>> CITIZEN =
+            ENTITIES.register("citizen", () -> EntityType.Builder.of(Citizen::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(6).build("citizen"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<SectMember>> SECT_MEMBER =
             ENTITIES.register("sect_member", () -> EntityType.Builder.of(SectMember::new, MobCategory.MISC)
@@ -121,6 +130,7 @@ public class EndlessHeavens {
         BLOCK_ENTITIES.register(modBus);
         STRUCTURES.register(modBus);
         PIECES.register(modBus);
+        dev.endlessheavens.block.DecoBlocks.init();
         ModBlocks.BLOCKS.register(modBus);
         ModItems.register(modBus);
         modBus.addListener(EndlessHeavens::registerAttributes);
@@ -138,6 +148,7 @@ public class EndlessHeavens {
         event.put(PLAYER_DOUBLE.get(), CultivatorMob.createAttributes().build());
         event.put(SKY_DRAGON.get(), SkyDragon.createAttributes().build());
         event.put(MERCHANT.get(), Merchant.createAttributes().build());
+        event.put(CITIZEN.get(), Citizen.createAttributes().build());
         event.put(DISCIPLE.get(), Disciple.createAttributes().build());
         event.put(SECT_MEMBER.get(), SectMember.createAttributes().build());
         BEASTS.values().forEach(type -> event.put(type.get(), SpiritBeast.createAttributes().build()));

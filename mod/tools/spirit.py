@@ -4,7 +4,7 @@ from PIL import Image
 from common import A, D, MC, write_json
 from worldgen import M, h, noise, flat, add, mul, low, spline, HERBS as KINDS
 from build import *
-from structures import throne, library, dormitory, person, wall, entry, pool, scrolls, manuals, STONE, HERB, structure_set, add_structure, GREAT, bed, table
+from structures import entry, pool, scrolls, manuals, STONE, HERB
 
 HEAT, WET, MASK, SMALL = (M + "spirit/" + n for n in ("heat", "wet", "mask", "small"))
 HILLS = M + "jianghu/hills"
@@ -138,81 +138,8 @@ def heaven_gate():
         b.set(x, 1, z, "chiseled_quartz_block"); b.fill(x, 2, z, x, 6, z, "quartz_pillar", axis="y"); b.set(x, 7, z, "chiseled_quartz_block"); b.lantern(x, 8, z, hanging=False)
     return b
 
-def nine_heavens():
-    """The palace of the greatest sect anyone from below has ever seen."""
-    b = Build(63, 46, 63)
-    pave = ["polished_diorite", "smooth_quartz", "calcite", "polished_diorite"]
-    b.fill(0, 0, 0, 62, 0, 62, ["grass_block", "grass_block", "moss_block"])
-    S = HEAVEN
-    wall(b, 2, 1, 2, 60, 60, S, 5)
-    b.fill(26, 1, 57, 36, 9, 62, "air"); b.paste(gate(S, 9), 31 - 7, 0, 58)
-    b.fill(27, 0, 20, 35, 0, 62, pave); b.fill(12, 0, 30, 50, 0, 50, pave); b.ring(12, 0, 30, 50, 50, "gold_block")
-    b.paste(hall(27, 16, S, 7, upper=(4, 5), furnish=throne("nine_heavens", 5, "lantern", "yellow", "quartz")), 16, 0, 3)
-    for x in (6, 45):                                          # pagodas
-        base = hall(9, 9, S, 4, upper=(1, 3), furnish=library("spirit_hall") if x == 6 else dormitory("yellow")); b.paste(base, x, 0, 6)
-        b.fill(x + 6, 15, 12, x + 6, 22, 12, "gold_block")
-    b.paste(hall(13, 9, S, 4, furnish=library("sect_library")), 4, 0, 24, 3); b.paste(hall(13, 9, S, 4, furnish=dormitory("white")), 45, 0, 24, 1)
-    for x0 in (15, 41):                                         # still pools
-        b.fill(x0, 0, 36, x0 + 6, 0, 44, "water", level="0"); b.ring(x0 - 1, 0, 35, x0 + 7, 45, "smooth_quartz")
-        b.set(x0 + 2, 1, 38, "lily_pad"); b.set(x0 + 5, 1, 42, "lily_pad")
-    for x, z in ((24, 32), (38, 32), (24, 48), (38, 48)):
-        b.fill(x, 1, z, x, 7, z, "quartz_pillar", axis="y"); b.set(x, 8, z, "chiseled_quartz_block"); b.set(x, 9, z, "sea_lantern"); b.set(x, 10, z, "quartz_slab", type="bottom", waterlogged="false")
-    b.set(31, 1, 34, M + "alchemy_cauldron"); b.set(28, 1, 34, M + "spirit_forge")
-    for x, z in ((8, 54), (54, 54), (8, 46), (54, 46)): cherry(b, x, z)
-    person(b, 31, 1, 45, "nine_heavens", 1, 4)
-    for x, z, r in ((28, 55, 3), (34, 55, 3), (20, 33, 3), (42, 33, 3), (26, 41, 4), (36, 41, 3)): person(b, x, 1, z, "nine_heavens", 0, r)
-    return b
-
-def sky_market():
-    b = Build(37, 20, 37)
-    b.fill(0, 0, 0, 36, 0, 36, ["grass_block", "grass_block", "moss_block"]); S = HEAVEN
-    pave = ["polished_diorite", "calcite", "smooth_quartz", "stone_bricks"]
-    b.fill(16, 0, 0, 20, 0, 36, pave); b.fill(0, 0, 16, 36, 0, 20, pave); b.fill(11, 0, 11, 25, 0, 25, pave)
-    for i, (x, z, t) in enumerate(((1, 1, 0), (24, 1, 0), (1, 24, 2), (24, 24, 2))):
-        b.paste(hall(8, 7, S, 4, furnish=(dormitory("yellow"), lambda h, x1, y, z1, x2, z2: (h.set(x1, y, z1, M + "alchemy_cauldron"), h.chest(x2, y, z1, "herbalist")), lambda h, x1, y, z1, x2, z2: (h.set(x1, y, z1, M + "spirit_forge"), h.chest(x2, y, z1, "spirit_hall")), dormitory("light_blue"))[i]), x, 0, z, t)
-    for x, z, c in ((12, 13, "yellow"), (24, 13, "light_blue"), (12, 23, "pink"), (24, 23, "lime")):   # stalls
-        for a in (x - 1, x + 1): b.fill(a, 1, z, a, 3, z, "birch_fence")
-        b.fill(x - 1, 4, z - 1, x + 1, 4, z + 1, c + "_wool"); b.set(x, 1, z, "barrel", facing="up", open="false"); b.lantern(x, 3, z)
-    b.fill(17, 1, 17, 19, 1, 19, "smooth_quartz"); b.set(18, 1, 18, "water", level="0"); b.fill(18, 2, 18, 18, 2, 18, "air")
-    b.mob(12, 1, 14, M + "merchant"); b.mob(24, 1, 14, M + "merchant"); b.mob(18, 1, 22, M + "merchant", Auctioneer=Byte(1))
-    person(b, 14, 1, 20, "nine_heavens", 0, 3); person(b, 22, 1, 17, "nine_heavens", 0, 4)
-    for x, z in ((14, 3), (22, 33), (3, 14), (33, 22)): lamp_post(b, x, z)
-    return b
-
-def fallen_palace():
-    """Whoever lived here was stronger than anyone you know. Something was stronger still."""
-    b = Build(41, 22, 41, clear=False)
-    old = ["quartz_bricks", "calcite", "smooth_quartz", "diorite", "mossy_cobblestone"]
-    for x in range(41):
-        for z in range(41):
-            r = math.hypot(x - 20, z - 20) + b.rng.random() * 3
-            if r > 21: continue
-            b.fill(x, 1, z, x, 14, z, "air"); b.set(x, 0, z, b.rng.choice(old) if r < 17 else b.rng.choice(["grass_block", "moss_block", "gravel"]))
-    for i in range(6, 35):
-        for x, z in ((i, 6), (i, 34), (6, i), (34, i)):
-            t = max(0, int(4 + 3 * math.sin(i * .7 + x) + b.rng.random() * 2 - (3 if abs(i - 20) < 4 else 0)))
-            if abs(i - 20) < 3: continue
-            if t: b.fill(x, 1, z, x, t, z, old)
-    for x in (11, 17, 23, 29):
-        for z in (11, 17, 23, 29):
-            t = b.rng.randrange(1, 9); b.fill(x, 1, z, x, t, z, "quartz_pillar", axis="y")
-            if t < 5: b.fill(x + 1, 1, z, x + 1 + t // 2, 1, z, "quartz_pillar", axis="x")
-    for t in range(16):                                          # the blade that ended it all
-        b.fill(20 + t // 5, 1 + t, 20, 21 + t // 5, 1 + t, 20, "blackstone" if t < 11 else "gold_block" if t == 11 else "crimson_hyphae", **({"axis": "y"} if t > 11 else {}))
-    b.fill(17, 11, 20, 26, 11, 20, "gold_block")
-    for x, z in ((14, 14), (26, 26)): b.chest(x, 1, z, "spirit_ruin")
-    b.chest(20, 1, 23, "spirit_ruin")
-    b.mob(20, 1, 15, M + "rogue_cultivator", Realm=5); b.mob(13, 1, 25, M + "rogue_cultivator", Realm=4); b.mob(27, 1, 14, M + "rogue_cultivator", Realm=3)
-    return b
-
 def buildings():
     heaven_gate().save(D + "structure/heaven_gate.nbt")
-    names = {"nine_heavens": (nine_heavens, ["heavenly_plains", "maple_sea"], 3), "sky_market": (sky_market, ["heavenly_plains", "maple_sea", "star_forest"], 3), "fallen_palace": (fallen_palace, BIOMES, 3)}
-    for n, (f, biomes, w) in names.items():
-        GREAT[n] = w; add_structure(n, f, 0, 0, biomes, [], "beard_thin"); del GREAT[n]
-    structure_set("spirit_places", 15, 7, [(n, w) for n, (_, _, w) in names.items()])
-    p = D + "tags/worldgen/structure/places.json"
-    import json; d = json.load(open(p, encoding="utf8")); d["values"] += [M + n for n in names if M + n not in d["values"]]; write_json(p, d)
     pill = lambda n, w, lo=1, hi=2: entry(M + n + "_pill", w, lo, hi)
     for n, pools in {"spirit_hall": [pool(3, 5, STONE(5, 6, 16), pill("spirit_ascent", 2), pill("heaven_ward", 2), entry("diamond", 2, 1, 3), HERB("cloud_ginseng", 3, 2, 5))],
                      "spirit_ruin": [pool(3, 6, STONE(5, 8, 24), entry(M + "beast_core", 3, 2, 5), entry("diamond", 3, 2, 5), entry("netherite_scrap", 2, 1, 3), pill("marrow_cleansing", 1), pill("heaven_ward", 2)),

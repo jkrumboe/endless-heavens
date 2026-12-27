@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "endlessheavens:block/vermilion_pillar"
+    },
+    "axis=z": {
+      "model": "endlessheavens:block/vermilion_pillar_horizontal",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "endlessheavens:block/vermilion_pillar_horizontal",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

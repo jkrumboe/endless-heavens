@@ -2,37 +2,45 @@
   "placement": {
     "type": "minecraft:random_spread",
     "salt": 1589385740,
-    "spacing": 30,
-    "separation": 12
+    "spacing": 34,
+    "separation": 16
   },
   "structures": [
     {
+      "structure": "endlessheavens:village",
+      "weight": 5
+    },
+    {
       "structure": "endlessheavens:town",
-      "weight": 1
+      "weight": 4
+    },
+    {
+      "structure": "endlessheavens:great_city",
+      "weight": 3
     },
     {
       "structure": "endlessheavens:azure_cloud",
-      "weight": 1
+      "weight": 3
     },
     {
       "structure": "endlessheavens:thousand_shadows",
-      "weight": 1
+      "weight": 3
     },
     {
       "structure": "endlessheavens:crimson_moon",
-      "weight": 1
+      "weight": 3
     },
     {
       "structure": "endlessheavens:iron_mountain",
-      "weight": 1
+      "weight": 3
     },
     {
       "structure": "endlessheavens:hundred_herbs",
-      "weight": 1
+      "weight": 3
     },
     {
       "structure": "endlessheavens:sealed_gate",
-      "weight": 1
+      "weight": 3
     }
   ]
 }

@@ -102,6 +102,7 @@ public class EndlessHeavensClient {
         event.registerEntityRenderer(EndlessHeavens.PLAYER_DOUBLE.get(), DoubleRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.SKY_DRAGON.get(), DragonRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.MERCHANT.get(), c -> new CultivatorRenderer<>(c, e -> "merchant"));
+        event.registerEntityRenderer(EndlessHeavens.CITIZEN.get(), c -> new CultivatorRenderer<>(c, dev.endlessheavens.entity.Citizen::skin));
         event.registerEntityRenderer(EndlessHeavens.DISCIPLE.get(), c -> new CultivatorRenderer<>(c, e -> "disciple_" + e.color()));
         event.registerEntityRenderer(EndlessHeavens.SECT_MEMBER.get(), c -> new CultivatorRenderer<>(c, EndlessHeavensClient::skin));
         EndlessHeavens.BEASTS.forEach((kind, type) -> event.registerEntityRenderer(type.get(), c -> new BeastRenderer(c, kind)));
@@ -241,7 +242,7 @@ public class EndlessHeavensClient {
             event.setCanRender(TriState.FALSE);
             return;
         }
-        if (enemy.isInvisible() || enemy.distanceToSqr(player) > NAME_TAG_RANGE * NAME_TAG_RANGE) return;
+        if (enemy.isInvisible() || enemy.distanceToSqr(player) > (enemy instanceof dev.endlessheavens.entity.Citizen ? 25 : NAME_TAG_RANGE * NAME_TAG_RANGE)) return;
         boolean hidden = enemy.getRealm().ordinal() > Realm.of(player).ordinal();
         Component realm = hidden ? Component.literal("???").withStyle(ChatFormatting.RED) : enemy.getRealm().displayName();
         if (enemy instanceof SectMember m) { // sect people show whom they serve

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "endlessheavens:block/palace_lantern"
+    },
+    "hanging=true": {
+      "model": "endlessheavens:block/palace_lantern_hanging"
+    }
+  }
+}

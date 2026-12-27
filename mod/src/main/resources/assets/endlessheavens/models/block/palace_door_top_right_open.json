@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/door_top_right_open",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "top": "endlessheavens:block/palace_door_top",
+    "bottom": "endlessheavens:block/palace_door_bottom"
+  }
+}

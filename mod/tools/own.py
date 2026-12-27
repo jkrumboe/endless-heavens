@@ -4,7 +4,7 @@ from build import *
 from common import A, D, write_json
 from structures import bed, table, library
 M = "endlessheavens:"
-OWN = Style("deepslate_tile", "stripped_dark_oak_log", "white_terracotta", "dark_oak", floor="spruce_planks")
+OWN = TOWN
 
 def ground(b, w, d, path="stone_bricks"):
     """Puts a hall on its own piece of courtyard."""
@@ -24,7 +24,7 @@ def training():
     b = Build(17, 9, 17, clear=False); b.fill(0, 0, 0, 16, 0, 16, ["stone_bricks", "andesite", "stone_bricks"]); b.fill(0, 1, 0, 16, 8, 16, "air")
     b.fill(3, 0, 3, 13, 0, 13, ["coarse_dirt", "packed_mud", "packed_mud"]); b.ring(2, 0, 2, 14, 14, "polished_andesite")
     b.ring(0, 1, 0, 16, 16, "dark_oak_fence"); b.fill(6, 1, 16, 10, 1, 16, "air")
-    for x, z in ((0, 0), (16, 0), (0, 16), (16, 16), (5, 16), (11, 16)): b.fill(x, 1, z, x, 4, z, "stripped_dark_oak_log", axis="y"); b.set(x, 5, z, "deepslate_tile_slab", type="bottom", waterlogged="false"); b.lantern(x, 6, z, hanging=False) if z == 0 else None
+    for x, z in ((0, 0), (16, 0), (0, 16), (16, 16), (5, 16), (11, 16)): b.fill(x, 1, z, x, 4, z, "stripped_dark_oak_log", axis="y"); b.set(x, 5, z, M + "gray_tile_slab", type="bottom", waterlogged="false"); b.lantern(x, 6, z, hanging=False) if z == 0 else None
     for x in (4, 8, 12): b.set(x, 1, 3, "hay_block", axis="y"); b.set(x, 2, 3, "carved_pumpkin", facing="south"); b.set(x, 1, 2, "dark_oak_fence")
     for x, t in ((2, 1), (2, 2)): pass
     for z, t in ((6, 1), (8, 2), (10, 3), (12, 2)): b.fill(2, 1, z, 2, t, z, "stripped_dark_oak_log", axis="y")                # posts to balance on
@@ -59,8 +59,8 @@ def pool():
     b.set(8, 0, 8, "amethyst_block"); b.set(8, 1, 8, "amethyst_block"); b.set(8, 2, 8, "amethyst_cluster", facing="up", waterlogged="false")
     for x, z in ((6, 6), (10, 7), (9, 11)): b.set(x, 1, z, "lily_pad")
     for x, z in ((2, 2), (14, 2), (2, 14), (14, 14)): b.fill(x, 1, z, x, 6, z, OWN.pillar, axis="y"); b.set(x, 1, z, "chiseled_stone_bricks")
-    b.ring(2, 7, 2, 14, 14, "stripped_dark_oak_log", axis="x"); b.roof(0, 8, 0, 16, 16, "deepslate_tile", layers=4)
-    b.ring(3, 11, 3, 13, 13, "deepslate_tiles")
+    b.ring(2, 7, 2, 14, 14, "stripped_dark_oak_log", axis="x"); b.roof(0, 8, 0, 16, 16, M + "gray_tile", layers=4)
+    b.ring(3, 11, 3, 13, 13, M + "gray_tiles")
     for x in range(4, 13):                                       # open to the sky in the middle
         for z in range(4, 13): [b.set(x, y, z, "air") for y in range(8, 14)]
     return b

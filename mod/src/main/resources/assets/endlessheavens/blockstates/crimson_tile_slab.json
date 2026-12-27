@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "endlessheavens:block/crimson_tile_slab"
+    },
+    "type=top": {
+      "model": "endlessheavens:block/crimson_tile_slab_top"
+    },
+    "type=double": {
+      "model": "endlessheavens:block/crimson_tiles"
+    }
+  }
+}

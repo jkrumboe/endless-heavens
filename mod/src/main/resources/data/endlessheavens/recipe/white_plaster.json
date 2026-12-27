@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "ccc",
+    "csc",
+    "ccc"
+  ],
+  "key": {
+    "c": {
+      "item": "minecraft:clay_ball"
+    },
+    "s": {
+      "item": "minecraft:bone_meal"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:white_plaster",
+    "count": 8
+  }
+}

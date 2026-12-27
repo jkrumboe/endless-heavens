@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "l",
+    "d",
+    "l"
+  ],
+  "key": {
+    "l": {
+      "tag": "minecraft:logs"
+    },
+    "d": {
+      "item": "minecraft:black_dye"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:lacquer_pillar",
+    "count": 4
+  }
+}

@@ -2,7 +2,7 @@
 import math, json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import beasts, crafts, lang, own, skins, spirit, structures, worldgen
+import beasts, crafts, deco, lang, own, sites, skins, spirit, structures, worldgen
 from common import A, D, MC, write_json
 
 def shade(c, f):
@@ -154,7 +154,7 @@ def ores():
             {"type": "minecraft:item", "name": "endlessheavens:spirit_stone", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}},
                 {"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"}, {"function": "minecraft:explosion_decay"}]}]}]}]})
     both = ["endlessheavens:spirit_stone_ore", "endlessheavens:deepslate_spirit_stone_ore"]
-    write_json(MC + "tags/block/mineable/pickaxe.json", {"values": both + ["endlessheavens:" + n for n in ("alchemy_cauldron", "spirit_forge", "formation_core")]})
+    write_json(MC + "tags/block/mineable/pickaxe.json", {"values": both + ["endlessheavens:" + n for n in ("alchemy_cauldron", "spirit_forge", "formation_core")] + DECO})
     write_json(MC + "tags/block/needs_iron_tool.json", {"values": both})
 
 def egg(name): write_json(A + f"models/item/{name}_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
@@ -225,6 +225,7 @@ def logo():
 if __name__ == "__main__":
     logo()
     own.milestones(lang.add)
+    DECO = deco.run(lang.add)
     texts = lang.finish()
     for i, code in enumerate(("en_us", "de_de")):
         write_json(A + f"lang/{code}.json", {k: v[i] for k, v in texts.items()})
@@ -239,5 +240,7 @@ if __name__ == "__main__":
     worldgen.run()
     structures.run()
     spirit.run()
+    sites.run(); sites.data(structures.structure_set)
+    write_json(D + "tags/worldgen/structure/places.json", {"values": ["endlessheavens:" + n for n in (*structures.STRUCTURES, *sites.PLACES, *sites.ABOVE)]})
     own.run(item, canvas, shade, save, book)
     print(len(texts), "texts")

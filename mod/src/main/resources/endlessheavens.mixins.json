@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.endlessheavens.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["FeatureMixin"],
+  "injectors": {"defaultRequire": 1}
+}

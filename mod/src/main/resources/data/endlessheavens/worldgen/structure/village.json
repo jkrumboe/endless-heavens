@@ -1,0 +1,16 @@
+{
+  "type": "endlessheavens:site",
+  "biomes": "#endlessheavens:has_structure/village",
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "site": "village",
+  "rough": 16,
+  "lowest": 64,
+  "floating": false
+}

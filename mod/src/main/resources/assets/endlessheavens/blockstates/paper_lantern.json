@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "endlessheavens:block/paper_lantern"
+    },
+    "hanging=true": {
+      "model": "endlessheavens:block/paper_lantern_hanging"
+    }
+  }
+}

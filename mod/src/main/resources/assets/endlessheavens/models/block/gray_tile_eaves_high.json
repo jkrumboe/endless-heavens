@@ -1,0 +1,99 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "endlessheavens:block/gray_tile_slope",
+    "slope": "endlessheavens:block/gray_tile_slope",
+    "under": "endlessheavens:block/rafters",
+    "lip": "endlessheavens:block/gray_tile_ends",
+    "ridge": "endlessheavens:block/gray_tile_ridge",
+    "ox": "endlessheavens:block/gray_tile_outer_x",
+    "oz": "endlessheavens:block/gray_tile_outer_z",
+    "ix": "endlessheavens:block/gray_tile_inner_x",
+    "iz": "endlessheavens:block/gray_tile_inner_z",
+    "uox": "endlessheavens:block/rafters_outer_x",
+    "uoz": "endlessheavens:block/rafters_outer_z",
+    "uix": "endlessheavens:block/rafters_inner_x",
+    "uiz": "endlessheavens:block/rafters_inner_z",
+    "gable": "endlessheavens:block/gable_high"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        10.4,
+        0
+      ],
+      "to": [
+        16,
+        11.6,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slope",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#under",
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          11.6,
+          8
+        ],
+        "axis": "z",
+        "angle": 22.5,
+        "rescale": true
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "south": {
+          "texture": "#gable",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "south"
+        },
+        "north": {
+          "texture": "#gable",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "cullface": "north"
+        }
+      }
+    }
+  ]
+}
