@@ -1,0 +1,26 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1589385740,
+    "spacing": 30,
+    "separation": 12
+  },
+  "structures": [
+    {
+      "structure": "endlessheavens:town",
+      "weight": 1
+    },
+    {
+      "structure": "endlessheavens:azure_cloud",
+      "weight": 1
+    },
+    {
+      "structure": "endlessheavens:thousand_shadows",
+      "weight": 1
+    },
+    {
+      "structure": "endlessheavens:crimson_moon",
+      "weight": 1
+    }
+  ]
+}

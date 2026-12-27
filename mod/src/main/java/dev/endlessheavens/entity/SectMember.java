@@ -1,0 +1,262 @@
+package dev.endlessheavens.entity;
+
+import dev.endlessheavens.cultivation.CultivationLogic;
+import dev.endlessheavens.cultivation.SpiritRoot;
+import dev.endlessheavens.sect.Sect;
+import dev.endlessheavens.sect.SectDialogues;
+import dev.endlessheavens.sect.SectLogic;
+import dev.endlessheavens.sect.Standing;
+import dev.endlessheavens.technique.Technique;
+import java.util.Locale;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+
+/** Someone who belongs to a sect: disciples, elders and the sect master. */
+public class SectMember extends CultivatorMob {
+    public enum Role {
+        DISCIPLE(16), ELDER(5), MASTER(4);
+        final int roam;
+        Role(int roam) { this.roam = roam; }
+        public Component displayName() { return Component.translatable("role.endlessheavens." + name().toLowerCase(Locale.ROOT)); }
+    }
+
+    private static final EntityDataAccessor<Integer> SECT = SynchedEntityData.defineId(SectMember.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> ROLE = SynchedEntityData.defineId(SectMember.class, EntityDataSerializers.INT);
+    private static final String[] FAMILY = {"Lin", "Zhao", "Bai", "Shen", "Mo", "Gu", "Ye", "Xu", "Han", "Jiang", "Luo", "Qin", "Su", "Wei", "Tang", "Yun"};
+    private static final String[] GIVEN = {"Feng", "Yue", "Hao", "Xue", "Chen", "Lan", "Wuji", "Ruo", "Tian", "Mei", "Shan", "Jun", "Qing", "Zhen", "An", "Rong", "Lei", "Hua", "Yi", "Ning"};
+
+    @Nullable private BlockPos home;
+    // Duels. Challengers only exist for one duel.
+    @Nullable private UUID duelist;
+    private boolean challenger;
+    private int leaveIn = -1;
+
+    public SectMember(EntityType<? extends SectMember> type, Level level) { super(type, level); }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new CastGoal(Technique.QI_PALM, 0, 0, 4, 20, 90));
+        goalSelector.addGoal(1, new CastGoal(Technique.SWORD_WAVE, 1, 5, 14, 20, 120) {
+            @Override
+            public boolean canUse() { return getSect() == Sect.AZURE_CLOUD && super.canUse(); }
+        });
+        goalSelector.addGoal(1, new CastGoal(Technique.NEEDLE_RAIN, 1, 3, 12, 20, 140) {
+            @Override
+            public boolean canUse() { return getSect() == Sect.THOUSAND_SHADOWS && super.canUse(); }
+        });
+        goalSelector.addGoal(1, new CastGoal(Technique.BLOOD_PALM, 1, 0, 4, 20, 140) {
+            @Override
+            public boolean canUse() { return getSect() == Sect.CRIMSON_MOON && super.canUse(); }
+        });
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.05, false));
+        goalSelector.addGoal(3, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(4, new MoveTowardsRestrictionGoal(this, 0.8));
+        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.6));
+        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 7F));
+        goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, this::isEnemy));
+    }
+
+    private boolean isEnemy(LivingEntity e) {
+        if (duelist != null) return false;
+        if (e instanceof ServerPlayer p) {
+            Standing s = CultivationLogic.get(p).standing;
+            return s.reputation(getSect()) <= -50 || s.sect != getSect() && getSect().isEnemyOf(s.sect);
+        }
+        return e instanceof RogueCultivator || e instanceof SectMember other && getSect().isEnemyOf(other.getSect());
+    }
+
+    // --- Who this is ---
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SECT, 0);
+        builder.define(ROLE, 0);
+    }
+
+    public Sect getSect() { return Sect.values()[Mth.clamp(entityData.get(SECT), 0, Sect.values().length - 1)]; }
+    public Role getRole() { return Role.values()[Mth.clamp(entityData.get(ROLE), 0, Role.values().length - 1)]; }
+
+    public void setup(Sect sect, Role role) {
+        entityData.set(SECT, sect.ordinal());
+        entityData.set(ROLE, role.ordinal());
+        setItemSlot(EquipmentSlot.MAINHAND, switch (sect) {
+            case AZURE_CLOUD -> new ItemStack(role == Role.MASTER ? Items.DIAMOND_SWORD : Items.IRON_SWORD);
+            case THOUSAND_SHADOWS -> ItemStack.EMPTY;
+            case CRIMSON_MOON -> new ItemStack(role == Role.DISCIPLE ? Items.IRON_SWORD : Items.NETHERITE_SWORD);
+        });
+        setDropChance(EquipmentSlot.MAINHAND, 0);
+        setPersistenceRequired();
+    }
+
+    @Override
+    protected SpiritRoot element() { return getSect() == Sect.THOUSAND_SHADOWS ? SpiritRoot.SHADOW : SpiritRoot.NONE; }
+    @Override
+    protected boolean hasAura() { return false; }
+    @Override
+    protected boolean dodges() { return getRole() != Role.DISCIPLE || getSect() == Sect.THOUSAND_SHADOWS; }
+
+    @Override
+    @Nullable
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType type, @Nullable SpawnGroupData data) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, type, data);
+        setup(getSect(), getRole());
+        if (!hasCustomName()) setCustomName(Component.literal(FAMILY[random.nextInt(FAMILY.length)] + " " + GIVEN[random.nextInt(GIVEN.length)]));
+        setHome(blockPosition());
+        return result;
+    }
+
+    public void setHome(BlockPos pos) {
+        home = pos.immutable();
+        restrictTo(home, getRole().roam);
+    }
+
+    @Nullable public BlockPos home() { return home; }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("Sect", getSect().getSerializedName());
+        tag.putInt("Role", getRole().ordinal());
+        if (home != null) tag.putLong("Home", home.asLong());
+        tag.putBoolean("Challenger", challenger);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        Sect sect = Sect.byName(tag.getString("Sect"));
+        entityData.set(SECT, sect == null ? 0 : sect.ordinal());
+        entityData.set(ROLE, tag.getInt("Role"));
+        if (tag.contains("Home")) setHome(BlockPos.of(tag.getLong("Home")));
+        if (tag.getBoolean("Challenger")) leaveIn = 1; // their duel is long over
+    }
+
+    // --- Meeting players ---
+
+    /** Belongs to the player's own sect and has no quarrel with them. */
+    public boolean isFriendTo(Player player) {
+        return player.getData(dev.endlessheavens.EndlessHeavens.CULTIVATION).standing.sect == getSect() && getTarget() != player;
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || getTarget() != null || duelist != null) return super.mobInteract(player, hand);
+        if (player instanceof ServerPlayer p) {
+            getNavigation().stop();
+            getLookControl().setLookAt(p);
+            SectDialogues.talk(p, this);
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    // --- Duels ---
+
+    public void startDuel(ServerPlayer player) {
+        duelist = player.getUUID();
+        challenger = true;
+        setTarget(player);
+    }
+
+    public boolean isDuelling(Player player) { return player.getUUID().equals(duelist); }
+    public boolean isInDuel() { return duelist != null; }
+
+    /** Stops fighting, bows out and leaves. */
+    public void endDuel() {
+        duelist = null;
+        setTarget(null);
+        setLastHurtByMob(null);
+        getNavigation().stop();
+        leaveIn = 60;
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (leaveIn > 0 && --leaveIn == 0) {
+            ((ServerLevel) level()).sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1, getZ(), 25, 0.3, 0.6, 0.3, 0.03);
+            discard();
+            return;
+        }
+        if (duelist != null) {
+            Player p = level().getPlayerByUUID(duelist);
+            if (p == null) endDuel();
+            else if (getTarget() != p && leaveIn < 0) setTarget(p);
+        } else if (getTarget() == null && tickCount % 40 == 0 && getHealth() < getMaxHealth()) {
+            heal(getMaxHealth() * 0.05F);
+        }
+        if (getRole() != Role.DISCIPLE && !challenger && tickCount % 1200 == 0) SectLogic.replaceFallenDisciples((ServerLevel) level(), this);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (leaveIn > 0) return false;
+        if (duelist != null && source.getEntity() instanceof LivingEntity e && !e.getUUID().equals(duelist)) return false;
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && duelist == null && source.getEntity() instanceof ServerPlayer p) SectLogic.onMemberHurt(p, this);
+        return hurt;
+    }
+
+    /** Elders and masters cannot be killed for good: they retreat to their hall. */
+    @Override
+    public void die(DamageSource source) {
+        if (getRole() != Role.DISCIPLE && !challenger && level() instanceof ServerLevel level && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1, getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+            setHealth(getMaxHealth());
+            setTarget(null);
+            if (home != null) teleportTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
+            if (source.getEntity() instanceof ServerPlayer p) {
+                SectLogic.onMemberKilled(p, this);
+                p.sendSystemMessage(Component.translatable("message.endlessheavens.elder_retreats", getName()));
+            }
+            return;
+        }
+        super.die(source);
+        if (source.getEntity() instanceof ServerPlayer p) SectLogic.onMemberKilled(p, this);
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) { return false; }
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.PLAYER_HURT; }
+    @Override
+    protected SoundEvent getDeathSound() { return SoundEvents.PLAYER_DEATH; }
+}

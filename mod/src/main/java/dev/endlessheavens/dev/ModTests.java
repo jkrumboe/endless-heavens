@@ -14,7 +14,18 @@ import dev.endlessheavens.cultivation.Stat;
 import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.entity.RogueCultivator;
 import dev.endlessheavens.entity.SpiritBeast;
+import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.item.ModItems;
+import dev.endlessheavens.sect.Dialogue;
+import dev.endlessheavens.sect.Mission;
+import dev.endlessheavens.sect.Rank;
+import dev.endlessheavens.sect.Sect;
+import dev.endlessheavens.sect.SectDialogues;
+import dev.endlessheavens.sect.SectLogic;
+import dev.endlessheavens.sect.Standing;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import dev.endlessheavens.technique.Combat;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.technique.Techniques;
@@ -477,7 +488,7 @@ public class ModTests {
     @GameTest(template = ARENA)
     public static void chestsHoldLoot(GameTestHelper h) {
         boolean scroll = false;
-        for (String name : new String[] {"shrine", "town", "smith", "herbalist", "auction", "bandit", "tomb", "battlefield"}) {
+        for (String name : new String[] {"shrine", "town", "smith", "herbalist", "auction", "bandit", "tomb", "battlefield", "sect_library"}) {
             LootTable table = lootTable(h, "endlessheavens:chests/" + name);
             int items = 0;
             for (int i = 0; i < 60; i++) {
@@ -567,5 +578,145 @@ public class ModTests {
             h.assertTrue(p.getHealth() < before, "not hit yet");
             h.getLevel().getServer().getPlayerList().remove(p);
         });
+    }
+
+    // --- 0.5: sects ---
+
+    private static SectMember member(GameTestHelper h, Sect sect, SectMember.Role role, int x, int z) {
+        SectMember m = h.spawn(EndlessHeavens.SECT_MEMBER.get(), new BlockPos(x, 2, z));
+        m.setup(sect, role);
+        return m;
+    }
+
+    /** Picks the answer with this language key. */
+    private static void answer(GameTestHelper h, ServerPlayer p, String key) {
+        var options = Dialogue.options(p);
+        for (int i = 0; i < options.size(); i++) {
+            if (options.get(i).text().getContents() instanceof TranslatableContents t && t.getKey().equals("dialogue.endlessheavens." + key)) {
+                h.assertTrue(options.get(i).enabled(), "the answer " + key + " is disabled");
+                Dialogue.choose(p, i);
+                return;
+            }
+        }
+        h.fail("no answer " + key + " among " + options.size());
+    }
+
+    private static SectMember rival(GameTestHelper h, ServerPlayer p) {
+        var duel = SectLogic.get(p).duel;
+        h.assertTrue(duel != null, "no duel running");
+        return (SectMember) h.getLevel().getEntity(duel.opponent());
+    }
+
+    @GameTest(template = ARENA)
+    public static void swordTrialLeadsIntoTheSect(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        SectMember elder = member(h, Sect.AZURE_CLOUD, SectMember.Role.ELDER, 4, 4);
+        SectDialogues.talk(p, elder);
+        answer(h, p, "option.join");
+        answer(h, p, "option.accept_trial");
+        SectMember rival = rival(h, p);
+        rival.setHealth(6);
+        rival.hurt(h.getLevel().damageSources().playerAttack(p), 100);
+        h.assertTrue(rival.isAlive() && !rival.isInDuel(), "the duel should end without a death");
+        var s = SectLogic.get(p);
+        h.assertTrue(s.sect == Sect.AZURE_CLOUD && s.rank == Rank.SERVANT, "should have joined");
+        h.assertTrue(s.reputation(Sect.AZURE_CLOUD) > 0 && s.reputation(Sect.CRIMSON_MOON) < 0, "reputation should change");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void losingADuelDoesNotKill(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        for (int i = 0; i < 70; i++) p.tick();
+        SectMember host = member(h, Sect.AZURE_CLOUD, SectMember.Role.DISCIPLE, 4, 4);
+        SectLogic.startDuel(p, host, Standing.Stake.TRIAL, 0);
+        p.hurt(h.getLevel().damageSources().mobAttack(rival(h, p)), 500);
+        h.assertTrue(p.isAlive() && SectLogic.get(p).duel == null && SectLogic.get(p).sect == null, "should have lost, but be alive");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void missionsAndRanks(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        SectMember elder = member(h, Sect.THOUSAND_SHADOWS, SectMember.Role.ELDER, 4, 4);
+        SectLogic.join(p, Sect.THOUSAND_SHADOWS);
+        var s = SectLogic.get(p);
+        h.assertTrue(SectLogic.offers(p).size() == 3, "three missions on offer");
+        SectLogic.accept(p, new Mission(Mission.Type.GATHER, ModBlocks.HERBS.getFirst().getId().toString(), 4, 45, false));
+        p.getInventory().add(new ItemStack(ModBlocks.HERBS.getFirst().get(), 6));
+        SectDialogues.talk(p, elder);
+        answer(h, p, "option.turn_in");
+        h.assertTrue(s.mission == null && s.contribution == 45 && p.getInventory().countItem(ModBlocks.HERBS.getFirst().asItem()) == 2, "reward or herbs wrong");
+        answer(h, p, "option.promotion");
+        h.assertTrue(s.rank == Rank.OUTER, "should be an outer disciple");
+        SectDialogues.talk(p, elder);
+        answer(h, p, "option.library");
+        answer(h, p, "option.buy");
+        h.assertTrue(s.contribution == 15 && p.getInventory().countItem(ModItems.TECHNIQUE_SCROLL.get()) == 1, "scroll not bought");
+
+        SectLogic.accept(p, new Mission(Mission.Type.ROGUES, "", 1, 20, false));
+        RogueCultivator rogue = h.spawnWithNoFreeWill(EndlessHeavens.ROGUE_CULTIVATOR.get(), new BlockPos(2, 2, 2));
+        rogue.setHealth(1);
+        rogue.hurt(h.getLevel().damageSources().playerAttack(p), 50);
+        h.assertTrue(s.mission.isDone(), "the kill should count");
+
+        Cultivation copy = Cultivation.load(CultivationLogic.get(p).save());
+        h.assertTrue(copy.standing.sect == Sect.THOUSAND_SHADOWS && copy.standing.rank == Rank.OUTER && copy.standing.mission.isDone()
+                && copy.standing.save().equals(s.save()), "sect data lost when saving");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void eldersCannotBeKilledAndRemember(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        SectMember elder = member(h, Sect.CRIMSON_MOON, SectMember.Role.ELDER, 4, 4);
+        elder.setHome(elder.blockPosition());
+        SectLogic.join(p, Sect.CRIMSON_MOON);
+        elder.setNoAi(true);
+        elder.setHealth(1);
+        elder.hurt(h.getLevel().damageSources().playerAttack(p), 100);
+        h.assertTrue(elder.isAlive() && elder.getHealth() == elder.getMaxHealth(), "the elder should retreat");
+        var s = SectLogic.get(p);
+        h.assertTrue(s.sect == null && s.reputation(Sect.CRIMSON_MOON) < 0, "the player should be cast out");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void bloodTrialComesInWaves(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        SectLogic.startTrial(p, member(h, Sect.CRIMSON_MOON, SectMember.Role.ELDER, 4, 6));
+        h.onEachTick(() -> { // the player wins every wave at once
+            if (SectLogic.get(p).endurance != null) SectLogic.get(p).endurance.enemies.forEach(id -> {
+                if (h.getLevel().getEntity(id) != null) h.getLevel().getEntity(id).discard();
+            });
+            p.setHealth(p.getMaxHealth());
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(p));
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(SectLogic.get(p).sect == Sect.CRIMSON_MOON, "not accepted yet, " + (SectLogic.get(p).endurance == null ? "trial is over" : "wave " + SectLogic.get(p).endurance.wave) + " tick " + p.tickCount + " alive " + p.isAlive());
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+
+    @GameTest(template = ARENA)
+    public static void sectTechniquesWork(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        CultivationLogic.advance(p, Realm.QI_AWAKENING, 0);
+        Cultivation c = CultivationLogic.get(p);
+        for (Technique t : new Technique[] {Technique.BLOOD_PALM, Technique.SHADOW_STEP}) {
+            Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 5));
+            zombie.moveTo(zombie.getX(), zombie.getY(), zombie.getZ(), 180, 0); // facing the player
+            zombie.setYHeadRot(180);
+            c.learn(t);
+            c.assign(0, t);
+            c.setQi(c.maxQi());
+            p.setHealth(5);
+            Techniques.use(p, 0);
+            h.assertTrue(zombie.getHealth() < zombie.getMaxHealth(), t + " did nothing");
+            if (t == Technique.BLOOD_PALM) h.assertTrue(p.getHealth() > 5, "blood palm should heal");
+            else h.assertTrue(p.getZ() > zombie.getZ(), "should stand behind the target");
+            zombie.discard();
+        }
+        done(h, p);
     }
 }

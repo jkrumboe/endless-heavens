@@ -1,0 +1,66 @@
+"""Draws the skins of the sect people on the normal 64x64 player layout."""
+import random
+from PIL import Image
+from common import A
+
+def skin(name, robe, trim, sash, hair, face=(232, 190, 156), eyes=(40, 30, 40), beard=None, mask=None, seed=1):
+    img, r = Image.new("RGBA", (64, 64)), random.Random(seed)
+    def put(x, y, c, f=1.0):
+        f *= r.uniform(.95, 1.05); img.putpixel((x, y), tuple(max(0, min(255, int(v * f))) for v in c[:3]) + (255,))
+    def box(u, v, w, h, d, paint):
+        """Calls paint(face, x, y, width, height) for every pixel of a cube at u, v."""
+        for f, fx, fy, fw, fh in (("top", u + d, v, w, d), ("bottom", u + d + w, v, w, d), ("right", u, v + d, d, h), ("front", u + d, v + d, w, h), ("left", u + d + w, v + d, d, h), ("back", u + 2 * d + w, v + d, w, h)):
+            for x in range(fw):
+                for y in range(fh):
+                    c = paint(f, x, y, fw, fh)
+                    if c: put(fx + x, fy + y, c, {"back": .92, "left": .97, "right": .97}.get(f, 1))
+    def head(f, x, y, w, h):
+        if f == "front":
+            if y <= 1 or (y == 2 and x in (0, 7)): return hair
+            if mask and y >= 5: return mask
+            if y == 4: return (250, 250, 250) if x in (1, 6) else eyes if x in (2, 5) else face
+            if y == 3 and x in (1, 2, 5, 6): return hair
+            if beard and (y == 7 or (y == 6 and x not in (3, 4))): return beard
+            if y == 6 and x in (3, 4): return tuple(v * .8 for v in face)
+            return face
+        if f == "bottom": return beard or face
+        return hair if y < 6 or f in ("top", "back") else face
+    def hat(f, x, y, w, h):
+        if f == "top": return trim if 3 <= x <= 4 and 3 <= y <= 4 else hair if 2 <= x <= 5 and 2 <= y <= 5 else None  # top knot with its pin
+        if f == "back": return hair if y < 8 and 1 <= x <= 6 else None
+        if f == "front": return trim if y == 2 else (beard if beard and y == 7 and 2 <= x <= 5 else None)
+        return trim if y == 2 else None
+    dark = tuple(v * .72 for v in robe)
+    def body(f, x, y, w, h):
+        if y in (7, 8): return sash
+        if f == "front" and y < 7:
+            if x == 3 + (y > 3) - (y < 1) or x == 4 - (y > 5): return trim
+            if y < 3 and 3 <= x <= 4: return (240, 236, 226)
+        return robe if (x + y) % 7 else dark
+    def jacket(f, x, y, w, h):
+        if f == "front" and y > 8: return trim if x in (3, 4) else robe
+        if f == "front" and y in (7, 8) and x == 5: return trim
+        if y == 0 and f != "front": return trim
+        return robe if y > 8 and f in ("back", "left", "right") else None
+    def leg(f, x, y, w, h): return (38, 34, 40) if y >= 9 else dark if f != "bottom" else (28, 24, 28)
+    def skirt(f, x, y, w, h):
+        if f in ("top", "bottom") or y > 9: return None
+        return trim if y == 9 else robe if y or f == "back" else robe
+    def arm(f, x, y, w, h): return face if y >= 10 or f == "bottom" else robe if (x + y) % 6 else dark
+    def sleeve(f, x, y, w, h): return None if f in ("top", "bottom") or y < 4 or y > 9 else trim if y == 9 else robe
+    box(0, 0, 8, 8, 8, head); box(32, 0, 8, 8, 8, hat)
+    box(16, 16, 8, 12, 4, body); box(16, 32, 8, 12, 4, jacket)
+    for u, v in ((0, 16), (16, 48)): box(u, v, 4, 12, 4, leg)
+    for u, v in ((0, 32), (0, 48)): box(u, v, 4, 12, 4, skirt)
+    for u, v in ((40, 16), (32, 48)): box(u, v, 4, 12, 4, arm)
+    for u, v in ((40, 32), (48, 48)): box(u, v, 4, 12, 4, sleeve)
+    img.save(A + f"textures/entity/{name}.png")
+
+def run():
+    WHITE = (232, 232, 236)
+    skin("azure_cloud", (196, 222, 242), (62, 116, 184), (62, 116, 184), (34, 28, 34))
+    skin("azure_cloud_elder", (236, 242, 248), (66, 128, 200), (214, 176, 84), WHITE, beard=WHITE, seed=2)
+    skin("thousand_shadows", (58, 50, 82), (128, 98, 184), (30, 26, 42), (26, 22, 34), mask=(36, 32, 50), eyes=(150, 90, 220), seed=3)
+    skin("thousand_shadows_elder", (44, 38, 60), (176, 150, 224), (120, 90, 176), (150, 146, 164), mask=(28, 24, 40), eyes=(190, 120, 250), seed=4)
+    skin("crimson_moon", (126, 24, 34), (30, 22, 28), (30, 22, 28), (24, 18, 22), face=(224, 196, 182), eyes=(200, 30, 30), seed=5)
+    skin("crimson_moon_elder", (54, 14, 22), (206, 44, 50), (206, 44, 50), (196, 186, 190), face=(214, 190, 182), eyes=(230, 30, 30), beard=(196, 186, 190), seed=6)

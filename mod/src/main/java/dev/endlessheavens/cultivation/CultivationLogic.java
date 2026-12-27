@@ -53,7 +53,7 @@ public final class CultivationLogic {
         if (c.inTribulation()) tickTribulation(player, c);
         if (player.tickCount % 20 != 0) return;
 
-        float density = QiDensity.at(player.serverLevel(), player.blockPosition());
+        float density = QiDensity.at(player.serverLevel(), player.blockPosition()) + (c.atHome ? 0.6F : 0);
         if (Math.abs(density - c.density) > 0.02F) {
             c.density = density;
             c.markChanged();
@@ -95,8 +95,10 @@ public final class CultivationLogic {
     /** Finding towns, tombs and other places gives insight. The first of each kind counts most. */
     private static void discoverPlace(ServerPlayer player, Cultivation c) {
         StructureStart start = player.serverLevel().structureManager().getStructureWithPieceAt(player.blockPosition(), PLACES);
+        c.atHome = false;
         if (!start.isValid()) return;
         ResourceLocation id = player.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(start.getStructure());
+        c.atHome = id != null && c.standing.sect != null && id.getPath().equals(c.standing.sect.getSerializedName());
         if (id == null || !c.discover("place/" + id.getPath() + "/" + start.getChunkPos().x + "/" + start.getChunkPos().z)) return;
         addInsight(player, c.discover("place/" + id.getPath()) ? 15 : 5);
         title(player, Component.translatable(id.toLanguageKey("place")), "new_place");

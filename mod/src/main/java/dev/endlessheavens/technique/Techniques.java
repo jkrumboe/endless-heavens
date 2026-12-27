@@ -6,6 +6,7 @@ import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.SpiritRoot;
 import dev.endlessheavens.cultivation.Stat;
 import dev.endlessheavens.entity.QiProjectile;
+import dev.endlessheavens.entity.SectMember;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -24,6 +25,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 
 /** Casting techniques. Players and enemies share the same effects. */
@@ -41,8 +44,9 @@ public final class Techniques {
 
     private static class Ongoing {
         final Cast cast;
+        final Vec3 place; // null for effects that follow their user
         int ticks;
-        Ongoing(Cast cast, int ticks) { this.cast = cast; this.ticks = ticks; }
+        Ongoing(Cast cast, int ticks, Vec3 place) { this.cast = cast; this.ticks = ticks; this.place = place; }
     }
 
     // --- Players ---
@@ -172,7 +176,7 @@ public final class Techniques {
             }
             case PETAL_BLADES -> {
                 sound(user, SoundEvents.CHERRY_LEAVES_BREAK, 0.8F);
-                ONGOING.add(new Ongoing(cast, master ? 160 : 100));
+                ONGOING.add(new Ongoing(cast, master ? 160 : 100, null));
                 return 1;
             }
             case LIONS_ROAR -> {
@@ -189,6 +193,45 @@ public final class Techniques {
                 }
                 return strike(cast, range, t -> true, 1.0, 0.1);
             }
+            case SWORD_RAIN -> {
+                sound(user, SoundEvents.TRIDENT_THUNDER.value(), 1.6F);
+                Vec3 end = user.getEyePosition().add(look.scale(22));
+                Vec3 at = user.level().clip(new ClipContext(user.getEyePosition(), end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user)).getLocation();
+                LivingEntity aimed = nearestAhead(user, 22);
+                ONGOING.add(new Ongoing(cast, master ? 60 : 40, aimed == null ? at : aimed.position()));
+                return 1;
+            }
+            case SHADOW_STEP -> {
+                LivingEntity target = nearestAhead(user, master ? 20 : 14);
+                level.sendParticles(ParticleTypes.LARGE_SMOKE, user.getX(), user.getY() + 0.9, user.getZ(), 30, 0.3, 0.6, 0.3, 0.02);
+                sound(user, SoundEvents.ILLUSIONER_MIRROR_MOVE, 1.4F);
+                if (target == null) {
+                    cast(new Cast(user, Technique.FLASH_STEP, 0, cast.element, cast.mastery));
+                    return 0;
+                }
+                Vec3 behind = target.position().subtract(target.getLookAngle().multiply(1, 0, 1).normalize().scale(1.4));
+                if (!level.noCollision(user, user.getDimensions(user.getPose()).makeBoundingBox(behind))) behind = target.position();
+                float yaw = (float) Math.toDegrees(Math.atan2(-(target.getX() - behind.x), target.getZ() - behind.z));
+                if (user instanceof ServerPlayer p) p.teleportTo(level, behind.x, behind.y, behind.z, yaw, 10);
+                else user.moveTo(behind.x, behind.y, behind.z, yaw, 0);
+                user.resetFallDistance();
+                Combat.startDodge(user, 8);
+                level.sendParticles(ParticleTypes.SQUID_INK, behind.x, behind.y + 0.9, behind.z, 15, 0.2, 0.5, 0.2, 0.02);
+                return hit(new Cast(user, cast.technique, cast.damage * (master ? 1.5F : 1), cast.element, cast.mastery), target) ? 1 : 0;
+            }
+            case BLOOD_PALM -> {
+                double range = master ? 7 : 4.5;
+                sound(user, SoundEvents.WARDEN_ATTACK_IMPACT, 1.5F);
+                Vec3 origin = user.getEyePosition().subtract(0, 0.3, 0);
+                for (double d = 1; d <= range; d += 0.4) {
+                    Vec3 p = origin.add(look.scale(d));
+                    level.sendParticles(ParticleTypes.CRIMSON_SPORE, p.x, p.y, p.z, 8, d * 0.12, d * 0.12, d * 0.12, 0.01);
+                    level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, p.x, p.y, p.z, 1, d * 0.1, d * 0.1, d * 0.1, 0.01);
+                }
+                int hits = strike(cast, range, t -> inCone(user, t, look), 0.4, 0);
+                if (hits > 0) user.heal(cast.damage * (master ? 0.6F : 0.35F) * Math.min(hits, 3));
+                return hits;
+            }
         }
         return 0;
     }
@@ -200,6 +243,17 @@ public final class Techniques {
             LivingEntity user = o.cast.user;
             if (o.ticks-- <= 0 || !user.isAlive() || user.isRemoved()) {
                 it.remove();
+                continue;
+            }
+            if (o.cast.technique == Technique.SWORD_RAIN) {
+                if (o.ticks % 2 != 0) continue;
+                var random = user.getRandom();
+                QiProjectile sword = new QiProjectile(EndlessHeavens.QI_PROJECTILE.get(), o.cast.level());
+                sword.setup(o.cast, QiProjectile.NEEDLE, 2);
+                sword.setPos(o.place.add(random.nextGaussian() * 1.8, 9, random.nextGaussian() * 1.8));
+                sword.setDeltaMovement(0, -1.4, 0);
+                o.cast.level().addFreshEntity(sword);
+                if (o.ticks % 6 == 0) sound(user, SoundEvents.TRIDENT_HIT_GROUND, 1.5F);
                 continue;
             }
             for (int i = 0; i < 4; i++) {
@@ -266,6 +320,16 @@ public final class Techniques {
         return true;
     }
 
+    /** The closest target the user is looking at. */
+    private static LivingEntity nearestAhead(LivingEntity user, double range) {
+        LivingEntity best = null;
+        for (LivingEntity t : targets(user, range)) {
+            Vec3 to = t.getBoundingBox().getCenter().subtract(user.getEyePosition());
+            if (to.normalize().dot(user.getLookAngle()) > 0.9 && (best == null || user.distanceToSqr(t) < user.distanceToSqr(best))) best = t;
+        }
+        return best;
+    }
+
     private static List<LivingEntity> targets(LivingEntity user, double range) {
         return user.level().getEntitiesOfClass(LivingEntity.class, user.getBoundingBox().inflate(range),
                 t -> canHit(user, t) && user.distanceTo(t) <= range + t.getBbWidth() / 2 && user.hasLineOfSight(t));
@@ -279,6 +343,7 @@ public final class Techniques {
     public static boolean canHit(LivingEntity user, LivingEntity target) {
         if (target == user || !target.isAlive() || target.isSpectator() || target instanceof ArmorStand) return false;
         if (user instanceof Mob mob) return target == mob.getTarget();
+        if (user instanceof Player p && target instanceof SectMember m && m.isFriendTo(p) && !m.isDuelling(p)) return false;
         if (target instanceof OwnableEntity pet && user.getUUID().equals(pet.getOwnerUUID())) return false;
         return !user.isAlliedTo(target);
     }

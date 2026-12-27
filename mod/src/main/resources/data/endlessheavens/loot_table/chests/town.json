@@ -99,6 +99,21 @@
           ]
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:sect_letter",
+          "weight": 1
+        }
+      ]
     }
   ]
 }

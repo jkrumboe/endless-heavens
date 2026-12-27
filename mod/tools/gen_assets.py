@@ -2,7 +2,7 @@
 import json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import beasts, lang, structures, worldgen
+import beasts, lang, skins, structures, worldgen
 from common import A, D, MC, write_json
 
 def shade(c, f):
@@ -73,7 +73,16 @@ def icons():
     def roar(d):
         for r in (3, 6, 9): d.arc((-r + 4, 8 - r, r + 4, 8 + r), -55, 55, fill=(Y, W, Y)[r // 3 - 1])
         d.ellipse((1, 6, 5, 10), fill=W)
-    for n, b, f in (("qi_palm", (28, 74, 104), palm), ("flash_step", (40, 60, 90), step), ("sword_wave", (50, 52, 96), wave), ("iron_body", (74, 70, 66), iron),
+    def rain(d):
+        for x, y in ((3, 1), (8, 3), (12, 0), (5, 8), (11, 8)): d.line((x, y, x, y + 5), fill=W); d.line((x - 1, y + 1, x + 1, y + 1), fill=Y); d.point((x, y + 6), fill=C)
+    def shadow(d):
+        d.ellipse((6, 2, 9, 5), fill=(190, 160, 240, 255)); d.polygon(((8, 5), (12, 13), (4, 13)), fill=(150, 116, 214, 255))
+        for x, y in ((3, 4), (2, 8), (13, 5), (13, 10), (4, 11)): d.point((x, y), fill=(210, 190, 255, 255)); d.point((x + 1, y + 1), fill=(110, 84, 160, 255))
+    def blood(d):
+        d.rectangle((5, 7, 10, 12), fill=(230, 60, 60, 255))
+        for i, h in enumerate((5, 3, 3, 4)): d.line((4 + i * 2 + (i > 0), h, 4 + i * 2 + (i > 0), 7), fill=(255, 150, 140, 255))
+        d.line((11, 9, 13, 7), fill=(255, 150, 140, 255)); d.point((7, 14), fill=(230, 60, 60, 255)); d.point((9, 13), fill=(230, 60, 60, 255))
+    for n, b, f in (("sword_rain", (36, 60, 120), rain), ("shadow_step", (44, 34, 66), shadow), ("blood_palm", (76, 12, 22), blood), ("qi_palm", (28, 74, 104), palm), ("flash_step", (40, 60, 90), step), ("sword_wave", (50, 52, 96), wave), ("iron_body", (74, 70, 66), iron),
                     ("dragon_uppercut", (120, 40, 30), dragon), ("needle_rain", (36, 70, 60), needles), ("petal_blades", (104, 44, 78), petals), ("lions_roar", (116, 70, 24), roar)):
         icon(n, b, f)
 
@@ -149,7 +158,14 @@ def beast_core():
     d.arc((4, 5, 12, 13), 20, 160, fill=(94, 18, 40, 255))
     return img
 
+def letter():
+    img, d = canvas()
+    d.rectangle((2, 4, 13, 12), fill=(238, 228, 200, 255)); d.line((2, 12, 13, 12), fill=(196, 180, 140, 255)); d.line((2, 4, 7, 8), fill=(206, 192, 156, 255)); d.line((13, 4, 8, 8), fill=(206, 192, 156, 255))
+    d.ellipse((6, 6, 9, 9), fill=(178, 34, 40, 255)); d.point((7, 7), fill=(236, 110, 100, 255))
+    return img
+
 def items():
+    item("sect_letter", letter())
     item("spirit_stone", spirit_stone())
     item("beast_core", beast_core())
     for n in ("rogue_cultivator", "spirit_fox", "mist_tiger", "ironback_boar", "qilin"): egg(n)
@@ -184,6 +200,7 @@ if __name__ == "__main__":
     ores()
     data()
     beasts.run()
+    skins.run()
     worldgen.run()
     structures.run()
     print(len(texts), "texts")

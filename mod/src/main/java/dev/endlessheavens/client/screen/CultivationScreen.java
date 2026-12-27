@@ -12,6 +12,8 @@ import dev.endlessheavens.cultivation.Stat;
 import dev.endlessheavens.item.ManualItem;
 import dev.endlessheavens.network.Network;
 import dev.endlessheavens.client.EndlessHeavensClient;
+import dev.endlessheavens.sect.Sect;
+import dev.endlessheavens.sect.Standing;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.technique.Techniques;
 import java.util.ArrayList;
@@ -25,7 +27,7 @@ import net.minecraft.network.chat.MutableComponent;
 
 /** The player's cultivation: overview, meridians and guide. */
 public class CultivationScreen extends Screen {
-    private enum Tab { OVERVIEW, MERIDIANS, TECHNIQUES, GUIDE }
+    private enum Tab { OVERVIEW, MERIDIANS, TECHNIQUES, SECT, GUIDE }
 
     private static final int W = 316, H = 208;
     private static Tab tab = Tab.OVERVIEW;
@@ -79,6 +81,7 @@ public class CultivationScreen extends Screen {
                     addRenderableWidget(b);
                 }
             }
+            case SECT -> { }
             case GUIDE -> {
                 addRenderableWidget(new InkButton(left + 10, top + H - 26, 60, 16, Component.literal("<"), () -> guidePage = Math.max(0, guidePage - 1)));
                 addRenderableWidget(new InkButton(left + W - 70, top + H - 26, 60, 16, Component.literal(">"), () -> guidePage = Math.min(GUIDE_PAGES - 1, guidePage + 1)));
@@ -105,6 +108,7 @@ public class CultivationScreen extends Screen {
             case OVERVIEW -> overview(g, c, mouseX, mouseY);
             case MERIDIANS -> meridians(g, c, mouseX, mouseY);
             case TECHNIQUES -> techniques(g, c);
+            case SECT -> sect(g, c);
             case GUIDE -> guide(g);
         }
     }
@@ -259,8 +263,8 @@ public class CultivationScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (tab == Tab.MERIDIANS) for (Meridian m : Meridian.ALL) if (over(m, mx, my)) { selected = m; return true; }
-        int row = (int) (my - top - 10) / rowHeight();
-        if (tab == Tab.TECHNIQUES && mx > left + 8 && mx < left + 142 && my > top + 10 && row < Technique.values().length) {
+        int row = (int) (my - top - 10) / ROW + scroll;
+        if (tab == Tab.TECHNIQUES && mx > left + 8 && mx < left + 142 && my > top + 10 && my < top + H - 10 && row < Technique.values().length) {
             technique = Technique.values()[row];
             rebuildWidgets();
             return true;
@@ -275,14 +279,17 @@ public class CultivationScreen extends Screen {
     private void techniques(GuiGraphics g, Cultivation c) {
         Ui.inset(g, left + 8, top + 8, 134, H - 16);
         for (Technique t : Technique.values()) {
-            int x = left + 11, y = top + 11 + t.ordinal() * rowHeight();
-            if (t == technique) g.fill(x - 1, y - 1, x + 129, y + rowHeight() - 1, 0x60C9A24B);
+            if (t.ordinal() < scroll || t.ordinal() >= scroll + ROWS) continue;
+            int x = left + 11, y = top + 11 + (t.ordinal() - scroll) * ROW;
+            if (t == technique) g.fill(x - 1, y - 1, x + 129, y + ROW - 1, 0x60C9A24B);
             boolean known = c.knows(t);
             if (!known) g.setColor(0.25F, 0.25F, 0.3F, 1);
             g.blit(t.icon(), x, y, 0, 0, 16, 16, 16, 16);
             g.setColor(1, 1, 1, 1);
             g.drawString(font, t.displayName(), x + 20, y + 4, known ? Ui.TEXT : 0xFF6A6470);
         }
+        int total = Technique.values().length, track = H - 20;
+        if (total > ROWS) g.fill(left + 139, top + 10 + track * scroll / total, left + 141, top + 10 + track * (scroll + ROWS) / total, Ui.DIM_GOLD);
         int x = left + 150, y = top + 12;
         g.drawString(font, technique.displayName(), x, y, Ui.GOLD);
         y = Ui.paragraph(g, technique.description(), x, y + 13, 156, Ui.TEXT) + 4;
@@ -304,13 +311,57 @@ public class CultivationScreen extends Screen {
         for (int i = 0; i < Technique.SLOTS; i++) if (c.slot(i) == technique) g.renderOutline(left + 149 + i * 31, top + H - 29, 31, 18, 0xFF7FD07F);
     }
 
-    private static int rowHeight() { return Math.min(23, (H - 20) / Technique.values().length); }
+    private static final int ROW = 21, ROWS = 9;
+    private int scroll;
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        if (tab != Tab.TECHNIQUES) return super.mouseScrolled(mx, my, dx, dy);
+        scroll = Math.clamp(scroll - (int) Math.signum(dy), 0, Math.max(0, Technique.values().length - ROWS));
+        return true;
+    }
 
     public void select(Technique t) { technique = t; }
 
+    // --- Sect ---
+
+    private void sect(GuiGraphics g, Cultivation c) {
+        Standing s = c.standing;
+        int x = left + 12, y = top + 12;
+        if (s.sect == null) {
+            y = Ui.paragraph(g, Component.translatable("screen.endlessheavens.no_sect"), x, y, 150, Ui.MUTED);
+        } else {
+            y = Ui.paragraph(g, s.sect.displayName(), x, y, 150, 0xFFFFFF) + 4;
+            y = row(g, "rank", s.rank.displayName(), x, y);
+            y = row(g, "contribution", Component.literal(String.valueOf(s.contribution)), x, y);
+            if (!s.rank.isLast()) {
+                g.drawString(font, Component.translatable("screen.endlessheavens.next_rank", s.rank.next().displayName()), x, y, Ui.MUTED);
+                Ui.bar(g, x, y + 11, 140, 5, (float) s.earned / s.rank.next().contribution, 0xFFB8862B, null);
+                g.drawString(font, s.earned + " / " + s.rank.next().contribution, x, y + 19, Ui.TEXT);
+                g.drawString(font, s.rank.next().realm().displayName(), x, y + 30, c.realm().ordinal() >= s.rank.next().realm().ordinal() ? 0xFF7FD07F : 0xFFE06060);
+            }
+        }
+        x = left + 172;
+        y = top + 12;
+        g.drawString(font, Component.translatable("screen.endlessheavens.reputation"), x, y, Ui.GOLD);
+        y += 14;
+        for (Sect other : Sect.values()) {
+            int value = s.reputation(other);
+            y = Ui.paragraph(g, other.displayName(), x, y, 132, 0xFFFFFF);
+            g.fill(x, y, x + 132, y + 5, 0xFF1A1A22);
+            int middle = x + 66, end = middle + 66 * value / 100;
+            g.fill(Math.min(middle, end), y, Math.max(middle, end), y + 5, value < 0 ? 0xFFC03A3A : 0xFF5FB760);
+            g.fill(middle, y - 1, middle + 1, y + 6, 0xFF9A927F);
+            y += 11;
+        }
+        y = Math.max(y + 4, top + 118);
+        g.drawString(font, Component.translatable("screen.endlessheavens.mission"), x, y, Ui.GOLD);
+        Ui.paragraph(g, s.mission == null ? Component.translatable("screen.endlessheavens.no_mission") : s.mission.describe(true), x, y + 12, 132, s.mission == null ? Ui.MUTED : Ui.TEXT);
+    }
+
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 9;
+    private static final int GUIDE_PAGES = 10;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);

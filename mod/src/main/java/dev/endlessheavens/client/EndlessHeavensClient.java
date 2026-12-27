@@ -5,6 +5,8 @@ import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.client.model.BeastModel;
 import dev.endlessheavens.entity.CultivatorMob;
+import dev.endlessheavens.client.screen.DialogueScreen;
+import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.client.screen.CultivationScreen;
 import dev.endlessheavens.network.Network;
@@ -65,9 +67,14 @@ public class EndlessHeavensClient {
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(EndlessHeavens.MEDITATION_SEAT.get(), NoopRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.QI_PROJECTILE.get(), NoopRenderer::new);
-        event.registerEntityRenderer(EndlessHeavens.ROGUE_CULTIVATOR.get(), RogueCultivatorRenderer::new);
+        event.registerEntityRenderer(EndlessHeavens.ROGUE_CULTIVATOR.get(), c -> new CultivatorRenderer<>(c, e -> "rogue_cultivator"));
+        event.registerEntityRenderer(EndlessHeavens.SECT_MEMBER.get(), c -> new CultivatorRenderer<>(c, EndlessHeavensClient::skin));
         EndlessHeavens.BEASTS.forEach((kind, type) -> event.registerEntityRenderer(type.get(), c -> new BeastRenderer(c, kind)));
     }
+
+    private static String skin(SectMember m) { return m.getSect().getSerializedName() + (m.getRole() == SectMember.Role.DISCIPLE ? "" : "_elder"); }
+
+    public static void openDialogue(Network.DialoguePayload page) { Minecraft.getInstance().setScreen(new DialogueScreen(page)); }
 
     @SubscribeEvent
     static void registerModels(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -125,9 +132,18 @@ public class EndlessHeavensClient {
     static void onNameTag(RenderNameTagEvent event) {
         var player = Minecraft.getInstance().player;
         if (player == null || !(event.getEntity() instanceof CultivatorMob enemy)) return;
+        if (DialogueScreen.drawingPortrait) {
+            event.setCanRender(TriState.FALSE);
+            return;
+        }
         if (enemy.isInvisible() || enemy.distanceToSqr(player) > NAME_TAG_RANGE * NAME_TAG_RANGE) return;
         boolean hidden = enemy.getRealm().ordinal() > Realm.of(player).ordinal();
         Component realm = hidden ? Component.literal("???").withStyle(ChatFormatting.RED) : enemy.getRealm().displayName();
+        if (enemy instanceof SectMember m) { // sect people show whom they serve
+            event.setContent(Component.empty().append(m.getName().copy().withColor(m.getSect().color)).append(" [").append(realm).append("]"));
+            event.setCanRender(TriState.TRUE);
+            return;
+        }
         event.setContent(Component.empty().append(enemy.getName()).append(" [").append(realm).append("]"));
         event.setCanRender(TriState.TRUE);
     }

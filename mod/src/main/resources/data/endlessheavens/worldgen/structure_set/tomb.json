@@ -5,8 +5,8 @@
     "spacing": 26,
     "separation": 10,
     "exclusion_zone": {
-      "other_set": "endlessheavens:town",
-      "chunk_count": 6
+      "other_set": "endlessheavens:great_places",
+      "chunk_count": 7
     }
   },
   "structures": [

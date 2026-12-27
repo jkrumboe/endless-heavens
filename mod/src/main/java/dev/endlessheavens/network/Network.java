@@ -7,8 +7,14 @@ import dev.endlessheavens.cultivation.Meridian;
 import dev.endlessheavens.technique.Combat;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.technique.Techniques;
+import dev.endlessheavens.client.EndlessHeavensClient;
+import dev.endlessheavens.sect.Dialogue;
 import io.netty.buffer.ByteBuf;
+import java.util.List;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -32,7 +38,7 @@ public final class Network {
     }
 
     /** What a key press or button asks for. The server decides whether it is allowed. */
-    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN }
+    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE }
 
     public record ActionPayload(int action, int a, int b) implements CustomPacketPayload {
         public static final Type<ActionPayload> TYPE = new Type<>(EndlessHeavens.id("action"));
@@ -43,9 +49,21 @@ public final class Network {
         public Type<ActionPayload> type() { return TYPE; }
     }
 
+    /** Server to client: one page of a conversation. "enabled" has one bit per answer. */
+    public record DialoguePayload(int speaker, Component name, Component text, List<Component> options, int enabled) implements CustomPacketPayload {
+        public static final Type<DialoguePayload> TYPE = new Type<>(EndlessHeavens.id("dialogue"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, DialoguePayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, DialoguePayload::speaker,
+                ComponentSerialization.STREAM_CODEC, DialoguePayload::name, ComponentSerialization.STREAM_CODEC, DialoguePayload::text,
+                ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(16)), DialoguePayload::options, ByteBufCodecs.VAR_INT, DialoguePayload::enabled, DialoguePayload::new);
+
+        @Override
+        public Type<DialoguePayload> type() { return TYPE; }
+    }
+
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("3");
+        var registrar = event.registrar("4");
+        registrar.playToClient(DialoguePayload.TYPE, DialoguePayload.CODEC, (payload, context) -> EndlessHeavensClient.openDialogue(payload));
         registrar.playToClient(SyncPayload.TYPE, SyncPayload.CODEC, (payload, context) -> {
             Cultivation received = Cultivation.load(payload.data);
             received.wallRunTicks = context.player().getData(EndlessHeavens.CULTIVATION).wallRunTicks; // counted by the client itself
@@ -66,6 +84,7 @@ public final class Network {
             case ASSIGN -> {
                 if (b >= 0 && b < Technique.values().length) CultivationLogic.get(player).assign(a, Technique.values()[b]);
             }
+            case DIALOGUE -> Dialogue.choose(player, a);
             case BREAKTHROUGH -> CultivationLogic.tryBreakthrough(player);
             case OPEN_MERIDIAN -> {
                 if (a >= 0 && a < Meridian.ALL.length) CultivationLogic.openMeridian(player, Meridian.ALL[a], b);
@@ -78,9 +97,11 @@ public final class Network {
         PacketDistributor.sendToServer(new ActionPayload(action.ordinal(), a, b));
     }
 
+    public static void send(ServerPlayer player, CustomPacketPayload payload) {
+        if (player.connection != null && player.connection.hasChannel(payload.type())) PacketDistributor.sendToPlayer(player, payload);
+    }
+
     public static void sync(ServerPlayer player, Cultivation c) {
-        if (player.connection != null && player.connection.hasChannel(SyncPayload.TYPE)) {
-            PacketDistributor.sendToPlayer(player, new SyncPayload(c.save()));
-        }
+        send(player, new SyncPayload(c.save()));
     }
 }

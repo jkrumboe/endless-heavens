@@ -3,6 +3,7 @@ package dev.endlessheavens.client;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.QiDensity;
+import dev.endlessheavens.sect.Standing;
 import dev.endlessheavens.technique.Technique;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -32,9 +33,26 @@ final class CultivationHud {
                 : Component.translatable("hud.endlessheavens.progress", (int) (100 * c.progress() / c.requiredProgress())));
         g.drawString(mc.font, Component.translatable("hud.endlessheavens.density",
                 Component.translatable("density.endlessheavens." + QiDensity.tier(c.density))), X, Y + 36, 0xB8B0A0);
+        journey(g, mc, c.standing);
         if (c.deviation() >= 20) { // a red line that fills up as control slips away
             g.fill(X, Y + 46, X + Math.round(WIDTH * c.deviation() / 100), Y + 48, 0xFFD02828);
         }
+    }
+
+    private static final String[] ARROWS = {"\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199", "\u2190", "\u2196"};
+
+    /** The current mission and the way to the place the player is looking for. */
+    private static void journey(GuiGraphics g, Minecraft mc, Standing s) {
+        int y = Y + 56;
+        if (s.mission != null) {
+            g.drawString(mc.font, s.mission.describe(true), X, y, s.mission.isDone() ? 0x9FD87F : 0xD8D0C0);
+            y += 11;
+        }
+        if (s.tracked == null) return;
+        double dx = s.tracked.getX() - mc.player.getX(), dz = s.tracked.getZ() - mc.player.getZ();
+        double turn = Math.toDegrees(Math.atan2(-dx, dz)) - mc.player.getYRot();
+        String arrow = ARROWS[Math.floorMod(Math.round((float) turn / 45), 8)];
+        g.drawString(mc.font, Component.literal(arrow + " ").append(Component.translatable(s.trackedName)).append(" " + (int) Math.sqrt(dx * dx + dz * dz) + " m"), X, y, 0xC9A24B);
     }
 
     /** Technique slots to the right of the hotbar, with their keys and remaining waiting time. */

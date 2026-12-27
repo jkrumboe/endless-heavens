@@ -1,0 +1,95 @@
+package dev.endlessheavens.world;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.endlessheavens.EndlessHeavens;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.TemplateStructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+
+/** A large walled place. Its gate, on the south side of the template, is turned towards the most even ground. */
+public class PlaceStructure extends Structure {
+    public static final MapCodec<PlaceStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(settingsCodec(i),
+            ResourceLocation.CODEC.fieldOf("template").forGetter(s -> s.template),
+            Codec.INT.optionalFieldOf("height", 0).forGetter(s -> s.height)).apply(i, PlaceStructure::new));
+    /** With more of a step than this in front of the gate, nobody would get in. */
+    private static final int MAX_STEP = 12;
+
+    private final ResourceLocation template;
+    /** Moves the building up or down compared to the ground. */
+    private final int height;
+
+    public PlaceStructure(StructureSettings settings, ResourceLocation template, int height) {
+        super(settings);
+        this.template = template;
+        this.height = height;
+    }
+
+    @Override
+    protected Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
+        BlockPos middle = c.chunkPos().getMiddleBlockPosition(0);
+        Vec3i size = c.structureTemplateManager().getOrCreate(template).getSize();
+        int[] sides = new int[4];
+        List<Rotation> rotations = Util.toShuffledList(Arrays.stream(Rotation.values()), c.random());
+        for (Rotation r : rotations) sides[r.ordinal()] = ground(c, middle.offset(new BlockPos(0, 0, size.getZ() / 2 + 4).rotate(r)));
+        int[] all = {sides[0], sides[1], sides[2], sides[3], ground(c, middle)};
+        Arrays.sort(all);
+        int base = all[2];
+        Rotation best = rotations.getFirst();
+        for (Rotation r : rotations) if (Math.abs(sides[r.ordinal()] - base) < Math.abs(sides[best.ordinal()] - base)) best = r;
+        if (Math.abs(sides[best.ordinal()] - base) > MAX_STEP) return Optional.empty();
+        BlockPos corner = middle.offset(-size.getX() / 2, base + height, -size.getZ() / 2);
+        Rotation rotation = best;
+        return Optional.of(new GenerationStub(middle.atY(base), builder -> builder.addPiece(new Piece(c.structureTemplateManager(), template, rotation, corner))));
+    }
+
+    private static int ground(GenerationContext c, BlockPos pos) {
+        return c.chunkGenerator().getFirstOccupiedHeight(pos.getX(), pos.getZ(), Heightmap.Types.WORLD_SURFACE_WG, c.heightAccessor(), c.randomState());
+    }
+
+    @Override
+    public StructureType<?> type() { return EndlessHeavens.PLACE_STRUCTURE.get(); }
+
+    public static class Piece extends TemplateStructurePiece {
+        Piece(StructureTemplateManager manager, ResourceLocation template, Rotation rotation, BlockPos corner) {
+            super(EndlessHeavens.PLACE_PIECE.get(), 0, manager, template, template.toString(), settings(manager, template, rotation), corner);
+        }
+
+        public Piece(StructurePieceSerializationContext context, CompoundTag tag) {
+            super(EndlessHeavens.PLACE_PIECE.get(), tag, context.structureTemplateManager(),
+                    template -> settings(context.structureTemplateManager(), template, Rotation.valueOf(tag.getString("Rot"))));
+        }
+
+        private static StructurePlaceSettings settings(StructureTemplateManager manager, ResourceLocation template, Rotation rotation) {
+            StructureTemplate t = manager.getOrCreate(template);
+            return new StructurePlaceSettings().setRotation(rotation).setRotationPivot(new BlockPos(t.getSize().getX() / 2, 0, t.getSize().getZ() / 2)).setFinalizeEntities(true);
+        }
+
+        @Override
+        protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
+            super.addAdditionalSaveData(context, tag);
+            tag.putString("Rot", placeSettings.getRotation().name());
+        }
+
+        @Override
+        protected void handleDataMarker(String name, BlockPos pos, ServerLevelAccessor level, RandomSource random, BoundingBox box) {}
+    }
+}

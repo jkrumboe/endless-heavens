@@ -1,0 +1,14 @@
+{
+  "type": "endlessheavens:place",
+  "biomes": "#endlessheavens:has_structure/azure_cloud",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "template": "endlessheavens:azure_cloud",
+  "height": -7
+}

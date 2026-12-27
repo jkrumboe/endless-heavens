@@ -43,6 +43,7 @@ public final class ModItems {
 
     public static final DeferredItem<QiItem> SPIRIT_STONE = ITEMS.registerItem("spirit_stone", p -> new QiItem(p, 80, 0, 0));
     public static final DeferredItem<QiItem> BEAST_CORE = ITEMS.registerItem("beast_core", p -> new QiItem(p, 60, 15, 12));
+    public static final DeferredItem<SectLetterItem> SECT_LETTER = ITEMS.registerItem("sect_letter", SectLetterItem::new, new Item.Properties().stacksTo(1));
     public static final TagKey<Item> HERBS = TagKey.create(Registries.ITEM, EndlessHeavens.id("herbs"));
 
     static {

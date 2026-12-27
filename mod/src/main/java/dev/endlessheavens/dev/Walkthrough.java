@@ -12,7 +12,13 @@ import dev.endlessheavens.cultivation.Meridian;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.entity.RogueCultivator;
+import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.entity.SpiritBeast;
+import dev.endlessheavens.network.Network;
+import dev.endlessheavens.sect.Sect;
+import dev.endlessheavens.sect.SectDialogues;
+import dev.endlessheavens.sect.SectLogic;
+import net.minecraft.world.entity.MobSpawnType;
 import dev.endlessheavens.technique.Technique;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -46,7 +52,7 @@ final class Walkthrough {
             mc.setScreen(screen);
         });
         step(5, () -> shot(mc, "04_meridians"));
-        step(8, () -> mc.setScreen(CultivationScreen.open(3)));
+        step(8, () -> mc.setScreen(CultivationScreen.open(4)));
         step(5, () -> shot(mc, "05_guide"));
         step(10, () -> server(mc, p -> {
             for (Technique t : Technique.values()) CultivationLogic.get(p).learn(t);
@@ -88,6 +94,41 @@ final class Walkthrough {
             p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 0, 8);
         }));
         step(5, () -> shot(mc, "08_beasts"));
+        step(20, () -> server(mc, p -> {
+            p.serverLevel().getEntitiesOfClass(SpiritBeast.class, p.getBoundingBox().inflate(30)).forEach(SpiritBeast::discard);
+            int i = 0;
+            for (Sect sect : Sect.values()) for (SectMember.Role role : new SectMember.Role[] {SectMember.Role.DISCIPLE, SectMember.Role.ELDER}) {
+                SectMember m = EndlessHeavens.SECT_MEMBER.get().create(p.serverLevel());
+                m.setup(sect, role);
+                m.moveTo(p.getX() - 4 + 1.6 * i++, p.getY(), p.getZ() + 5);
+                m.finalizeSpawn(p.serverLevel(), p.serverLevel().getCurrentDifficultyAt(p.blockPosition()), MobSpawnType.EVENT, null);
+                m.setRealm(role == SectMember.Role.ELDER ? Realm.QI_TRANSFORMATION : Realm.BODY_TEMPERING);
+                m.setYRot(180); m.setYBodyRot(180); m.setYHeadRot(180);
+                m.setNoAi(true);
+                p.serverLevel().addFreshEntity(m);
+            }
+        }));
+        step(5, () -> shot(mc, "09_sect_people"));
+        step(15, () -> server(mc, p -> SectDialogues.talk(p, elder(p, Sect.AZURE_CLOUD))));
+        step(5, () -> shot(mc, "10_elder_stranger"));
+        step(15, () -> server(mc, p -> {
+            SectLogic.join(p, Sect.AZURE_CLOUD);
+            SectLogic.addContribution(p, 90);
+            SectLogic.accept(p, SectLogic.offers(p).getFirst());
+            SectLogic.home(p, Sect.AZURE_CLOUD);
+            SectDialogues.talk(p, elder(p, Sect.AZURE_CLOUD));
+        }));
+        step(5, () -> shot(mc, "11_elder_member"));
+        step(15, () -> Network.send(Network.Action.DIALOGUE, 1, 0));
+        step(5, () -> shot(mc, "12_library"));
+        step(8, () -> mc.setScreen(CultivationScreen.open(3)));
+        step(5, () -> shot(mc, "13_sect_tab"));
+        step(15, () -> { mc.setScreen(null); server(mc, SectDialogues::letter); });
+        step(5, () -> shot(mc, "14_letter"));
+    }
+
+    private static SectMember elder(ServerPlayer p, Sect sect) {
+        return p.serverLevel().getEntitiesOfClass(SectMember.class, p.getBoundingBox().inflate(30), m -> m.getSect() == sect && m.getRole() == SectMember.Role.ELDER).getFirst();
     }
 
     static void spawnRogue(ServerPlayer p, Realm realm) {

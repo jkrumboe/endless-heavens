@@ -114,6 +114,10 @@ class Build:
         with open(path, "wb") as f: f.write(gzip.compress(b"\x0a\0\0" + _p(root), mtime=0))
 
 # --- Parts used by many buildings ---
+def full(name):
+    """The full block that belongs to stairs and slabs of this name."""
+    return name + "_planks" if name in ("dark_oak", "spruce", "oak", "crimson") else name + "s" if name.endswith(("brick", "tile")) else name
+
 class Style:
     def __init__(self, roof, pillar, wall, trim, base="stone_brick", floor="spruce_planks", lamp="lantern", banner="red"):
         self.roof, self.pillar, self.wall, self.trim, self.base, self.floor, self.lamp, self.banner = roof, pillar, wall, trim, base, floor, lamp, banner
@@ -129,7 +133,7 @@ def hall(w, d, style, height=4, upper=None, furnish=None, lamps=True):
     layers = (min(w, d) + 5) // 2
     b = Build(w + 4, height + layers + (upper[1] + 3 if upper else 0) + 6, d + 5, clear=False)
     x1, z1, x2, z2 = 2, 2, w + 1, d + 1
-    b.fill(x1 - 1, 1, z1 - 1, x2 + 1, 1, z2 + 1, style.base + "s" if style.base.endswith("brick") else style.base)
+    b.fill(x1 - 1, 1, z1 - 1, x2 + 1, 1, z2 + 1, full(style.base))
     b.fill(x1, 1, z1, x2, 1, z2, style.floor)
     b.fill(x1, 2, z1, x2, height + 1, z2, "air")
     b.ring(x1, 2, z1, x2, z2, style.wall, height)
@@ -175,7 +179,7 @@ def gate(style, width=9):
     b.fill(c - 1, 7, 2, c + 1, 7, 2, "gold_block")
     b.fill(c - width // 2, 5, 2, c - 3, 6, 2, style.wall); b.fill(c + 3, 5, 2, c + width // 2, 6, 2, style.wall)
     def cap(x1, x2, y):
-        for x in range(x1, x2 + 1): b.stairs(x, y, 1, style.roof + "_stairs", "south"); b.stairs(x, y, 3, style.roof + "_stairs", "north"); b.set(x, y, 2, style.roof + "s" if style.roof.endswith(("brick", "tile")) else style.roof); b.set(x, y + 1, 2, style.roof + "_slab", type="bottom", waterlogged="false")
+        for x in range(x1, x2 + 1): b.stairs(x, y, 1, style.roof + "_stairs", "south"); b.stairs(x, y, 3, style.roof + "_stairs", "north"); b.set(x, y, 2, full(style.roof)); b.set(x, y + 1, 2, style.roof + "_slab", type="bottom", waterlogged="false")
     cap(c - 4, c + 4, 9); cap(c - width // 2 - 2, c - 4, 7); cap(c + 4, c + width // 2 + 2, 7)
     for x in (c - 4, c + 4): b.lantern(x, 4, 2, style.lamp); b.set(x, 5, 2, "chain", axis="y", waterlogged="false")
     return b

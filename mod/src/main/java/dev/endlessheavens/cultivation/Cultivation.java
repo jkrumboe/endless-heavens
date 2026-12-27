@@ -1,5 +1,6 @@
 package dev.endlessheavens.cultivation;
 
+import dev.endlessheavens.sect.Standing;
 import dev.endlessheavens.technique.Technique;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -40,6 +41,11 @@ public class Cultivation {
     private final int[] meridians = new int[Meridian.ALL.length];
     private final List<Foundation> foundations = new ArrayList<>();
     private final Set<String> discoveries = new HashSet<>();
+
+    /** Sect, rank, reputation and mission. */
+    public Standing standing = new Standing();
+    /** Set while the player is on their own sect's grounds, where a formation gathers Qi. */
+    boolean atHome;
 
     /** Known techniques and how practised each one is. */
     private final Map<Technique, Float> techniques = new EnumMap<>(Technique.class);
@@ -94,6 +100,7 @@ public class Cultivation {
         for (Technique t : slots) chosen.add(StringTag.valueOf(t == null ? "" : t.getSerializedName()));
         tag.put("slots", chosen);
         tag.putIntArray("cooldowns", cooldowns.clone());
+        tag.put("standing", standing.save());
         return tag;
     }
 
@@ -119,6 +126,7 @@ public class Cultivation {
             int[] waiting = tag.getIntArray("cooldowns");
             System.arraycopy(waiting, 0, c.cooldowns, 0, Math.min(waiting.length, c.cooldowns.length));
         }
+        c.standing = Standing.load(tag.getCompound("standing"));
         if (tag.getInt("version") < 2) c.upgradeFromFirstVersion();
         c.density = tag.contains("density") ? tag.getFloat("density") : 1;
         c.qi = Mth.clamp(tag.getFloat("qi"), 0, c.maxQi());

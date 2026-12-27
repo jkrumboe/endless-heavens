@@ -6,8 +6,10 @@ import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.entity.MeditationSeat;
 import dev.endlessheavens.entity.QiProjectile;
 import dev.endlessheavens.entity.RogueCultivator;
+import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.item.ModItems;
+import dev.endlessheavens.world.PlaceStructure;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.registries.Registries;
@@ -20,6 +22,8 @@ import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -61,6 +65,15 @@ public class EndlessHeavens {
                     .sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8)
                     .build("rogue_cultivator"));
 
+    private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
+    private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
+    public static final DeferredHolder<StructureType<?>, StructureType<PlaceStructure>> PLACE_STRUCTURE = STRUCTURES.register("place", () -> () -> PlaceStructure.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> PLACE_PIECE = PIECES.register("place", () -> PlaceStructure.Piece::new);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<SectMember>> SECT_MEMBER =
+            ENTITIES.register("sect_member", () -> EntityType.Builder.of(SectMember::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).build("sect_member"));
+
     public static final Map<SpiritBeast.Kind, DeferredHolder<EntityType<?>, EntityType<SpiritBeast>>> BEASTS = new EnumMap<>(SpiritBeast.Kind.class);
 
     static {
@@ -78,6 +91,8 @@ public class EndlessHeavens {
     public EndlessHeavens(IEventBus modBus, ModContainer container) {
         ATTACHMENTS.register(modBus);
         ENTITIES.register(modBus);
+        STRUCTURES.register(modBus);
+        PIECES.register(modBus);
         ModBlocks.BLOCKS.register(modBus);
         ModItems.register(modBus);
         modBus.addListener(EndlessHeavens::registerAttributes);
@@ -91,6 +106,7 @@ public class EndlessHeavens {
 
     private static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(ROGUE_CULTIVATOR.get(), RogueCultivator.createAttributes().build());
+        event.put(SECT_MEMBER.get(), SectMember.createAttributes().build());
         BEASTS.values().forEach(type -> event.put(type.get(), SpiritBeast.createAttributes().build()));
     }
 
