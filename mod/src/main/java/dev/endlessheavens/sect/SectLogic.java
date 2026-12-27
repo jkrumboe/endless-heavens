@@ -1,6 +1,8 @@
 package dev.endlessheavens.sect;
 
 import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.block.ModBlocks;
+import dev.endlessheavens.craft.Cost;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.Realm;
@@ -30,10 +32,11 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -138,7 +141,15 @@ public final class SectLogic {
     public static List<Mission> offers(ServerPlayer p) {
         Standing s = get(p);
         long seed = p.getUUID().getLeastSignificantBits() ^ day(p) * 7919L ^ s.missionsDone * 104729L;
-        return Mission.offers(RandomSource.create(seed), CultivationLogic.get(p).realm().ordinal());
+        return Mission.offers(RandomSource.create(seed), CultivationLogic.get(p).realm().ordinal(), s.rank.ordinal() >= Rank.INNER.ordinal() ? enemy(p) : null);
+    }
+
+    /** A sect the player's own one is at war with, or null. The same one all day. */
+    @Nullable
+    static Sect enemy(ServerPlayer p) {
+        Sect own = get(p).sect;
+        if (own == null || !own.isAtWar()) return null;
+        return own.isRighteous() ? Sect.CRIMSON_MOON : day(p) % 2 == 0 ? Sect.AZURE_CLOUD : Sect.IRON_MOUNTAIN;
     }
 
     public static void accept(ServerPlayer p, Mission m) {
@@ -149,6 +160,8 @@ public final class SectLogic {
             double angle = p.getRandom().nextDouble() * Math.PI * 2, distance = 110 + p.getRandom().nextInt(90);
             m.place = p.blockPosition().offset((int) (Math.cos(angle) * distance), 0, (int) (Math.sin(angle) * distance));
             track(p, m.place, "track.endlessheavens.hunt");
+        } else if (m.type == Mission.Type.WAR) {
+            home(p, Sect.byName(m.target));
         }
         changed(p);
     }
@@ -176,17 +189,7 @@ public final class SectLogic {
         Mission m = s.mission;
         updateGathering(p);
         if (m == null || !m.isDone()) return;
-        if (m.type == Mission.Type.GATHER) {
-            int left = m.amount;
-            Item item = m.item();
-            for (ItemStack stack : p.getInventory().items) {
-                if (left <= 0) break;
-                if (!stack.is(item)) continue;
-                int take = Math.min(left, stack.getCount());
-                stack.shrink(take);
-                left -= take;
-            }
-        }
+        if (m.type == Mission.Type.GATHER) Cost.take(p, m.item(), m.amount);
         s.mission = null;
         s.missionsDone++;
         addContribution(p, m.reward);
@@ -202,11 +205,12 @@ public final class SectLogic {
             case ROGUES -> victim instanceof RogueCultivator;
             case BEASTS -> victim instanceof SpiritBeast b && (m.target.isEmpty() || b.kind().id().equals(m.target));
             case HUNT -> victim.getUUID().equals(s.hunted);
+            case WAR -> victim instanceof SectMember e && e.getSect().getSerializedName().equals(m.target);
             case GATHER -> false;
         };
         if (!counts) return;
         m.progress++;
-        if (m.type == Mission.Type.HUNT) s.tracked = null;
+        if (m.type == Mission.Type.HUNT || m.type == Mission.Type.WAR && m.isDone()) s.tracked = null;
         p.displayClientMessage(m.describe(true), true);
         if (m.isDone()) {
             say(p, "mission_done");
@@ -243,12 +247,17 @@ public final class SectLogic {
 
     /** Points the HUD to the nearest home of a sect. Returns false if there is none in this world. */
     public static boolean home(ServerPlayer p, Sect sect) {
+        return find(p, sect.home(), "sect.endlessheavens." + sect.getSerializedName());
+    }
+
+    /** Points the HUD to the nearest place of this kind. */
+    public static boolean find(ServerPlayer p, ResourceKey<Structure> place, String name) {
         ServerLevel level = p.serverLevel();
-        var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(sect.home());
+        var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(place);
         if (structure.isEmpty()) return false;
         var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure.get()), p.blockPosition(), 10, false);
         if (found == null) return false;
-        track(p, found.getFirst().offset(30, 0, 30), "sect.endlessheavens." + sect.getSerializedName());
+        track(p, found.getFirst().offset(8, 0, 8), name);
         return true;
     }
 
@@ -258,14 +267,62 @@ public final class SectLogic {
         switch (elder.getSect().trial) {
             case DUEL -> startDuel(p, elder, Standing.Stake.TRIAL, 0);
             case HUNT -> {
-                accept(p, new Mission(Mission.Type.HUNT, elder.getSect().getSerializedName(), 1, 0, true));
+                trialMission(p, elder, new Mission(Mission.Type.HUNT, "", 1, 0, true));
                 say(p, "trial_hunt");
             }
             case ENDURE -> {
-                get(p).endurance = new Standing.Endurance(p.blockPosition());
+                get(p).endurance = new Standing.Endurance(p.blockPosition(), null);
                 say(p, "trial_endure");
             }
+            case GATHER -> {
+                trialMission(p, elder, new Mission(Mission.Type.GATHER, ModBlocks.HERBS.get(p.getRandom().nextInt(3)).getId().toString(), 8, 0, true));
+                say(p, "trial_gather");
+            }
         }
+    }
+
+    private static void trialMission(ServerPlayer p, SectMember elder, Mission m) {
+        m.sect = elder.getSect().getSerializedName();
+        accept(p, m);
+    }
+
+    /** The task of a trial is done: hand things over and join. */
+    public static void finishTrial(ServerPlayer p, Sect sect) {
+        updateGathering(p);
+        Mission m = get(p).mission;
+        if (m == null || !m.trial || !m.isDone()) return;
+        if (m.type == Mission.Type.GATHER) Cost.take(p, m.item(), m.amount);
+        join(p, sect);
+    }
+
+    /** The enemy attacks the sect. Defending it together brings honour. */
+    public static void startRaid(ServerPlayer p) {
+        Sect enemy = enemy(p);
+        if (enemy == null) return;
+        get(p).lastRaid = day(p);
+        get(p).endurance = new Standing.Endurance(p.blockPosition(), enemy);
+        say(p, "raid", enemy.displayName());
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 60F, 1F);
+        changed(p);
+    }
+
+    private static List<UUID> raiders(ServerPlayer p, Standing.Endurance e) {
+        ServerLevel level = p.serverLevel();
+        int realm = CultivationLogic.get(p).realm().ordinal();
+        List<UUID> enemies = new ArrayList<>();
+        for (int i = 0; i < 3 + e.wave; i++) {
+            SectMember raider = EndlessHeavens.SECT_MEMBER.get().create(level);
+            raider.setup(e.raiders, SectMember.Role.DISCIPLE);
+            BlockPos pos = openSpot(level, p.blockPosition(), 9, level.random);
+            raider.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            raider.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
+            raider.setRealm(Realm.byIndex(i < e.wave ? realm : realm - 1));
+            raider.startRaid(p);
+            level.addFreshEntity(raider);
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, raider.getX(), raider.getY() + 1, raider.getZ(), 15, 0.3, 0.6, 0.3, 0.02);
+            enemies.add(raider.getUUID());
+        }
+        return enemies;
     }
 
     private static void tickEndurance(ServerPlayer p, Standing s) {
@@ -281,7 +338,18 @@ public final class SectLogic {
         if (e.wait-- > 0) return;
         if (e.wave == 3) {
             s.endurance = null;
-            join(p, Sect.CRIMSON_MOON);
+            if (e.raiders == null) join(p, Sect.CRIMSON_MOON);
+            else {
+                say(p, "raid_won");
+                addContribution(p, 120);
+                s.addReputation(s.sect == null ? Sect.AZURE_CLOUD : s.sect, 10);
+                CultivationLogic.addInsight(p, 10);
+            }
+            return;
+        }
+        if (e.raiders != null) {
+            e.enemies = raiders(p, e);
+            nextWave(p, e);
             return;
         }
         int realm = CultivationLogic.get(p).realm().ordinal();
@@ -300,6 +368,10 @@ public final class SectLogic {
             enemies.add(mob.getUUID());
         }
         e.enemies = enemies;
+        nextWave(p, e);
+    }
+
+    private static void nextWave(ServerPlayer p, Standing.Endurance e) {
         e.wave++;
         e.wait = 3;
         p.displayClientMessage(Component.translatable("message.endlessheavens.wave", e.wave, 3).withStyle(ChatFormatting.RED), true);
@@ -431,6 +503,7 @@ public final class SectLogic {
 
     public static void onMemberKilled(ServerPlayer p, SectMember member) {
         Standing s = get(p);
+        if (member.getRole() != SectMember.Role.DISCIPLE) countKill(p, member); // they do not die, but it counts
         s.addReputation(member.getSect(), -25);
         for (Sect other : Sect.values()) if (other.isEnemyOf(member.getSect())) s.addReputation(other, 8);
         if (s.sect == member.getSect()) {

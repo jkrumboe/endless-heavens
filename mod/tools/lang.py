@@ -147,7 +147,7 @@ add("screen." + M, {"tab.sect": ("Sect", "Sekte"), "no_sect": ("You are a wander
     "rank": ("Rank", "Rang"), "contribution": ("Contribution", "Beitrag"), "next_rank": ("Next: %s", "Nächster: %s"), "reputation": ("Reputation", "Ansehen"), "mission": ("Mission", "Mission"), "no_mission": ("None. Ask an elder.", "Keine. Frage einen Ältesten.")})
 add("dialogue." + M, {
     "option.leave": ("Farewell.", "Lebt wohl."), "option.back": ("Back", "Zurück"), "option.about": ("Tell me about your sect.", "Erzählt mir von eurer Sekte."), "option.join": ("I want to join.", "Ich möchte beitreten."),
-    "option.accept_trial": ("I accept the trial.", "Ich nehme die Prüfung an."), "option.trial_done": ("The traitor is dead.", "Der Verräter ist tot."), "option.trial_waiting": ("(The traitor still lives)", "(Der Verräter lebt noch)"),
+    "option.accept_trial": ("I accept the trial.", "Ich nehme die Prüfung an."), "option.trial_done": ("It is done.", "Es ist vollbracht."), "option.trial_waiting": ("(Not finished: %s)", "(Noch offen: %s)"),
     "option.other_sect": ("(You serve the %s)", "(Du dienst bereits: %s)"), "option.spar": ("Would you spar with me?", "Wollt Ihr mit mir üben?"), "option.mission": ("Is there work for me?", "Gibt es Arbeit für mich?"),
     "option.turn_in": ("My mission is complete. (+%s Contribution)", "Meine Mission ist erfüllt. (+%s Beitrag)"), "option.abandon": ("Give up: %s", "Aufgeben: %s"), "option.library": ("Show me the library.", "Zeigt mir die Bibliothek."),
     "option.promotion": ("I am ready to become: %s", "Ich bin bereit für den Rang: %s"), "option.promotion_contribution": ("%s: needs contribution %s / %s", "%s: braucht Beitrag %s / %s"), "option.promotion_realm": ("%s: needs %s", "%s: braucht %s"),
@@ -187,7 +187,7 @@ add("dialogue." + M, {
     "elder.accepted": ("Good. Return when it is done, not before.", "Gut. Kehre zurück, wenn es getan ist, nicht vorher."), "elder.hunt": ("Our scouts have marked the place. Be careful, a cornered rat bites.", "Unsere Späher haben den Ort markiert. Sei vorsichtig, eine Ratte in der Ecke beißt."),
     "elder.library": ("Knowledge is paid for with deeds. You have %s contribution.", "Wissen bezahlt man mit Taten. Du hast %s Beitrag."), "elder.quit": ("All your contribution will be lost, and we will remember it. Are you certain?", "Dein ganzer Beitrag geht verloren, und wir werden es nicht vergessen. Bist du sicher?"),
     "master.stranger": ("A guest in my hall. Speak with an elder, if you have business here.", "Ein Gast in meiner Halle. Sprich mit einem Ältesten, wenn du hier zu tun hast."), "master.servant": ("The courtyard needs sweeping. Come back when you are more than a servant.", "Der Hof muss gefegt werden. Komm wieder, wenn du mehr als ein Diener bist."),
-    "letter": ("\"You have begun to feel it, have you not? You will not get far alone. Three gates may open for you. Choose which one you knock on.\"", "\"Du hast begonnen, es zu spüren, nicht wahr? Allein kommst du nicht weit. Drei Tore könnten sich dir öffnen. Wähle, an welches du klopfst.\""),
+    "letter": ("\"You have begun to feel it, have you not? You will not get far alone. Five gates may open for you. Choose which one you knock on.\"", "\"Du hast begonnen, es zu spüren, nicht wahr? Allein kommst du nicht weit. Fünf Tore könnten sich dir öffnen. Wähle, an welches du klopfst.\""),
     "letter.tracking": ("The ink moves and forms an arrow. It points to the %s.", "Die Tinte bewegt sich und formt einen Pfeil. Er weist den Weg: %s."), "letter.nothing": ("The ink stays still. They have no home near here.", "Die Tinte bleibt still. In der Nähe haben sie kein Zuhause.")})
 # --- Crafting and trade ---
 add("block." + M, {"alchemy_cauldron": ("Alchemy Cauldron", "Alchemiekessel"), "spirit_forge": ("Spirit Forge", "Geistschmiede"), "formation_core": ("Formation Core", "Formationskern")})
@@ -230,6 +230,50 @@ add("dialogue." + M, {"alchemy": ("The cauldron hums. What will you refine?", "D
     "auction": ("Welcome to the Golden Scale auction. %s lots are left today. You carry %s spirit stones.", "Willkommen zur Auktion der Goldenen Waage. Heute noch %s Lose. Du hast %s Geiststeine."), "auction_over": ("The last hammer has fallen today. Come back tomorrow.", "Für heute ist der letzte Hammer gefallen. Komm morgen wieder."),
     "option.next_lot": ("Show the next lot.", "Zeigt das nächste Los."), "bidding": ("%s\nHighest bid: %s, held by: %s\nYou carry %s spirit stones.", "%s\nHöchstes Gebot: %s, von: %s\nDu hast %s Geiststeine."), "option.bid": ("I bid %s!", "Ich biete %s!"),
     "option.withdraw": ("I withdraw.", "Ich steige aus."), "auction_won": ("Going once, going twice... sold! %s is yours for %s spirit stones.", "Zum Ersten, zum Zweiten... verkauft! %s gehört dir für %s Geiststeine."), "bidder.stranger": ("a masked stranger", "ein maskierter Fremder")})
+# --- Golden Core ---
+add("realm." + M, {"golden_core": ("Golden Core", "Goldener Kern")})
+add("key." + M, {"fly": ("Sword Flight", "Schwertflug")})
+add("rank." + M, {"elder": ("Elder", "Ältester")})
+add("sect." + M, {"iron_mountain": ("Iron Mountain Hall", "Halle des Eisenbergs"), "hundred_herbs": ("Hundred Herbs Valley", "Tal der hundert Kräuter")})
+add("place." + M, {"iron_mountain": T["sect.endlessheavens.iron_mountain"], "hundred_herbs": T["sect.endlessheavens.hundred_herbs"], "sealed_gate": ("Sealed Gate", "Versiegeltes Tor")})
+add("entity." + M, {"gate_guardian": ("Guardian of the Sealed Gate", "Wächter des versiegelten Tores")})
+add("block." + M, {"gate_seal": ("Gate Seal", "Torsiegel")})
+add("mission." + M, {"war": ("Defeat members of the %s", "Besiege Mitglieder: %s")})
+add("technique." + M, {"mountain_crush": ("Mountain Crushing Fist", "Bergzermalmende Faust"), "mountain_crush.text": ("Strike the ground. Everything around you is thrown down and slowed.", "Schlag auf den Boden. Alles um dich wird umgeworfen und verlangsamt."),
+    "spring_rain": ("Spring Rain", "Frühlingsregen"), "spring_rain.text": ("Heals you and all friends nearby and calms the mind.", "Heilt dich und alle Freunde in der Nähe und beruhigt den Geist."),
+    "sword_array": ("Myriad Sword Array", "Formation der zahllosen Schwerter"), "sword_array.text": ("Swords circle above you and hunt down your enemies one by one.", "Schwerter kreisen über dir und jagen deine Gegner, einen nach dem anderen.")})
+add("manual." + M, {"mountain_heart": ("Mountain Heart Canon", "Kanon des Bergherzens"), "hundred_herbs": ("Hundred Herbs Scripture", "Schrift der hundert Kräuter")})
+add("message." + M, {"realm.3": ("Your Qi condenses into a sun beneath your heart. Press [H] to step onto your sword. Somewhere in this world, an old seal stirs.",
+        "Dein Qi verdichtet sich zu einer Sonne unter deinem Herzen. Drücke [H], um auf dein Schwert zu steigen. Irgendwo in dieser Welt regt sich ein altes Siegel."),
+    "core": ("Your golden core has formed. Quality: %s", "Dein goldener Kern hat sich geformt. Qualität: %s"), "flight_realm": ("Only a Golden Core can carry you through the sky", "Nur ein goldener Kern trägt dich durch den Himmel"),
+    "flight_exhausted": ("Your Qi is spent. The sword sinks", "Dein Qi ist erschöpft. Das Schwert sinkt"), "gate_ignores": ("The seal does not even notice you. It waits for a Golden Core", "Das Siegel bemerkt dich nicht einmal. Es wartet auf einen goldenen Kern"),
+    "gate_open": ("The seal is broken. Behind it you feel a Qi so vast that your whole world is a puddle beside it. The way is not steady yet.", "Das Siegel ist gebrochen. Dahinter spürst du ein Qi, so gewaltig, dass deine ganze Welt daneben eine Pfütze ist. Der Weg ist noch nicht gefestigt."),
+    "guardian_wakes": ("\"Ten thousand years, and they still send me children. Show me, then.\"", "\"Zehntausend Jahre, und noch immer schicken sie mir Kinder. Dann zeig es mir.\""),
+    "guardian_phase_2": ("\"Oh? You do not kneel. Good.\"", "\"Oh? Du kniest nicht. Gut.\""), "guardian_phase_3": ("\"Enough. I will fight you as an equal.\"", "\"Genug. Ich kämpfe mit dir wie mit meinesgleichen.\""),
+    "guardian_defeated": ("\"Go, then. But know this: up there, you are at the very bottom again.\"", "\"Dann geh. Aber wisse: Dort oben bist du wieder ganz unten.\""),
+    "raid": ("Horns! The %s attacks the sect. Hold this ground!", "Hörner! Ein Angriff auf die Sekte: %s. Halte die Stellung!"), "raid_won": ("The attackers flee. The whole sect speaks your name.", "Die Angreifer fliehen. Die ganze Sekte spricht deinen Namen."),
+    "trial_gather": ("Gather the herbs they asked for and bring them back.", "Sammle die gewünschten Kräuter und bring sie zurück.")})
+add("screen." + M, {"core": ("Golden core: %s", "Goldener Kern: %s"), "form_core": ("Forming the Golden Core", "Den goldenen Kern formen")})
+add("dialogue." + M, {"iron_mountain.style": ("fists and iron", "Fäuste und Eisen"), "hundred_herbs.style": ("healing and alchemy", "Heilung und Alchemie"),
+    "iron_mountain.greeting": ("Ha! You made it through the dust. Sit, eat. This is the %s.", "Ha! Du hast es durch den Staub geschafft. Setz dich, iss. Hier bist du richtig: %s."),
+    "iron_mountain.about": ("We have no secret arts. We hit a rock until it breaks, and then we find a bigger rock. Whoever still stands after ten years is a master.", "Wir haben keine Geheimkünste. Wir schlagen auf einen Stein, bis er bricht, und suchen dann einen größeren. Wer nach zehn Jahren noch steht, ist ein Meister."),
+    "iron_mountain.trial": ("One round with one of ours. Fists, blades, teeth, I do not care. Just do not fall over.", "Eine Runde gegen einen von uns. Fäuste, Klingen, Zähne, mir egal. Fall nur nicht um."),
+    "iron_mountain.master": ("You again! Good. The boys need someone new to throw around. The ring is yours.", "Du schon wieder! Gut. Die Jungs brauchen jemand Neues zum Herumwerfen. Der Ring gehört dir."),
+    "iron_mountain.chat.0": ("I broke my hand on that stone. Then I broke the stone.", "An dem Stein habe ich mir die Hand gebrochen. Dann habe ich den Stein gebrochen."),
+    "iron_mountain.chat.1": ("The sword people talk about clouds. You cannot hit a cloud.", "Die Schwertleute reden von Wolken. Eine Wolke kann man nicht schlagen."),
+    "iron_mountain.chat.2": ("Let them hit you a little. It is good for the body. Not too much.", "Lass dich ein wenig treffen. Das ist gut für den Körper. Nicht zu viel."),
+    "iron_mountain.chat.3": ("Our forge never goes out. Bring it a ripe weapon and see.", "Unsere Schmiede geht nie aus. Bring ihr eine reife Waffe und sieh selbst."),
+    "hundred_herbs.greeting": ("Mind the flower beds, please. Welcome to the %s. Are you hurt?", "Achte bitte auf die Beete. Willkommen: %s. Bist du verletzt?"),
+    "hundred_herbs.about": ("Every sect sends us its wounded, so none of them dares to attack us. We heal the righteous and the wicked. The wicked pay double.", "Jede Sekte schickt uns ihre Verwundeten, darum wagt keine, uns anzugreifen. Wir heilen Gute und Böse. Die Bösen zahlen das Doppelte."),
+    "hundred_herbs.trial": ("We do not ask you to hurt anyone. Bring us eight herbs, roots and all. It will show us your patience.", "Wir verlangen nicht, dass du jemandem wehtust. Bring uns acht Kräuter mit allen Wurzeln. Das zeigt uns deine Geduld."),
+    "hundred_herbs.master": ("A healer must also know how to fight, or who protects the patient? Our friendly matches are open.", "Auch Heiler müssen kämpfen können, wer schützt sonst die Kranken? Unsere freundschaftlichen Kämpfe sind eröffnet."),
+    "hundred_herbs.chat.0": ("That one is medicine. That one is poison. They are the same plant. Fun, is it not?", "Das ist Medizin. Das ist Gift. Es ist dieselbe Pflanze. Lustig, nicht wahr?"),
+    "hundred_herbs.chat.1": ("Keep the flame calm and the pill will be calm.", "Halte die Flamme ruhig, dann wird die Pille ruhig."),
+    "hundred_herbs.chat.2": ("Someone from the cult came in yesterday with no blood left. He was quite proud.", "Gestern kam jemand vom Kult, ganz ohne Blut. Und war auch noch stolz darauf."),
+    "hundred_herbs.chat.3": ("If your mind is loud, sit among the orchids for a while.", "Wenn dein Geist laut ist, setz dich eine Weile zwischen die Orchideen."),
+    "option.raid": ("The enemy is close. I will defend the sect!", "Der Feind ist nah. Ich verteidige die Sekte!"), "option.gate": ("Master, what lies beyond this world?", "Meister, was liegt jenseits dieser Welt?"), "option.seek_gate": ("Seek the Sealed Gate", "Das versiegelte Tor suchen"),
+    "master.gate": ("So you feel it too. There is a gate that no one alive has opened. My own master went there and did not return. I will show you the way, but I will not come with you.", "Du spürst es also auch. Es gibt ein Tor, das niemand geöffnet hat, der noch lebt. Mein eigener Meister ging dorthin und kehrte nicht zurück. Ich zeige dir den Weg, aber ich komme nicht mit."),
+    "letter.gate": ("The paper grows heavy. Under the old words new ones appear: \"At last.\" The arrow turns.", "Das Papier wird schwer. Unter den alten Worten erscheinen neue: \"Endlich.\" Der Pfeil dreht sich.")})
 GUIDE = [
     (("The Path", "Der Weg"), ("Every realm has three stages. Fill your progress to move up.\nMeditate where the Qi is dense, or fight: strong enemies teach you more than patience does.",
         "Jede Stufe hat drei Abschnitte. Fülle deinen Fortschritt, um aufzusteigen.\nMeditiere, wo das Qi dicht ist, oder kämpfe: Starke Gegner lehren dich mehr als Geduld.")),
@@ -255,6 +299,10 @@ GUIDE = [
         "In einer Geistschmiede gefertigt, brechen sie nie. Besiegte würdige Gegner erhöhen ihre Stufe, und eine reife Waffe kann weiter veredelt werden.\nIn der Hand stärken sie auch Techniken. Auf Himmelsstufe erwacht ihr Geist.")),
     (("Talismans, Formations, Trade", "Talismane, Formationen, Handel"), ("Talismans hold a finished effect and need no Qi. A formation core runs on spirit stones: use it with an empty hand to choose between gathering Qi, protection and killing.\nMerchants in towns buy and sell for spirit stones, and the auction house offers three lots every day.",
         "Talismane enthalten eine fertige Wirkung und brauchen kein Qi. Ein Formationskern läuft mit Geiststeinen: Mit leerer Hand wählst du zwischen Qi-Sammlung, Schutz und Vernichtung.\nHändler in Städten handeln mit Geiststeinen, und das Auktionshaus bietet jeden Tag drei Lose.")),
+    (("Golden Core", "Goldener Kern"), ("After Qi Transformation your Qi condenses into a core. When the tribulation ends, strike five times in rhythm: the better your timing, the better the core, forever.\nFrom then on you can ride your sword with [H]. Flying uses up Qi.",
+        "Nach der Qi-Wandlung verdichtet sich dein Qi zu einem Kern. Endet die Prüfung, triff fünfmal den Takt: Je besser du triffst, desto besser wird der Kern, für immer.\nVon da an reitest du mit [H] auf deinem Schwert. Fliegen verbraucht Qi.")),
+    (("War and the Sealed Gate", "Krieg und das versiegelte Tor"), ("The righteous sects and the Crimson Moon are at war. From Inner Disciple on you can take war missions and defend your sect.\nWith a Golden Core, ask your master or your letter about the Sealed Gate. Prepare well before you touch it.",
+        "Die rechtschaffenen Sekten und der Purpurmond liegen im Krieg. Ab dem Rang Innerer Schüler kannst du Kriegsmissionen annehmen und deine Sekte verteidigen.\nMit einem goldenen Kern frage deinen Meister oder deinen Brief nach dem versiegelten Tor. Bereite dich gut vor, bevor du es berührst.")),
     (("Those Above You", "Die über dir"), ("A higher realm shrugs off your blows. If an enemy's realm shows ???, run.\nRogue cultivators sometimes carry manuals. A better art changes everything.",
         "Eine höhere Stufe spürt deine Schläge kaum. Zeigt ein Gegner ??? als Stufe, dann lauf.\nAbtrünnige Kultivatoren tragen manchmal Schriften bei sich. Eine bessere Kunst ändert alles.")),
 ]

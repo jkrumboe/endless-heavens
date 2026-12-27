@@ -2,6 +2,8 @@ package dev.endlessheavens.entity;
 
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.SpiritRoot;
+import dev.endlessheavens.craft.WeaponItem;
+import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.sect.Sect;
 import dev.endlessheavens.sect.SectDialogues;
 import dev.endlessheavens.sect.SectLogic;
@@ -84,6 +86,14 @@ public class SectMember extends CultivatorMob {
             @Override
             public boolean canUse() { return getSect() == Sect.CRIMSON_MOON && super.canUse(); }
         });
+        goalSelector.addGoal(1, new CastGoal(Technique.MOUNTAIN_CRUSH, 1, 0, 5, 24, 160) {
+            @Override
+            public boolean canUse() { return getSect() == Sect.IRON_MOUNTAIN && super.canUse(); }
+        });
+        goalSelector.addGoal(1, new CastGoal(Technique.PETAL_BLADES, 1, 0, 6, 20, 260) {
+            @Override
+            public boolean canUse() { return getSect() == Sect.HUNDRED_HERBS && super.canUse(); }
+        });
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.05, false));
         goalSelector.addGoal(3, new OpenDoorGoal(this, true));
         goalSelector.addGoal(4, new MoveTowardsRestrictionGoal(this, 0.8));
@@ -122,6 +132,8 @@ public class SectMember extends CultivatorMob {
             case AZURE_CLOUD -> new ItemStack(role == Role.MASTER ? Items.DIAMOND_SWORD : Items.IRON_SWORD);
             case THOUSAND_SHADOWS -> ItemStack.EMPTY;
             case CRIMSON_MOON -> new ItemStack(role == Role.DISCIPLE ? Items.IRON_SWORD : Items.NETHERITE_SWORD);
+            case IRON_MOUNTAIN -> new ItemStack(role == Role.DISCIPLE ? Items.IRON_AXE : Items.MACE);
+            case HUNDRED_HERBS -> new ItemStack(ModItems.WEAPONS.get(WeaponItem.Kind.FAN).get());
         });
         setDropChance(EquipmentSlot.MAINHAND, 0);
         setPersistenceRequired();
@@ -192,6 +204,12 @@ public class SectMember extends CultivatorMob {
 
     public void startDuel(ServerPlayer player) {
         duelist = player.getUUID();
+        challenger = true;
+        setTarget(player);
+    }
+
+    /** Attacks a player's sect together with others and leaves no body behind. */
+    public void startRaid(ServerPlayer player) {
         challenger = true;
         setTarget(player);
     }

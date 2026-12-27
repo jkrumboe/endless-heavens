@@ -147,6 +147,10 @@ public class CultivationScreen extends Screen {
             g.drawString(font, line, x, y, 0xFFFFFF);
             y += 10;
         }
+        if (c.core != null) {
+            g.drawString(font, Component.translatable("screen.endlessheavens.core", c.core.displayName()), x, y, Ui.TEXT);
+            y += 10;
+        }
         y += 4;
         for (Stat stat : Stat.values()) {
             double amount = c.stat(stat);
@@ -352,16 +356,17 @@ public class CultivationScreen extends Screen {
             int middle = x + 66, end = middle + 66 * value / 100;
             g.fill(Math.min(middle, end), y, Math.max(middle, end), y + 5, value < 0 ? 0xFFC03A3A : 0xFF5FB760);
             g.fill(middle, y - 1, middle + 1, y + 6, 0xFF9A927F);
-            y += 11;
+            y += 9;
         }
-        y = Math.max(y + 4, top + 118);
+        x = left + 12;
+        y = top + 138;
         g.drawString(font, Component.translatable("screen.endlessheavens.mission"), x, y, Ui.GOLD);
         Ui.paragraph(g, s.mission == null ? Component.translatable("screen.endlessheavens.no_mission") : s.mission.describe(true), x, y + 12, 132, s.mission == null ? Ui.MUTED : Ui.TEXT);
     }
 
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 13;
+    private static final int GUIDE_PAGES = 15;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);

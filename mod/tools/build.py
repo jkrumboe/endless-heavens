@@ -124,6 +124,7 @@ class Style:
 
 TOWN = Style("deepslate_tile", "stripped_mangrove_log", "white_terracotta", "dark_oak")
 AZURE = Style("dark_prismarine", "stripped_warped_stem", "calcite", "spruce", floor="polished_andesite", banner="light_blue")
+HERBS = Style("mossy_cobblestone", "stripped_cherry_log", "white_terracotta", "cherry", floor="cherry_planks", banner="green")
 IRON = Style("polished_blackstone_brick", "stripped_dark_oak_log", "stone_bricks", "dark_oak", floor="polished_andesite", banner="gray")
 CRIMSON = Style("nether_brick", "stripped_crimson_stem", "polished_blackstone_bricks", "crimson", base="blackstone", floor="polished_blackstone", lamp="soul_lantern", banner="black")
 

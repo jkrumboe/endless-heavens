@@ -202,6 +202,35 @@ public final class Techniques {
                 ONGOING.add(new Ongoing(cast, master ? 60 : 40, aimed == null ? at : aimed.position()));
                 return 1;
             }
+            case MOUNTAIN_CRUSH -> {
+                double range = master ? 8 : 5.5;
+                sound(user, SoundEvents.MACE_SMASH_GROUND_HEAVY, 0.7F);
+                var ground = new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                for (double r = 1; r <= range; r++) for (int i = 0; i < 8 * r; i++) {
+                    double a = Math.PI * 2 * i / (8 * r);
+                    level.sendParticles(ground, user.getX() + Math.cos(a) * r, user.getY() + 0.2, user.getZ() + Math.sin(a) * r, 2, 0.1, 0.1, 0.1, 0.2);
+                }
+                return strike(cast, range, t -> {
+                    t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2), user);
+                    return true;
+                }, 0.5, 0.7);
+            }
+            case SPRING_RAIN -> {
+                sound(user, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.3F);
+                level.sendParticles(ParticleTypes.FALLING_WATER, user.getX(), user.getY() + 3, user.getZ(), 120, 3, 0.3, 3, 0);
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, user.getX(), user.getY() + 1, user.getZ(), 40, 3, 0.6, 3, 0);
+                float part = master ? 0.4F : 0.25F;
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, user.getBoundingBox().inflate(8), e -> e == user || user instanceof Player p && (e instanceof Player || e instanceof SectMember m && m.isFriendTo(p)))) {
+                    e.heal(e.getMaxHealth() * part);
+                    if (e instanceof ServerPlayer p) CultivationLogic.get(p).setDeviation(CultivationLogic.get(p).deviation() - 4);
+                }
+                return 0;
+            }
+            case SWORD_ARRAY -> {
+                sound(user, SoundEvents.BEACON_ACTIVATE, 1.6F);
+                ONGOING.add(new Ongoing(cast, master ? 100 : 70, null));
+                return 1;
+            }
             case SHADOW_STEP -> {
                 LivingEntity target = nearestAhead(user, master ? 20 : 14);
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, user.getX(), user.getY() + 0.9, user.getZ(), 30, 0.3, 0.6, 0.3, 0.02);
@@ -244,6 +273,26 @@ public final class Techniques {
             LivingEntity user = o.cast.user;
             if (o.ticks-- <= 0 || !user.isAlive() || user.isRemoved()) {
                 it.remove();
+                continue;
+            }
+            if (o.cast.technique == Technique.SWORD_ARRAY) {
+                // Swords circle above the user and dive at the nearest enemy, one after another.
+                for (int i = 0; i < 6; i++) {
+                    double a = o.ticks * 0.2 + i * Math.PI / 3;
+                    o.cast.level().sendParticles(ParticleTypes.END_ROD, user.getX() + Math.cos(a) * 2, user.getY() + 3, user.getZ() + Math.sin(a) * 2, 1, 0, 0, 0, 0);
+                }
+                if (o.ticks % 3 != 0) continue;
+                LivingEntity prey = null;
+                for (LivingEntity t : targets(user, 24)) if (user.hasLineOfSight(t) && (prey == null || user.distanceToSqr(t) < user.distanceToSqr(prey))) prey = t;
+                double a = o.ticks * 0.7;
+                Vec3 from = user.position().add(Math.cos(a) * 2, 3, Math.sin(a) * 2);
+                Vec3 way = prey == null ? user.getLookAngle() : prey.getBoundingBox().getCenter().add(prey.getDeltaMovement().multiply(4, 0, 4)).subtract(from).normalize();
+                QiProjectile sword = new QiProjectile(EndlessHeavens.QI_PROJECTILE.get(), o.cast.level());
+                sword.setup(o.cast, QiProjectile.NEEDLE, 1);
+                sword.setPos(from);
+                sword.setDeltaMovement(way.scale(1.7));
+                o.cast.level().addFreshEntity(sword);
+                if (o.ticks % 9 == 0) sound(user, SoundEvents.TRIDENT_THROW.value(), 1.5F);
                 continue;
             }
             if (o.cast.technique == Technique.SWORD_RAIN) {

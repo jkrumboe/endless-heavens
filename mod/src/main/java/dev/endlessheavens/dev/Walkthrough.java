@@ -167,6 +167,41 @@ final class Walkthrough {
         step(5, () -> { mc.setScreen(null); server(mc, p -> p.serverLevel().getEntitiesOfClass(Merchant.class, p.getBoundingBox().inflate(30)).forEach(m -> { m.setAuctioneer(true); Trading.talk(p, m); })); });
         step(10, () -> Network.send(Network.Action.DIALOGUE, 0, 0));
         step(5, () -> shot(mc, "22_auction"));
+        step(20, () -> { mc.setScreen(null); server(mc, p -> {
+            p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+            CultivationLogic.advance(p, Realm.GOLDEN_CORE, 1);
+            Cultivation c = CultivationLogic.get(p);
+            c.core = dev.endlessheavens.craft.Quality.HEAVENLY;
+            CultivationEvents.fill(p);
+            double[] side = {-4.5, -1.5, 1.5, 4.5};
+            for (int i = 0; i < 4; i++) {
+                SectMember m = EndlessHeavens.SECT_MEMBER.get().create(p.serverLevel());
+                m.setup(i < 2 ? Sect.IRON_MOUNTAIN : Sect.HUNDRED_HERBS, i % 2 == 0 ? SectMember.Role.DISCIPLE : SectMember.Role.ELDER);
+                m.setNoAi(true);
+                var pos = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(5)).add(p.getLookAngle().multiply(1, 0, 1).normalize().yRot(-1.57F).scale(side[i]));
+                m.moveTo(pos.x, pos.y, pos.z, p.getYRot() + 180, 0);
+                m.setYHeadRot(p.getYRot() + 180);
+                p.serverLevel().addFreshEntity(m);
+            }
+            var g = EndlessHeavens.GATE_GUARDIAN.get().create(p.serverLevel());
+            var pos = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(7));
+            g.moveTo(pos.x, pos.y, pos.z, p.getYRot() + 180, 0);
+            g.setYHeadRot(p.getYRot() + 180);
+            g.setRealm(Realm.GOLDEN_CORE);
+            g.setNoAi(true);
+            p.serverLevel().addFreshEntity(g);
+        }); });
+        step(5, () -> shot(mc, "23_guardian"));
+        step(8, () -> mc.setScreen(CultivationScreen.open(0)));
+        step(5, () -> shot(mc, "24_golden_core"));
+        step(8, () -> mc.setScreen(CultivationScreen.open(3)));
+        step(5, () -> shot(mc, "25_reputation"));
+        step(10, () -> { mc.setScreen(null); server(mc, SectDialogues::letter); });
+        step(5, () -> shot(mc, "26_letter"));
+        step(30, () -> { mc.setScreen(null); mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); press(GLFW.GLFW_KEY_H); });
+        step(5, () -> { log(mc); shot(mc, "27_flight"); });
+        step(20, () -> { mc.player.setXRot(55); mc.player.setYRot(mc.player.getYRot() + 70); });
+        step(5, () -> shot(mc, "28_flight_front"));
     }
 
     private static SectMember elder(ServerPlayer p, Sect sect) {

@@ -15,7 +15,7 @@ public final class Standing {
     /** Contribution to spend, and everything ever earned in this sect. */
     public int contribution, earned;
     public int missionsDone;
-    public long lastStipend = -1, lastTournament = -100;
+    public long lastStipend = -1, lastTournament = -100, lastRaid = -100;
     @Nullable public Mission mission;
     private final Map<Sect, Integer> reputation = new EnumMap<>(Sect.class);
 
@@ -35,12 +35,17 @@ public final class Standing {
     /** What a duel is about. */
     public enum Stake { SPAR, TRIAL, PROMOTION, TOURNAMENT }
     public record Duel(UUID opponent, Sect sect, Stake stake, int round) {}
-    /** The blood trial: waves of enemies. */
+    /** Waves of enemies: the blood trial, or an attack on the sect. */
     public static final class Endurance {
         public final BlockPos centre;
         public int wave, wait = 3;
         public java.util.List<UUID> enemies = java.util.List.of();
-        Endurance(BlockPos centre) { this.centre = centre; }
+        /** Who attacks the sect. Null for the trial. */
+        @Nullable public final Sect raiders;
+        Endurance(BlockPos centre, @Nullable Sect raiders) {
+            this.centre = centre;
+            this.raiders = raiders;
+        }
     }
 
     public int reputation(Sect s) { return reputation.getOrDefault(s, 0); }
@@ -55,6 +60,7 @@ public final class Standing {
         tag.putInt("missionsDone", missionsDone);
         tag.putLong("lastStipend", lastStipend);
         tag.putLong("lastTournament", lastTournament);
+        tag.putLong("lastRaid", lastRaid);
         tag.putBoolean("hasLetter", hasLetter);
         tag.putLong("auctionDay", auctionDay);
         tag.putInt("lots", lots);
@@ -77,6 +83,7 @@ public final class Standing {
         s.earned = tag.getInt("earned");
         s.missionsDone = tag.getInt("missionsDone");
         if (tag.contains("lastStipend")) s.lastStipend = tag.getLong("lastStipend");
+        if (tag.contains("lastRaid")) s.lastRaid = tag.getLong("lastRaid");
         if (tag.contains("lastTournament")) s.lastTournament = tag.getLong("lastTournament");
         if (tag.contains("auctionDay")) s.auctionDay = tag.getLong("auctionDay");
         s.lots = tag.getInt("lots");

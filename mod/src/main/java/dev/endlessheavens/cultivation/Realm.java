@@ -13,7 +13,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 public enum Realm {
     BODY_TEMPERING("body_tempering", 0xD9A066),
     QI_AWAKENING("qi_awakening", 0x5FD3F3),
-    QI_TRANSFORMATION("qi_transformation", 0xC58BFF);
+    QI_TRANSFORMATION("qi_transformation", 0xC58BFF),
+    GOLDEN_CORE("golden_core", 0xFFD24A);
 
     public static final int STAGES = 3;
     private static final Realm[] VALUES = values();
@@ -42,7 +43,7 @@ public enum Realm {
     public static Realm inTheWild(ServerLevelAccessor level, BlockPos pos) {
         double distance = Math.sqrt(pos.distSqr(level.getLevel().getSharedSpawnPos().atY(pos.getY())));
         double luck = level.getRandom().nextDouble() - Math.min(distance / 12000, 0.45);
-        return luck < 0.02 ? QI_TRANSFORMATION : luck < 0.32 ? QI_AWAKENING : BODY_TEMPERING;
+        return luck < -0.36 ? GOLDEN_CORE : luck < 0.02 ? QI_TRANSFORMATION : luck < 0.32 ? QI_AWAKENING : BODY_TEMPERING;
     }
 
     /** The realm any living thing counts as. Ordinary creatures are on the lowest one. */
@@ -55,6 +56,7 @@ public enum Realm {
         }
         if (Config.POWERFUL_MOBS_HAVE_REALMS.get()) {
             float health = entity.getMaxHealth();
+            if (health >= 290) return GOLDEN_CORE;
             if (health >= 150) return QI_TRANSFORMATION;
             if (health >= 80) return QI_AWAKENING;
         }

@@ -19,14 +19,18 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 /** The great powers. Add new ones at the end. */
 public enum Sect implements StringRepresentable {
     AZURE_CLOUD(0x6FB7F0, Trial.DUEL, new Lesson(Technique.SWORD_WAVE, 0, 30), new Lesson(Manual.FLOWING_RIVER, 1, 60), new Lesson(Technique.DRAGON_UPPERCUT, 1, 80),
-            new Lesson(Technique.SWORD_RAIN, 2, 180), new Lesson(Manual.CLOUD_SWORD, 3, 350)),
+            new Lesson(Technique.SWORD_RAIN, 2, 180), new Lesson(Manual.CLOUD_SWORD, 3, 350), new Lesson(Technique.SWORD_ARRAY, 4, 600)),
     THOUSAND_SHADOWS(0xA98BE0, Trial.HUNT, new Lesson(Technique.NEEDLE_RAIN, 0, 30), new Lesson(Manual.FLOWING_RIVER, 1, 60), new Lesson(Technique.PETAL_BLADES, 1, 90),
             new Lesson(Technique.SHADOW_STEP, 2, 180), new Lesson(Manual.FORMLESS_SHADOW, 3, 350)),
     CRIMSON_MOON(0xE0484E, Trial.ENDURE, new Lesson(Technique.IRON_BODY, 0, 30), new Lesson(Manual.CRIMSON_BATTLE, 0, 40), new Lesson(Technique.LIONS_ROAR, 1, 80),
-            new Lesson(Technique.BLOOD_PALM, 2, 150), new Lesson(Manual.CRIMSON_MOON, 2, 280));
+            new Lesson(Technique.BLOOD_PALM, 2, 150), new Lesson(Manual.CRIMSON_MOON, 2, 280)),
+    IRON_MOUNTAIN(0xC2C6D0, Trial.DUEL, new Lesson(Technique.IRON_BODY, 0, 30), new Lesson(Manual.STONE_BODY, 1, 60), new Lesson(Technique.DRAGON_UPPERCUT, 1, 80),
+            new Lesson(Technique.MOUNTAIN_CRUSH, 2, 160), new Lesson(Manual.MOUNTAIN_HEART, 3, 350)),
+    HUNDRED_HERBS(0x86C96B, Trial.GATHER, new Lesson(Manual.FLOWING_RIVER, 0, 40), new Lesson(Technique.PETAL_BLADES, 1, 80),
+            new Lesson(Technique.SPRING_RAIN, 1, 100), new Lesson(Manual.HUNDRED_HERBS, 3, 320));
 
     /** How someone proves they are worthy of joining. */
-    public enum Trial { DUEL, HUNT, ENDURE }
+    public enum Trial { DUEL, HUNT, ENDURE, GATHER }
 
     /** Something the library teaches, for contribution and only from a certain rank on. */
     public record Lesson(@Nullable Technique technique, @Nullable Manual manual, int rank, int cost) {
@@ -54,8 +58,12 @@ public enum Sect implements StringRepresentable {
 
     /** Righteous and demonic sects attack each other's disciples on sight. */
     public boolean isEnemyOf(@Nullable Sect other) {
-        return other != null && other != this && (this == CRIMSON_MOON && other == AZURE_CLOUD || this == AZURE_CLOUD && other == CRIMSON_MOON);
+        return other != null && (this == CRIMSON_MOON && other.isRighteous() || isRighteous() && other == CRIMSON_MOON);
     }
+
+    public boolean isRighteous() { return this == AZURE_CLOUD || this == IRON_MOUNTAIN; }
+    /** Takes part in the war between the righteous and the cult. */
+    public boolean isAtWar() { return isRighteous() || this == CRIMSON_MOON; }
 
     @Nullable
     public static Sect byName(String name) {

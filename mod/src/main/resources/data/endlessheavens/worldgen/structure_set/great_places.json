@@ -21,6 +21,18 @@
     {
       "structure": "endlessheavens:crimson_moon",
       "weight": 1
+    },
+    {
+      "structure": "endlessheavens:iron_mountain",
+      "weight": 1
+    },
+    {
+      "structure": "endlessheavens:hundred_herbs",
+      "weight": 1
+    },
+    {
+      "structure": "endlessheavens:sealed_gate",
+      "weight": 1
     }
   ]
 }

@@ -3,6 +3,7 @@ package dev.endlessheavens.block;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.craft.Crafting;
 import dev.endlessheavens.item.ModItems;
+import dev.endlessheavens.world.Gate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -38,6 +39,10 @@ public final class ModBlocks {
             .mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops().strength(4F, 8F).sound(SoundType.NETHER_BRICKS).noOcclusion().lightLevel(s -> 11), Block.box(0, 0, 0, 16, 14, 16), Crafting::openForge));
     public static final DeferredBlock<FormationBlock> FORMATION_CORE = block("formation_core", () -> new FormationBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.GOLD).requiresCorrectToolForDrops().strength(2F, 6F).sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> s.getValue(FormationBlock.LIT) ? 10 : 2)));
+
+    /** Fills the sealed gate. */
+    public static final DeferredBlock<StationBlock> GATE_SEAL = block("gate_seal", () -> new StationBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_PURPLE).strength(-1F, 3600000F).noLootTable().sound(SoundType.AMETHYST).lightLevel(s -> 12), Block.box(0, 0, 0, 16, 16, 16), Gate::touch));
 
     private ModBlocks() {}
 

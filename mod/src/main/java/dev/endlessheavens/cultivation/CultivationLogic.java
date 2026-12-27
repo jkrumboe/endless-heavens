@@ -2,6 +2,8 @@ package dev.endlessheavens.cultivation;
 
 import dev.endlessheavens.Config;
 import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.craft.Minigame;
+import dev.endlessheavens.craft.Quality;
 import dev.endlessheavens.entity.MeditationSeat;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.technique.Techniques;
@@ -51,6 +53,7 @@ public final class CultivationLogic {
         c.tickCooldowns();
         if (!player.isAlive()) return;
         if (c.inTribulation()) tickTribulation(player, c);
+        Flight.tick(player, c);
         if (player.tickCount % 20 != 0) return;
 
         float density = QiDensity.at(player.serverLevel(), player.blockPosition()) + (c.atHome ? 0.6F : 0);
@@ -72,7 +75,7 @@ public final class CultivationLogic {
             player.serverLevel().sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.6, player.getZ(),
                     Math.round(10 * density), 0.4, 0.3, 0.4, 0.6);
         } else {
-            c.setQi(c.qi() + (1 + c.maxQi() * 0.004F) * regen);
+            if (!c.flying) c.setQi(c.qi() + (1 + c.maxQi() * 0.004F) * regen);
         }
         tickDeviation(player, c);
         if (player.tickCount % 100 == 0) {
@@ -247,6 +250,7 @@ public final class CultivationLogic {
         }
         if (c.level() >= 1 && !c.knows(Technique.FLASH_STEP)) Techniques.learn(player, Technique.FLASH_STEP);
         while (c.foundations().size() < realm.ordinal()) c.foundations().add(Foundation.SOLID); // only commands skip breakthroughs
+        if (realm.ordinal() >= Realm.GOLDEN_CORE.ordinal() && c.core == null) c.core = Quality.COMMON;
         c.setQi(c.maxQi());
         applyBonuses(player);
         player.setHealth(player.getMaxHealth());
@@ -334,6 +338,19 @@ public final class CultivationLogic {
         advance(player, Realm.byIndex(c.realm().ordinal() + 1), 0);
         addInsight(player, 15);
         player.sendSystemMessage(Component.translatable("message.endlessheavens.foundation", foundation.displayName()));
+        if (c.realm() == Realm.GOLDEN_CORE) formCore(player, c);
+    }
+
+    /** Five beats of the heart decide what the core becomes. Someone who does not take part gets a flawed one. */
+    private static void formCore(ServerPlayer player, Cultivation c) {
+        c.core = Quality.FLAWED;
+        Minigame.start(player, Minigame.Kind.TIMING, 2, Component.translatable("screen.endlessheavens.form_core"), (p, score) -> {
+            Quality quality = Quality.of(score);
+            get(p).core = quality == null ? Quality.FLAWED : quality;
+            applyBonuses(p);
+            get(p).setQi(get(p).maxQi());
+            p.sendSystemMessage(Component.translatable("message.endlessheavens.core", get(p).core.displayName()).withStyle(ChatFormatting.GOLD));
+        });
     }
 
     /** 0 to about 110. Training beyond the minimum, a clean tribulation and a calm mind all count. */

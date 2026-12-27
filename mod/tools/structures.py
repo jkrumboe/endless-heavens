@@ -279,6 +279,93 @@ def crimson_moon():
     for x, z, r in ((28, 55, 1), (32, 55, 1), (20, 44, 0), (40, 44, 1), (22, 32, 0), (38, 32, 0)): person(b, x, 1, z, "crimson_moon", 0, r)
     return b
 
+def iron_mountain():
+    """A fortress of smiths and fist fighters: heavy walls, a drill ground and a great forge."""
+    b = Build(59, 32, 59)
+    b.fill(0, 0, 0, 58, 0, 58, ["stone", "andesite", "cobblestone", "gravel", "stone"])
+    S = IRON
+    wall(b, 2, 1, 2, 56, 56, S, 7)
+    for x, z in ((4, 4), (54, 4), (4, 54), (54, 54)):              # squat towers
+        b.fill(x - 3, 1, z - 3, x + 3, 10, z + 3, ["stone_bricks", "stone_bricks", "cracked_stone_bricks", "andesite"]); b.fill(x - 2, 10, z - 2, x + 2, 10, z + 2, "dark_oak_planks")
+        b.ring(x - 3, 11, z - 3, x + 3, z + 3, "stone_brick_wall", waterlogged="false", up="true", north="none", south="none", east="none", west="none")
+        for a, c in ((x - 3, z - 3), (x + 3, z - 3), (x - 3, z + 3), (x + 3, z + 3)): b.fill(a, 11, c, a, 13, c, S.pillar, axis="y")
+        b.roof(x - 4, 14, z - 4, x + 4, z + 4, S.roof, lamps=False)
+    b.fill(25, 1, 54, 33, 9, 58, "air"); b.paste(gate(S, 9), 29 - 7, 0, 54)
+    pave = ["polished_andesite", "stone_bricks", "polished_andesite", "smooth_stone"]
+    b.fill(26, 0, 20, 32, 0, 58, pave); b.fill(14, 0, 28, 44, 0, 46, pave)
+    b.ring(17, 0, 30, 41, 44, "chiseled_stone_bricks")
+    b.paste(hall(23, 14, S, 6, upper=(4, 4), furnish=throne("iron_mountain", 2, "lantern", "gray", "stone_brick")), 16, 0, 4)
+    b.paste(hall(13, 9, S, 4, furnish=library("sect_library")), 4, 0, 20, 3); b.paste(hall(13, 9, S, 4, furnish=dormitory("gray")), 43, 0, 20, 1)
+    # the great forge: an open roof over fire
+    for x, z in ((44, 44), (52, 44), (44, 52), (52, 52)): b.fill(x, 1, z, x, 5, z, S.pillar, axis="y")
+    b.fill(44, 0, 44, 52, 0, 52, "polished_blackstone_bricks"); b.roof(42, 6, 42, 54, 54, S.roof, lamps=False)
+    b.set(48, 1, 48, M + "spirit_forge"); b.set(46, 1, 46, "anvil", facing="north"); b.set(50, 1, 46, "smithing_table"); b.set(50, 1, 50, "blast_furnace", facing="west", lit="true"); b.set(46, 1, 50, "water_cauldron", level="3")
+    for x in (45, 51): b.set(x, 1, 48, "lava_cauldron")
+    b.fill(5, 0, 44, 14, 0, 52, "gravel")                          # training stones
+    for i, x in enumerate((6, 9, 12)): b.fill(x, 1, 46, x + 1, 1 + i, 47, "smooth_stone"); b.fill(x, 1, 50, x, 2 + i, 50, "iron_block")
+    for x in (19, 22, 36, 39): dummy(b, x, 1, 32)
+    for x, z in ((24, 48), (34, 48), (24, 26), (34, 26), (15, 37), (43, 37)): b.fill(x, 1, z, x, 2, z, "stone_bricks"); b.set(x, 3, z, "campfire", facing="north", lit="true", signal_fire="false", waterlogged="false")
+    person(b, 29, 1, 48, "iron_mountain", 1, 2)
+    for x, z, r in ((20, 34, 0), (23, 34, 1), (37, 34, 0), (40, 35, 1), (27, 53, 1), (31, 53, 1), (47, 47, 0)): person(b, x, 1, z, "iron_mountain", 0, r)
+    return b
+
+def hundred_herbs():
+    """A gentle valley of gardens, ponds and pavilions."""
+    b = Build(57, 28, 57)
+    b.fill(0, 0, 0, 56, 0, 56, ["grass_block", "grass_block", "grass_block", "moss_block"])
+    S, path = HERBS, ["dirt_path", "mossy_cobblestone", "gravel", "dirt_path"]
+    b.fill(27, 0, 18, 29, 0, 56, path); b.fill(8, 0, 34, 48, 0, 36, path); b.ring(24, 0, 31, 32, 39, path); b.ring(23, 0, 30, 33, 40, path)
+    beds = [("spirit_grass", 6, 40), ("moon_orchid", 16, 40), ("jade_shoot", 35, 40), ("cloud_ginseng", 45, 40), ("fire_lily", 6, 48), ("spirit_grass", 16, 48), ("moon_orchid", 35, 48), ("jade_shoot", 45, 48)]
+    for herb, x, z in beds:
+        b.ring(x, 1, z, x + 6, z + 5, "mossy_cobblestone_slab", type="bottom", waterlogged="false"); b.fill(x + 1, 0, z + 1, x + 5, 0, z + 4, "grass_block", snowy="false")
+        b.fill(x + 3, 0, z + 2, x + 3, 0, z + 3, "water", level="0")
+        for dx in (1, 2, 4, 5):
+            for dz in range(1, 5):
+                if (dx + dz) % 2 or b.rng.random() < .4: b.set(x + dx, 1, z + dz, M + herb)
+    b.paste(hall(19, 12, S, 5, upper=(3, 3), furnish=throne("hundred_herbs", 2, "lantern", "lime", "cherry")), 17, 0, 1)
+    def infirmary(h, x1, y, z1, x2, z2):
+        for x in range(x1, x2 + 1, 2): bed(h, x, y, z1 + 1, "white")
+        h.set(x1, y, z2, "brewing_stand", has_bottle_0="true", has_bottle_1="false", has_bottle_2="true"); h.set(x2, y, z2, "composter", level="4")
+    b.paste(hall(11, 8, S, 4, furnish=library("sect_library")), 3, 0, 18, 3); b.paste(hall(11, 8, S, 4, furnish=infirmary), 43, 0, 18, 1)
+    for x, z in ((25, 32), (31, 32), (25, 38), (31, 38)): b.fill(x, 1, z, x, 4, z, S.pillar, axis="y")   # open pavilion with the great cauldron
+    b.fill(24, 0, 31, 32, 0, 39, "cherry_planks"); b.roof(23, 5, 30, 33, 40, S.roof)
+    b.set(28, 1, 35, M + "alchemy_cauldron"); b.set(26, 1, 33, "barrel", facing="up", open="false"); b.set(30, 1, 33, "flowering_azalea")
+    for x, z in ((5, 32), (51, 32), (15, 28), (41, 28), (3, 54), (53, 54), (12, 14), (44, 14)): cherry(b, x, z)
+    b.paste(gate(S, 7), 28 - 6, 0, 52)
+    for x, z in ((25, 46), (31, 46), (25, 26), (31, 26), (14, 37), (42, 37)): lamp_post(b, x, z)
+    person(b, 28, 1, 43, "hundred_herbs", 1, 2)
+    for x, z, r in ((14, 34, 0), (42, 34, 1), (26, 50, 1), (30, 50, 0), (22, 45, 0), (34, 45, 1)): person(b, x, 1, z, "hundred_herbs", 0, r)
+    return b
+
+def sealed_gate():
+    """A ruined arena before a ring of black stone. Nobody remembers who closed it."""
+    b = Build(55, 34, 55, clear=False)
+    old = ["deepslate_tiles", "cracked_deepslate_tiles", "polished_deepslate", "deepslate_tiles", "cobbled_deepslate"]
+    for x in range(55):
+        for z in range(55):
+            r = math.hypot(x - 27, z - 29)
+            if r > 25.5: continue
+            b.fill(x, 1, z, x, 24, z, "air"); b.set(x, 0, z, b.rng.choice(old) if r < 24 or b.rng.random() < .5 else "gravel")
+            if any(abs(r - q) < .55 for q in (8, 16, 22)): b.set(x, 0, z, "gilded_blackstone" if b.rng.random() < .25 else "polished_blackstone")
+            if r < 2.5: b.set(x, 0, z, "crying_obsidian")
+    for a in range(20, 341, 20):                                 # broken pillars around the arena
+        x, z = round(27 + 22 * math.sin(math.radians(a + 180))), round(29 + 22 * math.cos(math.radians(a + 180)))
+        if z < 12: continue
+        h = b.rng.randrange(3, 13); b.fill(x - 1, 1, z - 1, x + 1, 1, z + 1, "polished_blackstone_bricks"); b.fill(x, 2, z, x, h, z, "polished_basalt", axis="y")
+        if h > 9: b.fill(x - 1, h, z - 1, x + 1, h, z + 1, "polished_blackstone_brick_slab", type="top", waterlogged="false"); b.set(x, h + 1, z, "soul_soil"); b.set(x, h + 2, z, "soul_fire")
+    b.fill(15, 1, 4, 39, 1, 10, "polished_blackstone_bricks"); b.fill(17, 2, 5, 37, 2, 9, "polished_blackstone_bricks")
+    for x in range(17, 38): b.stairs(x, 2, 10, "polished_blackstone_brick_stairs", "north")
+    for x in range(15, 40): b.stairs(x, 1, 11, "polished_blackstone_brick_stairs", "north")
+    for x in range(55):                                          # the ring itself
+        for y in range(34):
+            r = math.hypot(x - 27, y - 15)
+            for z in (6, 7, 8):
+                if y < 3: continue
+                if 10 <= r < 13: b.set(x, y, z, "gold_block" if z != 7 and abs(r - 11.4) < .5 and int(math.degrees(math.atan2(y - 15, x - 27)) + 360) % 30 < 9 else b.rng.choice(["obsidian", "polished_blackstone", "blackstone", "obsidian"]))
+                elif r < 10 and z == 7: b.set(x, y, z, M + "gate_seal")
+    for x in (13, 41): b.fill(x, 1, 7, x, 20, 7, "polished_basalt", axis="y"); b.fill(x - 1, 21, 6, x + 1, 21, 8, "polished_blackstone_bricks"); b.set(x, 22, 7, "soul_soil"); b.set(x, 23, 7, "soul_fire")
+    return b
+
 # name: (builder, spacing, separation, regions here, normal biomes, adaptation)
 STRUCTURES = {
     "shrine": (shrine, 13, 5, ["plum_valley", "bamboo_sea", "jade_lakes", "cloud_pillars"], ["#minecraft:is_forest", "#minecraft:is_mountain"], "beard_thin"),
@@ -288,11 +375,14 @@ STRUCTURES = {
     "azure_cloud": (azure_cloud, 38, 16, ["cloud_pillars"], ["minecraft:windswept_hills", "minecraft:meadow", "minecraft:stony_peaks", "minecraft:windswept_forest"], "beard_thin", -7),
     "thousand_shadows": (thousand_shadows, 38, 16, ["bamboo_sea"], ["minecraft:bamboo_jungle", "minecraft:jungle", "minecraft:dark_forest"], "beard_thin"),
     "crimson_moon": (crimson_moon, 38, 16, ["blood_marsh"], ["minecraft:swamp", "minecraft:mangrove_swamp", "minecraft:badlands"], "beard_thin"),
+    "iron_mountain": (iron_mountain, 38, 16, ["ashen_wasteland", "cloud_pillars"], ["#minecraft:is_savanna", "minecraft:desert", "minecraft:windswept_gravelly_hills"], "beard_thin"),
+    "hundred_herbs": (hundred_herbs, 38, 16, ["jade_lakes", "plum_valley"], ["minecraft:flower_forest", "minecraft:meadow", "minecraft:birch_forest"], "beard_thin"),
+    "sealed_gate": (sealed_gate, 38, 16, ["ashen_wasteland", "blood_marsh"], ["minecraft:desert", "minecraft:badlands", "minecraft:plains"], "beard_thin"),
     "giant_sword": (giant_sword, 9, 4, ["ashen_wasteland"], ["#minecraft:is_badlands"], "none"),
 }
 
 # Towns and sects share one grid, so they never overlap. The weight decides where several fit.
-GREAT = {"town": 1, "azure_cloud": 1, "thousand_shadows": 1, "crimson_moon": 1}
+GREAT = {"town": 1, "azure_cloud": 1, "thousand_shadows": 1, "crimson_moon": 1, "iron_mountain": 1, "hundred_herbs": 1, "sealed_gate": 1}
 
 def salt(name): return sum(ord(c) * 7919 ** (i % 3) for i, c in enumerate(name)) % 2000000000
 def structure_set(name, spacing, separation, structures, near=None):

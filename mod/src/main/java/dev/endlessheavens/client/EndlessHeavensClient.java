@@ -7,7 +7,21 @@ import dev.endlessheavens.client.model.BeastModel;
 import dev.endlessheavens.entity.CultivatorMob;
 import dev.endlessheavens.client.screen.DialogueScreen;
 import dev.endlessheavens.client.screen.MinigameScreen;
+import com.mojang.math.Axis;
+import dev.endlessheavens.client.screen.Ui;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import dev.endlessheavens.craft.WeaponItem;
 import dev.endlessheavens.entity.SectMember;
+import dev.endlessheavens.item.ModItems;
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.client.screen.CultivationScreen;
 import dev.endlessheavens.network.Network;
@@ -41,6 +55,9 @@ public class EndlessHeavensClient {
     public static final KeyMapping[] TECHNIQUES = {key("technique1", GLFW.GLFW_KEY_R), key("technique2", GLFW.GLFW_KEY_G),
             key("technique3", GLFW.GLFW_KEY_X), key("technique4", GLFW.GLFW_KEY_Z), key("movement", GLFW.GLFW_KEY_LEFT_ALT)};
     private static final KeyMapping GUARD = key("guard", GLFW.GLFW_KEY_C);
+    private static final KeyMapping FLY = key("fly", GLFW.GLFW_KEY_H);
+    /** Players who are riding a sword, by entity id. */
+    private static final Set<Integer> FLYING = new HashSet<>();
     private static boolean guarding;
     private static final KeyMapping BREAKTHROUGH = key("breakthrough", GLFW.GLFW_KEY_B);
     private static final KeyMapping SCREEN = key("screen", GLFW.GLFW_KEY_K);
@@ -60,6 +77,7 @@ public class EndlessHeavensClient {
         event.register(MEDITATE);
         for (KeyMapping key : TECHNIQUES) event.register(key);
         event.register(GUARD);
+        event.register(FLY);
         event.register(BREAKTHROUGH);
         event.register(SCREEN);
     }
@@ -69,12 +87,35 @@ public class EndlessHeavensClient {
         event.registerEntityRenderer(EndlessHeavens.MEDITATION_SEAT.get(), NoopRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.QI_PROJECTILE.get(), NoopRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.ROGUE_CULTIVATOR.get(), c -> new CultivatorRenderer<>(c, e -> "rogue_cultivator"));
+        event.registerEntityRenderer(EndlessHeavens.GATE_GUARDIAN.get(), c -> new CultivatorRenderer<>(c, e -> "gate_guardian"));
         event.registerEntityRenderer(EndlessHeavens.MERCHANT.get(), c -> new CultivatorRenderer<>(c, e -> "merchant"));
         event.registerEntityRenderer(EndlessHeavens.SECT_MEMBER.get(), c -> new CultivatorRenderer<>(c, EndlessHeavensClient::skin));
         EndlessHeavens.BEASTS.forEach((kind, type) -> event.registerEntityRenderer(type.get(), c -> new BeastRenderer(c, kind)));
     }
 
     private static String skin(SectMember m) { return m.getSect().getSerializedName() + (m.getRole() == SectMember.Role.DISCIPLE ? "" : "_elder"); }
+
+    public static void setFlying(Network.FlightPayload payload) {
+        if (payload.flying()) FLYING.add(payload.player());
+        else FLYING.remove(payload.player());
+    }
+
+    /** Draws the sword under the feet of flying cultivators. */
+    @SubscribeEvent
+    static void onRenderPlayer(RenderPlayerEvent.Post event) {
+        if (!FLYING.contains(event.getEntity().getId())) return;
+        var pose = event.getPoseStack();
+        var held = event.getEntity().getMainHandItem();
+        var sword = held.getItem() instanceof WeaponItem ? held : new ItemStack(ModItems.WEAPONS.get(WeaponItem.Kind.SWORD).get());
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(180 - event.getEntity().yBodyRot));
+        pose.translate(0, -0.08, -0.1);
+        pose.mulPose(Axis.XP.rotationDegrees(-90));
+        pose.mulPose(Axis.ZP.rotationDegrees(45)); // the picture is drawn diagonally
+        pose.scale(2.2F, 2.2F, 2.2F);
+        Minecraft.getInstance().getItemRenderer().renderStatic(sword, ItemDisplayContext.NONE, event.getPackedLight(), OverlayTexture.NO_OVERLAY, pose, event.getMultiBufferSource(), event.getEntity().level(), 0);
+        pose.popPose();
+    }
 
     public static void openMinigame(Network.MinigamePayload game) { Minecraft.getInstance().setScreen(new MinigameScreen(game)); }
 
@@ -95,6 +136,25 @@ public class EndlessHeavensClient {
         }
     }
 
+    /** Above twenty hearts, one bar with a number takes less room than rows of hearts. */
+    @SubscribeEvent
+    static void onHealthBar(RenderGuiLayerEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!event.getName().equals(VanillaGuiLayers.PLAYER_HEALTH) || event.isCanceled() || mc.player == null || mc.player.getMaxHealth() <= 40
+                || mc.gameMode == null || !mc.gameMode.canHurtPlayer()) return;
+        event.setCanceled(true);
+        var g = event.getGuiGraphics();
+        int x = g.guiWidth() / 2 - 91, y = g.guiHeight() - mc.gui.leftHeight;
+        float health = mc.player.getHealth(), max = mc.player.getMaxHealth(), extra = mc.player.getAbsorptionAmount();
+        int color = mc.player.hasEffect(MobEffects.POISON) ? 0xFF6E8B2B : mc.player.hasEffect(MobEffects.WITHER) ? 0xFF3A3036 : 0xFFB3262E;
+        Component label = Component.literal(Mth.ceil(health) + " / " + Mth.ceil(max) + (extra > 0 ? " +" + Mth.ceil(extra) : ""));
+        g.fill(x - 1, y - 1, x + 82, y + 10, 0xFF000000);
+        Ui.bar(g, x, y, 81, 9, health / max, color, null);
+        if (extra > 0) g.fill(x, y + 7, x + Math.round(81 * Math.min(1, extra / max)), y + 9, 0xFFE8B84F);
+        g.drawCenteredString(mc.font, label, x + 41, y + 1, 0xFFFFFF);
+        mc.gui.leftHeight += 11;
+    }
+
     @SubscribeEvent
     static void registerLayers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(EndlessHeavens.id("cultivation"), CultivationHud::render);
@@ -105,6 +165,7 @@ public class EndlessHeavensClient {
         if (Minecraft.getInstance().player == null) return;
         if (pressed(MEDITATE)) Network.send(Network.Action.MEDITATE, 0, 0);
         for (int i = 0; i < TECHNIQUES.length; i++) if (pressed(TECHNIQUES[i])) Network.send(Network.Action.TECHNIQUE, i, 0);
+        if (pressed(FLY)) Network.send(Network.Action.FLY, 0, 0);
         if (GUARD.isDown() != guarding) {
             guarding = GUARD.isDown();
             Network.send(Network.Action.GUARD, guarding ? 1 : 0, 0);

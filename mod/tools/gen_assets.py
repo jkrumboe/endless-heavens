@@ -1,5 +1,5 @@
 """Writes language files, item models and textures. Run from the mod folder: python tools/gen_assets.py"""
-import json, os, random, sys
+import math, json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
 import beasts, crafts, lang, skins, structures, worldgen
@@ -82,7 +82,17 @@ def icons():
         d.rectangle((5, 7, 10, 12), fill=(230, 60, 60, 255))
         for i, h in enumerate((5, 3, 3, 4)): d.line((4 + i * 2 + (i > 0), h, 4 + i * 2 + (i > 0), 7), fill=(255, 150, 140, 255))
         d.line((11, 9, 13, 7), fill=(255, 150, 140, 255)); d.point((7, 14), fill=(230, 60, 60, 255)); d.point((9, 13), fill=(230, 60, 60, 255))
-    for n, b, f in (("sword_rain", (36, 60, 120), rain), ("shadow_step", (44, 34, 66), shadow), ("blood_palm", (76, 12, 22), blood), ("qi_palm", (28, 74, 104), palm), ("flash_step", (40, 60, 90), step), ("sword_wave", (50, 52, 96), wave), ("iron_body", (74, 70, 66), iron),
+    def crush(d):
+        d.rectangle((5, 2, 10, 7), fill=(176, 160, 140, 255)); d.line((5, 2, 10, 2), fill=W)
+        for x1, y1, x2, y2 in ((7, 9, 2, 13), (8, 9, 13, 13), (7, 9, 7, 14), (4, 11, 1, 10), (11, 11, 14, 10)): d.line((x1, y1, x2, y2), fill=Y)
+    def spring(d):
+        for x, y in ((3, 2), (11, 1), (13, 7), (2, 9), (7, 4)): d.line((x, y, x, y + 2), fill=C)
+        d.line((8, 14, 8, 8), fill=(110, 210, 110, 255)); d.ellipse((3, 7, 7, 10), fill=(130, 226, 120, 255)); d.ellipse((9, 6, 13, 9), fill=(130, 226, 120, 255))
+    def array(d):
+        for i in range(8):
+            a = math.pi * i / 4; x, y = 7.5 + math.cos(a) * 3, 7.5 + math.sin(a) * 3; d.line((x, y, 7.5 + math.cos(a) * 7, 7.5 + math.sin(a) * 7), fill=W if i % 2 else Y)
+        d.ellipse((6, 6, 9, 9), fill=C)
+    for n, b, f in (("mountain_crush", (92, 70, 50), crush), ("spring_rain", (34, 84, 66), spring), ("sword_array", (92, 66, 24), array), ("sword_rain", (36, 60, 120), rain), ("shadow_step", (44, 34, 66), shadow), ("blood_palm", (76, 12, 22), blood), ("qi_palm", (28, 74, 104), palm), ("flash_step", (40, 60, 90), step), ("sword_wave", (50, 52, 96), wave), ("iron_body", (74, 70, 66), iron),
                     ("dragon_uppercut", (120, 40, 30), dragon), ("needle_rain", (36, 70, 60), needles), ("petal_blades", (104, 44, 78), petals), ("lions_roar", (116, 70, 24), roar)):
         icon(n, b, f)
 

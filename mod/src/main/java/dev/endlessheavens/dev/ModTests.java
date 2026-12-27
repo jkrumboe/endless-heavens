@@ -12,6 +12,9 @@ import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.cultivation.SpiritRoot;
 import dev.endlessheavens.cultivation.Stat;
 import dev.endlessheavens.block.ModBlocks;
+import dev.endlessheavens.cultivation.Flight;
+import dev.endlessheavens.entity.GateGuardian;
+import dev.endlessheavens.world.Gate;
 import dev.endlessheavens.entity.RogueCultivator;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.block.FormationBlock;
@@ -854,5 +857,161 @@ public class ModTests {
         }
         h.assertTrue(p.hasEffect(net.minecraft.world.effect.MobEffects.ABSORPTION), "no shield");
         done(h, p);
+    }
+
+    // --- 0.7: Golden Core ---
+
+    private static ServerPlayer goldenCore(GameTestHelper h, double x, double z) {
+        ServerPlayer p = player(h, x, z);
+        CultivationLogic.advance(p, Realm.GOLDEN_CORE, 0);
+        return p;
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void goldenCoreIsFormedInRhythm(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        CultivationLogic.advance(p, Realm.QI_TRANSFORMATION, 2);
+        Cultivation c = CultivationLogic.get(p);
+        c.setBody(c.trainingCap());
+        c.setInsight(c.trainingCap());
+        c.setProgress(c.requiredProgress());
+        CultivationLogic.applyBonuses(p);
+        c.setQi(c.maxQi());
+        h.onEachTick(() -> {
+            CultivationLogic.tick(p);
+            p.setHealth(p.getMaxHealth());
+        });
+        h.runAfterDelay(65, () -> {
+            CultivationLogic.tryBreakthrough(p);
+            h.assertTrue(c.inTribulation(), "tribulation should start: " + CultivationLogic.breakthroughProblem(c));
+        });
+        h.runAfterDelay(360, () -> {
+            h.assertTrue(c.realm() == Realm.GOLDEN_CORE && c.core == Quality.FLAWED, "core should be flawed until the beats are done, realm " + c.realm());
+            double before = p.getMaxHealth();
+            Minigame.finish(p, 100);
+            h.assertTrue(c.core == Quality.HEAVENLY && p.getMaxHealth() > before, "a perfect rhythm gives a heavenly core");
+            h.assertTrue(Cultivation.load(c.save()).core == Quality.HEAVENLY, "core lost when saving");
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA)
+    public static void swordFlightNeedsQiAndRealm(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        Flight.toggle(p);
+        h.assertFalse(CultivationLogic.get(p).flying, "too weak to fly");
+        CultivationLogic.advance(p, Realm.GOLDEN_CORE, 0);
+        Cultivation c = CultivationLogic.get(p);
+        Flight.toggle(p);
+        h.assertTrue(c.flying && p.mayFly() && p.getAbilities().flying, "should fly");
+        float qi = c.qi();
+        CultivationLogic.tick(p);
+        h.assertTrue(c.qi() < qi, "flying should cost qi");
+        c.setQi(0.1F);
+        CultivationLogic.tick(p);
+        h.assertTrue(!c.flying && !p.mayFly() && !p.getAbilities().flying && p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING), "should sink");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void herbTrialAndWar(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        SectMember elder = member(h, Sect.HUNDRED_HERBS, SectMember.Role.ELDER, 4, 4);
+        SectDialogues.talk(p, elder);
+        answer(h, p, "option.join");
+        answer(h, p, "option.accept_trial");
+        var s = SectLogic.get(p);
+        h.assertTrue(s.mission != null && s.mission.trial, "no trial");
+        p.getInventory().add(new ItemStack(s.mission.item(), 9));
+        SectDialogues.talk(p, elder);
+        answer(h, p, "option.trial_done");
+        h.assertTrue(s.sect == Sect.HUNDRED_HERBS && p.getInventory().countItem(s.mission == null ? ModBlocks.HERBS.getFirst().asItem() : s.mission.item()) <= 1, "should have joined and paid");
+
+        SectLogic.leave(p);
+        SectLogic.join(p, Sect.IRON_MOUNTAIN);
+        s.rank = Rank.INNER;
+        h.assertTrue(SectLogic.offers(p).stream().anyMatch(m -> m.type == Mission.Type.WAR && m.target.equals("crimson_moon")), "no war mission");
+        SectLogic.accept(p, new Mission(Mission.Type.WAR, "crimson_moon", 1, 50, false));
+        SectMember enemy = member(h, Sect.CRIMSON_MOON, SectMember.Role.DISCIPLE, 2, 5);
+        enemy.setHealth(1);
+        enemy.hurt(h.getLevel().damageSources().playerAttack(p), 100);
+        h.assertTrue(s.mission.isDone(), "the enemy should count");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void raidersAreDrivenOff(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        SectLogic.join(p, Sect.AZURE_CLOUD);
+        SectLogic.startRaid(p);
+        boolean[] seen = new boolean[1];
+        h.onEachTick(() -> {
+            if (SectLogic.get(p).endurance != null) SectLogic.get(p).endurance.enemies.forEach(id -> {
+                if (h.getLevel().getEntity(id) instanceof SectMember m) {
+                    seen[0] |= m.getSect() == Sect.CRIMSON_MOON;
+                    m.discard();
+                }
+            });
+            p.setHealth(p.getMaxHealth());
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(p));
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(seen[0] && SectLogic.get(p).endurance == null && SectLogic.get(p).contribution == 120, "raid not won yet");
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void newTechniquesWork(GameTestHelper h) {
+        ServerPlayer p = goldenCore(h, 4.5, 2.5);
+        Cultivation c = CultivationLogic.get(p);
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 5));
+        zombie.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+        zombie.setHealth(1000);
+        Technique[] all = {Technique.MOUNTAIN_CRUSH, Technique.SPRING_RAIN, Technique.SWORD_ARRAY};
+        for (int i = 0; i < 3; i++) {
+            c.learn(all[i]);
+            c.assign(i, all[i]);
+        }
+        c.setQi(c.maxQi());
+        Techniques.use(p, 0);
+        float afterFist = zombie.getHealth();
+        h.assertTrue(afterFist < 1000, "the fist did nothing");
+        p.setHealth(5);
+        c.setQi(c.maxQi());
+        Techniques.use(p, 1);
+        h.assertTrue(p.getHealth() > 10, "the rain did not heal");
+        c.setQi(c.maxQi());
+        Techniques.use(p, 2);
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(zombie.getHealth() < afterFist, "the swords did not hit");
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void guardianFightsInPhases(GameTestHelper h) {
+        ServerPlayer weak = player(h, 1.5, 1.5);
+        Gate.touch(weak);
+        h.assertTrue(h.getLevel().getEntitiesOfClass(GateGuardian.class, weak.getBoundingBox().inflate(12)).isEmpty(), "the seal should ignore weak people");
+        h.getLevel().getServer().getPlayerList().remove(weak);
+        ServerPlayer p = goldenCore(h, 4.5, 4.5);
+        GateGuardian g = h.spawn(EndlessHeavens.GATE_GUARDIAN.get(), new BlockPos(4, 2, 7));
+        g.setRealm(Realm.GOLDEN_CORE);
+        h.assertTrue(g.getMaxHealth() > 500, "a real boss, has " + g.getMaxHealth());
+        g.setHealth(g.getMaxHealth() * 0.6F);
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(g.phase() == 2, "second phase");
+            g.setHealth(1);
+        });
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(g.phase() == 3, "third phase");
+            p.setHealth(p.getMaxHealth());
+            g.setNoAi(true);
+            g.setInvulnerable(false);
+            g.hurt(h.getLevel().damageSources().playerAttack(p), 1000);
+            h.assertTrue(g.isDeadOrDying() && CultivationLogic.get(p).hasDiscovered(Gate.OPENED), "the gate should open");
+            done(h, p);
+        });
     }
 }

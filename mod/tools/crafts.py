@@ -106,6 +106,14 @@ def run(item, canvas, shade, save, loot_self):
         write_json(A + f"blockstates/{n}.json", {"variants": {"": {"model": M + "block/" + n}}}); write_json(A + f"models/item/{n}.json", {"parent": M + "block/" + n})
     for n in ("alchemy_cauldron", "spirit_forge", "formation_core"): loot_self(n)
 
+    def swirl(d):
+        for i in range(260):
+            a, r = i * .17, i * .085; x, y = 16 + math.cos(a) * r, 16 + math.sin(a) * r; f = 1 - i / 340
+            d.point((x, y), fill=(int(190 * f + 50), int(110 * f + 20), 255, 255)); d.point((31 - x, 31 - y), fill=(int(120 * f + 30), int(60 * f + 10), int(200 * f + 40), 255))
+    tex("gate_seal", (46, 20, 78), swirl, .18, 32)
+    write_json(A + "models/block/gate_seal.json", {"parent": "minecraft:block/block", "textures": {"all": M + "block/gate_seal", "particle": "#all"}, "elements": [cube(0, 0, 0, 16, 16, 16, "all", light=True)]})
+    write_json(A + "blockstates/gate_seal.json", {"variants": {"": [{"model": M + "block/gate_seal", "x": x, "y": y} for x in (0, 180) for y in (0, 180)]}}); write_json(A + "models/item/gate_seal.json", {"parent": M + "block/gate_seal"})
+
     # Recipes
     def shaped(result, pattern, count=1, **key):
         write_json(D + f"recipe/{result}.json", {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": pattern, "key": {k: {"item": v if ":" in v else "minecraft:" + v} for k, v in key.items()}, "result": {"id": M + result, "count": count}})

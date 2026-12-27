@@ -3,7 +3,9 @@ package dev.endlessheavens.sect;
 import dev.endlessheavens.craft.Pill;
 import dev.endlessheavens.craft.Quality;
 import dev.endlessheavens.cultivation.CultivationLogic;
+import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.entity.SectMember;
+import dev.endlessheavens.world.Gate;
 import dev.endlessheavens.sect.Dialogue.Page;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,9 +52,10 @@ public final class SectDialogues {
         Sect sect = npc.getSect();
         Page page = Page.of(sect.getSerializedName() + ".greeting", sect.displayName());
         page.option("option.about", q -> Page.of(sect.getSerializedName() + ".about").option("option.back", r -> start(r, npc)).leave());
-        if (s.mission != null && s.mission.trial && s.mission.target.equals(sect.getSerializedName())) {
-            page.option(text(s.mission.isDone() ? "option.trial_done" : "option.trial_waiting"), s.mission.isDone(), q -> {
-                SectLogic.join(q, sect);
+        if (s.mission != null && s.mission.trial && s.mission.sect.equals(sect.getSerializedName())) {
+            SectLogic.updateGathering(p);
+            page.option(s.mission.isDone() ? text("option.trial_done") : text("option.trial_waiting", s.mission.describe(true)), s.mission.isDone(), q -> {
+                SectLogic.finishTrial(q, sect);
                 return start(q, npc);
             });
         } else if (s.sect == null) {
@@ -95,6 +98,12 @@ public final class SectDialogues {
                     return start(q, npc);
                 }
                 SectLogic.startDuel(q, npc, Standing.Stake.PROMOTION, 0);
+                return null;
+            });
+        }
+        if (s.rank.ordinal() >= Rank.INNER.ordinal() && SectLogic.enemy(p) != null && s.endurance == null && SectLogic.day(p) - s.lastRaid >= 2) {
+            page.option("option.raid", q -> {
+                SectLogic.startRaid(q);
                 return null;
             });
         }
@@ -174,6 +183,7 @@ public final class SectDialogues {
             String problem = CultivationLogic.breakthroughProblem(CultivationLogic.get(q));
             return new Page(Component.translatable("message.endlessheavens." + (problem == null ? "ready" : problem))).option("option.back", r -> start(r, npc)).leave();
         });
+        if (CultivationLogic.get(p).realm().ordinal() >= Realm.GOLDEN_CORE.ordinal()) page.option("option.gate", q -> Page.of(Gate.track(q) ? "master.gate" : "letter.nothing").leave());
         return page.leave();
     }
 
@@ -187,6 +197,7 @@ public final class SectDialogues {
                 return Page.of("letter.nothing").option("option.back", r -> { letter(r); return null; }).leave();
             });
         }
+        if (CultivationLogic.get(p).realm().ordinal() >= Realm.GOLDEN_CORE.ordinal()) page.option("option.seek_gate", q -> Page.of(Gate.track(q) ? "letter.gate" : "letter.nothing").leave());
         if (SectLogic.get(p).tracked != null) page.option("option.stop_tracking", q -> {
             SectLogic.track(q, null, "");
             return null;

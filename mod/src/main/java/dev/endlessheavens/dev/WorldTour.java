@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 /** Flies to every region and building of the Jianghu and takes pictures. */
 final class WorldTour {
     private static final String[] REGIONS = {"cloud_pillars", "bamboo_sea", "plum_valley", "jade_lakes", "ashen_wasteland", "blood_marsh"};
-    private static final String[] PLACES = {"shrine", "tomb", "bandit_fort", "town", "giant_sword", "azure_cloud", "thousand_shadows", "crimson_moon"};
+    private static final String[] PLACES = {"shrine", "tomb", "bandit_fort", "town", "giant_sword", "azure_cloud", "thousand_shadows", "crimson_moon", "iron_mountain", "hundred_herbs", "sealed_gate"};
     private static BlockPos target = BlockPos.ZERO;
 
     static void plan(Minecraft mc) {

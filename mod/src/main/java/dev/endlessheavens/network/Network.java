@@ -9,6 +9,7 @@ import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.technique.Techniques;
 import dev.endlessheavens.client.EndlessHeavensClient;
 import dev.endlessheavens.craft.Minigame;
+import dev.endlessheavens.cultivation.Flight;
 import dev.endlessheavens.sect.Dialogue;
 import net.minecraft.world.item.ItemStack;
 import io.netty.buffer.ByteBuf;
@@ -40,7 +41,7 @@ public final class Network {
     }
 
     /** What a key press or button asks for. The server decides whether it is allowed. */
-    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME }
+    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY }
 
     public record ActionPayload(int action, int a, int b) implements CustomPacketPayload {
         public static final Type<ActionPayload> TYPE = new Type<>(EndlessHeavens.id("action"));
@@ -63,6 +64,15 @@ public final class Network {
         public Type<DialoguePayload> type() { return TYPE; }
     }
 
+    /** Server to client: this player starts or stops riding a sword. */
+    public record FlightPayload(int player, boolean flying) implements CustomPacketPayload {
+        public static final Type<FlightPayload> TYPE = new Type<>(EndlessHeavens.id("flight"));
+        public static final StreamCodec<ByteBuf, FlightPayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, FlightPayload::player, ByteBufCodecs.BOOL, FlightPayload::flying, FlightPayload::new);
+
+        @Override
+        public Type<FlightPayload> type() { return TYPE; }
+    }
+
     /** Server to client: starts a small skill game. */
     public record MinigamePayload(int kind, int difficulty, Component title) implements CustomPacketPayload {
         public static final Type<MinigamePayload> TYPE = new Type<>(EndlessHeavens.id("minigame"));
@@ -75,7 +85,8 @@ public final class Network {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("5");
+        var registrar = event.registrar("6");
+        registrar.playToClient(FlightPayload.TYPE, FlightPayload.CODEC, (payload, context) -> EndlessHeavensClient.setFlying(payload));
         registrar.playToClient(MinigamePayload.TYPE, MinigamePayload.CODEC, (payload, context) -> EndlessHeavensClient.openMinigame(payload));
         registrar.playToClient(DialoguePayload.TYPE, DialoguePayload.CODEC, (payload, context) -> EndlessHeavensClient.openDialogue(payload));
         registrar.playToClient(SyncPayload.TYPE, SyncPayload.CODEC, (payload, context) -> {
@@ -98,6 +109,7 @@ public final class Network {
             case ASSIGN -> {
                 if (b >= 0 && b < Technique.values().length) CultivationLogic.get(player).assign(a, Technique.values()[b]);
             }
+            case FLY -> Flight.toggle(player);
             case MINIGAME -> Minigame.finish(player, a);
             case DIALOGUE -> Dialogue.choose(player, a);
             case BREAKTHROUGH -> CultivationLogic.tryBreakthrough(player);

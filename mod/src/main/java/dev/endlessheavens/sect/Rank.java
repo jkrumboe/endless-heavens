@@ -5,7 +5,7 @@ import java.util.Locale;
 import net.minecraft.network.chat.Component;
 
 public enum Rank {
-    SERVANT(0, 0), OUTER(40, 0), INNER(200, 1), CORE(600, 2);
+    SERVANT(0, 0), OUTER(40, 0), INNER(200, 1), CORE(600, 2), ELDER(1500, 3);
 
     /** Contribution earned in total, spent or not. */
     public final int contribution;

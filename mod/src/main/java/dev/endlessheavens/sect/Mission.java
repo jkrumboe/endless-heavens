@@ -26,7 +26,9 @@ public final class Mission {
         /** Bring items. The target is the item. */
         GATHER,
         /** Find and defeat one wanted cultivator at a marked place. */
-        HUNT
+        HUNT,
+        /** Defeat people of an enemy sect. The target is the sect. */
+        WAR
     }
 
     public final Type type;
@@ -34,6 +36,8 @@ public final class Mission {
     public final int amount, reward;
     /** The hunt that some sects ask for before they accept you. */
     public final boolean trial;
+    /** For trials: the sect that asked for it. */
+    public String sect = "";
     public int progress;
     @Nullable public BlockPos place;
 
@@ -53,6 +57,7 @@ public final class Mission {
         tag.putInt("reward", reward);
         tag.putBoolean("trial", trial);
         tag.putInt("progress", progress);
+        tag.putString("sect", sect);
         if (place != null) tag.putLong("place", place.asLong());
         return tag;
     }
@@ -60,6 +65,7 @@ public final class Mission {
     public static Mission load(CompoundTag tag) {
         Mission m = new Mission(Type.values()[Mth.clamp(tag.getInt("type"), 0, Type.values().length - 1)], tag.getString("target"),
                 Math.max(1, tag.getInt("amount")), tag.getInt("reward"), tag.getBoolean("trial"));
+        m.sect = tag.getString("sect");
         m.progress = tag.getInt("progress");
         if (tag.contains("place")) m.place = BlockPos.of(tag.getLong("place"));
         return m;
@@ -75,6 +81,7 @@ public final class Mission {
             case GATHER -> Component.translatable("mission.endlessheavens.gather", item().getDescription());
             case BEASTS -> target.isEmpty() ? Component.translatable("mission.endlessheavens.any_beast")
                     : Component.translatable("mission.endlessheavens.beasts", Component.translatable("entity.endlessheavens." + target));
+            case WAR -> Component.translatable("mission.endlessheavens.war", Sect.byName(target) == null ? target : Sect.byName(target).displayName());
             default -> Component.translatable("mission.endlessheavens." + type.name().toLowerCase(Locale.ROOT));
         };
         if (type == Type.HUNT) return what;
@@ -82,7 +89,7 @@ public final class Mission {
     }
 
     /** Three choices. The same random numbers give the same choices, so asking again does not change them. */
-    static List<Mission> offers(RandomSource random, int realm) {
+    static List<Mission> offers(RandomSource random, int realm, @Nullable Sect enemy) {
         List<Mission> all = new ArrayList<>();
         int level = realm + 1;
         all.add(new Mission(Type.ROGUES, "", 2 + random.nextInt(2 + realm), 20 + 12 * level, false));
@@ -92,6 +99,7 @@ public final class Mission {
         all.add(new Mission(Type.GATHER, random.nextBoolean() ? ModItems.SPIRIT_STONE.getId().toString() : "minecraft:iron_ingot", 6 + random.nextInt(7), 18 + 8 * level, false));
         all.add(new Mission(Type.HUNT, "", 1, 30 + 18 * level, false));
         while (all.size() > 3) all.remove(random.nextInt(all.size()));
+        if (enemy != null) all.add(new Mission(Type.WAR, enemy.getSerializedName(), 3 + random.nextInt(3), 50 + 25 * level, false));
         return all;
     }
 }

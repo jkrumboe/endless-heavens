@@ -1,5 +1,6 @@
 package dev.endlessheavens.cultivation;
 
+import dev.endlessheavens.craft.Quality;
 import dev.endlessheavens.sect.Standing;
 import dev.endlessheavens.technique.Technique;
 import java.util.ArrayList;
@@ -30,7 +31,8 @@ public class Cultivation {
     };
 
     /** Seconds of plain meditation needed to finish each stage. */
-    private static final int[] REQUIRED = {60, 90, 120, 180, 240, 300, 360, 420, 480};
+    private static final double[] CORE_BONUS = {0, 0.05, 0.11, 0.2};
+    private static final int[] REQUIRED = {60, 90, 120, 180, 240, 300, 360, 420, 480, 560, 640, 720};
 
     private Realm realm = Realm.BODY_TEMPERING;
     private int stage;
@@ -46,6 +48,11 @@ public class Cultivation {
     public Standing standing = new Standing();
     /** Set while the player is on their own sect's grounds, where a formation gathers Qi. */
     boolean atHome;
+
+    /** How well the golden core was formed. Null before that realm. */
+    @Nullable public Quality core;
+    /** Riding the sword right now. Not saved. */
+    public boolean flying;
 
     /** Part of the next tribulation's damage that a pill takes away. */
     public float ward;
@@ -105,6 +112,7 @@ public class Cultivation {
         tag.putIntArray("cooldowns", cooldowns.clone());
         tag.put("standing", standing.save());
         tag.putFloat("ward", ward);
+        if (core != null) tag.putInt("core", core.ordinal());
         return tag;
     }
 
@@ -131,6 +139,7 @@ public class Cultivation {
             System.arraycopy(waiting, 0, c.cooldowns, 0, Math.min(waiting.length, c.cooldowns.length));
         }
         c.ward = tag.getFloat("ward");
+        if (tag.contains("core")) c.core = Quality.values()[Mth.clamp(tag.getInt("core"), 0, 3)];
         c.standing = Standing.load(tag.getCompound("standing"));
         if (tag.getInt("version") < 2) c.upgradeFromFirstVersion();
         c.density = tag.contains("density") ? tag.getFloat("density") : 1;
@@ -178,7 +187,7 @@ public class Cultivation {
     public boolean isLastStage() { return stage == Realm.STAGES - 1; }
     public boolean inTribulation() { return strikesLeft > 0; }
 
-    public double foundationBonus() { return foundations.stream().mapToDouble(f -> f.bonus).sum(); }
+    public double foundationBonus() { return foundations.stream().mapToDouble(f -> f.bonus).sum() + (core == null ? 0 : CORE_BONUS[core.ordinal()]); }
 
     /** Sum of all bonuses to one stat. */
     public double stat(Stat stat) {
@@ -275,6 +284,8 @@ public class Cultivation {
         changed |= isNew;
         return isNew;
     }
+
+    public boolean hasDiscovered(String what) { return discoveries.contains(what); }
 
     public Component title() {
         return Component.translatable("stage.endlessheavens." + stage, realm.displayName()).withColor(realm.color);
