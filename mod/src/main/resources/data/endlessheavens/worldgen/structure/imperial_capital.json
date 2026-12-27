@@ -1,0 +1,23 @@
+{
+  "type": "endlessheavens:site",
+  "biomes": "#endlessheavens:has_structure/imperial_capital",
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "site": "imperial_capital",
+  "rough": 60,
+  "lowest": 64,
+  "floating": false,
+  "kind": "capital",
+  "grid": {
+    "spacing": 84,
+    "separation": 44,
+    "salt": 676510832,
+    "step": 7
+  }
+}

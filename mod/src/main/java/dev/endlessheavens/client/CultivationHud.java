@@ -54,7 +54,7 @@ final class CultivationHud {
         double dx = s.tracked.getX() - mc.player.getX(), dz = s.tracked.getZ() - mc.player.getZ();
         double turn = Math.toDegrees(Math.atan2(-dx, dz)) - mc.player.getYRot();
         String arrow = ARROWS[Math.floorMod(Math.round((float) turn / 45), 8)];
-        g.drawString(mc.font, Component.literal(arrow + " ").append(Component.translatable(s.trackedName)).append(" " + (int) Math.sqrt(dx * dx + dz * dz) + " m"), X, y, 0xC9A24B);
+        g.drawString(mc.font, Component.literal(arrow + " ").append(dev.endlessheavens.world.Settlement.named(s.trackedName)).append(" " + (int) Math.sqrt(dx * dx + dz * dz) + " m"), X, y, 0xC9A24B);
     }
 
     /** Technique slots to the right of the hotbar, with their keys and remaining waiting time. */

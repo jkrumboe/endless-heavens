@@ -12,5 +12,6 @@
   "site": "fallen_palace",
   "rough": 80,
   "lowest": 100,
-  "floating": true
+  "floating": true,
+  "kind": ""
 }

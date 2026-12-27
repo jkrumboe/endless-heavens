@@ -545,13 +545,62 @@ public class ModTests {
             if (!(e.getValue() instanceof dev.endlessheavens.world.SiteStructure s)) continue;
             sites++;
             var site = dev.endlessheavens.world.Site.get(s.site());
-            h.assertTrue(site.width() <= 256 && site.depth() <= 256, s.site() + " is too large for the game");
+            int starts = s.starts(); // the game looks 8 chunks far from every start
+            h.assertTrue(starts == 0 ? site.width() <= 256 && site.depth() <= 256 : site.width() / 2 <= starts * 16 + 120 && starts <= 9, s.site() + " is too large for the game");
             for (int i = 0; i < site.tileCount(); i++) {
                 var template = h.getLevel().getServer().getStructureManager().get(EndlessHeavens.id("site/" + s.site() + "/" + site.tile(i)));
                 h.assertTrue(template.isPresent() && template.get().getSize().getX() > 0, s.site() + " lacks the tile " + site.tile(i));
             }
         }
-        h.assertTrue(sites == 12, "expected 12 settlements, found " + sites);
+        h.assertTrue(sites == 25, "expected 25 settlements, found " + sites);
+        h.succeed();
+    }
+
+    /** All starts of a giant city must agree on its middle, and every legend must have its texts. */
+    @GameTest(template = ARENA)
+    public static void giantsStandTogether(GameTestHelper h) {
+        var grid = new dev.endlessheavens.world.SpreadPlacement.Grid(84, 44, 12345, 7);
+        int giants = 0;
+        for (int x = -250; x < 250; x++) for (int z = -250; z < 250; z++) {
+            var middle = grid.middle(99, x, z);
+            if (middle == null || middle.x != x || middle.z != z) continue;
+            giants++;
+            for (int i = -7; i <= 7; i += 7) for (int k = -7; k <= 7; k += 7) h.assertTrue(middle.equals(grid.middle(99, x + i, z + k)), "a start has lost its middle");
+            h.assertTrue(grid.middle(99, x + 1, z) == null, "too many starts");
+        }
+        h.assertTrue(giants > 20 && giants < 60, "giants: " + giants);
+        var texts = net.minecraft.locale.Language.getInstance();
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (int i = 0; i < 600; i++) {
+            var town = new dev.endlessheavens.world.Settlement(i % 2 == 0 ? "town" : "city", i % 3 == 0, 7, i * 400, i * -272);
+            names.add(town.name().getString());
+            h.assertTrue(town.history().size() == 3 && town.equals(new dev.endlessheavens.world.Settlement(town.kind(), town.above(), 7, town.x(), town.z())), "history");
+            for (Component c : town.history()) h.assertTrue(texts.has(((net.minecraft.network.chat.contents.TranslatableContents) c.getContents()).getKey()), "missing text " + c);
+            for (String key : town.key().split("\\|")) h.assertTrue(texts.has(key), "missing name " + key);
+            h.assertTrue(texts.has(((net.minecraft.network.chat.contents.TranslatableContents) town.kindName().getContents()).getKey()), "missing kind");
+        }
+        h.assertTrue(texts.has("guide.endlessheavens.25.text") && !texts.has("guide.endlessheavens.26.text"), "the guide has another number of pages than its screen");
+        h.assertTrue(names.size() > 230, "only " + names.size() + " different names");
+        h.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void livesBeginDifferently(GameTestHelper h) {
+        var texts = net.minecraft.locale.Language.getInstance();
+        for (dev.endlessheavens.cultivation.Birth b : dev.endlessheavens.cultivation.Birth.values()) {
+            for (String part : new String[] {"", ".family", ".story", ".talk.0", ".talk.1", ".advice"}) h.assertTrue(texts.has("birth.endlessheavens." + b.id() + part), "missing text " + b.id() + part);
+            ServerPlayer p = player(h, 4.5, 4.5);
+            Cultivation c = CultivationLogic.get(p);
+            h.assertTrue(c.isUnborn(), "new characters should be asked");
+            dev.endlessheavens.cultivation.Births.begin(p, b.ordinal());
+            h.assertTrue(c.birth() == b && c.realm() == b.realm && c.stage() == b.stage, b + " has the wrong realm " + c.realm());
+            h.assertTrue(p.getInventory().countItem(ModItems.SPIRIT_STONE.get()) == b.stones, b + " has the wrong purse");
+            for (ItemStack s : b.goods()) h.assertTrue(p.getInventory().countItem(s.getItem()) == s.getCount(), b + " lacks " + s);
+            dev.endlessheavens.cultivation.Births.begin(p, 0);
+            h.assertTrue(c.birth() == b, "nobody is born twice");
+            h.assertTrue(Cultivation.load(c.save()).birth() == b, "the birth is lost when saving");
+            h.getLevel().getServer().getPlayerList().remove(p);
+        }
         h.succeed();
     }
 

@@ -10,7 +10,14 @@
     }
   },
   "site": "sky_city",
-  "rough": 90,
+  "rough": 120,
   "lowest": 100,
-  "floating": true
+  "floating": true,
+  "kind": "city",
+  "grid": {
+    "spacing": 58,
+    "separation": 40,
+    "salt": 175176625,
+    "step": 7
+  }
 }

@@ -38,6 +38,8 @@ public class ScreenshotRun {
     private static final List<Step> steps = new ArrayList<>();
     private static int next, wait = 60, repeats;
     private static boolean repeat;
+    /** Otherwise the question where to be born would get in the way of the script. */
+    static boolean birthWanted;
 
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
@@ -65,8 +67,10 @@ public class ScreenshotRun {
             return;
         }
         if (mc.player == null || mc.level == null) return;
+        if (mc.screen instanceof dev.endlessheavens.client.screen.BirthScreen && !birthWanted) mc.setScreen(null);
         if (steps.isEmpty()) {
-            if (TOUR) WorldTour.plan(mc);
+            if (TOUR && System.getProperty("endlessheavens.only", "").contains("birth")) BirthRun.plan(mc);
+            else if (TOUR) WorldTour.plan(mc);
             else if (MULTI.equals("host")) MultiRun.host(mc);
             else if (MULTI.equals("guest")) MultiRun.guest(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("techniques")) TechniqueGallery.plan(mc);

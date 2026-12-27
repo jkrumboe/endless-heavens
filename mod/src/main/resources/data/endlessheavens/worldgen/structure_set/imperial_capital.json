@@ -1,0 +1,16 @@
+{
+  "placement": {
+    "type": "endlessheavens:spread",
+    "spacing": 84,
+    "separation": 44,
+    "salt": 676510832,
+    "step": 7,
+    "avoid": []
+  },
+  "structures": [
+    {
+      "structure": "endlessheavens:imperial_capital",
+      "weight": 1
+    }
+  ]
+}

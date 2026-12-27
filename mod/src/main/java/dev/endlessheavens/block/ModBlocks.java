@@ -44,6 +44,9 @@ public final class ModBlocks {
             .mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops().strength(6F, 1200F).sound(SoundType.DEEPSLATE).noOcclusion().pushReaction(PushReaction.BLOCK)
             .lightLevel(s -> s.getValue(TestingStoneBlock.LIT) == 0 ? 3 : 5 + 2 * s.getValue(TestingStoneBlock.LIT))));
 
+    public static final DeferredBlock<ChronicleBlock> CHRONICLE = block("chronicle_stele", () -> new ChronicleBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(6F, 1200F).sound(SoundType.STONE).noOcclusion().pushReaction(PushReaction.BLOCK).lightLevel(s -> 5)));
+
     /** Cannot be broken by hand: a sect ends through its own pages. */
     public static final DeferredBlock<SectBannerBlock> SECT_BANNER = block("sect_banner", () -> new SectBannerBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_RED).strength(-1F, 3600000F).noLootTable().sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 9).pushReaction(PushReaction.BLOCK)));

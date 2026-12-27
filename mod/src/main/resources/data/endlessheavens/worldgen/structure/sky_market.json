@@ -10,7 +10,8 @@
     }
   },
   "site": "sky_market",
-  "rough": 80,
+  "rough": 90,
   "lowest": 100,
-  "floating": true
+  "floating": true,
+  "kind": "town"
 }

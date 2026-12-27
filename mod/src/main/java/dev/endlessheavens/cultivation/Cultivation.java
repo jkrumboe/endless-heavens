@@ -56,6 +56,9 @@ public class Cultivation {
     private final List<Foundation> foundations = new ArrayList<>();
     private final Set<String> discoveries = new HashSet<>();
 
+    /** The life this character was born into: empty for characters from before births existed. */
+    String birth = "";
+
     /** Sect, rank, reputation and mission. */
     public Standing standing = new Standing();
     /** Set while the player is on their own sect's grounds, where a formation gathers Qi. */
@@ -91,6 +94,9 @@ public class Cultivation {
 
     /** Qi density where the player stands. Kept here so the screen can show it. */
     public float density = 1;
+
+    /** Not saved: so that a name is only shown when somebody arrives. */
+    @Nullable dev.endlessheavens.world.Settlement lastTown;
 
     // Not saved: these reset on death and when leaving the world.
     int strikesLeft;
@@ -134,6 +140,7 @@ public class Cultivation {
         tag.put("minorRoots", minor);
         if (grade != null) tag.putString("grade", grade.id());
         tag.putBoolean("tested", tested);
+        tag.putString("birth", birth);
         if (constitution != null) tag.putString("constitution", constitution.id());
         tag.putString("manual", manual.getSerializedName());
         tag.putIntArray("meridians", meridians.clone());
@@ -176,6 +183,7 @@ public class Cultivation {
         for (Tag t : tag.getList("minorRoots", Tag.TAG_STRING)) for (SpiritRoot r : SpiritRoot.values()) if (r.getSerializedName().equals(t.getAsString())) c.minorRoots.add(r);
         c.grade = RootGrade.byName(tag.getString("grade"));
         c.tested = tag.getBoolean("tested") && c.grade != null;
+        c.birth = tag.getString("birth");
         c.constitution = Constitution.byName(tag.getString("constitution"));
         for (Manual m : Manual.values()) if (m.getSerializedName().equals(tag.getString("manual"))) c.manual = m;
         int[] opened = tag.getIntArray("meridians");
@@ -229,6 +237,10 @@ public class Cultivation {
     /** Unknown grades count as Black, which changes nothing. */
     public RootGrade grade() { return grade == null ? RootGrade.BLACK : grade; }
     public boolean isTested() { return tested; }
+    @Nullable public Birth birth() { return Birth.byId(birth); }
+    /** Has not chosen a life yet. */
+    public boolean isUnborn() { return birth.equals(Birth.PENDING); }
+    public boolean isBornAbove() { return birth() != null && birth().above; }
     public boolean hasElement(SpiritRoot r) { return root == r || minorRoots.contains(r); }
     /** One element draws in Qi without a quarrel. Five of them argue about every breath. */
     public double purity() { return root == SpiritRoot.NONE ? 0 : new double[] {0.1, 0, -0.05, -0.1, -0.15}[Math.min(minorRoots.size(), 4)]; }

@@ -22,6 +22,11 @@ public final class Config {
             .comment("Whether very tough mobs (80+ and 150+ max health) count as higher realms.")
             .define("powerfulMobsHaveRealms", true);
 
+    public enum BirthMode { CHOOSE, RANDOM, OFF }
+    public static final ModConfigSpec.EnumValue<BirthMode> BIRTH = BUILDER
+            .comment("How new characters are born. CHOOSE: the player picks a life, RANDOM: heaven decides, OFF: everybody begins at the world's spawn with nothing.")
+            .defineEnum("birth", BirthMode.CHOOSE);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

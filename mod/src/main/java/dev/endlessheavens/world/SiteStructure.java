@@ -22,6 +22,8 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -37,26 +39,36 @@ public class SiteStructure extends Structure {
             Codec.STRING.fieldOf("site").forGetter(s -> s.site),
             Codec.INT.optionalFieldOf("rough", 16).forGetter(s -> s.rough),
             Codec.INT.optionalFieldOf("lowest", 64).forGetter(s -> s.lowest),
-            Codec.BOOL.optionalFieldOf("floating", false).forGetter(s -> s.floating)).apply(i, SiteStructure::new));
+            Codec.BOOL.optionalFieldOf("floating", false).forGetter(s -> s.floating),
+            Codec.STRING.optionalFieldOf("kind", "").forGetter(s -> s.kind),
+            SpreadPlacement.Grid.MAP.codec().optionalFieldOf("grid").forGetter(s -> s.grid)).apply(i, SiteStructure::new));
 
     private final String site;
     /** How uneven the land may be, in blocks. */
     private final int rough, lowest;
     /** Brings its own island and does not need any ground. */
     private final boolean floating;
+    /** village, town, city or capital. Empty for everything where no citizens live. */
+    private final String kind;
+    /** Only for places that are too large for one start. */
+    private final Optional<SpreadPlacement.Grid> grid;
 
-    public SiteStructure(StructureSettings settings, String site, int rough, int lowest, boolean floating) {
+    public SiteStructure(StructureSettings settings, String site, int rough, int lowest, boolean floating, String kind, Optional<SpreadPlacement.Grid> grid) {
         super(settings);
         this.site = site;
         this.rough = rough;
         this.lowest = lowest;
         this.floating = floating;
+        this.kind = kind;
+        this.grid = grid;
     }
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
         Site s = Site.get(site);
-        BlockPos middle = c.chunkPos().getMiddleBlockPosition(0);
+        ChunkPos start = grid.isEmpty() ? c.chunkPos() : grid.get().middle(c.seed(), c.chunkPos().x, c.chunkPos().z);
+        if (start == null) return Optional.empty();
+        BlockPos middle = start.getMiddleBlockPosition(0);
         // The game checks the biome last, but it is much cheaper than looking at the land, and most places fail here.
         if (!c.validBiome().test(c.biomeSource().getNoiseBiome(middle.getX() >> 2, 100 >> 2, middle.getZ() >> 2, c.randomState().sampler()))) return Optional.empty();
         int bottom = c.heightAccessor().getMinBuildHeight();
@@ -69,7 +81,13 @@ public class SiteStructure extends Structure {
         if (heights[0] <= bottom + 20 || heights[44] - heights[4] > rough) return Optional.empty();
         int base = Math.max(lowest, heights[24]);
         // The front of the template is in the south. Turn it to where the way in is most even.
-        List<Rotation> rotations = Util.toShuffledList(Arrays.stream(Rotation.values()), c.random());
+        RandomSource dice = c.random();
+        if (grid.isPresent()) { // every start has to come to the same result
+            WorldgenRandom same = new WorldgenRandom(new LegacyRandomSource(0));
+            same.setLargeFeatureSeed(c.seed(), start.x, start.z);
+            dice = same;
+        }
+        List<Rotation> rotations = Util.toShuffledList(Arrays.stream(Rotation.values()), dice);
         Rotation best = rotations.getFirst();
         int bestStep = Integer.MAX_VALUE;
         if (!floating) for (Rotation r : rotations) {
@@ -82,20 +100,33 @@ public class SiteStructure extends Structure {
         }
         BlockPos centre = middle.atY(base);
         Rotation rotation = best;
-        return Optional.of(new GenerationStub(centre, builder -> addPieces(builder, site, centre, rotation)));
+        return Optional.of(new GenerationStub(centre, builder -> addPieces(builder, site, centre, rotation, c.chunkPos().x - start.x, c.chunkPos().z - start.z, grid.map(SpreadPlacement.Grid::step).orElse(0))));
     }
 
     private static int ground(GenerationContext c, int x, int z) {
         return c.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, c.heightAccessor(), c.randomState());
     }
 
-    private static void addPieces(StructurePiecesBuilder builder, String site, BlockPos centre, Rotation rotation) {
+    private static void addPieces(StructurePiecesBuilder builder, String site, BlockPos centre, Rotation rotation, int dx, int dz, int step) {
         Site s = Site.get(site);
-        builder.addPiece(new Land(site, centre, rotation, s.box(centre, rotation, 0, -24, 0, s.width, s.top + 24, s.depth)));
-        for (int i = 0; i < s.tiles.length; i++) builder.addPiece(new Tile(site, i, centre, rotation, s.tileBox(i, centre, rotation)));
+        BoundingBox all = s.box(centre, rotation, 0, -24, 0, s.width, s.top + 24, s.depth);
+        if (step > 0) {
+            int x = centre.getX(), z = centre.getZ(), half = step * 8;
+            all = new BoundingBox(dx < 0 ? all.minX() : x + (dx > 0 ? half : -half), all.minY(), dz < 0 ? all.minZ() : z + (dz > 0 ? half : -half),
+                    dx > 0 ? all.maxX() : x + (dx < 0 ? -half : half) - 1, all.maxY(), dz > 0 ? all.maxZ() : z + (dz < 0 ? -half : half) - 1);
+        }
+        builder.addPiece(new Land(site, centre, rotation, all));
+        for (int i = 0; i < s.tiles.length; i++) {
+            BoundingBox tile = s.tileBox(i, centre, rotation);
+            if (all.isInside(tile.getCenter().atY(all.minY()))) builder.addPiece(new Tile(site, i, centre, rotation, tile));
+        }
     }
 
     public String site() { return site; }
+    public String kind() { return kind; }
+    public boolean isAbove() { return floating; }
+    /** How many chunks lie between the starts of a giant place, 0 for all others. */
+    public int starts() { return grid.map(SpreadPlacement.Grid::step).orElse(0); }
 
     /** During world generation: whether a settlement will stand here. Ores and caves far below are not affected. */
     public static boolean isBuiltUp(WorldGenLevel level, BlockPos pos) {
@@ -161,6 +192,10 @@ public class SiteStructure extends Structure {
             int i = index(s, pos.getX(), pos.getZ());
             return i >= 0 && s.material[i] >= 0 && s.blend[i] < 12;
         }
+
+        public BlockPos centre() { return centre; }
+        /** From the middle to the edge of what is built on. */
+        public int reach() { return Site.get(site).width / 2 - 16; }
 
         /** Where the main gate looks. */
         public net.minecraft.world.phys.Vec3 front() { return net.minecraft.world.phys.Vec3.atLowerCornerOf(new BlockPos(0, 0, 1).rotate(rotation)); }

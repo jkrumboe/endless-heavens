@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 /** Flies to every region and building of the Jianghu and takes pictures. */
 final class WorldTour {
     private static final String[] REGIONS = {"cloud_pillars", "bamboo_sea", "plum_valley", "jade_lakes", "ashen_wasteland", "blood_marsh"};
-    private static final String[] PLACES = {"shrine", "tomb", "bandit_fort", "village", "town", "great_city", "giant_sword", "azure_cloud", "thousand_shadows", "crimson_moon", "iron_mountain", "hundred_herbs", "sealed_gate"};
+    private static final String[] PLACES = {"shrine", "tomb", "bandit_fort", "village", "village_jade", "village_fort", "village_marsh", "town", "town_jade", "town_azure", "town_fort", "town_marsh", "great_city", "great_city_jade", "great_city_azure", "great_city_fort", "imperial_capital", "giant_sword", "azure_cloud", "thousand_shadows", "crimson_moon", "iron_mountain", "hundred_herbs", "sealed_gate"};
     private static BlockPos target = BlockPos.ZERO;
 
     static void plan(Minecraft mc) {
@@ -56,7 +56,7 @@ final class WorldTour {
         places(mc, part.isEmpty() ? "" : "(" + part + ")", SPIRIT_PLACES);
     }
 
-    private static final String[] SPIRIT_REGIONS = {"heavenly_plains", "maple_sea", "star_forest", "thunder_peaks"}, SPIRIT_PLACES = {"sky_city", "nine_heavens", "sky_market", "fallen_palace"};
+    private static final String[] SPIRIT_REGIONS = {"heavenly_plains", "maple_sea", "star_forest", "thunder_peaks"}, SPIRIT_PLACES = {"sky_city", "sky_capital", "nine_heavens", "sky_market", "sky_market_gold", "fallen_palace"};
 
     private static void find(ServerLevel level, String[] places) {
         BlockPos spawn = level.getServer().overworld().getSharedSpawnPos();
@@ -120,7 +120,7 @@ final class WorldTour {
                 EndlessHeavens.LOGGER.info("SHOTRUN place {} at {}", place, found == null ? "NOWHERE" : found.getFirst().toShortString());
                 if (found != null) go(p, found.getFirst(), 0, 45);
             }));
-            step(dev.endlessheavens.world.Site.exists(place) ? place.endsWith("city") ? 700 : 320 : 120, () -> server(mc, p -> {
+            step(dev.endlessheavens.world.Site.exists(place) ? isGiant(place) ? 1300 : place.contains("city") ? 700 : 320 : 120, () -> server(mc, p -> {
                 var start = p.serverLevel().structureManager().startsForStructure(new net.minecraft.world.level.ChunkPos(target), s -> true).stream()
                         .filter(s -> p.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(s.getStructure()).getPath().equals(place)).findFirst();
                 if (start.isEmpty()) { EndlessHeavens.LOGGER.error("SHOTRUN {} is missing", place); return; }
@@ -130,6 +130,12 @@ final class WorldTour {
                 front = start.get().getPieces().getFirst() instanceof dev.endlessheavens.world.SiteStructure.Land land ? land.front() : new Vec3(0, 0, 1);
                 half = Math.min(box.getXSpan(), box.getZSpan()) / 2.0 - 16;
                 double size = Math.max(box.getXSpan(), box.getZSpan());
+                if (start.get().getPieces().getFirst() instanceof dev.endlessheavens.world.SiteStructure.Land land) {
+                    middle = Vec3.atLowerCornerOf(land.centre());
+                    half = land.reach();
+                    var town = dev.endlessheavens.world.Settlement.of(p.serverLevel(), start.get());
+                    if (town != null) EndlessHeavens.LOGGER.info("SHOTRUN {} is called {}", place, town.name().getString());
+                }
                 Vec3 eye = middle.add(size * 0.45, size * 0.45 + 5, size * 0.85);
                 viewed = middle;
                 if (site) eye = middle.add(front.scale(half * 1.55)).add(new Vec3(-front.z, 0, front.x).scale(half * 0.5)).add(0, half * 0.75 + 12, 0);
@@ -196,7 +202,7 @@ final class WorldTour {
                         .ifPresentOrElse(m -> { Vec3 d = place.equals("sky_market") ? front.reverse() : front; look(p, m.getEyePosition().add(d.scale(15)).add(d.z * 4, 3, -d.x * 4), m.getEyePosition()); EndlessHeavens.LOGGER.info("SHOTRUN auction grade {} at {} yaw {}", m.grade(), m.blockPosition(), m.getYRot()); }, () -> EndlessHeavens.LOGGER.error("SHOTRUN no auctioneer"))));
                 step(5, () -> shot(mc, "p_" + place + "_auction"));
             }
-            if (!place.equals("great_city") && !place.equals("sky_city") && place.contains("_") && !place.equals("bandit_fort") && !place.equals("giant_sword") && !place.equals("fallen_palace")) { // walk up to the elder
+            if (!place.contains("city") && !place.contains("capital") && !place.startsWith("village") && !place.startsWith("town") && !place.startsWith("sky") && place.contains("_") && !place.equals("bandit_fort") && !place.equals("giant_sword") && !place.equals("fallen_palace")) { // walk up to the elder
                 step(30, () -> server(mc, p -> p.serverLevel().getEntitiesOfClass(SectMember.class, p.getBoundingBox().inflate(250), m -> m.getRole() == SectMember.Role.ELDER).stream().findFirst()
                         .ifPresent(m -> look(p, m.getEyePosition().add(4, 2, 9), m.getEyePosition()))));
                 step(5, () -> shot(mc, "p_" + place + "_yard"));
@@ -204,10 +210,13 @@ final class WorldTour {
         }
     }
 
+    private static boolean isGiant(String place) { return place.endsWith("capital") || place.equals("sky_city"); }
+
     private static Vec3 viewed, front, floors;
     private static double half;
 
     private static Vec3 ground(ServerPlayer p, Vec3 at, double above) {
+        p.serverLevel().getChunk(BlockPos.containing(at)); // or its height is not known yet
         return new Vec3(at.x, p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(at.x), (int) Math.floor(at.z)) + above, at.z);
     }
 

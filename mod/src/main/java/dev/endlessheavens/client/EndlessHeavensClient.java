@@ -184,6 +184,9 @@ public class EndlessHeavensClient {
         else Minecraft.getInstance().setScreen(new ShopScreen(shop));
     }
 
+    public static void openStory(Network.StoryPayload story) { Minecraft.getInstance().setScreen(new dev.endlessheavens.client.screen.StoryScreen(story)); }
+    public static void openBirth() { Minecraft.getInstance().setScreen(new dev.endlessheavens.client.screen.BirthScreen()); }
+
     public static void openDialogue(Network.DialoguePayload page) { Minecraft.getInstance().setScreen(new DialogueScreen(page)); }
 
     /** In the Spirit World the clouds lie below the islands. */
@@ -274,7 +277,7 @@ public class EndlessHeavensClient {
         }
         Minecraft.getInstance().player.getData(EndlessHeavens.CULTIVATION).tickCooldowns();
         if (pressed(BREAKTHROUGH)) Network.send(Network.Action.BREAKTHROUGH, 0, 0);
-        if (pressed(SCREEN)) Minecraft.getInstance().setScreen(new CultivationScreen());
+        if (pressed(SCREEN)) Minecraft.getInstance().setScreen(Minecraft.getInstance().player.getData(EndlessHeavens.CULTIVATION).isUnborn() ? new dev.endlessheavens.client.screen.BirthScreen() : new CultivationScreen());
     }
 
     /** Players have an aura too. Your own is only drawn when you can see yourself. */

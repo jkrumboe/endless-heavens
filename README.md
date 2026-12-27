@@ -26,7 +26,8 @@ All keys can be changed in the controls menu.
 - **Constitutions:** eleven kinds of body, from mortal to primal chaos, that wake as you train
 - **Techniques** learned from scrolls, each with its own seal, with mastery, parrying, sword flight, soul travel and domains
 - **The Jianghu:** six regions, spirit veins, shrines, tombs, bandit forts, spirit beasts
-- **Villages, towns and great cities** with citizens, guards, inns, shops, a palace and auction houses
+- **Villages, towns, great cities and capitals** in many styles, with citizens, guards, inns, shops, palaces and auction houses. The higher the realm, the larger the city, and each has a name and a history of its own
+- **Twelve births:** poor, modest or rich, in the Mortal or the Spirit World, each with a story, a home, belongings and family
 - **Treasure halls** in cities and sects, throne halls and living quarters for those who rule them
 - **Building blocks** in their own creative tab: curved tile roofs in five colours, pillars, brackets, lanterns, marble, furniture, sect emblems and monuments
 - **Six sects** with trials, ranks, missions, libraries, tournaments and war
@@ -38,10 +39,10 @@ All keys can be changed in the controls menu.
 
 ## Commands
 - `/sect rename <name>` renames your own sect.
-- `/cultivation set <realm 1-6> <stage 1-3>`, `fill`, `root <element>`, `grade <grade>`, `reset` are for testing and need cheats.
+- `/cultivation set <realm 1-6> <stage 1-3>`, `fill`, `root <element>`, `grade <grade>`, `birth` (choose a new life), `reset` are for testing and need cheats.
 
 ## Settings
-`serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage.
+`serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage, and how new characters are born (`CHOOSE`, `RANDOM`, `OFF`).
 
 ## For development
 | Script (in `mod/`) | Does |

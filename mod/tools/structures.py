@@ -139,9 +139,10 @@ STRUCTURES = {
 GREAT = {"sealed_gate": 3}   # the others are in sites.py
 
 def salt(name): return sum(ord(c) * 7919 ** (i % 3) for i, c in enumerate(name)) % 2000000000
-def structure_set(name, spacing, separation, structures, near=None):
-    write_json(D + f"worldgen/structure_set/{name}.json", {"placement": {"type": "minecraft:random_spread", "salt": salt(name), "spacing": spacing, "separation": separation,
-        **({"exclusion_zone": {"other_set": M + near, "chunk_count": 11}} if near else {})}, "structures": [{"structure": M + n, "weight": w} for n, w in structures]})
+def structure_set(name, spacing, separation, structures):
+    """Small places. They keep away from everything large."""
+    write_json(D + f"worldgen/structure_set/{name}.json", {"placement": {"type": M + "spread", "salt": salt(name), "spacing": spacing, "separation": separation,
+        "avoid": [{"other_set": M + "great_places", "chunk_count": 11}, {"other_set": M + "imperial_capital", "chunk_count": 14}]}, "structures": [{"structure": M + n, "weight": w} for n, w in structures]})
 
 def add_structure(name, build, spacing, separation, ours, normal, adaptation, start=0):
     build().save(D + f"structure/{name}.nbt")
@@ -154,7 +155,7 @@ def add_structure(name, build, spacing, separation, ours, normal, adaptation, st
         "element_type": "minecraft:single_pool_element", "location": M + name, "processors": "minecraft:empty", "projection": "rigid"}}]})
     write_json(D + f"worldgen/structure/{name}.json", {"type": "minecraft:jigsaw", **common, "spawn_overrides": {}, "max_distance_from_center": 80, "project_start_to_heightmap": "WORLD_SURFACE_WG",
         "size": 1, "start_height": {"absolute": start}, "start_pool": M + name, "use_expansion_hack": False})
-    structure_set(name, spacing, separation, [(name, 1)], "great_places")
+    structure_set(name, spacing, separation, [(name, 1)])
 
 # --- Loot --------------------------------------------------------------------------------------
 def entry(item, weight=1, lo=1, hi=1, component=None):

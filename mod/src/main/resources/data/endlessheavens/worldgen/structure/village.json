@@ -12,5 +12,6 @@
   "site": "village",
   "rough": 16,
   "lowest": 64,
-  "floating": false
+  "floating": false,
+  "kind": "village"
 }

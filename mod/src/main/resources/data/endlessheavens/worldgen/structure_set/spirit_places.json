@@ -1,15 +1,21 @@
 {
   "placement": {
-    "type": "minecraft:random_spread",
+    "type": "endlessheavens:spread",
+    "spacing": 25,
+    "separation": 16,
     "salt": 968931098,
-    "spacing": 30,
-    "separation": 16
+    "avoid": [
+      {
+        "other_set": "endlessheavens:sky_capital",
+        "chunk_count": 23
+      },
+      {
+        "other_set": "endlessheavens:sky_city",
+        "chunk_count": 20
+      }
+    ]
   },
   "structures": [
-    {
-      "structure": "endlessheavens:sky_city",
-      "weight": 3
-    },
     {
       "structure": "endlessheavens:nine_heavens",
       "weight": 3
@@ -19,8 +25,12 @@
       "weight": 4
     },
     {
+      "structure": "endlessheavens:sky_market_gold",
+      "weight": 4
+    },
+    {
       "structure": "endlessheavens:fallen_palace",
-      "weight": 3
+      "weight": 2
     }
   ]
 }

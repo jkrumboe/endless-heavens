@@ -83,6 +83,9 @@ public class EndlessHeavens {
 
     private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
+    private static final DeferredRegister<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<?>> PLACEMENTS = DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, MODID);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<?>, net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<dev.endlessheavens.world.SpreadPlacement>> SPREAD =
+            PLACEMENTS.register("spread", () -> () -> dev.endlessheavens.world.SpreadPlacement.CODEC);
     public static final DeferredHolder<StructureType<?>, StructureType<PlaceStructure>> PLACE_STRUCTURE = STRUCTURES.register("place", () -> () -> PlaceStructure.CODEC);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> PLACE_PIECE = PIECES.register("place", () -> PlaceStructure.Piece::new);
     public static final DeferredHolder<StructureType<?>, StructureType<SiteStructure>> SITE_STRUCTURE = STRUCTURES.register("site", () -> () -> SiteStructure.CODEC);
@@ -136,6 +139,7 @@ public class EndlessHeavens {
         dev.endlessheavens.effect.Qi.TYPES.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         STRUCTURES.register(modBus);
+        PLACEMENTS.register(modBus);
         PIECES.register(modBus);
         dev.endlessheavens.block.DecoBlocks.init();
         ModBlocks.BLOCKS.register(modBus);

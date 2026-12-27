@@ -3,7 +3,6 @@ package dev.endlessheavens.entity;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.cultivation.RootTest;
 import dev.endlessheavens.cultivation.CultivationLogic;
-import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.craft.WeaponItem;
 import dev.endlessheavens.sect.Dialogue;
@@ -11,16 +10,16 @@ import dev.endlessheavens.sect.Dialogue.Page;
 import dev.endlessheavens.sect.Sect;
 import dev.endlessheavens.sect.SectLogic;
 import dev.endlessheavens.technique.Technique;
+import dev.endlessheavens.world.Settlement;
 import dev.endlessheavens.world.SpiritWorld;
+import dev.endlessheavens.cultivation.Birth;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -53,7 +52,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 
 /** The people of towns and cities. They walk about, know the way, and call the guards if somebody attacks them. */
 public class Citizen extends CultivatorMob {
-    public enum Kind { CITIZEN, GUARD, MONK, CHILD, LORD }
+    public enum Kind { CITIZEN, GUARD, MONK, CHILD, LORD, FAMILY }
     public static final int LOOKS = 10, LINES = 12;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.INT);
@@ -106,6 +105,20 @@ public class Citizen extends CultivatorMob {
         };
     }
 
+    private String birth = "";
+
+    /** Whose family this is, or empty. */
+    public String birth() { return birth; }
+
+    /** Becomes whoever raised the people with this birth. */
+    public void raise(Birth b) {
+        birth = b.id();
+        setRealm(Realm.byIndex(b.above ? 3 : 1));
+        setKind(Kind.FAMILY);
+        setCustomName(b.text(".family"));
+        restrictTo(blockPosition(), 5);
+    }
+
     public void setKind(Kind kind) {
         entityData.set(KIND, kind.ordinal());
         refreshDimensions();
@@ -142,7 +155,7 @@ public class Citizen extends CultivatorMob {
         SpawnGroupData result = super.finalizeSpawn(level, difficulty, type, data);
         entityData.set(LOOK, random.nextInt(LOOKS));
         setPersistenceRequired();
-        restrictTo(blockPosition(), getKind() == Kind.LORD ? 4 : getKind() == Kind.GUARD ? 12 : 22);
+        restrictTo(blockPosition(), getKind() == Kind.LORD ? 4 : getKind() == Kind.FAMILY ? 5 : getKind() == Kind.GUARD ? 12 : 22);
         return result;
     }
 
@@ -169,7 +182,37 @@ public class Citizen extends CultivatorMob {
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
+    /** Whoever raised the player knows what comes next. */
+    private Page familyPage(Birth b) {
+        return new Page(b.text(".talk." + random.nextInt(2))).option("option.advice", q -> {
+            var sects = java.util.Arrays.stream(Sect.values()).filter(s -> s.isAbove() == b.above && !s.equals(Sect.CRIMSON_MOON)).toList();
+            for (int i = 0, first = random.nextInt(sects.size()); i < sects.size(); i++) if (SectLogic.home(q, sects.get((first + i) % sects.size()))) break;
+            return new Page(b.text(".advice")).leave();
+        });
+    }
+
+    private Page history(Settlement here, int part) {
+        Page page = new Page(here.history().get(part));
+        if (part < 2) page.option(part == 0 ? "option.more" : "option.today", q -> history(here, part + 1));
+        return page.leave();
+    }
+
+    /** People notice where somebody comes from. */
+    @Nullable
+    private static String origin(@Nullable Birth b, boolean above) {
+        if (b == null) return null;
+        if (b.above != above) return b.above ? "above" : null;
+        return b.wealth == Birth.Wealth.COMMON ? null : b.wealth.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
     private Page greet(ServerPlayer p) {
+        Birth own = CultivationLogic.get(p).birth();
+        Settlement here = Settlement.at(p.serverLevel(), blockPosition());
+        if (getKind() == Kind.FAMILY && own != null && own.id().equals(birth)) {
+            Page family = familyPage(own);
+            if (here != null) family.option("option.ask_history", q -> history(here, 0));
+            return family.leave();
+        }
         String place = SpiritWorld.is(level()) ? "spirit" : "jianghu";
         Page page = Page.of(switch (getKind()) {
             case GUARD -> "citizen.guard." + random.nextInt(4);
@@ -180,16 +223,20 @@ public class Citizen extends CultivatorMob {
         });
         String mood = RootTest.mood(CultivationLogic.get(p)); // word gets around
         if (!mood.isEmpty() && !mood.equals("plain") && random.nextInt(3) == 0) page = Page.of("root.citizen." + mood + "." + random.nextInt(2));
+        String origin = origin(own, SpiritWorld.is(level()));
+        if (origin != null && getKind() == Kind.CITIZEN && random.nextInt(4) == 0) page = Page.of("birth." + origin + "." + random.nextInt(2));
         if (getKind() == Kind.CHILD) return page.leave();
+        if (here != null) page.option("option.ask_history", q -> history(here, 0));
         page.option("option.ask_sect", q -> {
             Sect[] sects = Sect.values();
             int first = random.nextInt(sects.length);
             for (int i = 0; i < sects.length; i++) if (SectLogic.home(q, sects[(first + i) % sects.length])) return Page.of("citizen.way", Component.translatable("sect.endlessheavens." + sects[(first + i) % sects.length].getSerializedName())).leave();
             return Page.of("citizen.no_way").leave();
         });
-        String city = SpiritWorld.is(level()) ? "sky_city" : "great_city";
-        return page.option("option.ask_city", q -> SectLogic.find(q, ResourceKey.create(Registries.STRUCTURE, EndlessHeavens.id(city)), "place.endlessheavens." + city)
-                ? Page.of("citizen.way", Component.translatable("place.endlessheavens." + city)).leave() : Page.of("citizen.no_way").leave()).leave();
+        return page.option("option.ask_city", q -> {
+            Component city = Settlement.track(q);
+            return city == null ? Page.of("citizen.no_way").leave() : Page.of("citizen.way", city).leave();
+        }).leave();
     }
 
     // --- Saving ---
@@ -199,6 +246,7 @@ public class Citizen extends CultivatorMob {
         super.addAdditionalSaveData(tag);
         tag.putInt("Kind", getKind().ordinal());
         tag.putInt("Look", entityData.get(LOOK));
+        if (!birth.isEmpty()) tag.putString("Birth", birth);
         tag.putLong("Home", getRestrictCenter().asLong());
     }
 
@@ -207,6 +255,7 @@ public class Citizen extends CultivatorMob {
         super.readAdditionalSaveData(tag);
         setKind(Kind.values()[Mth.clamp(tag.getInt("Kind"), 0, Kind.values().length - 1)]);
         entityData.set(LOOK, tag.getInt("Look"));
-        if (tag.contains("Home")) restrictTo(BlockPos.of(tag.getLong("Home")), getKind() == Kind.LORD ? 4 : getKind() == Kind.GUARD ? 12 : 22);
+        birth = tag.getString("Birth");
+        if (tag.contains("Home")) restrictTo(BlockPos.of(tag.getLong("Home")), getKind() == Kind.LORD ? 4 : getKind() == Kind.FAMILY ? 5 : getKind() == Kind.GUARD ? 12 : 22);
     }
 }

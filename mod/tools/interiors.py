@@ -135,6 +135,7 @@ def dormitory(color, loot="town"):
     return f
 
 def library(loot, color="azure"):
+    color = COLOR.get(color, color)
     def f(h, x1, y, z1, x2, z2):
         w, d, m = x2 - x1 + 1, z2 - z1 + 1, (x1 + x2) // 2; top = min(3, height(h, m, y, z1))
         for x in range(x1, x2 + 1):

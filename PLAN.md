@@ -108,9 +108,12 @@ Every hall follows the same order from bottom to top: stone base, pillars, latti
 | Size | Jianghu | Spirit World | What only this size has |
 |---|---|---|---|
 | Village | 65 x 65, about 10 people | - | Fields, one shop |
-| Town | 105 x 105, about 60 | Floating Cloud Market, about 65 | Canal, market, inns, pagoda. Above: an auction house |
-| Great city | 209 x 209, about 150 | City of Ten Thousand Clouds, about 150 | Walls, palace or cloud tower, great auction house, arena, lake |
+| Town | 105 x 105, about 60 | Floating Cloud Market, 153 x 153, about 110 | Canal, market, inns, pagoda. Above: an auction house |
+| Great city | 209 x 209, about 150 | City of Ten Thousand Clouds, 305 x 305 | Walls, palace or cloud tower, great auction house, arena, lake |
+| Capital | 305 x 305, about 250 | Capital of Heaven, 401 x 401, about 450 | Moat, outer town, academies, second wall |
 | Sect | 129 to 177 | Nine Heavens, 201 x 201 | Outer court, inner court, great hall, master's tower |
+
+Villages suit Body Tempering, towns Qi Awakening, great cities Qi Transformation and the capital Golden Core. Above, the same sizes stand for Golden Core, Nascent Soul and Domain Lord. Names and histories follow from the place in the world (`tools/stories.py`).
 
 Each new world should be larger than the last. In the Star Sea a single city should fill a whole island star.
 

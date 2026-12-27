@@ -12,5 +12,6 @@
   "site": "iron_mountain",
   "rough": 45,
   "lowest": 64,
-  "floating": false
+  "floating": false,
+  "kind": ""
 }

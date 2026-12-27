@@ -14,12 +14,25 @@ HEAVEN = Style(E + "gold_tile", "quartz_pillar", E + "white_marble", "birch", ba
 SKY = Style(E + "jade_tile", E + "vermilion_pillar", E + "white_plaster", "birch", base=MARBLE, floor="polished_diorite", lamp=E + "palace_lantern", banner="white", pave=HEAVEN.pave)
 SHADOW = Style(E + "gray_tile", E + "lacquer_pillar", "dark_oak_planks", "dark_oak", base="polished_blackstone_brick", floor="dark_oak_planks", lamp="soul_lantern", banner="purple", beam="stripped_dark_oak_log", pave=["polished_deepslate", "deepslate_tiles", "cracked_deepslate_tiles", "polished_deepslate"])
 
+FORT = Style(E + "gray_tile", E + "lacquer_pillar", E + "city_bricks", "dark_oak", base="polished_blackstone_brick", floor="dark_oak_planks", banner="gray", beam="stripped_dark_oak_log")
+FORT_RICH = Style(E + "crimson_tile", E + "lacquer_pillar", E + "city_bricks", "dark_oak", base="polished_blackstone_brick", floor="polished_andesite", banner="red", beam="polished_blackstone_bricks")
+JADE_RICH = Style(E + "jade_tile", E + "vermilion_pillar", E + "white_plaster", "cherry", base=MARBLE, floor="cherry_planks", banner="green")
+AZURE_RICH = Style(E + "azure_tile", E + "vermilion_pillar", E + "white_plaster", "dark_oak", base=MARBLE, floor="polished_andesite", banner="light_blue")
+MARSH = Style(E + "gray_tile", "stripped_mangrove_log", "mangrove_planks", "mangrove", base="mud_brick", floor="mangrove_planks", lamp="soul_lantern", banner="red", beam="stripped_dark_oak_log")
+
+class Look:
+    """What a settlement is built of. st: the best houses, wall: walls and gates, mix: everybody else, trees: replaces willow and blossom."""
+    def __init__(self, st, wall, mix, trees=None, palace=PALACE): self.st, self.wall, self.mix, self.trees, self.palace = st, wall, mix, trees or {}, palace
+LOOKS = {"plain": Look(RICH, TOWN, [TOWN, HOUSE, TOWN, RICH, HOUSE]), "jade": Look(JADE_RICH, TOWN, [HERBS, JADE_RICH, HERBS, HOUSE], {"willow": "blossom"}), "azure": Look(AZURE_RICH, TOWN, [AZURE, AZURE_RICH, HOUSE, AZURE], {"blossom": "maple"}),
+         "fort": Look(FORT_RICH, FORT, [FORT, FORT, FORT_RICH, HOUSE], {"willow": "pine", "blossom": "pine"}), "marsh": Look(MARSH, FORT, [MARSH, MARSH, HOUSE], {"willow": "ghost", "blossom": "blood"}),
+         "sky": Look(HEAVEN, HEAVEN, [SKY, SKY, HEAVEN, SKY], palace=HEAVEN), "sky_gold": Look(HEAVEN, HEAVEN, [HEAVEN, HEAVEN, SKY], {"willow": "maple", "blossom": "maple"}, HEAVEN)}
+
 class Site(Build):
     """w and d are odd. Coordinates are those of the inner area; the land blends into the world outside of it."""
     def __init__(self, w, d, ground="grass_block", seed=1):
         self.size = (w, 256, d); self.blocks, self.nbt, self.entities = {}, {}, []
         self.rng = random.Random(seed); self.palette = []
-        self.h = np.zeros((d, w), np.int16); self.m = np.zeros((d, w), np.int8); self.used = np.zeros((d, w), bool); self.thick = np.zeros((d, w), np.int32); self.floating = False
+        self.h = np.zeros((d, w), np.int16); self.m = np.zeros((d, w), np.int8); self.used = np.zeros((d, w), bool); self.thick = np.zeros((d, w), np.int32); self.floating = False; self.swap = {}
         self.m[:] = self.mat(ground)
     def mat(self, n):
         n = n if ":" in n else "minecraft:" + n
@@ -49,6 +62,7 @@ class Site(Build):
         """For landmarks: it is an error if they do not fit."""
         if not self.put(b, x, z, turns): raise ValueError(f"no room for a building of {b.size} at {x}, {z}")
     def tree(self, kind, x, z):
+        kind = self.swap.get(kind, kind)
         if 3 <= x < self.size[0] - 3 and 3 <= z < self.size[2] - 3: self.land(x, z, x, z, "grass_block"); TREES[kind](self, x, int(self.h[z, x]), z); self.used[z - 1:z + 2, x - 1:x + 2] = True
     def lamp(self, x, z, style): lamp_post(self, x, z, style.lamp, int(self.h[z, x])); self.used[z, x] = True
     def noise(self, scale, seed=0):
@@ -152,9 +166,21 @@ def canal(s, x1, z1, x2, z2, style, depth=4):
     for _ in range((x2 - x1) * (z2 - z1) // 26):
         x, z = s.rng.choice((s.rng.randint(x1, x2), s.rng.randint(x1, x2))), s.rng.choice((z1, z1 + 1, z2 - 1, z2)); s.set(x, 0, z, "lily_pad")
 
+def chronicle(s, x, z, reach=14):
+    """A stone that tells the history of the place, on the free spot next to x, z."""
+    W, D_ = s.size[0], s.size[2]
+    for a, b in sorted(((a, b) for a in range(max(2, x - reach), min(W - 2, x + reach + 1)) for b in range(max(2, z - reach), min(D_ - 2, z + reach + 1))), key=lambda q: (q[0] - x) ** 2 + (q[1] - z) ** 2):
+        y = int(s.h[b, a])
+        if np.ptp(s.h[b - 1:b + 3, a - 1:a + 2]) == 0 and not any((a + i, y + k, b + j) in s.blocks for i in (-1, 0, 1) for j in (-1, 0, 1, 2) for k in range(1, 5)) and not any(s.blocks.get((a, y + k, b), ("air",))[0] != "air" for k in range(1, 9)):
+            for i in (-1, 0, 1):
+                for j in (-1, 0, 1): s.set(a + i, y, b + j, E + "carved_flagstones")
+            for i, half in enumerate(("lower", "upper")): s.set(a, y + 1 + i, b, E + "chronicle_stele", half=half, facing="south")
+            s.used[b - 1:b + 2, a - 1:a + 2] = True; return
+    raise ValueError(f"no room for a chronicle near {x}, {z}")
+
 # --- Settlements -------------------------------------------------------------------------------
-def village():
-    s = Site(65, 65, seed=4); c = 32; path = ["dirt_path", "dirt_path", "coarse_dirt", "gravel"]
+def village(HOUSE=HOUSE, trees=None, seed=4):
+    s = Site(65, 65, seed=seed); s.swap = trees or {}; c = 32; path = ["dirt_path", "dirt_path", "coarse_dirt", "gravel"]
     s.land(c - 1, 0, c + 1, 64, path, use=True); s.land(0, 34, 64, 36, path, use=True)
     s.paste(gate(HOUSE, 7), c - 6, 0, 60); s.land(c - 6, 60, c + 6, 64, use=True)
     for (x, z, t) in ((14, 19, 0), (37, 18, 0), (14, 38, 2), (37, 38, 2), (50, 18, 0)): s.place(hall(s.rng.choice((7, 9)), 7, HOUSE, 3, furnish=home, lamps=False), x, z, t)
@@ -170,12 +196,13 @@ def village():
     for x, z in ((29, 30), (35, 40), (29, 12), (35, 52), (20, 33), (46, 37)): s.lamp(x, z, HOUSE)
     for x, z in ((46, 52), (14, 33), (30, 5), (44, 58), (27, 45)): s.tree("willow" if x % 2 else "blossom", x, z)
     for x, z in ((40, 31), (13, 38)): s.fill(x, 1, z, x + 1, 1, z, "hay_block", axis="y"); s.set(x, 2, z, "hay_block", axis="y")
-    crowd(s, 6, 32, 58, 38, 9); citizen(s, c, 1, 57, 1, 0); [s.mob(x, 1, 44, k) for x, k in ((28, "pig"), (36, "chicken"), (29, "chicken"))]
+    chronicle(s, c - 4, 31); crowd(s, 6, 32, 58, 38, 9); citizen(s, c, 1, 57, 1, 0); [s.mob(x, 1, 44, k) for x, k in ((28, "pig"), (36, "chicken"), (29, "chicken"))]
     return s
 
-def town(heaven=False):
-    W = 105; s = Site(W, W, seed=8); s.floating = heaven; c = W // 2
+def town(heaven=False, look=None, seed=8):
+    W = 105; s = Site(W, W, seed=seed); s.floating = heaven; c = W // 2
     st = SKY if heaven else TOWN; mix = [SKY, SKY, HEAVEN] if heaven else [TOWN, HOUSE, HOUSE]; realm = 2 if heaven else 0
+    if look: st, mix, s.swap = LOOKS[look].st, LOOKS[look].mix, LOOKS[look].trees
     canal(s, 6, 27, W - 7, 33, st)
     low_wall(s, 1, 1, W - 2, W - 2, 0, st, 4)
     s.land(c - 4, 2, c + 4, 26, st.pave, use=True); s.land(c - 4, 34, c + 4, W - 2, st.pave, use=True); s.land(2, 60, W - 3, 66, st.pave, use=True); s.land(36, 50, 68, 76, st.pave, use=True)
@@ -191,7 +218,7 @@ def town(heaven=False):
     s.set(px, 1, 97, E + "incense_burner", facing="south"); citizen(s, px - 2, 1, 96, 2, 1 + realm); citizen(s, px + 2, 1, 96, 2, realm)
     for i, (x, z) in enumerate(((37, 51), (43, 51), (58, 51), (64, 51), (37, 71), (43, 71), (58, 71), (64, 71))): stall(s, x, 0, z, CLOTH[i % 7], i); s.used[z:z + 3, x:x + 4] = True; (merchant if i % 3 == 0 else citizen)(s, x + 1, 1, z + 1)
     s.set(c, 1, 63, E + "incense_burner", facing="south")
-    testing_stone(s, c, 0, 55)
+    testing_stone(s, c, 0, 55); chronicle(s, c + 7, 74)
     row(s, c + 5, 3, 25, "west", mix); row(s, c - 5, 3, 25, "east", mix); row(s, c + 5, 77, W - 4, "west", mix); row(s, c - 5, 77, W - 4, "east", mix)
     quarter(s, 3, 3, c - 18, 25, mix, pitch=40); quarter(s, c + 18, 3, W - 4, 25, mix, pitch=40); quarter(s, 3, 67, c - 18, W - 4, mix, .3); quarter(s, 3, 36, 34, 59, mix, pitch=40)
     for z in (10, 20, 40, 48, 80, 90, 98): s.lamp(c - 4, z, st); s.lamp(c + 4, z, st)
@@ -223,9 +250,9 @@ def palace(s, cx, z1, z2, half, st, y=0, realm=0):
     for x, z in ((cx - half + 5, z2 - 7), (cx + half - 5, z2 - 7), (cx - half + 5, z1 + 5), (cx + half - 5, z1 + 5)): s.tree("blossom", x, z)
     for x, z in ((cx - 7, z2 + 2), (cx + 7, z2 + 2), (cx - 4, z2 - 12), (cx + 4, z2 - 12), (cx - 9, z2 - 20), (cx + 9, z2 - 20)): citizen(s, x, y + 1, z, 1, 2 + realm)
 
-def city(heaven=False):
-    W = 209; s = Site(W, W, seed=12); c = W // 2; s.floating = heaven
-    st = HEAVEN if heaven else RICH; wall_ = HEAVEN if heaven else TOWN; mix = [SKY, SKY, HEAVEN, SKY] if heaven else [TOWN, HOUSE, TOWN, RICH, HOUSE]; realm = 3 if heaven else 0
+def city(heaven=False, look=None, seed=12, realm=None):
+    W = 209; s = Site(W, W, seed=seed); c = W // 2; s.floating = heaven; realm = (3 if heaven else 0) if realm is None else realm
+    look = LOOKS[look or ("sky" if heaven else "plain")]; st, wall_, mix, s.swap = look.st, look.wall, look.mix, look.trees
     pave = st.pave
     city_wall(s, 2, 2, W - 3, W - 3, 0, wall_)
     s.used[:9] = s.used[-9:] = True; s.used[:, :9] = s.used[:, -9:] = True; s.used[:16, :16] = s.used[:16, -16:] = s.used[-16:, :16] = s.used[-16:, -16:] = True
@@ -247,7 +274,7 @@ def city(heaven=False):
             for z in (20, 58): pagoda(s, x, 0, z, 4, 5, SKY)
         lions(s, c - 9, c + 9, 1, 68)
         for x, z in ((c - 8, 60), (c + 8, 60), (c - 5, 70), (c + 5, 70)): citizen(s, x, 4 if z < 63 else 1, z, 1, 5)
-    else: palace(s, c, 11, 74, 42, PALACE)
+    else: palace(s, c, 11, 74, 42, look.palace)
     for x, h in ((c, 6), (30, 2), (178, 2), (66, 2), (142, 2)): bridge(s, x, 84, 92, 0, h, st, 3 if h > 3 else 2)
     for i, x in enumerate((40, 78, 118, 152, 190)): boat(s, x if x < 190 else 182, -1, 85 + i * 3 % 6, CLOTH[i])
     # landmarks around the market
@@ -280,9 +307,119 @@ def city(heaven=False):
         for z in (81, 95):
             if s.blocks.get((x, 1, z)) is None and min(abs(x - v) for v in (c, 30, 178, 66, 142)) > 7: s.tree("willow" if not heaven else "blossom", x, z)
     s.set(c, 1, 141, E + "carved_marble"); s.set(c, 2, 141, E + "incense_burner", facing="south")
-    testing_stone(s, c, 0, 125)
+    testing_stone(s, c, 0, 125); chronicle(s, c + 9, 141)
     crowd(s, c - 26, 118, c + 26, 164, 34, realm); crowd(s, c - 5, 97, c + 5, W - 12, 14, realm); crowd(s, 12, 138, W - 13, 144, 14, realm); crowd(s, 12, 94, W - 13, 97, 8, realm)
     for x, z in ((c - 5, W - 14), (c + 5, W - 14), (14, 137), (14, 145), (W - 15, 137), (W - 15, 145), (c - 20, 118), (c + 20, 164), (c - 5, 100), (c + 5, 100)): citizen(s, x, 1, z, 1, 2 + realm)
+    return s
+
+def embed(s, inner, ox, oz):
+    """Puts a finished settlement into the middle of a larger one."""
+    d, w = inner.h.shape; ids = np.array([s.mat(n) for n in inner.palette], np.int8)
+    s.h[oz:oz + d, ox:ox + w] = inner.h; s.m[oz:oz + d, ox:ox + w] = ids[inner.m]; s.used[oz:oz + d, ox:ox + w] = True
+    for (x, y, z), b in inner.blocks.items(): s.blocks[x + ox, y, z + oz] = b
+    for (x, y, z), n in inner.nbt.items(): s.nbt[x + ox, y, z + oz] = n
+    s.entities += [(x + ox, y, z + oz, n) for x, y, z, n in inner.entities]
+
+def cross_bridge(s, x1, x2, cz, half, style, arch):
+    """Like bridge, from west to east."""
+    n = x2 - x1; t = Build(2 * half + 1, 16, n + 7, clear=False); bridge(t, half, 3, 3 + n, 4, half, style, arch); s.paste(t, x1 - 3, -4, cz - half, 1)
+
+def temple(s, cx, cz, r, floors, st, realm):
+    s.land(cx - r - 7, cz - r - 7, cx + r + 7, cz + r + 7, st.pave, use=True); pagoda(s, cx, 0, cz, r, floors, st, high=6); low_wall(s, cx - r - 7, cz - r - 7, cx + r + 7, cz + r + 7, 0, st)
+    for z in (cz - r - 7, cz + r + 7): s.fill(cx - 2, 1, z, cx + 2, 5, z, "air")
+    s.set(cx, 1, cz + r + 5, E + "incense_burner", facing="south"); [citizen(s, cx + k, 1, cz + r + 5, 2, realm) for k in (-3, 3)]
+
+def pond(s, x1, z1, x2, z2, st, rich=False):
+    """A garden around a lake with a pavilion on it."""
+    s.land(x1, z1, x2, z2, "grass_block", use=True); cx, cz, rx, rz = (x1 + x2) // 2, (z1 + z2) // 2, (x2 - x1) / 2 - 2, (z2 - z1) / 2 - 2
+    for x in range(x1 + 1, x2):
+        for z in range(z1 + 1, z2):
+            if math.hypot((x - cx) / rx, (z - cz) / rz) + .08 * math.sin(x * .8) * math.cos(z * .5) < .9: s.land(x, z, x, z, "clay", -3); s.fill(x, -2, z, x, 0, z, "water", level="0"); (s.rng.random() < .05) and s.set(x, 1, z, "lily_pad")
+    s.fill(cx - 3, -3, cz - 3, cx + 3, 0, cz + 3, full(st.base)); pavilion(s, cx, 1, cz, 4, st); s.fill(cx - 1, 1, cz + 4, cx + 1, 1, z2, "dark_oak_planks")
+    for x in (cx - 2, cx + 2): s.fill(x, 2, cz + 5, x, 2, z2 - 1, E + "vermilion_railing")
+    for x, z in ((x1 + 3, z1 + 3), (x2 - 3, z1 + 3), (x1 + 3, z2 - 3), (x2 - 3, z2 - 3)): s.tree("blossom" if x < cx else "willow", x, z)
+
+def academy(s, x, z, st, color, realm):
+    """Where the officials and scholars of a capital are trained: a library between two rows of rooms."""
+    s.land(x, z, x + 66, z + 32, st.pave, use=True); s.paste(hall(25, 13, st, 6, upper=(4, 4), furnish=library("sect_library", color), plaque=True, porch=2), x + 18, 0, z)
+    for k, a in enumerate((x, x + 48)):
+        for b in (z, z + 16): s.paste(hall(15, 9, st, 4, upper=(2, 2), furnish=dormitory(color), plaque=k == 0), a, 0, b)
+    for i in range(5): dummy(s, x + 25 + i * 4, 1, z + 22)
+    s.set(x + 33, 1, z + 28, E + "incense_burner", facing="south"); crowd(s, x + 20, z + 19, x + 46, z + 31, 8, realm)
+
+def metropolis(inner, W, look, seed, realm, gate_z=141, wall=12):
+    """A great city inside an even greater one: moat, outer town, landmarks at the corners and an outer wall."""
+    s = Site(W, W, seed=seed); look = LOOKS[look]; st, wall_, mix, s.swap = look.st, look.wall, look.mix, look.trees; s.floating = inner.floating; pave = st.pave
+    n = inner.size[0]; R = (W - n) // 2; c = W // 2; gz = gate_z + R; embed(s, inner, R, R); far = W - 1
+    city_wall(s, 2, 2, W - 3, W - 3, 0, wall_, high=wall)
+    s.used[:9] = s.used[-9:] = True; s.used[:, :9] = s.used[:, -9:] = True
+    for a in (slice(0, 16), slice(-16, None)):
+        for b in (slice(0, 16), slice(-16, None)): s.used[a, b] = True
+    g = Build(33, 44, 11, clear=False); gatehouse(g, 16, 7, 0, wall_, high=wall, opening=7)
+    for x, z, t in ((c - 16, W - 9, 0), (c - 16, -1, 2), (W - 10, gz - 16, 3), (-1, gz - 16, 1)): s.paste(g, x, 0, z, t)
+    # avenues from the outer to the inner gates
+    for z1, z2 in ((0, R - 1), (R + n, far)): s.land(c - 6, z1, c + 6, z2, pave, use=True)
+    for x1, x2 in ((0, R - 1), (R + n, far)): s.land(x1, gz - 5, x2, gz + 5, pave, use=True)
+    # the moat, and a road along it
+    a, b = R - 9, R + n + 8                                         # its outer edge
+    for x1, z1, x2, z2 in ((a, a, b, a + 5), (a, b - 5, b, b), (a, a + 8, a + 5, b - 8), (b - 5, a + 8, b, b - 8)): canal(s, x1, z1, x2, z2, wall_)
+    for z in (a, b - 5): bridge(s, c, z, z + 5, 0, 6, wall_, 2)
+    for x in (a, b - 5): cross_bridge(s, x, x + 5, gz, 5, wall_, 2)
+    rings = [a - 6] + ([a - 44] if R > 80 else [])
+    for q in rings:
+        e = far - q
+        for x1, z1, x2, z2 in ((q, q, e, q + 4), (q, e - 4, e, e), (q, q, q + 4, e), (e - 4, q, e, e)): s.land(x1, z1, x2, z2, pave, use=True)
+        for t in range(q + 6, e - 5, 13):
+            for x, z in ((t, q), (t, e), (q, t), (e, t)):
+                if min(abs(x - c), abs(z - gz)) > 8 and (x, 1, z) not in s.blocks: s.lamp(x, z, st)
+    # something worth the walk at every corner
+    lo, k = 11, rings[-1] - 2 if R > 80 else rings[0] - 2; m = (lo + k) // 2; hi = far - m
+    if R > 80:
+        i = rings[-1] + 6; j = rings[0] - 2; size = j - i               # the large blocks between the two roads
+        temple(s, i + size // 2, far - i - size // 2, 8, 9, st, realm); pond(s, far - j, i, far - i, j, st)
+        ax = far - i - size // 2; s.land(ax - 15, ax - 15, ax + 15, ax + 15, pave, use=True); arena(s, ax, 0, ax, 11, st)
+        academy(s, c - 76, i, st, "yellow" if s.floating else "red", realm); s.place(auction_house(2 if s.floating else 1, st, small=True), c + 14, i)
+        for x, z in ((c + 26, far - i - 24), (c - 26 - 30, far - i - 24)): s.place(inn(21, 13, 4, st), x, z)
+        for x, z in ((m, m), (hi, m), (m, hi), (hi, hi)): pagoda(s, x, 0, z, 5, 7, st); s.used[z - 8:z + 9, x - 8:x + 9] = True
+    else:
+        temple(s, m, hi, 4, 6, st, realm); s.land(hi - 11, hi - 11, hi + 11, hi + 11, pave, use=True); arena(s, hi, 0, hi, 8, st); pond(s, hi - 11, lo + 1, hi + 11, k - 1, st); temple(s, m, m, 4, 6, st, realm)
+    for v, f in ((c + 7, "west"), (c - 7, "east")):
+        for z1, z2 in ((14, a - 8), (b + 8, far - 14)): row(s, v, z1, z2, f, mix, .8)
+    edges = [(10, rings[-1] - 1)] + ([(rings[1] + 5, rings[0] - 1)] if R > 80 else [])
+    for u, v in edges:                                              # quarters on all four sides
+        for z1, z2 in ((u, v), (far - v, far - u)):
+            for x1, x2 in ((u, c - 8), (c + 8, far - u)):
+                for x in range(x1 + 2, x2 - 24, 47):
+                    if v - u > 28 and s.rng.random() < .6: s.put(compound(21, 27, s.rng.choice(mix)), x, z1)
+                quarter(s, x1, z1, x2, z2, mix, .25)
+        for x1, x2 in ((u, v), (far - v, far - u)):
+            for z1, z2 in ((v + 6, gz - 7), (gz + 7, far - v - 6)): quarter(s, x1, z1, x2, z2, mix, .25)
+    for z in range(13, W - 12, 9):
+        for x in (c - 6, c + 6):
+            if not a - 6 < z < b + 6 and (x, 1, z) not in s.blocks: s.lamp(x, z, st)
+    big = R // 6
+    for z1, z2 in ((12, a - 6), (b + 6, far - 12)): crowd(s, c - 5, z1, c + 5, z2, big, realm)
+    for x1, x2 in ((12, a - 6), (b + 6, far - 12)): crowd(s, x1, gz - 4, x2, gz + 4, big, realm)
+    for q in rings:
+        for x1, z1, x2, z2 in ((q, q, far - q, q + 4), (q, far - q - 4, far - q, far - q), (q, q, q + 4, far - q), (far - q - 4, q, far - q, far - q)): crowd(s, x1, z1, x2, z2, big // 2, realm)
+    for x, z in ((c - 5, W - 14), (c + 5, W - 14), (c - 5, 13), (c + 5, 13), (14, gz - 5), (14, gz + 5), (W - 15, gz - 5), (W - 15, gz + 5)): citizen(s, x, 1, z, 1, min(5, 2 + realm))
+    chronicle(s, c + 10, far - 16)
+    return s
+
+def suburbs(inner, W, look, seed, realm):
+    """A town with houses outside of its old wall and a new wall around them."""
+    s = Site(W, W, seed=seed); look = LOOKS[look]; st, mix, s.swap = look.st, look.mix, look.trees; s.floating = inner.floating; n = inner.size[0]; R = (W - n) // 2; c = W // 2; gz = 63 + R; far = W - 1
+    embed(s, inner, R, R); low_wall(s, 1, 1, W - 2, W - 2, 0, st, 4)
+    for z1, z2 in ((2, R), (R + n - 1, far - 2)): s.land(c - 4, z1, c + 4, z2, st.pave, use=True)
+    for x1, x2 in ((2, R), (R + n - 1, far - 2)): s.land(x1, gz - 3, x2, gz + 3, st.pave, use=True); s.land(x1 if x1 > 2 else R - 4, 4, x1 + 4 if x1 > 2 else R, far - 4, st.pave, use=True)
+    for x, z in ((c, W - 2), (c, 1)): s.fill(x - 4, 1, z, x + 4, 6, z, "air"); s.paste(gate(st, 9), x - 7, 0, z - 2)
+    for x in (1, W - 2): s.fill(x, 1, gz - 3, x, 6, gz + 3, "air"); s.paste(gate(st, 9), x - 2, 0, gz - 7, 1)
+    for x in (11, far - 11): pagoda(s, x, 0, 12, 3, 5, st); s.used[5:20, x - 7:x + 8] = True
+    for z1, z2 in ((3, R - 1), (R + n, far - 3)): quarter(s, 3, z1, c - 6, z2, mix, .35); quarter(s, c + 6, z1, far - 3, z2, mix, .35)
+    for x1, x2 in ((3, R - 5), (R + n + 4, far - 3)): quarter(s, x1, R + 2, x2, gz - 5, mix); quarter(s, x1, gz + 5, x2, R + n - 2, mix)
+    for z in (8, 16, far - 8, far - 16): s.lamp(c - 4, z, st); s.lamp(c + 4, z, st)
+    for z1, z2 in ((4, R - 2), (R + n + 2, far - 4)): crowd(s, c - 3, z1, c + 3, z2, 5, realm); crowd(s, 6, z1, far - 6, z2, 10, realm)
+    for x, z in ((c - 5, far - 4), (c + 5, far - 4), (4, gz - 4), (far - 4, gz + 4)): citizen(s, x, 1, z, 1, 1 + realm)
     return s
 
 # --- Sects -------------------------------------------------------------------------------------
@@ -501,35 +638,59 @@ def fallen_palace():
     for x, z, q in ((c, 47, 5), (c - 12, 62, 4), (c + 12, 62, 3), (c - 8, 95, 4), (c + 8, 95, 3), (c, 110, 3), (c, 27, 5)): y = int(s.h[z, x]); s.fill(x, y + 1, z, x, y + 3, z, "air"); s.mob(x, y + 1, z, E + "rogue_cultivator", Realm=q)
     return s
 
-# name: (builder, weight, biomes here, normal biomes, how rough the land may be)
-PLACES = {"village": (village, 5, ["plum_valley", "jade_lakes", "bamboo_sea"], ["#minecraft:is_taiga", "minecraft:plains", "minecraft:meadow"], 16),
-          "town": (town, 4, ["plum_valley", "jade_lakes", "bamboo_sea"], ["minecraft:plains", "minecraft:sunflower_plains", "minecraft:meadow", "minecraft:cherry_grove"], 24),
-          "great_city": (city, 3, ["plum_valley", "jade_lakes"], ["minecraft:plains", "minecraft:savanna"], 34),
-          "azure_cloud": (azure_cloud, 3, ["cloud_pillars"], ["minecraft:windswept_hills", "minecraft:meadow", "minecraft:stony_peaks", "minecraft:windswept_forest"], 170),
-          "thousand_shadows": (thousand_shadows, 3, ["bamboo_sea"], ["minecraft:bamboo_jungle", "minecraft:jungle", "minecraft:dark_forest"], 34),
-          "crimson_moon": (crimson_moon, 3, ["blood_marsh"], ["minecraft:swamp", "minecraft:mangrove_swamp", "minecraft:badlands"], 34),
-          "iron_mountain": (iron_mountain, 3, ["ashen_wasteland"], ["#minecraft:is_savanna", "minecraft:desert", "minecraft:windswept_gravelly_hills"], 45),
-          "hundred_herbs": (hundred_herbs, 3, ["jade_lakes", "plum_valley"], ["minecraft:flower_forest", "minecraft:birch_forest"], 34)}
+# name: (builder, weight, biomes here, normal biomes, how rough the land may be, what kind of settlement: names and histories depend on it)
+MEADOWS = ["minecraft:plains", "minecraft:sunflower_plains", "minecraft:meadow", "minecraft:cherry_grove"]; DRY = ["#minecraft:is_savanna", "minecraft:desert"]; WET = ["minecraft:swamp", "minecraft:mangrove_swamp"]
+PLACES = {"village": (village, 5, ["plum_valley", "jade_lakes", "bamboo_sea"], ["#minecraft:is_taiga", "minecraft:plains", "minecraft:meadow"], 16, "village"),
+          "village_jade": (lambda: village(HERBS, {"willow": "blossom"}, 21), 4, ["plum_valley", "bamboo_sea"], ["minecraft:forest", "minecraft:birch_forest", "minecraft:flower_forest"], 18, "village"),
+          "village_fort": (lambda: village(FORT, LOOKS["fort"].trees, 22), 4, ["ashen_wasteland"], DRY + ["minecraft:windswept_gravelly_hills"], 24, "village"),
+          "village_marsh": (lambda: village(MARSH, LOOKS["marsh"].trees, 23), 4, ["blood_marsh"], WET, 18, "village"),
+          "town": (town, 4, ["plum_valley", "jade_lakes", "bamboo_sea"], MEADOWS, 24, "town"),
+          "town_jade": (lambda: town(look="jade", seed=31), 4, ["plum_valley", "bamboo_sea"], ["minecraft:forest", "minecraft:birch_forest", "minecraft:flower_forest"], 24, "town"),
+          "town_azure": (lambda: town(look="azure", seed=32), 4, ["jade_lakes"], ["#minecraft:is_taiga", "minecraft:snowy_plains"], 24, "town"),
+          "town_fort": (lambda: town(look="fort", seed=33), 4, ["ashen_wasteland"], DRY, 28, "town"),
+          "town_marsh": (lambda: town(look="marsh", seed=34), 4, ["blood_marsh"], WET, 24, "town"),
+          "great_city": (city, 3, ["plum_valley", "jade_lakes"], ["minecraft:plains", "minecraft:savanna"], 34, "city"),
+          "great_city_jade": (lambda: city(look="jade", seed=41), 3, ["plum_valley", "bamboo_sea"], ["minecraft:forest", "minecraft:birch_forest"], 34, "city"),
+          "great_city_azure": (lambda: city(look="azure", seed=42), 3, ["jade_lakes"], ["#minecraft:is_taiga", "minecraft:snowy_plains"], 34, "city"),
+          "great_city_fort": (lambda: city(look="fort", seed=43), 3, ["ashen_wasteland"], DRY, 40, "city"),
+          "azure_cloud": (azure_cloud, 4, ["cloud_pillars"], ["minecraft:windswept_hills", "minecraft:meadow", "minecraft:stony_peaks", "minecraft:windswept_forest"], 170, ""),
+          "thousand_shadows": (thousand_shadows, 4, ["bamboo_sea"], ["minecraft:bamboo_jungle", "minecraft:jungle", "minecraft:dark_forest"], 34, ""),
+          "crimson_moon": (crimson_moon, 4, ["blood_marsh"], ["minecraft:swamp", "minecraft:mangrove_swamp", "minecraft:badlands"], 34, ""),
+          "iron_mountain": (iron_mountain, 4, ["ashen_wasteland"], ["#minecraft:is_savanna", "minecraft:desert", "minecraft:windswept_gravelly_hills"], 45, ""),
+          "hundred_herbs": (hundred_herbs, 4, ["jade_lakes", "plum_valley"], ["minecraft:flower_forest", "minecraft:birch_forest"], 34, "")}
 SKY_LAND = ["heavenly_plains", "maple_sea", "star_forest", "thunder_peaks"]
-ABOVE = {"sky_city": (lambda: city(True), 3, SKY_LAND, [], 90), "nine_heavens": (nine_heavens, 3, SKY_LAND, [], 90), "sky_market": (lambda: town(True), 4, SKY_LAND, [], 80), "fallen_palace": (fallen_palace, 3, SKY_LAND, [], 80)}
+ABOVE = {"nine_heavens": (nine_heavens, 3, SKY_LAND, [], 90, ""), "sky_market": (lambda: suburbs(town(True), 153, "sky", 51, 2), 4, SKY_LAND, [], 90, "town"),
+         "sky_market_gold": (lambda: suburbs(town(True, "sky_gold", 35), 153, "sky_gold", 52, 2), 4, ["maple_sea", "thunder_peaks"], [], 90, "town"), "fallen_palace": (fallen_palace, 2, SKY_LAND, [], 80, "")}
+# Too large for one building of the game, so they are built from nine starts. name: (as above, spacing, separation, distance of the starts in chunks)
+GIANTS = {"imperial_capital": ((lambda: metropolis(city(seed=61), 305, "plain", 62, 0), 1, ["plum_valley", "jade_lakes", "bamboo_sea"], MEADOWS + ["minecraft:savanna"], 60, "capital"), 84, 44, 7),
+          "sky_city": ((lambda: metropolis(city(True, seed=63), 305, "sky", 64, 3), 1, SKY_LAND, [], 120, "city"), 58, 40, 7),
+          "sky_capital": ((lambda: metropolis(city(True, "sky_gold", 65, 3), 401, "sky_gold", 66, 4, wall=16), 1, SKY_LAND, [], 140, "capital"), 104, 60, 9)}
+ALL = {**PLACES, **ABOVE, **{n: v[0] for n, v in GIANTS.items()}}
 
 def make(name):
-    Build.made = 0; build = {**PLACES, **ABOVE}[name][0]; return build().save(name)
+    Build.made = 0; return ALL[name][0]().save(name)
 
-def data(structure_set, salt=None):
-    E_ = E
-    for group, extra, spacing, separation, floating in (("great_places", [("sealed_gate", 3)], 34, 16, False), ("spirit_places", [], 30, 16, True)):
-        places = ABOVE if floating else PLACES
-        for n, (_, w, ours, normal, rough) in places.items():
-            write_json(D + f"tags/worldgen/biome/has_structure/{n}.json", {"values": [E_ + b for b in ours] + normal})
-            write_json(D + f"worldgen/structure/{n}.json", {"type": E_ + "site", "biomes": f"#{E_}has_structure/{n}", "step": "top_layer_modification", "terrain_adaptation": "none", "spawn_overrides": {"monster": {"bounding_box": "full", "spawns": []}},
-                       "site": n, "rough": rough, "lowest": 100 if floating else 64, "floating": floating})
-        structure_set(group, spacing, separation, [(n, v[1]) for n, v in places.items()] + extra)
+def data(salt):
+    def structure(n, floating, grid=None):
+        _, _, ours, normal, rough, kind = ALL[n]
+        write_json(D + f"tags/worldgen/biome/has_structure/{n}.json", {"values": [E + b for b in ours] + normal})
+        write_json(D + f"worldgen/structure/{n}.json", {"type": E + "site", "biomes": f"#{E}has_structure/{n}", "step": "top_layer_modification", "terrain_adaptation": "none", "spawn_overrides": {"monster": {"bounding_box": "full", "spawns": []}},
+                   "site": n, "rough": rough, "lowest": 100 if floating else 64, "floating": floating, "kind": kind, **({"grid": grid} if grid else {})})
+    def places(name, grid, avoid, entries):
+        write_json(D + f"worldgen/structure_set/{name}.json", {"placement": {"type": E + "spread", **grid, "avoid": [{"other_set": E + o, "chunk_count": n} for o, n in avoid]}, "structures": [{"structure": E + n, "weight": w} for n, w in entries]})
+    # large ones first: whatever is smaller keeps out of their way
+    giants = {}
+    for n, (_, spacing, separation, step) in GIANTS.items(): giants[n] = {"spacing": spacing, "separation": separation, "salt": salt(n), "step": step}; structure(n, n.startswith("sky"), giants[n])
+    places("imperial_capital", giants["imperial_capital"], [], [("imperial_capital", 1)]); places("sky_capital", giants["sky_capital"], [], [("sky_capital", 1)]); places("sky_city", giants["sky_city"], [("sky_capital", 26)], [("sky_city", 1)])
+    for group, extra, spacing, separation, around, floating in (("great_places", [("sealed_gate", 3)], 24, 16, [("imperial_capital", 20)], False), ("spirit_places", [], 25, 16, [("sky_capital", 23), ("sky_city", 20)], True)):
+        group_ = ABOVE if floating else PLACES
+        for n in group_: structure(n, floating)
+        places(group, {"spacing": spacing, "separation": separation, "salt": salt(group)}, around, [(n, v[1]) for n, v in group_.items()] + extra)
 
 def run(only=()):
     """Builds only what has changed since the last time."""
     here = os.path.dirname(os.path.abspath(__file__)); key = hashlib.sha1(b"".join(open(os.path.join(here, f), "rb").read() for f in ("sites.py", "murim.py", "build.py", "structures.py", "interiors.py"))).hexdigest(); stamp = "build/sites.txt"
-    names = list(only) or [*PLACES, *ABOVE]
+    names = list(only) or [*ALL]
     if not only and os.path.exists(stamp) and open(stamp).read() == key and all(os.path.exists(D + f"site/{n}.bin") for n in names): return
     with ProcessPoolExecutor(min(8, len(names))) as pool:
         for line in pool.map(make, names): print(line)

@@ -1,9 +1,15 @@
 {
   "placement": {
-    "type": "minecraft:random_spread",
+    "type": "endlessheavens:spread",
+    "spacing": 24,
+    "separation": 16,
     "salt": 1589385740,
-    "spacing": 34,
-    "separation": 16
+    "avoid": [
+      {
+        "other_set": "endlessheavens:imperial_capital",
+        "chunk_count": 20
+      }
+    ]
   },
   "structures": [
     {
@@ -11,7 +17,35 @@
       "weight": 5
     },
     {
+      "structure": "endlessheavens:village_jade",
+      "weight": 4
+    },
+    {
+      "structure": "endlessheavens:village_fort",
+      "weight": 4
+    },
+    {
+      "structure": "endlessheavens:village_marsh",
+      "weight": 4
+    },
+    {
       "structure": "endlessheavens:town",
+      "weight": 4
+    },
+    {
+      "structure": "endlessheavens:town_jade",
+      "weight": 4
+    },
+    {
+      "structure": "endlessheavens:town_azure",
+      "weight": 4
+    },
+    {
+      "structure": "endlessheavens:town_fort",
+      "weight": 4
+    },
+    {
+      "structure": "endlessheavens:town_marsh",
       "weight": 4
     },
     {
@@ -19,24 +53,36 @@
       "weight": 3
     },
     {
-      "structure": "endlessheavens:azure_cloud",
+      "structure": "endlessheavens:great_city_jade",
       "weight": 3
+    },
+    {
+      "structure": "endlessheavens:great_city_azure",
+      "weight": 3
+    },
+    {
+      "structure": "endlessheavens:great_city_fort",
+      "weight": 3
+    },
+    {
+      "structure": "endlessheavens:azure_cloud",
+      "weight": 4
     },
     {
       "structure": "endlessheavens:thousand_shadows",
-      "weight": 3
+      "weight": 4
     },
     {
       "structure": "endlessheavens:crimson_moon",
-      "weight": 3
+      "weight": 4
     },
     {
       "structure": "endlessheavens:iron_mountain",
-      "weight": 3
+      "weight": 4
     },
     {
       "structure": "endlessheavens:hundred_herbs",
-      "weight": 3
+      "weight": 4
     },
     {
       "structure": "endlessheavens:sealed_gate",

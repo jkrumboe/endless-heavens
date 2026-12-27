@@ -38,6 +38,7 @@ public final class CultivationEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         CultivationLogic.tick(player);
         Cultivation c = CultivationLogic.get(player);
+        Births.tick(player, c);
         if (c.changed && player.tickCount % 5 == 0) {
             c.changed = false;
             Network.sync(player, c);
@@ -52,6 +53,7 @@ public final class CultivationEvents {
         Soul.back(player, 0); // the game was closed while the soul was out
         Network.sync(player, CultivationLogic.get(player));
         if (firstTime) {
+            Births.welcome(CultivationLogic.get(player));
             SectLogic.give(player, new ItemStack(ModItems.HANDBOOK.get()));
             player.sendSystemMessage(Component.translatable("message.endlessheavens.welcome",
                     Component.keybind("key.endlessheavens.meditate"),
@@ -157,7 +159,7 @@ public final class CultivationEvents {
         }
     }
 
-    /** Shortcuts for testing: /cultivation set|fill|root|grade|body|reset */
+    /** Shortcuts for testing: /cultivation set|fill|root|grade|body|birth|reset */
     @SubscribeEvent
     static void onCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("sect").then(Commands.literal("rename").then(Commands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
@@ -184,6 +186,13 @@ public final class CultivationEvents {
                         }))));
         root.then(Commands.literal("fill").executes(ctx -> {
             fill(ctx.getSource().getPlayerOrException());
+            return 1;
+        }));
+        root.then(Commands.literal("birth").executes(ctx -> { // a new life for an old character
+            ServerPlayer player = ctx.getSource().getPlayerOrException();
+            CultivationLogic.get(player).birth = Birth.PENDING;
+            CultivationLogic.get(player).markChanged();
+            Network.send(player, new Network.BirthPayload());
             return 1;
         }));
         root.then(Commands.literal("reset").executes(ctx -> {

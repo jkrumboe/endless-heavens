@@ -91,7 +91,9 @@ def run(item, canvas, shade, save, loot_self):
         write_json(A + f"models/block/{n}.json", {"parent": "minecraft:block/block", "textures": {**tx, "particle": "#" + p}, "elements": e})
         write_json(A + f"blockstates/{n}.json", {"variants": {"": {"model": M + "block/" + n}}}); write_json(A + f"models/item/{n}.json", {"parent": M + "block/" + n})
     for n in ("alchemy_cauldron", "spirit_forge", "formation_core"): loot_self(n)
-    testing_stone(cube, tex, canvas, shade, save)
+    testing_stone(cube, tex, canvas, shade, save); chronicle(tex)
+    write_json(D + "loot_table/blocks/chronicle_stele.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + "chronicle_stele"}],
+        "conditions": [{"condition": "minecraft:survives_explosion"}, {"condition": "minecraft:block_state_property", "block": M + "chronicle_stele", "properties": {"half": "lower"}}]}]})
     write_json(D + "loot_table/blocks/testing_stone.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + "testing_stone"}],
         "conditions": [{"condition": "minecraft:survives_explosion"}, {"condition": "minecraft:block_state_property", "block": M + "testing_stone", "properties": {"half": "lower"}}]}]})
 
@@ -122,6 +124,29 @@ def run(item, canvas, shade, save, loot_self):
 
 ELEMENTS = {"none": (74, 84, 92), "fire": (255, 106, 61), "water": (77, 157, 224), "wood": (107, 191, 89), "metal": (236, 226, 176), "earth": (206, 142, 84), "lightning": (245, 230, 99), "ice": (168, 232, 249), "shadow": (166, 112, 232)}
 RUNES = (("..##..", "##..##", "..##..", ".#..#.", "#....#", "######"), ("#.##.#", "#....#", ".####.", "..##..", ".#..#.", "#....#"), ("######", "..#...", ".####.", "#.#..#", "#.#.#.", "..#..#"), (".#..#.", "######", ".#..#.", "..##..", ".####.", "#.##.#"), ("..##..", ".####.", "#.##.#", "..##..", ".#..#.", "##..##"))
+
+def chronicle(tex):
+    """A tall slab with columns of writing on both sides, a dragon-curved cap and the back of a tortoise as its foot."""
+    r = random.Random(33); dark, gold = (52, 60, 60, 255), (214, 176, 92, 255)
+    def writing(d):
+        d.rectangle((0, 0, 47, 95), outline=(120, 128, 122, 255)); d.rectangle((2, 2, 45, 93), outline=gold)
+        for x in range(6, 40, 6):                                   # columns, read from right to left
+            y = 6
+            while y < (88 if x > 8 else 62):
+                for a, b, c, e in r.sample([(0, 0, 3, 0), (0, 2, 3, 2), (0, 4, 3, 4), (1, 0, 1, 4), (3, 1, 3, 4), (0, 1, 0, 3), (2, 0, 2, 3)], 4): d.line((x + a, y + b, x + c, y + e), fill=dark)
+                y += 7
+        d.rectangle((6, 78, 11, 87), fill=(170, 52, 44, 255)); d.line((7, 80, 10, 80), fill=(236, 200, 170, 255)); d.line((8, 82, 8, 86), fill=(236, 200, 170, 255)); d.line((7, 84, 10, 84), fill=(236, 200, 170, 255))
+    tex("chronicle_face", (152, 160, 152), writing, .05, 96)
+    tex("chronicle_stone", (138, 146, 138), lambda d: [d.arc((x, y, x + 10, y + 10), 0, 300, fill=(112, 120, 112, 255)) for x in (0, 11, 22) for y in (0, 11, 22)], .07, 32)
+    tex("chronicle_foot", (86, 100, 92), lambda d: [d.polygon([(x + 4, y), (x + 9, y + 3), (x + 9, y + 8), (x + 4, y + 11), (x, y + 8), (x, y + 3)], outline=(56, 68, 62, 255)) for x in (0, 10, 21) for y in (0, 11, 22)], .07, 32)
+    sides = ("north", "south", "east", "west")
+    def box(a, b, t, faces=(*sides, "up", "down"), uv=None): return {"from": a, "to": b, "faces": {f: {"texture": "#" + t, **({"uv": uv} if uv else {})} for f in faces}}
+    parts = [box([1, 0, 3], [15, 4, 13], "foot"), box([2, 4, 4], [14, 5, 12], "foot"), box([6, 1, 13], [10, 5, 15.5], "foot"), box([3, 5, 6], [13, 25, 10], "face", ("north", "south"), [0, 0, 8, 16]), box([3, 5, 6], [13, 25, 10], "stone", ("east", "west"), [0, 0, 4, 16]),
+             box([2, 25, 5.5], [14, 28, 10.5], "stone", uv=[0, 0, 12, 3]), box([3.5, 28, 5.5], [12.5, 30, 10.5], "stone", uv=[2, 4, 11, 6]), box([5.5, 30, 6], [10.5, 31.5, 10], "stone", uv=[4, 7, 9, 9]), box([1, 26, 6], [2, 29, 10], "stone", uv=[0, 0, 4, 3]), box([14, 26, 6], [15, 29, 10], "stone", uv=[0, 0, 4, 3])]
+    write_json(A + "models/block/chronicle_stele.json", {"parent": "minecraft:block/block", "textures": {**{k: M + "block/chronicle_" + k for k in ("face", "stone", "foot")}, "particle": "#stone"}, "elements": parts})
+    write_json(A + "models/block/chronicle_stele_upper.json", {"textures": {"particle": M + "block/chronicle_stone"}})
+    write_json(A + "blockstates/chronicle_stele.json", {"variants": {f"half={h},facing={f}": {"model": M + "block/chronicle_stele" + ("" if h == "lower" else "_upper"), "y": y} for h in ("lower", "upper") for f, y in (("south", 0), ("west", 90), ("north", 180), ("east", 270))}})
+    write_json(A + "models/item/chronicle_stele.json", {"parent": M + "block/chronicle_stele", "display": {"gui": {"rotation": [20, 25, 0], "translation": [0, -3.5, 0], "scale": [.48, .48, .48]}, "ground": {"scale": [.3, .3, .3]}, "fixed": {"translation": [0, -5, 0], "scale": [.5, .5, .5]}, "thirdperson_righthand": {"translation": [0, 2, 1], "scale": [.3, .3, .3]}, "firstperson_righthand": {"scale": [.3, .3, .3]}}})
 
 def testing_stone(cube, tex, canvas, shade, save):
     """A dark pillar with five runes on every side. They light up from below, in the colour of the root."""

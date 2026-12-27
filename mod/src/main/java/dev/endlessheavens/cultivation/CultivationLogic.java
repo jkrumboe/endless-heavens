@@ -5,6 +5,7 @@ import dev.endlessheavens.Config;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.craft.Minigame;
 import dev.endlessheavens.craft.Quality;
+import dev.endlessheavens.world.Settlement;
 import dev.endlessheavens.world.SpiritWorld;
 import dev.endlessheavens.entity.MeditationSeat;
 import dev.endlessheavens.own.OwnSects;
@@ -125,7 +126,17 @@ public final class CultivationLogic {
     private static void discoverPlace(ServerPlayer player, Cultivation c) {
         StructureStart start = player.serverLevel().structureManager().getStructureWithPieceAt(player.blockPosition(), PLACES);
         c.atHome = false;
-        if (!start.isValid()) return;
+        Settlement town = Settlement.of(player.serverLevel(), start);
+        if (town != null) { // every one has a name of its own
+            boolean known = !c.discover("place/" + town.kind() + "/" + town.x() + "/" + town.z());
+            if (!known) {
+                addInsight(player, c.discover("place/" + town.kind()) ? 15 : 5);
+                title(player, town.name(), "new_place");
+                player.sendSystemMessage(Component.empty().append(town.name().withStyle(ChatFormatting.GOLD)).append(Component.literal(". ").append(town.line()).withStyle(ChatFormatting.GRAY)));
+            } else if (!town.equals(c.lastTown)) player.displayClientMessage(Component.translatable("city.endlessheavens.entered", town.name()).withStyle(ChatFormatting.GOLD), true);
+        }
+        c.lastTown = town;
+        if (town != null || !start.isValid()) return;
         ResourceLocation id = player.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(start.getStructure());
         c.atHome = id != null && c.standing.sect != null && id.getPath().equals(c.standing.sect.getSerializedName());
         if (id == null || !c.discover("place/" + id.getPath() + "/" + start.getChunkPos().x + "/" + start.getChunkPos().z)) return;

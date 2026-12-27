@@ -1,0 +1,21 @@
+{
+  "placement": {
+    "type": "endlessheavens:spread",
+    "spacing": 58,
+    "separation": 40,
+    "salt": 175176625,
+    "step": 7,
+    "avoid": [
+      {
+        "other_set": "endlessheavens:sky_capital",
+        "chunk_count": 26
+      }
+    ]
+  },
+  "structures": [
+    {
+      "structure": "endlessheavens:sky_city",
+      "weight": 1
+    }
+  ]
+}

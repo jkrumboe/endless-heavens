@@ -33,6 +33,11 @@ public final class Gate {
             return;
         }
         Cultivation c = CultivationLogic.get(p);
+        if (c.isBornAbove()) {
+            CultivationLogic.hint(p, "gate_child");
+            SpiritWorld.ascend(p);
+            return;
+        }
         if (c.realm().ordinal() < Realm.GOLDEN_CORE.ordinal()) {
             CultivationLogic.hint(p, "gate_ignores");
             return;

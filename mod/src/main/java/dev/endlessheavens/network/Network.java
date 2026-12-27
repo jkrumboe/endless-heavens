@@ -45,7 +45,7 @@ public final class Network {
     }
 
     /** What a key press or button asks for. The server decides whether it is allowed. */
-    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL, BUY, SELL, LEAVE_SHOP, STUDY }
+    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL, BUY, SELL, LEAVE_SHOP, STUDY, BIRTH }
 
     public record ActionPayload(int action, int a, int b) implements CustomPacketPayload {
         public static final Type<ActionPayload> TYPE = new Type<>(EndlessHeavens.id("action"));
@@ -119,6 +119,25 @@ public final class Network {
         public Type<CeremonyPayload> type() { return TYPE; }
     }
 
+    /** Server to client: something to read, on a scroll. */
+    public record StoryPayload(Component title, Component line, List<Component> text) implements CustomPacketPayload {
+        public static final Type<StoryPayload> TYPE = new Type<>(EndlessHeavens.id("story"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, StoryPayload> CODEC = StreamCodec.composite(ComponentSerialization.STREAM_CODEC, StoryPayload::title, ComponentSerialization.STREAM_CODEC, StoryPayload::line,
+                ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(8)), StoryPayload::text, StoryPayload::new);
+
+        @Override
+        public Type<StoryPayload> type() { return TYPE; }
+    }
+
+    /** Server to client: a new character may choose where to be born. */
+    public record BirthPayload() implements CustomPacketPayload {
+        public static final Type<BirthPayload> TYPE = new Type<>(EndlessHeavens.id("birth"));
+        public static final StreamCodec<ByteBuf, BirthPayload> CODEC = StreamCodec.unit(new BirthPayload());
+
+        @Override
+        public Type<BirthPayload> type() { return TYPE; }
+    }
+
     /** Server to client: starts a small skill game. */
     public record MinigamePayload(int kind, int difficulty, Component title) implements CustomPacketPayload {
         public static final Type<MinigamePayload> TYPE = new Type<>(EndlessHeavens.id("minigame"));
@@ -131,7 +150,9 @@ public final class Network {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("10");
+        var registrar = event.registrar("11");
+        registrar.playToClient(StoryPayload.TYPE, StoryPayload.CODEC, (payload, context) -> EndlessHeavensClient.openStory(payload));
+        registrar.playToClient(BirthPayload.TYPE, BirthPayload.CODEC, (payload, context) -> EndlessHeavensClient.openBirth());
         registrar.playToClient(ShopPayload.TYPE, ShopPayload.CODEC, (payload, context) -> EndlessHeavensClient.openShop(payload));
         registrar.playToClient(CeremonyPayload.TYPE, CeremonyPayload.CODEC, (payload, context) -> EndlessHeavensClient.ceremony(payload));
         registrar.playToClient(RealmPayload.TYPE, RealmPayload.CODEC, (payload, context) -> EndlessHeavensClient.setRealm(payload));
@@ -165,6 +186,7 @@ public final class Network {
             case SELL -> Shop.sell(player, a, b);
             case LEAVE_SHOP -> Shop.leave(player, a == 1);
             case STUDY -> ScrollItem.study(player, a == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
+            case BIRTH -> dev.endlessheavens.cultivation.Births.begin(player, a);
             case DIALOGUE -> Dialogue.choose(player, a);
             case BREAKTHROUGH -> CultivationLogic.tryBreakthrough(player);
             case OPEN_MERIDIAN -> {

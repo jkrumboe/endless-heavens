@@ -12,5 +12,6 @@
   "site": "nine_heavens",
   "rough": 90,
   "lowest": 100,
-  "floating": true
+  "floating": true,
+  "kind": ""
 }

@@ -96,7 +96,7 @@ public final class SpiritWorld {
         p.teleportTo(spirit, at.x, at.y, at.z + 2, 0, -20);
         p.resetFallDistance();
         spirit.playSound(null, p.blockPosition(), SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.4F, 1.4F);
-        if (c.discover(ARRIVED)) {
+        if (c.discover(ARRIVED) && !c.isBornAbove()) {
             CultivationLogic.title(p, Component.translatable("place.endlessheavens.spirit_world"), "ant_again");
             for (int i = 0; i < 3; i++) p.sendSystemMessage(Component.translatable("message.endlessheavens.arrival." + i).withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
             CultivationLogic.addInsight(p, 60);

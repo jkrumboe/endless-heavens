@@ -1,0 +1,104 @@
+package dev.endlessheavens.world;
+
+import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.sect.SectLogic;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Stream;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.RandomSupport;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+
+/** A village, town or city with a name and a history of its own. Both follow from where it stands, so nothing has to be saved. The texts are in tools/stories.py. */
+public record Settlement(String kind, boolean above, long seed, int x, int z) {
+    public static final TagKey<Structure> PLACES = TagKey.create(Registries.STRUCTURE, EndlessHeavens.id("places"));
+    public static final int LEGENDS = 12, SKY_LEGENDS = 8;
+
+    /** The settlement at this position, or null. */
+    @Nullable
+    public static Settlement at(ServerLevel level, BlockPos pos) { return of(level, level.structureManager().getStructureWithPieceAt(pos, PLACES)); }
+
+    @Nullable
+    public static Settlement of(ServerLevel level, StructureStart start) {
+        if (!start.isValid() || !(start.getStructure() instanceof SiteStructure s) || s.kind().isEmpty() || !(start.getPieces().getFirst() instanceof SiteStructure.Land land)) return null;
+        return new Settlement(s.kind(), s.isAbove(), level.getSeed(), land.centre().getX(), land.centre().getZ());
+    }
+
+    /** What this kind of place is measured by. Each world begins where the one below ends. */
+    public Realm realm() {
+        return switch (kind) {
+            case "village" -> Realm.BODY_TEMPERING;
+            case "town" -> above ? Realm.GOLDEN_CORE : Realm.QI_AWAKENING;
+            case "city" -> above ? Realm.NASCENT_SOUL : Realm.QI_TRANSFORMATION;
+            default -> above ? Realm.DOMAIN_LORD : Realm.GOLDEN_CORE;
+        };
+    }
+
+    private String sky() { return above ? "sky_" : ""; }
+    private int pick(int salt, int count) {
+        long hash = RandomSupport.mixStafford13(RandomSupport.mixStafford13(RandomSupport.mixStafford13(seed + x * 341873128712L) + z * 132897987541L) + salt);
+        return (int) Math.floorMod(hash, (long) count);
+    }
+    private int legend() { return pick(1, above ? SKY_LEGENDS : LEGENDS); }
+    private String legendKey() { return "city.endlessheavens." + sky() + "legend." + legend() + "."; }
+    /** The two halves of the name, for places where only a text can be kept. */
+    public String key() { return legendKey() + "end." + pick(2, 2) + "|city.endlessheavens." + sky() + "name." + pick(3, above ? 16 : 24); }
+
+    /** Turns what key() returns, or any other language key, into a name. */
+    public static MutableComponent named(String key) {
+        int cut = key.indexOf('|');
+        return cut < 0 ? Component.translatable(key) : Component.translatable(key.substring(0, cut), Component.translatable(key.substring(cut + 1)));
+    }
+
+    public MutableComponent name() { return named(key()); }
+    public Component kindName() { return Component.translatable("city.endlessheavens." + sky() + "kind." + kind); }
+    public Component line() { return Component.translatable("city.endlessheavens.line", kindName(), realm().displayName()); }
+    private Component founder() { return Component.translatable("city.endlessheavens." + sky() + "founder." + pick(4, above ? 8 : 12)); }
+
+    /** How it began, what changed it, and what people talk about today. */
+    public List<Component> history() {
+        int years = (above ? 2000 : 120) + pick(5, above ? 700 : 78) * 10;
+        return List.of(Component.translatable(legendKey() + "begin", name(), founder(), String.valueOf(years)), Component.translatable(legendKey() + "turn", name(), founder()),
+                Component.translatable("city.endlessheavens." + sky() + "today." + pick(6, above ? 6 : 8)));
+    }
+
+    // --- Finding one ---
+
+    /** One that was found but does not have to be built yet. */
+    public record Found(Settlement settlement, ChunkPos chunk) {}
+
+    @Nullable
+    public static Found find(ServerLevel level, BlockPos from, int radius, List<String> kinds) {
+        var places = level.registryAccess().registryOrThrow(Registries.STRUCTURE).holders().filter(h -> h.value() instanceof SiteStructure s && s.isAbove() == SpiritWorld.is(level) && kinds.contains(s.kind())).toList();
+        var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(places), from, radius, false);
+        if (found == null || !(found.getSecond().value() instanceof SiteStructure s)) return null;
+        ChunkPos chunk = new ChunkPos(found.getFirst());
+        BlockPos middle = chunk.getMiddleBlockPosition(0);
+        return new Found(new Settlement(s.kind(), s.isAbove(), level.getSeed(), middle.getX(), middle.getZ()), chunk);
+    }
+
+    /** Points the way to the nearest great city that the player is not already in. Returns its name, or null. */
+    @Nullable
+    public static Component track(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        List<String> kinds = List.of("city", "capital");
+        Settlement here = at(level, p.blockPosition());
+        Found next = find(level, p.blockPosition(), 10, kinds);
+        if (next != null && next.settlement.equals(here)) next = Stream.of(p.blockPosition().east(700), p.blockPosition().west(700), p.blockPosition().south(700), p.blockPosition().north(700))
+                .map(from -> find(level, from, 6, kinds)).filter(f -> f != null && !f.settlement.equals(here)).min(Comparator.comparingDouble(f -> p.distanceToSqr(f.settlement.x, p.getY(), f.settlement.z))).orElse(null);
+        if (next == null) return null;
+        SectLogic.track(p, new BlockPos(next.settlement.x, p.getBlockY(), next.settlement.z), next.settlement.key());
+        return next.settlement.name();
+    }
+}

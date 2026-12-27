@@ -132,6 +132,10 @@ public class CultivationScreen extends Screen implements Ui.Framed {
     private void overview(GuiGraphics g, Cultivation c, int mx, int my) {
         int x = left + 11, y = top + 12;
         g.drawString(font, c.title(), x, y, 0xFFFFFF);
+        if (c.birth() != null) {
+            Ui.small(g, Component.translatable("screen.endlessheavens.origin", c.birth().displayName()), x, y + 9, Ui.MUTED, false);
+            y += 7;
+        }
         y += 15;
         float[][] values = {{c.qi(), c.maxQi()}, {100 * c.progress() / c.requiredProgress(), 100}, {c.body(), c.trainingCap()}, {c.insight(), c.trainingCap()}, {c.deviation(), 100}};
         int[] colors = {Ui.QI, Ui.PROGRESS, Ui.BODY, Ui.INSIGHT, c.deviation() >= CultivationLogic.DANGEROUS_DEVIATION ? 0xFFD02828 : 0xFF8A4343};
@@ -429,7 +433,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
         g.drawString(font, Component.translatable("screen.endlessheavens.reputation"), x, y, Ui.GOLD);
         y += 14;
         for (Sect other : Sect.values()) {
-            if (other.isAbove() && !c.hasDiscovered(SpiritWorld.ARRIVED)) continue; // the world is bigger than you think
+            if (other.isAbove() && !c.hasDiscovered(SpiritWorld.ARRIVED) && !c.isBornAbove()) continue; // the world is bigger than you think
             int value = s.reputation(other);
             Ui.line(g, other.displayName(), x, y, 134, 0xFFFFFFFF);
             y += 10;
@@ -447,7 +451,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
 
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 24;
+    private static final int GUIDE_PAGES = 26;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);
