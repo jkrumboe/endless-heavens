@@ -1,6 +1,8 @@
 # Changes
 
 - **1.1.0** Villages, towns and walled great cities with citizens and guards; auction houses in three grades; all sects rebuilt much larger; the City of Ten Thousand Clouds; over 60 new building blocks with curved tile roofs. Needs a new world, or land nobody has visited yet
+- **1.0.2** Pines and blood trees have full tops again
+- **1.0.1** Towns, sects and all other buildings appear in the released file, where 1.0.0 had left them out
 - **1.0.0** Your own sect with disciples, halls, raids and members; handbook; advancements; realms shown above other players; multiplayer tested; longer late realms
 - **0.8.0** The Spirit World, Nascent Soul, Domain Lord, soul travel, domains, inner demons, the sky dragon
 - **0.7.0** Golden Core, sword flight, Iron Mountain Hall, Hundred Herbs Valley, sect war, the Sealed Gate
