@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/lotus_throne"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/lotus_throne",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/lotus_throne",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/lotus_throne",
+      "y": 270
+    }
+  }
+}

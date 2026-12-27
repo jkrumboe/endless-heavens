@@ -1,5 +1,6 @@
 package dev.endlessheavens.block;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.block.FormationBlock.Kind;
 import dev.endlessheavens.cultivation.CultivationLogic;
@@ -10,8 +11,6 @@ import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -81,22 +80,25 @@ public class FormationEntity extends BlockEntity {
             } else if (level.getGameTime() % 40 == 0) {
                 float damage = 4 + (owner == null ? 0 : 1.2F * CultivationLogic.get(owner).level());
                 e.hurt(owner == null ? level.damageSources().magic() : level.damageSources().indirectMagic(owner, owner), damage);
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 15, 0.3, 0.5, 0.3, 0.1);
+                Qi.send(level, Qi.of(Qi.Look.SPARK, Qi.BLOOD, 1.4F), e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 10, 0.3, 0.5, 0.3, 0.05);
+                Qi.fly(level, Qi.of(Qi.Look.SWORD, Qi.BLOOD, 2F, 8), e.getX(), e.getY() + 3, e.getZ(), 0, -0.3, 0);
             }
         }
     }
 
     private static void ring(ServerLevel level, BlockPos pos, Kind kind) {
-        SimpleParticleType particle = switch (kind) {
-            case GATHERING -> ParticleTypes.GLOW;
-            case PROTECTION -> ParticleTypes.WAX_ON;
-            case KILLING -> ParticleTypes.CRIMSON_SPORE;
+        int color = switch (kind) {
+            case GATHERING -> Qi.JADE;
+            case PROTECTION -> Qi.GOLD;
+            case KILLING -> Qi.BLOOD;
         };
+        Qi.Option particle = Qi.of(kind == Kind.KILLING ? Qi.Look.WISP : Qi.Look.MOTE, color, 1.2F);
+        if (level.getGameTime() % 60 < 20) Qi.send(level, Qi.of(Qi.Look.SEAL, color, 2.6F, 80), pos.getX() + 0.5, pos.getY() + 0.06, pos.getZ() + 0.5, 1, 0, 0, 0, 0);
         for (int i = 0; i < 24; i++) {
             double a = Math.PI * 2 * i / 24 + level.getGameTime() * 0.01;
             level.sendParticles(particle, pos.getX() + 0.5 + Math.cos(a) * kind.radius, pos.getY() + 0.4, pos.getZ() + 0.5 + Math.sin(a) * kind.radius, 1, 0, 0.2, 0, 0);
         }
-        level.sendParticles(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.5);
+        Qi.send(level, Qi.of(kind == Kind.GATHERING ? Qi.Look.GATHER : Qi.Look.RUNE, color, 1), pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 5, 0.3, 0.3, 0.3, kind == Kind.GATHERING ? 2.5 : 0.02);
     }
 
     @Override

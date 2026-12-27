@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
 /** Controlled with the space bar or the left mouse button. */
-public class MinigameScreen extends Screen {
+public class MinigameScreen extends Screen implements Ui.Framed {
     private static final int W = 230, H = 150, WARMUP = 30, FLAME_TICKS = 220, STRIKES = 5;
     private final Minigame.Kind kind;
     private final int difficulty;
@@ -123,7 +123,7 @@ public class MinigameScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
-        g.drawCenteredString(font, title, left + W / 2, top + 12, Ui.GOLD);
+        Ui.plate(g, title, left + W / 2, top - 8);
         if (kind == Minigame.Kind.FLAME) flame(g, partial);
         else timing(g, partial);
         Component help = Component.translatable("screen.endlessheavens.minigame." + kind.name().toLowerCase(java.util.Locale.ROOT));

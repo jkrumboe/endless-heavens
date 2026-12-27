@@ -1,5 +1,6 @@
 package dev.endlessheavens.entity;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.SpiritRoot;
 import dev.endlessheavens.craft.WeaponItem;
@@ -13,7 +14,6 @@ import java.util.Locale;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -43,6 +43,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -133,19 +134,25 @@ public class SectMember extends CultivatorMob {
         entityData.set(SECT, sect.ordinal());
         entityData.set(ROLE, role.ordinal());
         setItemSlot(EquipmentSlot.MAINHAND, switch (sect) {
-            case AZURE_CLOUD -> new ItemStack(role == Role.MASTER ? Items.DIAMOND_SWORD : Items.IRON_SWORD);
-            case THOUSAND_SHADOWS -> ItemStack.EMPTY;
-            case CRIMSON_MOON -> new ItemStack(role == Role.DISCIPLE ? Items.IRON_SWORD : Items.NETHERITE_SWORD);
-            case IRON_MOUNTAIN -> new ItemStack(role == Role.DISCIPLE ? Items.IRON_AXE : Items.MACE);
-            case NINE_HEAVENS -> new ItemStack(ModItems.WEAPONS.get(role == Role.DISCIPLE ? WeaponItem.Kind.SPEAR : WeaponItem.Kind.SWORD).get());
-            case HUNDRED_HERBS -> new ItemStack(ModItems.WEAPONS.get(WeaponItem.Kind.FAN).get());
+            case AZURE_CLOUD -> weapon(role, ModItems.IRON_JIAN.get(), WeaponItem.Kind.SWORD, WeaponItem.Kind.CLOUD_PARTING_SWORD);
+            case THOUSAND_SHADOWS -> weapon(role, ModItems.WEAPONS.get(WeaponItem.Kind.DAGGER).get(), WeaponItem.Kind.DAGGER, WeaponItem.Kind.THOUSAND_NIGHT_FANG);
+            case CRIMSON_MOON -> weapon(role, ModItems.IRON_DAO.get(), WeaponItem.Kind.SABER, WeaponItem.Kind.MOON_DRINKER);
+            case IRON_MOUNTAIN -> weapon(role, ModItems.IRON_QIANG.get(), WeaponItem.Kind.HAMMER, WeaponItem.Kind.MOUNTAIN_HEART);
+            case NINE_HEAVENS -> weapon(role, ModItems.WEAPONS.get(WeaponItem.Kind.GLAIVE).get(), WeaponItem.Kind.STAFF, WeaponItem.Kind.NINTH_DAWN);
+            case HUNDRED_HERBS -> weapon(role, ModItems.WEAPONS.get(WeaponItem.Kind.FLUTE).get(), WeaponItem.Kind.FAN, WeaponItem.Kind.EVERGREEN_FAN);
         });
         setDropChance(EquipmentSlot.MAINHAND, 0);
         setPersistenceRequired();
     }
 
+    private static ItemStack weapon(Role role, Item disciple, WeaponItem.Kind elder, WeaponItem.Kind master) {
+        return role == Role.DISCIPLE ? new ItemStack(disciple) : (role == Role.ELDER ? elder : master).stack();
+    }
+
     @Override
     protected SpiritRoot element() { return getSect() == Sect.THOUSAND_SHADOWS ? SpiritRoot.SHADOW : SpiritRoot.NONE; }
+    @Override
+    protected boolean isLeader() { return getRole() == Role.MASTER; }
     @Override
     protected boolean hasAura() { return false; }
     @Override
@@ -235,7 +242,7 @@ public class SectMember extends CultivatorMob {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (leaveIn > 0 && --leaveIn == 0) {
-            ((ServerLevel) level()).sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1, getZ(), 25, 0.3, 0.6, 0.3, 0.03);
+            Qi.vanish((ServerLevel) level(), this, 25);
             discard();
             return;
         }
@@ -262,7 +269,7 @@ public class SectMember extends CultivatorMob {
     @Override
     public void die(DamageSource source) {
         if (getRole() != Role.DISCIPLE && !challenger && level() instanceof ServerLevel level && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1, getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+            Qi.vanish(level, this, 40);
             setHealth(getMaxHealth());
             setTarget(null);
             if (home != null) teleportTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);

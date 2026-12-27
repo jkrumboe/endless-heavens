@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GCG",
+    "CSC",
+    "GCG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "C": {
+      "item": "minecraft:light_blue_dye"
+    },
+    "S": {
+      "item": "endlessheavens:spirit_stone"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:azure_cloud_emblem",
+    "count": 1
+  }
+}

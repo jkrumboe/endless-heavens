@@ -23,7 +23,13 @@
             "items": [
               "endlessheavens:spirit_sword",
               "endlessheavens:spirit_spear",
-              "endlessheavens:spirit_fan"
+              "endlessheavens:spirit_fan",
+              "endlessheavens:spirit_saber",
+              "endlessheavens:spirit_glaive",
+              "endlessheavens:spirit_dagger",
+              "endlessheavens:spirit_hammer",
+              "endlessheavens:spirit_staff",
+              "endlessheavens:spirit_flute"
             ]
           }
         ]

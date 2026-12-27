@@ -1,5 +1,6 @@
 package dev.endlessheavens.own;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
@@ -16,7 +17,6 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -143,7 +143,8 @@ public final class OwnSects extends SavedData {
         CultivationLogic.addInsight(p, 20);
         p.server.getPlayerList().broadcastSystemMessage(Component.translatable("message.endlessheavens.founded", p.getDisplayName(), s.displayName()).withStyle(ChatFormatting.GOLD), false);
         p.serverLevel().playSound(null, pos, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1F, 0.8F);
-        p.serverLevel().sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5, 80, 0.4, 1.2, 0.4, 0.15);
+        Qi.burst(p.serverLevel(), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, Qi.GOLD, 80, 0.2);
+        Qi.far(p.serverLevel(), Qi.of(Qi.Look.BEAM, Qi.GOLD, 40, 100), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1, 0, 0, 0, 0);
         return s;
     }
 
@@ -351,7 +352,7 @@ public final class OwnSects extends SavedData {
         d.represent(s, p);
         p.body = d.getUUID();
         level.addFreshEntity(d);
-        level.sendParticles(ParticleTypes.CLOUD, d.getX(), d.getY() + 1, d.getZ(), 15, 0.3, 0.5, 0.3, 0.02);
+        Qi.vanish(level, d, 15);
         get(level.getServer()).setDirty();
     }
 

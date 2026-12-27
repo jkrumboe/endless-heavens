@@ -1,15 +1,11 @@
 """All buildings of the mod and where they appear. Run through gen_assets.py."""
 from build import *
 from common import D, write_json
+from interiors import bed, dormitory, library
 M = "endlessheavens:"
 STONES = ["stone_bricks", "stone_bricks", "cracked_stone_bricks", "mossy_stone_bricks", "andesite"]
 
-def bed(b, x, y, z, color="red"):
-    b.set(x, y, z, color + "_bed", facing="north", part="foot", occupied="false"); b.set(x, y, z - 1, color + "_bed", facing="north", part="head", occupied="false")
-
-def table(b, x, y, z):
-    b.set(x, y, z, "dark_oak_fence"); b.set(x, y + 1, z, "dark_oak_pressure_plate")
-    b.stairs(x - 1, y, z, "dark_oak_stairs", "west"); b.stairs(x + 1, y, z, "dark_oak_stairs", "east")
+def table(b, x, y, z): b.set(x, y, z, M + "square_table", facing="south"); b.set(x - 1, y, z, M + "drum_stool", facing="east"); b.set(x + 1, y, z, M + "drum_stool", facing="west")
 
 def shrine():
     b = Build(13, 14, 14)
@@ -17,7 +13,7 @@ def shrine():
     b.fill(5, 0, 9, 7, 0, 13, STONES)
     def inside(h, x1, y, z1, x2, z2):
         m = (x1 + x2) // 2
-        h.set(m, y, z1, "chiseled_stone_bricks"); h.set(m, y + 1, z1, "gold_block"); h.set(m, y + 2, z1, "player_head", rotation="8", powered="false") if False else None
+        h.set(m, y, z1, "chiseled_stone_bricks"); h.set(m, y + 1, z1, "gold_block"); h.set(m, y + 3, z1, M + "landscape_scroll", facing="south") if False else None
         h.set(m - 1, y, z1, "red_candle", candles="3", lit="true", waterlogged="false"); h.set(m + 1, y, z1, "red_candle", candles="4", lit="true", waterlogged="false")
         h.chest(x1, y, z1 + 1, "shrine", "east")
         h.set(m, y, z1 + 1, "decorated_pot", facing="south", cracked="false", waterlogged="false")
@@ -72,14 +68,14 @@ def bandit_fort():
     return b
 
 def giant_sword():
-    b = Build(9, 30, 9, clear=False)
-    b.fill(1, 0, 1, 7, 0, 7, ["tuff", "gravel", "coarse_dirt"])
-    for y in range(0, 30):
-        lean = y // 9
-        if y < 20: b.fill(2 + lean, y, 4, 4 + lean, y, 4, ["iron_block", "iron_block", "polished_deepslate"] if y % 5 else "gold_block"); b.set(3 + lean, y, 3, "polished_andesite"); b.set(3 + lean, y, 5, "polished_andesite")
-        elif y < 22: b.fill(0 + lean, y, 3, 6 + lean, y, 5, "gold_block" if y == 20 else "cut_copper")
-        elif y < 28: b.fill(3 + lean, y, 4, 3 + lean, y, 4, "stripped_mangrove_log", axis="y")
-        else: b.fill(2 + lean, y, 3, 4 + lean, y, 5, "gold_block")
+    """One of the blades that were left behind on an old battlefield."""
+    b = Build(9, 24, 9, clear=False)
+    for x in range(9):
+        for z in range(9):
+            r = math.hypot(x - 4, z - 4)
+            if r < 4.4: b.set(x, 0, z, b.rng.choice(["tuff", "gravel", "coarse_dirt"]))
+            if r < 2.4 and b.rng.random() < .8: b.set(x, 1, z, b.rng.choice(["cobbled_deepslate", "tuff", "gravel"]))
+    b.set(4, 1, 4, "chiseled_deepslate"); b.set(4, 2, 4, M + "great_iron_sword", facing="south", size="4"); b.fill(4, 3, 4, 4, 15, 4, M + "monument_core")
     b.chest(6, 1, 6, "battlefield")
     return b
 
@@ -97,33 +93,6 @@ def wall(b, x1, y, z1, x2, z2, style, height=5):
         for x in (x1, x2):
             if z % 6 == z1 % 6: b.fill(x, y + 1, z, x, y + height - 1, z, style.pillar, axis="y")
             b.set(x, y + height, z, full(style.roof)); b.stairs(x - 1, y + height, z, style.roof + "_stairs", "east"); b.stairs(x + 1, y + height, z, style.roof + "_stairs", "west"); b.set(x, y + height + 1, z, style.roof + "_slab", type="bottom", waterlogged="false")
-
-def dormitory(color):
-    def f(h, x1, y, z1, x2, z2):
-        for x in range(x1, x2 + 1, 3): bed(h, x, y, z1 + 1, color)
-        h.set(x1, y, z2, "barrel", {"id": "minecraft:barrel", "LootTable": M + "chests/town"}, facing="up", open="false"); h.set(x2, y, z2, "crafting_table")
-    return f
-
-def library(loot):
-    def f(h, x1, y, z1, x2, z2):
-        for x in range(x1, x2 + 1): h.fill(x, y, z1, x, y + 2, z1, "bookshelf")
-        for z in range(z1 + 2, z2 - 1, 2):
-            for x in (x1, x1 + 1, x2 - 1, x2): h.fill(x, y, z, x, y + 1, z, "bookshelf")
-        m = (x1 + x2) // 2
-        h.set(m, y, z1 + 3, "lectern", facing="south", has_book="false", powered="false"); h.chest(m - 1, y, z1 + 1, loot); h.set(m + 1, y, z1 + 1, "cartography_table")
-    return f
-
-def throne(sect, realm, lamp, carpet, seat, master=True):
-    def f(h, x1, y, z1, x2, z2):
-        m = (x1 + x2) // 2
-        h.fill(m - 3, y, z1, m + 3, y, z1 + 2, "polished_andesite" if sect != "crimson_moon" else "polished_blackstone")
-        for x in range(m - 3, m + 4): h.stairs(x, y, z1 + 3, "polished_andesite_stairs" if sect != "crimson_moon" else "polished_blackstone_stairs", "north")
-        h.stairs(m, y + 1, z1, seat + "_stairs", "north"); h.fill(m, y, z1 + 4, m, y, z2, carpet + "_carpet")
-        for x in (x1, x2):
-            for z in range(z1 + 1, z2, 4): h.set(x, y, z, "polished_andesite" if sect != "crimson_moon" else "blackstone"); h.lantern(x, y + 1, z, lamp, False)
-        for x in (m - 5, m + 5): h.fill(x, y, z1 + 1, x, y + 2, z1 + 1, "stripped_dark_oak_log", axis="y"); h.set(x, y + 3, z1 + 1, carpet + "_banner", rotation="0")
-        if master: person(h, m, y + 1, z1 + 1, sect, 2, realm)
-    return f
 
 def dummy(b, x, y, z):
     b.set(x, y, z, "dark_oak_fence"); b.set(x, y + 1, z, "hay_block", axis="y"); b.set(x, y + 2, z, "carved_pumpkin", facing="south")

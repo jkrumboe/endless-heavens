@@ -1,5 +1,6 @@
 package dev.endlessheavens.world;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
@@ -7,7 +8,6 @@ import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.entity.GateGuardian;
 import dev.endlessheavens.sect.SectLogic;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -52,7 +52,8 @@ public final class Gate {
         guardian.finalizeSpawn(level, level.getCurrentDifficultyAt(p.blockPosition()), MobSpawnType.EVENT, null);
         guardian.setTarget(p);
         level.addFreshEntity(guardian);
-        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 2, at.z, 150, 0.5, 2, 0.5, 0.25);
+        Qi.burst(level, at.x, at.y + 1, at.z, 0xB06CFF, 150, 0.3);
+        Qi.far(level, Qi.of(Qi.Look.BEAM, 0xB06CFF, 80, 160), at.x, at.y, at.z, 1, 0, 0, 0, 0);
         level.playSound(null, p.blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 1F, 0.8F);
         p.sendSystemMessage(Component.translatable("message.endlessheavens.guardian_wakes").withStyle(ChatFormatting.GOLD));
         return guardian;

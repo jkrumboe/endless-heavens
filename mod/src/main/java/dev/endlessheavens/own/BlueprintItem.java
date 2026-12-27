@@ -1,5 +1,6 @@
 package dev.endlessheavens.own;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import java.util.List;
@@ -8,7 +9,6 @@ import java.util.WeakHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -88,7 +88,8 @@ public class BlueprintItem extends Item {
         OwnSects.addFame(p.server, s, 25);
         level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1F, 0.7F);
         BlockPos middle = new BlockPos(box.getCenter());
-        level.sendParticles(ParticleTypes.CLOUD, middle.getX(), box.minY() + 2, middle.getZ(), 200, width / 3.0, 1.5, depth / 3.0, 0.05);
+        Qi.send(level, Qi.of(Qi.Look.MIST, Qi.PALE, 2.5F), middle.getX(), box.minY() + 2, middle.getZ(), 160, width / 3.0, 1.5, depth / 3.0, 0.05);
+        Qi.send(level, Qi.of(Qi.Look.SEAL, Qi.GOLD, Math.max(width, depth) / 2F, 60), middle.getX() + 0.5, box.minY() + 1.1, middle.getZ() + 0.5, 1, 0, 0, 0, 0);
         return InteractionResult.CONSUME;
     }
 
@@ -104,7 +105,7 @@ public class BlueprintItem extends Item {
     }
 
     private static void outline(ServerPlayer p, BoundingBox box, boolean blocked) {
-        var particle = blocked ? ParticleTypes.FLAME : ParticleTypes.END_ROD;
+        var particle = Qi.of(Qi.Look.MOTE, blocked ? Qi.BLOOD : Qi.JADE, 1.6F, 50);
         double x1 = box.minX(), y1 = box.minY() + 1, z1 = box.minZ(), x2 = box.maxX() + 1, y2 = box.maxY() + 1, z2 = box.maxZ() + 1;
         for (double x = x1; x <= x2; x += 0.5) for (double y : new double[] {y1, y2}) for (double z : new double[] {z1, z2}) p.serverLevel().sendParticles(p, particle, true, x, y, z, 1, 0, 0, 0, 0);
         for (double z = z1; z <= z2; z += 0.5) for (double y : new double[] {y1, y2}) for (double x : new double[] {x1, x2}) p.serverLevel().sendParticles(p, particle, true, x, y, z, 1, 0, 0, 0, 0);

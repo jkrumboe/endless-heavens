@@ -85,6 +85,30 @@ final class WorldTour {
         }
     }
 
+    /** Pieces of furniture that tell which room this is, all looking to the door. */
+    private static final String[] ROOMS = {"throne", "bed_canopy", "treasure_pedestal", "altar_table"};
+
+    /** Looks at a room from its door. */
+    private static boolean room(ServerPlayer p, String piece, int n) {
+        BlockPos middle = BlockPos.containing(viewed);
+        int r = (int) half, seen = 0;
+        BlockPos last = null;
+        for (BlockPos q : BlockPos.betweenClosed(middle.offset(-r, -26, -r), middle.offset(r, 60, r))) {
+            var state = p.serverLevel().getBlockState(q);
+            if (!state.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) || !net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().endsWith(piece)) continue;
+            if (last != null && last.distSqr(q) < 900) continue; // the same room
+            last = q.immutable();
+            if (seen++ < n * 2) continue; // not always neighbours
+            var way = state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+            Vec3 eye = Vec3.atCenterOf(q).add(0, 1.4, 0);
+            double far = 0;
+            while (far < 13 && !p.serverLevel().getBlockState(BlockPos.containing(eye.relative(way, far + 1))).isSolid()) far += 0.5;
+            look(p, eye.relative(way, far).add(0, far > 9 ? 1.5 : 0.3, 0), Vec3.atCenterOf(q).add(0, far > 9 ? 1.5 : 0, 0));
+            return true;
+        }
+        return false;
+    }
+
     private static void places(Minecraft mc, String only, String[] places) {
         for (String place : places) {
             if (!place.matches(only + ".*")) continue;
@@ -128,6 +152,32 @@ final class WorldTour {
                     step(5, () -> shot(mc, "p_" + place + "_walk" + n));
                 }
             }
+            if (dev.endlessheavens.world.Site.exists(place)) { // under the eaves
+                step(20, () -> server(mc, p -> {
+                    for (BlockPos q : BlockPos.betweenClosed(BlockPos.containing(viewed).offset((int) -half, -26, (int) -half), BlockPos.containing(viewed).offset((int) half, 40, (int) half))) {
+                        if (!p.serverLevel().getBlockState(q).is(dev.endlessheavens.block.DecoBlocks.ITEMS.stream().map(i -> ((net.minecraft.world.item.BlockItem) i.get()).getBlock()).filter(b -> b.getDescriptionId().endsWith("hall_plaque")).findFirst().orElseThrow())) continue;
+                        var way = p.serverLevel().getBlockState(q).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+                        look(p, Vec3.atCenterOf(q).relative(way, 5).relative(way.getClockWise(), 5).add(0, -4, 0), Vec3.atCenterOf(q).add(0, 1, 0));
+                        return;
+                    }
+                }));
+                step(5, () -> shot(mc, "p_" + place + "_eaves"));
+            }
+            if (dev.endlessheavens.world.Site.exists(place)) for (String piece : ROOMS) for (int i = 0; i < (piece.equals("altar_table") ? 6 : 2); i++) { // inside
+                int n = i;
+                boolean[] found = {false};
+                step(12, () -> server(mc, p -> found[0] = room(p, piece, n)));
+                step(4, () -> { if (found[0]) shot(mc, "p_" + place + "_in_" + piece + n); });
+            }
+            if (place.equals("sky_city")) for (int i = 1; i < 6; i++) { // the storeys above the lord's throne
+                int n = i;
+                step(20, () -> server(mc, p -> {
+                    if (n == 1 && room(p, "throne", 0)) floors = p.position().add(0, 0, 0);
+                    if (floors != null) p.teleportTo(p.serverLevel(), floors.x, floors.y + (n == 1 ? 6 : 7), floors.z, p.getYRot(), 12);
+                    if (floors != null) floors = floors.add(0, n == 1 ? 6 : 7, 0);
+                }));
+                step(4, () -> shot(mc, "p_" + place + "_floor" + n));
+            }
             if (dev.endlessheavens.world.Site.exists(place)) { // the testing stone
                 step(40, () -> server(mc, p -> {
                     for (int x = (int) -half; x <= half; x++) for (int z = (int) -half; z <= half; z++) {
@@ -154,7 +204,7 @@ final class WorldTour {
         }
     }
 
-    private static Vec3 viewed, front;
+    private static Vec3 viewed, front, floors;
     private static double half;
 
     private static Vec3 ground(ServerPlayer p, Vec3 at, double above) {

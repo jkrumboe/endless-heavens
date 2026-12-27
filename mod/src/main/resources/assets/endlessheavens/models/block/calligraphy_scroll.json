@@ -1,0 +1,179 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/wood_dark",
+    "w": "endlessheavens:block/wood_dark",
+    "p": "endlessheavens:block/hanging_scroll_2"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        -12,
+        15.2
+      ],
+      "to": [
+        15,
+        16,
+        15.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#p",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#p",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        15,
+        14.4
+      ],
+      "to": [
+        16,
+        16,
+        15.9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#w",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
+        },
+        "south": {
+          "texture": "#w",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
+        },
+        "east": {
+          "texture": "#w",
+          "uv": [
+            14.4,
+            0,
+            15.9,
+            1
+          ]
+        },
+        "west": {
+          "texture": "#w",
+          "uv": [
+            14.4,
+            0,
+            15.9,
+            1
+          ]
+        },
+        "up": {
+          "texture": "#w",
+          "uv": [
+            0,
+            14.4,
+            16,
+            15.9
+          ]
+        },
+        "down": {
+          "texture": "#w",
+          "uv": [
+            0,
+            14.4,
+            16,
+            15.9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        -13,
+        14.4
+      ],
+      "to": [
+        16,
+        -12,
+        15.9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#w",
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#w",
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#w",
+          "uv": [
+            14.4,
+            15,
+            15.9,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#w",
+          "uv": [
+            14.4,
+            15,
+            15.9,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#w",
+          "uv": [
+            0,
+            14.4,
+            16,
+            15.9
+          ]
+        },
+        "down": {
+          "texture": "#w",
+          "uv": [
+            0,
+            14.4,
+            16,
+            15.9
+          ]
+        }
+      }
+    }
+  ]
+}

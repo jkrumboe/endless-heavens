@@ -1,5 +1,7 @@
 """Large parts of settlements: pagodas, terraces, walls, bridges, shops and trees. Everything can be put on a Site (sites.py) at any height."""
 from build import *
+import interiors
+from interiors import home, tavern, goods_shop as goods, tower, tea, put
 E = "endlessheavens:"
 CLOTH = ("red", "orange", "yellow", "light_blue", "lime", "white", "purple")
 
@@ -11,12 +13,12 @@ def lions(b, xa, xb, y, z, facing="south"):
 def leaves(b, x, y, z, kind):
     if b.blocks.get((x, y, z), ("air",))[0] == "air": b.set(x, y, z, kind, **({"distance": "1", "persistent": "true", "waterlogged": "false"} if "leaves" in kind else {}))
 
-def pagoda(b, cx, y, cz, r, floors, style, shrink=1, high=5, spire=True):
+def pagoda(b, cx, y, cz, r, floors, style, shrink=1, high=5, spire=True, furnish=None):
     """A square tower. Every storey has its own curved roof and is a little smaller than the one below."""
     b.fill(cx - r - 2, y + 1, cz - r - 2, cx + r + 2, y + 1, cz + r + 2, full(style.base))
     for x in range(cx - 1, cx + 2):
         for z, f in ((cz + r + 3, "north"), (cz - r - 3, "south")): b.stairs(x, y + 1, z, style.base + "_stairs", f)
-    y += 1; hole = None
+    y += 1; hole = None; furnish = furnish or tower(interiors.COLOR.get(style.banner, "red"))
     for f in range(floors):
         a, c, e, g = cx - r, cx + r, cz - r, cz + r
         b.fill(a, y, e, c, y, g, style.floor)
@@ -33,14 +35,17 @@ def pagoda(b, cx, y, cz, r, floors, style, shrink=1, high=5, spire=True):
             for z in (e, g): b.fill(cx - 1, y + 1, z, cx + 1, y + 3, z, "air")
         for t in {-r, 0, r} | ({-2, 2} if r > 4 else set()):
             for x, z, k in ((cx + t, e - 1, "north"), (cx + t, g + 1, "south"), (a - 1, cz + t, "west"), (c + 1, cz + t, "east")): b.set(x, y + high - 1, z, E + "bracket_set", facing=k)
-        b.lantern(cx, y + high - 1, cz, style.lamp)
+        b.lantern(cx, y + high - 1, cz, E + "paper_lantern" if "soul" in style.lamp else style.lamp)
         # A ladder leads up, on the left and on the right in turn. It stands on a post where the wall of the smaller storey above will be,
         # so it comes out inside that room. The storeys at the very top are too small for anyone.
         came, hole = hole, None
         if f < floors - 1 and r - shrink >= 2:
             west = f % 2 == 0; x, z = a + shrink + 1 if west else c - shrink - 1, e + shrink + 1; hole = (x, z, "east" if west else "west")
             b.fill(x - 1 if west else x + 1, y + 1, z, x - 1 if west else x + 1, y + high - 1, z, style.pillar, axis="y"); b.fill(x, y + 1, z, x, y + high - 1, z, "ladder", facing=hole[2], waterlogged="false")
-        elif came: barrel(b, a + 1, y + 1, g - 1); b.set(c - 1, y + 1, g - 1, E + "incense_burner", facing="north")
+        b.keep = set()
+        for l in (came, hole):                                      # the ladders and the steps in front of them stay free
+            if l: k = 1 if l[2] == "east" else -1; b.keep |= {(l[0], l[1]), (l[0] + k, l[1]), (l[0] + k, l[1] + 1), (l[0], l[1] + 1)}
+        furnish(b, f, floors, a + 1, y + 1, e + 1, c - 1, g - 1); b.keep = ()
         top = y + high; last = f == floors - 1
         if last: b.fill(a, top, e, c, top, g, "dark_oak_planks")
         b.roof(a - 2, top, e - 2, c + 2, g + 2, style.roof, layers=99 if last else 2 + shrink, lamps=style.lamp if f % 2 == 0 else False, gable=False)
@@ -165,27 +170,6 @@ TREES = {"willow": willow, "pine": pine, "blossom": blossom, "maple": lambda b, 
          "ghost": lambda b, x, y, z: blossom(b, x, y, z, "dark_oak_leaves", "stripped_dark_oak_log"), "blood": lambda b, x, y, z: blossom(b, x, y, z, "nether_wart_block", "crimson_stem")}
 
 # --- Houses and shops --------------------------------------------------------------------------
-def bed(b, x, y, z, color="red"): b.set(x, y, z, color + "_bed", facing="north", part="foot", occupied="false"); b.set(x, y, z - 1, color + "_bed", facing="north", part="head", occupied="false")
-def table(b, x, y, z): b.set(x, y, z, "dark_oak_fence"); b.set(x, y + 1, z, "dark_oak_pressure_plate", powered="false"); b.stairs(x - 1, y, z, "dark_oak_stairs", "west"); b.stairs(x + 1, y, z, "dark_oak_stairs", "east")
-
-def home(h, x1, y, z1, x2, z2):
-    bed(h, x1, y, z1 + 1, CLOTH[h.rng.randrange(7)]); bed(h, x2, y, z1 + 1, CLOTH[h.rng.randrange(7)]); table(h, (x1 + x2) // 2, y, z1 + 1)
-    h.rng.random() < .35 and barrel(h, x1, y, z2); h.set(x2, y, z2, E + "wine_jars", facing="west")
-def tavern(h, x1, y, z1, x2, z2):
-    h.fill(x1, y, z1 + 2, x1 + 4, y, z1 + 2, "dark_oak_planks"); h.set(x1, y, z1, "smoker", facing="south", lit="false"); barrel(h, x1 + 1, y, z1); h.set(x1 + 3, y, z1, E + "wine_jars", facing="south"); h.set(x1 + 4, y, z1, E + "wine_jars", facing="south")
-    for x in range(x1 + 2, x2 - 1, 4): table(h, x, y, z2 - 1)
-    table(h, x2 - 2, y, z1 + 1); merchant(h, x1 + 2, y, z1 + 1)
-def goods(kind):
-    def f(h, x1, y, z1, x2, z2):
-        h.fill(x1, y, z2 - 1, x2, y, z2 - 1, "spruce_slab", type="top", waterlogged="false"); m = (x1 + x2) // 2; h.fill(m, y, z2 - 1, m, y, z2 - 1, "air")
-        if kind == "smith": h.set(x1, y, z1, "blast_furnace", facing="south", lit="true"); h.set(x1 + 1, y, z1, E + "spirit_forge"); h.set(x2, y, z1, "smithing_table"); h.set(x1, y + 1, z2 - 1, "anvil", facing="north"); h.chest(x2 - 1, y, z1, "smith")
-        elif kind == "herbs": h.set(x1, y, z1, E + "alchemy_cauldron"); h.fill(x2 - 1, y, z1, x2, y + 1, z1, "bookshelf"); h.chest(m, y, z1, "herbalist"); h.set(x1, y + 1, z2 - 1, "potted_azalea_bush"); h.set(x2, y + 1, z2 - 1, "potted_flowering_azalea_bush")
-        elif kind == "cloth": [h.fill(x, y, z1, x, y + 1, z1, c + "_wool") for x, c in zip(range(x1, x2 + 1), CLOTH * 3)]; h.set(x1, y + 1, z2 - 1, "red_carpet"); h.set(x2, y + 1, z2 - 1, "light_blue_carpet"); h.set(m, y, z1, "loom", facing="south")
-        elif kind == "wine": [h.set(x, y, z1, E + "wine_jars", facing="south") for x in range(x1, x2 + 1)]; h.set(x1, y + 1, z2 - 1, E + "wine_jars", facing="south")
-        elif kind == "books": h.fill(x1, y, z1, x2, y + 1, z1, "bookshelf"); h.set(m, y, z1 + 1, "lectern", facing="south", has_book="false", powered="false"); h.chest(x2, y, z1 + 1, "town")
-        else: [barrel(h, x, y, z1) if i % 4 == 0 else h.set(x, y, z1, ("hay_block", "melon", "pumpkin")[i % 3]) for i, x in enumerate(range(x1, x2 + 1))]; h.set(x1, y + 1, z2 - 1, "cake", bites="0")
-        merchant(h, m, y, z1 + 1)
-    return f
 SHOPS = ("smith", "herbs", "cloth", "wine", "books", "food")
 def shop(w, d, style, kind, upper=False):
     b = hall(w, d, style, 4, upper=(2, 2) if upper and min(w, d) > 7 else None, furnish=goods(kind), open_front=True)
@@ -194,7 +178,7 @@ def shop(w, d, style, kind, upper=False):
     return out
 def stall(b, x, y, z, color, seed=0):
     for a, c in ((x, z), (x + 3, z), (x, z + 2), (x + 3, z + 2)): b.fill(a, y + 1, c, a, y + 3, c, "spruce_fence")
-    b.fill(x + 1, y + 1, z + 2, x + 2, y + 1, z + 2, "spruce_slab", type="top", waterlogged="false"); b.set(x + 1, y + 2, z + 2, ("cake", E + "wine_jars", "potted_azalea_bush", "sea_pickle", "red_candle")[seed % 5], **({0: {"bites": "0"}, 1: {"facing": "south"}, 2: {}, 3: {"pickles": "3", "waterlogged": "false"}, 4: {"candles": "3", "lit": "true", "waterlogged": "false"}}[seed % 5]))
+    b.fill(x + 1, y + 1, z + 2, x + 2, y + 1, z + 2, "spruce_slab", type="top", waterlogged="false"); b.set(x + 1, y + 2, z + 2, ("cake", E + "wine_jars", "potted_azalea_bush", E + "porcelain_vase", "red_candle")[seed % 5], **({0: {"bites": "0"}, 1: {"facing": "south"}, 2: {}, 3: {"facing": "south"}, 4: {"candles": "3", "lit": "true", "waterlogged": "false"}}[seed % 5]))
     for i in range(4):
         for k in range(3): b.set(x + i, y + 4, z + k, (color if i % 2 else "white") + "_wool")
         b.set(x + i, y + 4, z + 3, (color if i % 2 else "white") + "_carpet") if False else None
@@ -229,26 +213,37 @@ def auction_house(grade, style, small=False):
         for x in (m - s, m + s): h.fill(x, y + 1, z1, x, y + 5, z1, style.pillar, axis="y"); h.set(x, y + 1, z1 + 4, E + "incense_burner", facing="south")
         h.set(m, y + 1, z1 + 3, "lectern", facing="south", has_book="false", powered="false"); merchant(h, m, y + 1, z1 + 2, True, grade)
         for i, x in enumerate((m - 3, m + 3)): h.set(x, y + 1, z1 + 2, E + "carved_marble"); h.set(x, y + 2, z1 + 2, "decorated_pot", facing="south", cracked="false", waterlogged="false") if i else h.set(x, y + 2, z1 + 2, "amethyst_cluster", facing="up", waterlogged="false")
-        h.fill(m - 1, y, z1 + 6, m + 1, y, z2, "red_carpet")
+        interiors.rugs(h, m, y, z1 + 7, z2, "red"); interiors.hang(h, m, y + 5, z1 + 1, "treasure_emblem") if False else h.set(m, y + 4, z1 + 1, E + "treasure_emblem", facing="south", size="2")
         for z in range(z1 + 8, z2 - 2, 2):
             for x in range(x1 + 5, x2 - 4):
-                if abs(x - m) > 2: h.stairs(x, y, z, "dark_oak_stairs", "south")
-                if abs(x - m) > 2 and h.rng.random() < .09: citizen(h, x, y + 1, z, 0, grade * 2)
+                if abs(x - m) <= 2: continue
+                if h.rng.random() < .08: citizen(h, x, y, z, 0, grade * 2)
+                elif z == z1 + 8: put(h, x, y, z, "official_chair", "north")
+                elif (x - m) % 2: put(h, x, y, z, "long_bench", "north")
         for side, x0 in ((1, x1), (-1, x2)):                        # boxes for the rich
             for z in range(z1 + 6, z2 - 4, 5):
                 for k in range(4): h.fill(x0 + side * k, y + 3, z, x0 + side * k, y + 3, z + 4, "dark_oak_planks")
                 h.fill(x0 + side * 3, y + 4, z, x0 + side * 3, y + 4, z + 4, E + "vermilion_railing"); h.fill(x0 + side * 3, y, z, x0 + side * 3, y + 2, z, style.pillar, axis="y")
-                h.fill(x0 + side, y + 4, z, x0 + side * 2, y + 5, z, style.accent); h.set(x0 + side, y + 4, z + 2, "dark_oak_slab", type="top", waterlogged="false"); h.lantern(x0 + side * 2, y + 2, z + 2, style.lamp)
-                h.set(x0 + side * 2, y + 4, z + 3, "red_carpet"); citizen(h, x0 + side, y + 4, z + 3, 0, 1 + grade * 2)
+                h.fill(x0 + side, y + 4, z, x0 + side * 2, y + 5, z, style.accent); put(h, x0 + side, y + 4, z + 2, "tea_table"); put(h, x0, y + 4, z + 2, "official_chair", "east" if side > 0 else "west"); h.lantern(x0 + side * 2, y + 2, z + 2, style.lamp)
+                put(h, x0, y + 4, z + 1, "vase_stand"); citizen(h, x0 + side, y + 4, z + 3, 0, 1 + grade * 2)
             h.fill(x0, y, z1 + 5, x0, y + 3, z1 + 5, "ladder", facing="east" if side > 0 else "west", waterlogged="false")
         for x in (x1, x2): h.chest(x, y, z1, "auction")
-        for x in (x1 + 1, x2 - 1): h.set(x, y, z1, "gold_block")
+        for x in (x1 + 1, x2 - 1): h.set(x, y, z1, E + "treasure_heap", facing="south")
         for x in range(m - 6, m + 7, 6):
             for z in range(z1 + 8, z2 - 2, 7): h.lantern(x, y + high - 1, z, style.lamp)
     b = hall(w, d, style, high, upper=(5, 4), furnish=inside, porch=2, plaque=True)
     out = Build(b.size[0], b.size[1], b.size[2] + 3, clear=False); out.paste(b, 0, 0, 0); c = b.size[0] // 2
     lions(out, c - 4, c + 4, 1, b.size[2] + 1); citizen(out, c - 3, 1, b.size[2] + 1, 1, 1 + grade * 2); citizen(out, c + 3, 1, b.size[2] + 1, 1, 1 + grade * 2)
     return out
+
+def rooms(h, x1, y, z1, x2, z2):
+    """The upper storey of an inn: beds along the wall with screens between them, a place to drink tea by the door."""
+    m = (x1 + x2) // 2; r = h.rng
+    for i, x in enumerate(range(x1, x2 - 1, 4)):
+        interiors.bed(h, x, y, z1 + 1, CLOTH[r.randrange(7)]); put(h, x + 1, y, z1, "vase_stand"); put(h, x + 2, y, z1 + 1, "folding_screen", "east") if x + 3 < x2 else None; interiors.scroll(h, x + 1, y + 1, z1)
+    for x in (x1 + 2, x2 - 2): tea(h, x, y, z2 - 1, r.choice(("red", "azure", "jade")), "wens", r.choice(("tea_table", "go_table")))
+    put(h, m, y, z2 - 2, "red_rug"); put(h, x1, y, z2, "wine_jars", "east"); put(h, x2, y, z2, "blossom_vase", "west"); interiors.candle(h, x1, y, (z1 + z2) // 2)
+    for x, q in ((x1, "east"), (x2, "west")): [interiors.scroll(h, x, y, z, q) for z in range(z1 + 3, z2, 3)]
 
 def inn(w, d, floors, style):
     """Several storeys with balconies all around."""
@@ -268,12 +263,14 @@ def inn(w, d, floors, style):
                 if (z - z1) % 4 == 0 or z == z2: b.fill(x, y + 1, z, x, y + 4, z, style.pillar, axis="y")
                 elif (z - z1) % 4 == 2: b.fill(x, y + 2, z, x, y + 4, z, style.window)
         b.fill(m - 1, y + 1, z2, m + 1, y + 3, z2, "air")
+        for x in range(x1 + 4, x2 - 2, 5):
+            for z in range(z1 + 3, z2 - 1, 5): b.lantern(x, y + 4, z, style.lamp); b.set(x, y + 5, z, style.beam)
         cols = [(x, z) for x in range(x1 - 2, x2 + 3, 4) for z in (z1 - 2, z2 + 2)] + [(x, z) for z in range(z1 - 2, z2 + 3, 4) for x in (x1 - 2, x2 + 2)] + [(x2 + 2, z1 - 2), (x2 + 2, z2 + 2)]
         for x, z in cols: b.fill(x, y + 1, z, x, y + 5, z, style.pillar, axis="y")
         if f: b.ring(x1 - 2, y + 1, z1 - 2, x2 + 2, z2 + 2, E + "vermilion_railing"); [b.fill(x, y + 1, z, x, y + 5, z, style.pillar, axis="y") for x, z in cols]
         b.ring(x1 - 2, y + 5, z1 - 2, x2 + 2, z2 + 2, style.beam)
         for x in range(x1 - 2, x2 + 3, 4): b.lantern(x + 2, y + 4, z2 + 2, style.lamp) if x + 2 < x2 + 2 and abs(x + 2 - m) > 0 else None
-        (tavern if f == 0 else home)(b, x1 + 1, y + 1, z1 + 1, x2 - 1, z2 - 1)
+        b.keep = {(x2 - 1, z1 + 3), (x2 - 2, z1 + 3), (x2 - 2, z1 + 4), (x2 - 1, z1 + 4)}; (tavern if f == 0 else rooms)(b, x1 + 1, y + 1, z1 + 1, x2 - 1, z2 - 1); b.keep = ()
         if f < floors - 1:                                          # a small roof edge between the storeys, a ladder inside
             b.roof(x1 - 4, y + 6, z1 - 4, x2 + 4, z2 + 4, style.roof, layers=2, lamps=False); b.fill(x2 - 1, y + 1, z1 + 3, x2 - 1, y + 5, z1 + 3, "ladder", facing="west", waterlogged="false")
         y += 6

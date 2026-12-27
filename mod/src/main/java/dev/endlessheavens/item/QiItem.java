@@ -1,10 +1,10 @@
 package dev.endlessheavens.item;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import java.util.List;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -42,7 +42,7 @@ public class QiItem extends Item {
             stack.consume(1, player);
             player.getCooldowns().addCooldown(this, 20);
             level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, player.getSoundSource(), 1F, 0.8F);
-            player.serverLevel().sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.4, player.getZ(), 25, 0.3, 0.3, 0.3, 0.6);
+            Qi.send(player.serverLevel(), Qi.of(Qi.Look.GATHER, Qi.JADE, 1.1F), player.getX(), player.getY() + 1.1, player.getZ(), 24, 0.1, 0.2, 0.1, 1.3);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

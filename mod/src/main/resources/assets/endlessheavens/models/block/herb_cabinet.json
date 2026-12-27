@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "endlessheavens:block/herb_cabinet",
+    "side": "endlessheavens:block/wood_pale",
+    "top": "endlessheavens:block/wood_pale",
+    "particle": "endlessheavens:block/wood_pale"
+  }
+}

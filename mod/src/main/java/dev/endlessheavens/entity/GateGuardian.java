@@ -1,12 +1,13 @@
 package dev.endlessheavens.entity;
 
+import dev.endlessheavens.craft.WeaponItem;
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.world.Gate;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -41,7 +42,7 @@ public class GateGuardian extends CultivatorMob implements Enemy {
     public GateGuardian(EntityType<? extends GateGuardian> type, Level level) {
         super(type, level);
         setPersistenceRequired();
-        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.NETHERITE_SWORD));
+        setItemSlot(EquipmentSlot.MAINHAND, WeaponItem.Kind.GLAIVE.stack());
         setDropChance(EquipmentSlot.MAINHAND, 0);
     }
 
@@ -95,7 +96,7 @@ public class GateGuardian extends CultivatorMob implements Enemy {
             phase = now;
             say("guardian_phase_" + phase);
             bar.setColor(phase == 2 ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.RED);
-            ((ServerLevel) level()).sendParticles(ParticleTypes.FLASH, getX(), getY() + 1.5, getZ(), 3, 0.3, 0.5, 0.3, 0);
+            Qi.burst((ServerLevel) level(), getX(), getY(), getZ(), 0xB06CFF, 60, 0.35);
             playSound(SoundEvents.WITHER_SPAWN, 0.6F, 1.4F);
             if (phase == 3) getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.34);
         }

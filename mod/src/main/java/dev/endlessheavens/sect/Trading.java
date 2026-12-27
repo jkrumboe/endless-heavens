@@ -1,5 +1,7 @@
 package dev.endlessheavens.sect;
 
+import javax.annotation.Nullable;
+import dev.endlessheavens.block.PedestalEntity;
 import dev.endlessheavens.craft.Cost;
 import dev.endlessheavens.craft.Pill;
 import dev.endlessheavens.craft.PillItem;
@@ -17,9 +19,7 @@ import dev.endlessheavens.sect.Dialogue.Page;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.world.SpiritWorld;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -33,7 +33,7 @@ public final class Trading {
 
     private Trading() {}
 
-    private record Offer(ItemStack item, int price) {}
+    public record Offer(ItemStack item, int price) {}
 
     private static Component text(String key, Object... args) { return Component.translatable("dialogue.endlessheavens." + key, args); }
     private static int stones(ServerPlayer p) { return p.getInventory().countItem(ModItems.SPIRIT_STONE.get()); }
@@ -41,7 +41,11 @@ public final class Trading {
 
     public static void talk(ServerPlayer p, Merchant m) {
         Component name = Component.empty().append(m.getName()).append(", ").append(Component.translatable(m.isAuctioneer() ? "role.endlessheavens.auctioneer" : "role.endlessheavens.merchant"));
-        Dialogue.open(p, m, name, m.isAuctioneer() ? auction(p, m.grade()) : shop(p, m));
+        if (!m.isAuctioneer()) {
+            shop(p, m, name);
+            return;
+        }
+        Dialogue.open(p, m, name, auction(p, m.grade()));
     }
 
     // --- Shop ---
@@ -70,15 +74,56 @@ public final class Trading {
         return all;
     }
 
-    private static Page shop(ServerPlayer p, Merchant m) {
-        Page page = Page.of("shop", stones(p));
-        for (Offer o : goods(p, m)) page.option(text("option.price", count(o.item), o.price), stones(p) >= o.price, o.item, q -> {
-            if (stones(q) < o.price) return shop(q, m);
-            Cost.take(q, ModItems.SPIRIT_STONE.get(), o.price);
-            SectLogic.give(q, o.item.copy());
-            return shop(q, m);
-        });
-        return page.option("option.sell", q -> sell(q, m)).leave();
+    private static void shop(ServerPlayer p, Merchant m, Component name) {
+        Shop.open(p, new Shop.Counter(m, name, text("shop"), Shop.Currency.STONES, q -> goods(q, m).stream().map(o -> Shop.ware(o.item, o.price, Shop.MOST)).toList(), Trading::wanted, null));
+    }
+
+    /** Everything in the player's bag that the merchant wants. */
+    private static List<Shop.Ware> wanted(ServerPlayer p) {
+        List<Shop.Ware> all = new ArrayList<>();
+        for (ItemStack s : p.getInventory().items) {
+            Offer o = s.isEmpty() ? null : worth(s);
+            if (o == null || all.size() >= 48 || all.stream().anyMatch(w -> ItemStack.isSameItemSameComponents(w.item(), s))) continue;
+            int have = Shop.count(p, s) / o.item.getCount();
+            all.add(new Shop.Ware(o.item, o.price, have, have > 0 ? Component.empty() : text("shop.too_few", o.item.getCount()), (q, n) -> {}));
+        }
+        return all;
+    }
+
+    // --- Treasure halls ---
+
+    /** Something precious. The sects want contribution for it, which is harder to earn than stones. */
+    public static Offer treasure(RandomSource r, int tier, @Nullable Sect sect) {
+        List<Offer> all = new ArrayList<>();
+        ItemStack weapon = WeaponItem.Kind.COMMON.get(r.nextInt(WeaponItem.Kind.COMMON.size())).stack();
+        weapon.set(ModItems.SOUL.get(), new WeaponSoul(Math.min(2, tier), 20 + 20 * tier, 1));
+        all.add(new Offer(weapon, 30 + 40 * tier));
+        all.add(new Offer(weapon, 30 + 40 * tier));
+        if (tier == 0) {
+            all.addAll(List.of(new Offer(Pill.BODY_TEMPERING.stack(Quality.FINE, 3), 16), new Offer(new ItemStack(ModItems.BEAST_CORE.get(), 4), 16), new Offer(ModItems.scroll(Technique.SWORD_WAVE), 18), new Offer(Pill.HEAVEN_WARD.stack(Quality.FINE, 1), 20)));
+        } else if (tier == 1) {
+            all.addAll(List.of(new Offer(ModItems.manual(Manual.BLAZING_SUN), 40), new Offer(ModItems.scroll(Technique.PETAL_BLADES), 36), new Offer(ModItems.scroll(Technique.LIONS_ROAR), 36), new Offer(Pill.MARROW_CLEANSING.stack(Quality.FINE, 1), 60), new Offer(Pill.HEAVEN_WARD.stack(Quality.HEAVENLY, 1), 40), new Offer(new ItemStack(ModBlocks.FORMATION_CORE.get()), 30)));
+        } else {
+            ItemStack great = (sect == null ? WeaponItem.Kind.TREASURES.get(r.nextInt(WeaponItem.Kind.TREASURES.size())) : WeaponItem.Kind.of(sect)).stack();
+            great.set(ModItems.SOUL.get(), new WeaponSoul(2, 60, 1));
+            all.addAll(List.of(new Offer(great, 260), new Offer(great, 260), new Offer(Pill.BONE_FORGING.stack(Quality.HEAVENLY, 1), 140), new Offer(Pill.MARROW_CLEANSING.stack(Quality.HEAVENLY, 1), 130), new Offer(new ItemStack(ModItems.SOUL_LOTUS.get()), 170), new Offer(ModItems.scroll(Technique.SWORD_RAIN), 110)));
+        }
+        Offer o = all.get(r.nextInt(all.size()));
+        return sect == null ? o : new Offer(o.item, o.price * 2);
+    }
+
+    public static void openTreasure(ServerPlayer p, PedestalEntity e) {
+        Sect sect = e.sect();
+        Component name = sect == null ? text("treasure.city") : text("treasure.sect", sect.displayName());
+        Shop.open(p, new Shop.Counter(null, name, text("treasure"), sect == null ? Shop.Currency.STONES : Shop.Currency.CONTRIBUTION, q -> {
+            if (e.isRemoved() || e.item().isEmpty() || q.distanceToSqr(e.getBlockPos().getCenter()) > 100) return List.of();
+            ItemStack item = e.item().copy();
+            if (sect != null && SectLogic.get(q).sect != sect) return List.of(Shop.closed(item, e.price(), text("treasure.members", sect.displayName())));
+            return List.of(new Shop.Ware(item, e.price(), 1, Component.empty(), (r, n) -> {
+                e.sold();
+                SectLogic.give(r, item.copy());
+            }));
+        }, null, null));
     }
 
     /** What the merchant pays, for how many of it. Null if it is of no interest. */
@@ -94,37 +139,19 @@ public final class Trading {
         return null;
     }
 
-    private static Page sell(ServerPlayer p, Merchant m) {
-        Page page = Page.of("sell", stones(p));
-        Set<Item> seen = new LinkedHashSet<>();
-        for (ItemStack s : p.getInventory().items) {
-            if (s.isEmpty() || seen.size() >= 8) continue;
-            Offer o = worth(s);
-            if (o == null || !seen.add(s.getItem())) continue;
-            page.option(text("option.sell_for", count(o.item), o.price), s.getCount() >= o.item.getCount(), o.item, q -> {
-                if (s.getCount() >= o.item.getCount() && ItemStack.isSameItemSameComponents(s, o.item) && q.getInventory().items.contains(s)) {
-                    s.shrink(o.item.getCount());
-                    SectLogic.give(q, new ItemStack(ModItems.SPIRIT_STONE.get(), o.price));
-                }
-                return sell(q, m);
-            });
-        }
-        return page.option("option.back", q -> shop(q, m));
-    }
-
     // --- Auction ---
 
     /** The value is what rivals think it is worth, more or less. */
     private static Offer lot(RandomSource r, int grade) {
         if (grade > 0 && r.nextInt(7) == 0) return new Offer(new ItemStack(ModItems.SOUL_LOTUS.get()), grade == 1 ? 140 : 220);
-        ItemStack weapon = new ItemStack(ModItems.WEAPONS.get(WeaponItem.Kind.values()[r.nextInt(3)]).get());
+        ItemStack weapon = WeaponItem.Kind.COMMON.get(r.nextInt(WeaponItem.Kind.COMMON.size())).stack();
         weapon.set(ModItems.SOUL.get(), new WeaponSoul(1, 60, 1));
         List<Offer> all = List.of(new Offer(weapon, 40), new Offer(ModItems.manual(Manual.HEAVEN_SWALLOWING), 60), new Offer(ModItems.manual(Manual.BLAZING_SUN), 26),
                 new Offer(ModItems.manual(Manual.CRIMSON_BATTLE), 26), new Offer(ModItems.scroll(Technique.PETAL_BLADES), 24), new Offer(ModItems.scroll(Technique.LIONS_ROAR), 24),
                 new Offer(ModItems.scroll(Technique.DRAGON_UPPERCUT), 20), new Offer(Pill.MARROW_CLEANSING.stack(Quality.FINE, 1), 45), new Offer(Pill.SPIRIT_ASCENT.stack(Quality.HEAVENLY, 2), 30),
                 new Offer(Pill.HEAVEN_WARD.stack(Quality.HEAVENLY, 1), 34), new Offer(new ItemStack(ModBlocks.FORMATION_CORE.get()), 20), new Offer(new ItemStack(Items.NETHERITE_SCRAP, 2), 28));
         if (grade > 0 && r.nextInt(3) > 0) { // the treasures of the great houses
-            ItemStack fine = weapon.copy();
+            ItemStack fine = grade == 1 && r.nextInt(3) > 0 ? weapon.copy() : WeaponItem.Kind.TREASURES.get(r.nextInt(WeaponItem.Kind.TREASURES.size())).stack();
             fine.set(ModItems.SOUL.get(), new WeaponSoul(grade + 1, 60, 1));
             all = grade == 1
                     ? List.of(new Offer(fine, 95), new Offer(ModItems.scroll(Technique.SWORD_RAIN), 70), new Offer(ModItems.scroll(Technique.SPRING_RAIN), 65), new Offer(ModItems.manual(Manual.HEAVEN_SWALLOWING), 60),

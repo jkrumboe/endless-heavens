@@ -1,5 +1,7 @@
 package dev.endlessheavens.item;
 
+import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.SwordItem;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.block.DecoBlocks;
 import dev.endlessheavens.cultivation.Manual;
@@ -66,13 +68,15 @@ public final class ModItems {
     public static final Map<Pill, DeferredItem<PillItem>> PILLS = new EnumMap<>(Pill.class);
     public static final Map<TalismanItem.Kind, DeferredItem<TalismanItem>> TALISMANS = new EnumMap<>(TalismanItem.Kind.class);
     public static final Map<WeaponItem.Kind, DeferredItem<WeaponItem>> WEAPONS = new EnumMap<>(WeaponItem.Kind.class);
+    /** What people without a spirit weapon fight with. */
+    public static final DeferredItem<SwordItem> IRON_JIAN = iron("iron_jian", 3, -2.4F), IRON_DAO = iron("iron_dao", 4, -2.6F), IRON_QIANG = iron("iron_qiang", 4.5F, -2.8F);
     public static final TagKey<Item> HERBS = TagKey.create(Registries.ITEM, EndlessHeavens.id("herbs"));
 
     static {
         for (Hall hall : Hall.values()) BLUEPRINTS.put(hall, ITEMS.registerItem("blueprint_" + hall.id(), p -> new BlueprintItem(p, hall)));
         for (Pill pill : Pill.values()) PILLS.put(pill, ITEMS.registerItem(pill.id() + "_pill", p -> new PillItem(p, pill), new Item.Properties().stacksTo(16)));
         for (TalismanItem.Kind kind : TalismanItem.Kind.values()) TALISMANS.put(kind, ITEMS.registerItem(kind.id(), p -> new TalismanItem(p, kind), new Item.Properties().stacksTo(16)));
-        for (WeaponItem.Kind kind : WeaponItem.Kind.values()) WEAPONS.put(kind, ITEMS.registerItem("spirit_" + kind.name().toLowerCase(Locale.ROOT), p -> new WeaponItem(p, kind)));
+        for (WeaponItem.Kind kind : WeaponItem.Kind.values()) WEAPONS.put(kind, ITEMS.registerItem(kind.id(), p -> new WeaponItem(p, kind)));
         int[][] eggs = {{0xF4EFE6, 0xE8743A}, {0xDDE4E8, 0x3A4654}, {0x6B5140, 0x9AA3AD}, {0x3F9C8C, 0xE8C860}};
         for (SpiritBeast.Kind kind : SpiritBeast.Kind.values()) {
             int[] colors = eggs[kind.ordinal()];
@@ -86,6 +90,10 @@ public final class ModItems {
                 }).build());
         TABS.register("building", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.endlessheavens.building"))
                 .icon(() -> new ItemStack(DecoBlocks.ALL.get("gray_tile_eaves").get())).displayItems((params, out) -> DecoBlocks.ITEMS.forEach(i -> out.accept(i.get()))).build());
+    }
+
+    private static DeferredItem<SwordItem> iron(String name, float damage, float speed) {
+        return ITEMS.registerItem(name, p -> new SwordItem(Tiers.IRON, p.attributes(SwordItem.createAttributes(Tiers.IRON, damage, speed))));
     }
 
     private ModItems() {}

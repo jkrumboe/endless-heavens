@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:block/blossom_vase",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -2.14,
+        0
+      ],
+      "scale": [
+        0.357,
+        0.357,
+        0.357
+      ]
+    }
+  }
+}

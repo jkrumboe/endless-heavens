@@ -9,6 +9,8 @@ import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.world.Gate;
 import dev.endlessheavens.world.SpiritWorld;
 import dev.endlessheavens.sect.Dialogue.Page;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -113,8 +115,8 @@ public final class SectDialogues {
             SectLogic.abandon(q);
             return start(q, npc);
         });
-        page.option("option.library", q -> library(q, npc));
-        page.option("option.pill_hall", q -> pillHall(q, npc));
+        page.option("option.library", q -> counter(q, npc, "library", r -> library(r, npc)));
+        page.option("option.pill_hall", q -> counter(q, npc, "pill_hall", SectDialogues::pillHall));
         String problem = SectLogic.promotionProblem(p);
         if (!"highest".equals(problem)) {
             Rank next = s.rank.next();
@@ -160,40 +162,28 @@ public final class SectDialogues {
         return page.option("option.back", q -> start(q, npc));
     }
 
-    private static Page library(ServerPlayer p, SectMember npc) {
-        Standing s = SectLogic.get(p);
-        Page page = Page.of("elder.library", s.contribution);
-        for (Sect.Lesson l : npc.getSect().library) {
-            boolean known = l.technique() != null ? CultivationLogic.get(p).knows(l.technique()) : CultivationLogic.get(p).manual() == l.manual();
-            boolean ranked = s.rank.ordinal() >= l.rank();
-            Component label = known ? text("option.known", l.displayName()) : ranked ? text("option.buy", l.displayName(), l.cost())
-                    : text("option.locked", l.displayName(), Rank.values()[l.rank()].displayName());
-            page.option(label, !known && ranked && s.contribution >= l.cost(), l.asItem(), q -> {
-                SectLogic.buy(q, l);
-                return library(q, npc);
-            });
-        }
-        return page.option("option.back", q -> start(q, npc));
+    private static Page counter(ServerPlayer p, SectMember npc, String place, java.util.function.Function<ServerPlayer, List<Shop.Ware>> goods) {
+        Shop.open(p, new Shop.Counter(npc, text("shop.name." + place), text("elder." + place), Shop.Currency.CONTRIBUTION, goods, null, q -> talk(q, npc)));
+        return null;
     }
 
-    private static Page pillHall(ServerPlayer p, SectMember npc) {
+    private static List<Shop.Ware> library(ServerPlayer p, SectMember npc) {
         Standing s = SectLogic.get(p);
-        Page page = Page.of("elder.pill_hall", s.contribution);
+        return npc.getSect().library.stream().map(l -> {
+            boolean known = l.technique() != null ? CultivationLogic.get(p).knows(l.technique()) : CultivationLogic.get(p).manual() == l.manual();
+            if (known) return Shop.closed(l.asItem(), l.cost(), text("shop.known"));
+            if (s.rank.ordinal() < l.rank()) return Shop.closed(l.asItem(), l.cost(), text("shop.rank", Rank.values()[l.rank()].displayName()));
+            return Shop.ware(l.asItem(), l.cost(), 1);
+        }).toList();
+    }
+
+    private static List<Shop.Ware> pillHall(ServerPlayer p) {
         Pill[] pills = {Pill.HEALING, Pill.QI_GATHERING, Pill.CLEAR_MIND, Pill.BODY_TEMPERING, Pill.HEAVEN_WARD};
         int[] prices = {12, 12, 15, 20, 45};
-        for (int i = 0; i < pills.length; i++) {
-            ItemStack stack = pills[i].stack(s.rank == Rank.CORE ? Quality.FINE : Quality.COMMON, 1);
-            int price = prices[i];
-            page.option(text("option.buy", stack.getHoverName(), price), s.contribution >= price, stack, q -> {
-                if (s.contribution >= price) {
-                    s.contribution -= price;
-                    CultivationLogic.get(q).markChanged();
-                    SectLogic.give(q, stack.copy());
-                }
-                return pillHall(q, npc);
-            });
-        }
-        return page.option("option.back", q -> start(q, npc));
+        Quality quality = SectLogic.get(p).rank.ordinal() >= Rank.CORE.ordinal() ? Quality.FINE : Quality.COMMON;
+        List<Shop.Ware> all = new ArrayList<>();
+        for (int i = 0; i < pills.length; i++) all.add(Shop.ware(pills[i].stack(quality, 1), prices[i], Shop.MOST));
+        return all;
     }
 
     // --- The sect master ---

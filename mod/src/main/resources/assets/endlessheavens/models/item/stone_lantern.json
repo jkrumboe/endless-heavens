@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:block/stone_lantern",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -1.46,
+        0
+      ],
+      "scale": [
+        0.442,
+        0.442,
+        0.442
+      ]
+    }
+  }
+}

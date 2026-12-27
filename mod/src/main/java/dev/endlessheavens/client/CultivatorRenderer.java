@@ -17,6 +17,7 @@ class CultivatorRenderer<T extends CultivatorMob> extends HumanoidMobRenderer<T,
     CultivatorRenderer(EntityRendererProvider.Context context, Function<T, String> skin) {
         super(context, new Model<>(context.bakeLayer(ModelLayers.PLAYER)), 0.5F);
         this.skin = skin;
+        addLayer(new RankLayer<>(this, context.bakeLayer(RankLayer.LAYER)));
     }
 
     @Override

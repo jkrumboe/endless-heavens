@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "C",
+    "V"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:cherry_sapling"
+    },
+    "V": {
+      "item": "endlessheavens:porcelain_vase"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:blossom_vase",
+    "count": 1
+  }
+}

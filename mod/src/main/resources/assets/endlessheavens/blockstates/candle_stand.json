@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/candle_stand"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/candle_stand",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/candle_stand",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/candle_stand",
+      "y": 270
+    }
+  }
+}

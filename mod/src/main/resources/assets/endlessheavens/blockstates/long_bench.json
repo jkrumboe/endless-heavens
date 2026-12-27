@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/long_bench"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/long_bench",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/long_bench",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/long_bench",
+      "y": 270
+    }
+  }
+}

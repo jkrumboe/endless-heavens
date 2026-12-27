@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/blossom_vase"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/blossom_vase",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/blossom_vase",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/blossom_vase",
+      "y": 270
+    }
+  }
+}

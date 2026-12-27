@@ -1,0 +1,149 @@
+package dev.endlessheavens.effect;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.cultivation.SpiritRoot;
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** The mod's own particles. Pictures come from tools/particles.py, movement from client/QiParticle. */
+public final class Qi {
+    /** What a particle looks like and how it moves. */
+    public enum Look {
+        /** A tongue of Qi that rises and curls. */ WISP,
+        /** A small light that drifts. */ MOTE,
+        /** A light that spirals from (position + velocity) into the position. */ GATHER,
+        /** A glowing character. */ RUNE,
+        EMBER, DROP, LEAF, METAL, PEBBLE, SPARK, FROST, PETAL,
+        /** Ink in water: dark, slow and soft. */ INK,
+        MIST,
+        /** Lies on the ground and grows to its size. */ RING,
+        /** A formation circle that turns on the ground. */ SEAL,
+        /** A crescent of sword light, flat, pointing where it flies. */ SLASH,
+        /** A small sword of light, pointing where it flies, or down. */ SWORD,
+        /** An opening lotus on the ground. */ LOTUS,
+        /** A pillar of light. The size is its height. */ BEAM,
+        /** A short bright flash with rays. */ FLARE
+    }
+
+    /** Life 0 means the usual one for this look. */
+    public record Option(Look look, int color, float size, int life) implements ParticleOptions {
+        @Override
+        public ParticleType<?> getType() { return HOLDERS.get(look).get(); }
+    }
+
+    private static final class Type extends ParticleType<Option> {
+        private final MapCodec<Option> codec;
+        private final StreamCodec<RegistryFriendlyByteBuf, Option> stream;
+
+        Type(Look look) {
+            super(look.ordinal() >= Look.RING.ordinal());
+            codec = RecordCodecBuilder.mapCodec(i -> i.group(Codec.INT.optionalFieldOf("color", 0xFFFFFF).forGetter(Option::color),
+                    Codec.FLOAT.optionalFieldOf("size", 1F).forGetter(Option::size), Codec.INT.optionalFieldOf("life", 0).forGetter(Option::life)).apply(i, (c, s, l) -> new Option(look, c, s, l)));
+            stream = StreamCodec.composite(ByteBufCodecs.INT, Option::color, ByteBufCodecs.FLOAT, Option::size, ByteBufCodecs.VAR_INT, Option::life, (c, s, l) -> new Option(look, c, s, l));
+        }
+
+        @Override
+        public MapCodec<Option> codec() { return codec; }
+        @Override
+        public StreamCodec<RegistryFriendlyByteBuf, Option> streamCodec() { return stream; }
+    }
+
+    public static final DeferredRegister<ParticleType<?>> TYPES = DeferredRegister.create(Registries.PARTICLE_TYPE, EndlessHeavens.MODID);
+    public static final Map<Look, DeferredHolder<ParticleType<?>, ParticleType<Option>>> HOLDERS = new EnumMap<>(Look.class);
+
+    static { for (Look look : Look.values()) HOLDERS.put(look, TYPES.register(look.name().toLowerCase(Locale.ROOT), () -> new Type(look))); }
+
+    /** The colour of Qi that has no element. */
+    public static final int JADE = 0x7FF0D8, GOLD = 0xFFD877, BLOOD = 0xE02838, PALE = 0xDCEBFF, INK_COLOR = 0x1A1624;
+
+    private Qi() {}
+
+    public static Option of(Look look, int color, float size) { return new Option(look, color, size, 0); }
+    public static Option of(Look look, int color, float size, int life) { return new Option(look, color, size, life); }
+
+    public static int color(SpiritRoot element) { return element == SpiritRoot.NONE ? JADE : element.color; }
+
+    /** What an element looks like when it moves. */
+    public static Option of(SpiritRoot element, float size) {
+        return of(switch (element) {
+            case FIRE -> Look.EMBER;
+            case WATER -> Look.DROP;
+            case WOOD -> Look.LEAF;
+            case METAL -> Look.METAL;
+            case EARTH -> Look.PEBBLE;
+            case LIGHTNING -> Look.SPARK;
+            case ICE -> Look.FROST;
+            case SHADOW -> Look.INK;
+            default -> Look.WISP;
+        }, element == SpiritRoot.SHADOW ? 0x4A2C70 : color(element), size);
+    }
+
+    // --- Sending ---
+
+    public static void send(ServerLevel level, Option what, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
+        level.sendParticles(what, x, y, z, count, dx, dy, dz, speed);
+    }
+
+    /** Seen from much farther away than usual. */
+    public static void far(ServerLevel level, Option what, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
+        for (ServerPlayer viewer : level.players()) level.sendParticles(viewer, what, true, x, y, z, count, dx, dy, dz, speed);
+    }
+
+    /** One particle that flies in a given direction. */
+    public static void fly(ServerLevel level, Option what, double x, double y, double z, double vx, double vy, double vz) {
+        level.sendParticles(what, x, y, z, 0, vx, vy, vz, 1);
+    }
+
+    /** Someone appears or disappears: mist and a few strokes of ink. */
+    public static void vanish(ServerLevel level, Entity e, int amount) {
+        double y = e.getY() + e.getBbHeight() * 0.5;
+        send(level, of(Look.MIST, PALE, 1), e.getX(), y, e.getZ(), amount, 0.3, 0.6, 0.3, 0.03);
+        send(level, of(Look.INK, INK_COLOR, 0.8F), e.getX(), y, e.getZ(), amount / 3, 0.25, 0.5, 0.25, 0.02);
+    }
+
+    /** Lights fly outwards and a ring runs over the ground. */
+    public static void burst(ServerLevel level, double x, double y, double z, int color, int amount, double speed) {
+        send(level, of(Look.MOTE, color, 1.2F), x, y + 1, z, amount, 0.3, 0.6, 0.3, speed);
+        send(level, of(Look.RING, color, (float) (2 + 12 * speed)), x, y + 0.1, z, 1, 0, 0, 0, 0);
+        send(level, of(Look.FLARE, color, 1.6F), x, y + 1, z, 1, 0, 0, 0, 0);
+    }
+
+    // --- Auras. Only called on the client ---
+
+    /** Standing next to a cultivator should feel different for every realm. */
+    public static void aura(Level level, LivingEntity e, Realm realm, SpiritRoot element, boolean leader) {
+        var random = e.getRandom();
+        int r = realm.ordinal(), color = element == SpiritRoot.NONE ? realm.color : color(element), t = e.tickCount;
+        if (r == 0 && !leader) return;
+        double w = e.getBbWidth() * 0.75;
+        if (random.nextInt(Math.max(1, 14 - 3 * r)) == 0) { // Qi seeps out of the body
+            double a = random.nextDouble() * Math.PI * 2;
+            level.addParticle(of(element, 0.6F + 0.1F * r).look == Look.WISP ? of(Look.WISP, color, 0.6F + 0.1F * r) : of(element, 0.6F + 0.1F * r),
+                    e.getX() + Math.cos(a) * w, e.getY() + random.nextDouble() * e.getBbHeight() * 0.6, e.getZ() + Math.sin(a) * w, 0, 0.015 + 0.006 * r, 0);
+        }
+        if (r >= 2 && t % 3 == 0) { // two lights circle the body
+            double a = t * 0.14, up = 0.5 + 0.5 * Math.sin(t * 0.05);
+            for (int i = 0; i < (r >= 4 ? 2 : 1); i++) level.addParticle(of(Look.MOTE, color, 0.55F, 16), e.getX() + Math.cos(a + i * Math.PI) * (w + 0.35), e.getY() + 0.2 + up * e.getBbHeight() * 0.9, e.getZ() + Math.sin(a + i * Math.PI) * (w + 0.35), 0, 0, 0);
+        }
+        if ((r >= 3 || leader) && t % 50 == 0 && e.onGround()) level.addParticle(of(leader ? Look.LOTUS : Look.RING, color, leader ? 1.1F : 1.3F, 50), e.getX(), e.getY() + 0.04, e.getZ(), 0, 0, 0);
+        if (r >= 5 && t % 12 == 0) level.addParticle(of(Look.RUNE, color, 0.8F), e.getX() + random.nextGaussian() * 0.7, e.getY() + 0.4 + random.nextDouble(), e.getZ() + random.nextGaussian() * 0.7, 0, 0.02, 0);
+    }
+}

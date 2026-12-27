@@ -31,6 +31,7 @@ public final class Milestones {
         ALL.put("dragon", c -> c.hasDiscovered(DRAGON));
         ALL.put("tested", Cultivation::isTested);
         ALL.put("heaven_root", c -> c.isTested() && c.grade() == RootGrade.HEAVEN);
+        ALL.put("constitution", c -> c.isTested() && c.constitution().isSpecial() && Constitution.step(c.body()) > 0);
         ALL.put("proved", c -> c.hasDiscovered(RootTest.PROVED));
         ALL.put("sect", c -> c.standing.sect != null);
         ALL.put("core_disciple", c -> c.standing.sect != null && c.standing.rank.ordinal() >= Rank.CORE.ordinal());

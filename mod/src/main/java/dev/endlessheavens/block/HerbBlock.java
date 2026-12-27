@@ -1,8 +1,8 @@
 package dev.endlessheavens.block;
 
+import dev.endlessheavens.effect.Qi;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
@@ -34,7 +34,7 @@ public class HerbBlock extends BushBlock {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (random.nextInt(6) == 0) {
-            level.addParticle(ParticleTypes.GLOW, pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() + 0.3 + random.nextDouble() * 0.5,
+            level.addParticle(Qi.of(Qi.Look.MOTE, Qi.JADE, 0.7F), pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() + 0.3 + random.nextDouble() * 0.5,
                     pos.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0.01, 0);
         }
     }

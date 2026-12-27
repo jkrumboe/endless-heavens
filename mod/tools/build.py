@@ -21,10 +21,11 @@ M = "endlessheavens:"
 TURN = {"north": "east", "east": "south", "south": "west", "west": "north"}
 
 class Build:
+    made = 0   # so that two houses of the same size are not furnished alike
     def __init__(self, w, h, d, clear=True):
         self.size = (w, h, d)
         self.blocks, self.nbt, self.entities = {}, {}, []
-        self.rng = random.Random(w * 31 + d)
+        Build.made += 1; self.rng = random.Random(w * 31 + d + Build.made * 7919)
         if clear: self.fill(0, 1, 0, w - 1, h - 1, d - 1, "air")
 
     def set(self, x, y, z, name, nbt=None, **props):
@@ -65,11 +66,13 @@ class Build:
         def slope(i, x, z, facing, shape="straight"):
             yy = y + max(0, i - 1)
             self.stairs(x, yy, z, e if i < 2 else s, facing, shape, "top" if i == 1 else "bottom")
-        def top_line(ax, az, bx, bz, yy, ends):
+        def top_line(ax, az, bx, bz, yy, ends, open_=False):
             """Closes the roof with a ridge."""
             for x in range(ax, bx + 1):
                 for z in range(az, bz + 1):
-                    self.set(x, yy - 1, z, full(name)); self.set(x, yy, z, name + "_ridge", facing="north" if bx > ax else "east")
+                    if open_ and (x in (ax, bx) if bx > ax else z in (az, bz)): self.set(x, yy - 1, z, "stripped_dark_oak_log", axis="x" if bx > ax else "z")   # the end of the ridge beam shows below the gable
+                    else: self.set(x, yy - 1, z, full(name))
+                    self.set(x, yy, z, name + "_ridge", facing="north" if bx > ax else "east")
             if ends and bx > ax: self.set(ax, yy, az, name + "_ridge_end", facing="west"); self.set(bx, yy, bz, name + "_ridge_end", facing="east")
             elif ends and bz > az: self.set(ax, yy, az, name + "_ridge_end", facing="north"); self.set(bx, yy, bz, name + "_ridge_end", facing="south")
             elif ends: self.set(ax, yy, az, "gold_block" if n > 6 or "gold" in name else M + "city_brick_wall"); n > 6 and self.set(ax, yy + 1, az, "lightning_rod", facing="up", powered="false", waterlogged="false")
@@ -78,7 +81,7 @@ class Build:
             if i >= g:
                 lo, hi = (x1 + g - 1, x2 - g + 1) if along_x else (z1 + g - 1, z2 - g + 1)
                 p, q = (b, f) if along_x else (a, c)
-                if p == q: top_line(*((lo, p, hi, p) if along_x else (p, lo, p, hi)), yy, True); break
+                if p == q: top_line(*((lo, p, hi, p) if along_x else (p, lo, p, hi)), yy, True, True); break
                 for t in range(lo, hi + 1):
                     if along_x: slope(i, t, p, "south"); slope(i, t, q, "north")
                     else: slope(i, p, t, "east"); slope(i, q, t, "west")
@@ -175,7 +178,7 @@ HERBS = Style(M + "jade_tile", "stripped_cherry_log", M + "white_plaster", "cher
 IRON = Style(M + "gray_tile", M + "lacquer_pillar", M + "city_bricks", "dark_oak", base="polished_blackstone_brick", floor="polished_andesite", banner="gray", beam="polished_blackstone_bricks")
 CRIMSON = Style(M + "crimson_tile", M + "lacquer_pillar", "polished_blackstone_bricks", "crimson", base="blackstone", floor="polished_blackstone", lamp="soul_lantern", banner="black", beam="stripped_crimson_stem", pave=["polished_blackstone_bricks", "cracked_polished_blackstone_bricks", "polished_blackstone", "polished_blackstone_bricks"])
 
-def hall(w, d, style, height=4, upper=None, furnish=None, lamps=True, porch=0, back=False, plaque=False, open_front=False):
+def hall(w, d, style, height=4, upper=None, furnish=None, lamps=True, porch=0, back=False, plaque=False, open_front=False, emblem=None):
     """A hall on a raised base with its entrance to the south. w and d are the walls; the roof reaches 2 further out.
     upper=(inset, height) adds another storey. porch=2 puts a row of columns around the walls.
     Inside coordinates start at (3 + porch, 2, 3 + porch)."""
@@ -242,13 +245,16 @@ def hall(w, d, style, height=4, upper=None, furnish=None, lamps=True, porch=0, b
         for x in range(a1 + 1, a2):
             if x not in posts(a1, a2):
                 for z in (c1, c2): b.fill(x, y + high - 1 - max(1, up - 1), z, x, y + high - 2, z, style.window)
+        if emblem: b.set(mid, y + high - 2, c2 + 1, M + emblem + "_emblem", facing="south", size="2"); b.blocks.pop((mid, y + high - 1, c2 + 1), None)
         b.fill(a1, y + high, c1, a2, y + high, c2, "dark_oak_planks")
         b.roof(a1 - 2, y + high, c1 - 2, a2 + 2, c2 + 2, style.roof, lamps=lamps and style.lamp)
     else:
         b.roof(X1, top, Z1, X2, Z2, style.roof, lamps=lamps and style.lamp)
-    b.lantern(mid, height + 1, (z1 + z2) // 2, style.lamp)
-    if w > 14:
-        for x in (mid - w // 4, mid + w // 4): b.lantern(x, height + 1, (z1 + z2) // 2, style.lamp)
+    lamp = M + "paper_lantern" if "soul" in style.lamp else style.lamp   # rooms are lit warmly everywhere
+    nx, nz = max(1, round((w - 2) / 6)), max(1, round((d - 2) / 6))
+    for i in range(nx):
+        for k in range(nz):
+            x, z = x1 + 1 + round((w - 2) * (i + .5) / nx - .5), z1 + 1 + round((d - 2) * (k + .5) / nz - .5); b.lantern(x if nx > 1 else mid, height + 1, z, lamp)
     if furnish: furnish(b, x1 + 1, 2, z1 + 1, x2 - 1, z2 - 1)
     return b
 

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/feast_table"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/feast_table",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/feast_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/feast_table",
+      "y": 270
+    }
+  }
+}

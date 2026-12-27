@@ -1,5 +1,6 @@
 package dev.endlessheavens.sect;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.craft.Cost;
@@ -20,7 +21,6 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -336,7 +336,7 @@ public final class SectLogic {
             raider.setRealm(Realm.byIndex(i < e.wave ? realm : realm - 1));
             raider.startRaid(p);
             level.addFreshEntity(raider);
-            level.sendParticles(ParticleTypes.LARGE_SMOKE, raider.getX(), raider.getY() + 1, raider.getZ(), 15, 0.3, 0.6, 0.3, 0.02);
+            Qi.vanish(level, raider, 18);
             enemies.add(raider.getUUID());
         }
         return enemies;
@@ -591,7 +591,7 @@ public final class SectLogic {
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
         if (realm != null && mob instanceof RogueCultivator r) r.setRealm(realm);
         level.addFreshEntity(mob);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, mob.getX(), mob.getY() + 1, mob.getZ(), 15, 0.3, 0.6, 0.3, 0.02);
+        Qi.vanish(level, mob, 18);
         return mob;
     }
 }

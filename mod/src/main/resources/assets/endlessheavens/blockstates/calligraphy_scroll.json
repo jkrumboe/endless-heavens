@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/calligraphy_scroll"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/calligraphy_scroll",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/calligraphy_scroll",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/calligraphy_scroll",
+      "y": 270
+    }
+  }
+}

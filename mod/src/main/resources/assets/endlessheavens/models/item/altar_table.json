@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:block/altar_table",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -2.5,
+        0
+      ],
+      "scale": [
+        0.312,
+        0.312,
+        0.312
+      ]
+    }
+  }
+}

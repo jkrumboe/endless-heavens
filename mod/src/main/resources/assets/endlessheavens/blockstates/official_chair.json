@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/official_chair"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/official_chair",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/official_chair",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/official_chair",
+      "y": 270
+    }
+  }
+}

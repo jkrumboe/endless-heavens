@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "endlessheavens:block/curio_shelf",
+    "side": "endlessheavens:block/wood_red",
+    "top": "endlessheavens:block/wood_red",
+    "particle": "endlessheavens:block/wood_red"
+  }
+}

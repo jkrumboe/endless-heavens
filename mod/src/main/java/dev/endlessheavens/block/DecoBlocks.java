@@ -79,9 +79,9 @@ public final class DecoBlocks {
     private DecoBlocks() {}
 
     /** Loads the class, so that everything is registered in time. */
-    public static void init() {}
+    public static void init() { FurnitureBlocks.init(); }
 
-    private static <B extends Block> DeferredBlock<B> add(String name, Supplier<B> block) {
+    static <B extends Block> DeferredBlock<B> add(String name, Supplier<B> block) {
         DeferredBlock<B> b = ModBlocks.BLOCKS.register(name, block);
         ALL.put(name, b);
         ITEMS.add(ModItems.ITEMS.registerSimpleBlockItem(b));

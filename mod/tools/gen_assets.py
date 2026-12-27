@@ -2,7 +2,7 @@
 import math, json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import beasts, crafts, deco, lang, own, sites, skins, spirit, structures, worldgen
+import beasts, crafts, deco, gui, lang, own, particles, regalia, sites, skins, spirit, structures, worldgen
 from common import A, D, MC, write_json
 
 def shade(c, f):
@@ -249,7 +249,7 @@ if __name__ == "__main__":
     ores()
     data()
     crafts.run(item, canvas, shade, save, loot_self)
-    beasts.run()
+    beasts.run(); particles.run(); gui.run(); regalia.run()
     skins.run()
     worldgen.run()
     structures.run()

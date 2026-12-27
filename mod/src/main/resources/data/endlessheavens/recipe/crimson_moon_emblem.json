@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GCG",
+    "CSC",
+    "GCG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "C": {
+      "item": "minecraft:red_dye"
+    },
+    "S": {
+      "item": "endlessheavens:spirit_stone"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:crimson_moon_emblem",
+    "count": 1
+  }
+}

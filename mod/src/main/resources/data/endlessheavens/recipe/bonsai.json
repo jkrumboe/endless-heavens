@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "L",
+    "D",
+    "B"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:spruce_sapling"
+    },
+    "D": {
+      "item": "minecraft:dirt"
+    },
+    "B": {
+      "item": "minecraft:bowl"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:bonsai",
+    "count": 1
+  }
+}

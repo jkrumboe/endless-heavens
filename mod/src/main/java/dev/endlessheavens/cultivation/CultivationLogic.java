@@ -1,5 +1,6 @@
 package dev.endlessheavens.cultivation;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.Config;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.craft.Minigame;
@@ -12,7 +13,6 @@ import dev.endlessheavens.technique.Techniques;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -85,18 +85,30 @@ public final class CultivationLogic {
             } else {
                 c.setDeviation(c.deviation() - 0.4F);
             }
-            player.serverLevel().sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.6, player.getZ(),
-                    Math.round(10 * density), 0.4, 0.3, 0.4, 0.6);
+            showMeditation(player, c, density);
         } else {
             if (!c.flying && c.bodyPlace == null) c.setQi(c.qi() + (1 + c.maxQi() * 0.004F) * regen);
         }
         tickDeviation(player, c);
+        Constitution.second(player, c);
         if (player.tickCount % 100 == 0) {
             Milestones.check(player, c);
             discoverBiome(player, c);
             discoverPlace(player, c);
         }
         if (c.realm() != Realm.BODY_TEMPERING) showNearbyVein(player);
+    }
+
+    /** A formation circle below, and Qi from all around that flows into the body. */
+    private static void showMeditation(ServerPlayer player, Cultivation c, float density) {
+        ServerLevel level = player.serverLevel();
+        int color = c.root() == SpiritRoot.NONE ? Qi.JADE : c.root().color, realm = c.realm().ordinal();
+        double x = player.getX(), y = player.getY(), z = player.getZ();
+        Qi.send(level, Qi.of(Qi.Look.SEAL, color, 1.3F + 0.25F * realm, 30), x, y + 0.05, z, 1, 0, 0, 0, 0);
+        Qi.send(level, Qi.of(Qi.Look.GATHER, color, 1), x, y + 0.8, z, Math.round(8 * density) + 2 * realm, 0.1, 0.2, 0.1, 1.8);
+        for (SpiritRoot minor : c.minorRoots()) Qi.send(level, Qi.of(Qi.Look.GATHER, minor.color, 0.8F), x, y + 0.8, z, 1, 0.1, 0.2, 0.1, 1.8);
+        if (player.tickCount % 60 == 0) Qi.send(level, Qi.of(Qi.Look.RUNE, color, 0.9F), x, y + 0.5, z, 1 + realm, 0.7, 0.3, 0.7, 0.01);
+        if (player.tickCount % 80 == 0) Qi.send(level, Qi.of(Qi.Look.LOTUS, color, 0.9F, 70), x, y + 0.07, z, 1, 0, 0, 0, 0);
     }
 
     private static void discoverBiome(ServerPlayer player, Cultivation c) {
@@ -141,16 +153,14 @@ public final class CultivationLogic {
         if (!player.serverLevel().isLoaded(pos)) return;
         int ground = player.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, vein.x(), vein.z());
         if (ground < player.serverLevel().getMinBuildHeight() + 5) return; // nothing but clouds
-        for (int y = 0; y < 14; y++) {
-            player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true, vein.x() + 0.5, ground + y, vein.z() + 0.5,
-                    vein.grade(), 0.3, 0.4, 0.3, 0.005);
-        }
+        player.serverLevel().sendParticles(player, Qi.of(Qi.Look.BEAM, Qi.JADE, 10 + 4 * vein.grade(), 40), true, vein.x() + 0.5, ground, vein.z() + 0.5, 1, 0, 0, 0, 0);
+        player.serverLevel().sendParticles(player, Qi.of(Qi.Look.WISP, Qi.JADE, 1.3F), true, vein.x() + 0.5, ground + 0.5, vein.z() + 0.5, 4 * vein.grade(), 1.2, 0.4, 1.2, 0.01);
     }
 
     // --- Meditation ---
 
     public static boolean isMeditating(ServerPlayer player) {
-        return player.getVehicle() instanceof MeditationSeat;
+        return player.getVehicle() instanceof MeditationSeat seat && seat.getType() == EndlessHeavens.MEDITATION_SEAT.get();
     }
 
     public static void toggleMeditation(ServerPlayer player) {
@@ -174,9 +184,10 @@ public final class CultivationLogic {
 
     public static void addBody(ServerPlayer player, float amount) {
         Cultivation c = get(player);
-        int before = (int) c.body() / 20;
+        int before = (int) c.body() / 20, step = Constitution.step(c.body());
         c.setBody(c.body() + amount * (float) (1 + c.stat(Stat.BODY_GAIN)) * speed());
         if ((int) c.body() / 20 != before) applyBonuses(player);
+        if (Constitution.step(c.body()) > step) Constitution.stirred(player, Constitution.step(c.body()));
     }
 
     public static void addInsight(ServerPlayer player, float amount) {
@@ -214,7 +225,7 @@ public final class CultivationLogic {
             c.setMeridian(meridian, choice);
             applyBonuses(player);
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1F, 1.2F);
-            player.serverLevel().sendParticles(ParticleTypes.GLOW, player.getX(), player.getY() + 1, player.getZ(), 25, 0.4, 0.6, 0.4, 0.05);
+            Qi.burst(player.serverLevel(), player.getX(), player.getY(), player.getZ(), Qi.color(c.root()), 25, 0.05);
         }
     }
 
@@ -280,7 +291,13 @@ public final class CultivationLogic {
         player.setHealth(player.getMaxHealth());
         ServerLevel level = player.serverLevel();
         level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1F, newRealm ? 0.5F : 0.8F);
-        level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1, player.getZ(), newRealm ? 120 : 30, 0.5, 0.8, 0.5, newRealm ? 0.25 : 0.08);
+        Qi.burst(level, player.getX(), player.getY(), player.getZ(), c.realm().color, newRealm ? 110 : 30, newRealm ? 0.25 : 0.08);
+        if (newRealm) {
+            Qi.far(level, Qi.of(Qi.Look.BEAM, c.realm().color, 60, 90), player.getX(), player.getY(), player.getZ(), 1, 0, 0, 0, 0);
+            Qi.send(level, Qi.of(Qi.Look.SEAL, c.realm().color, 5, 100), player.getX(), player.getY() + 0.08, player.getZ(), 1, 0, 0, 0, 0);
+            Qi.send(level, Qi.of(Qi.Look.LOTUS, c.realm().color, 3, 100), player.getX(), player.getY() + 0.1, player.getZ(), 1, 0, 0, 0, 0);
+            Qi.send(level, Qi.of(Qi.Look.RUNE, c.realm().color, 1.4F, 70), player.getX(), player.getY() + 1.2, player.getZ(), 16, 1.6, 0.8, 1.6, 0.01);
+        }
         player.sendSystemMessage(Component.translatable("message.endlessheavens.advanced", c.title()));
         if (newRealm) player.sendSystemMessage(Component.translatable("message.endlessheavens.realm." + realm.ordinal()).withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
     }

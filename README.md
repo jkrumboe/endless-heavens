@@ -23,11 +23,14 @@ All keys can be changed in the controls menu.
 ## What is in it
 - **Six realms** with three stages each, heavenly tribulations, foundations, 12 meridians, Qi deviation
 - **Spirit roots** with grade and elements, shown by the testing stones of towns, cities and sects. Sects run after a Heaven root and laugh at a Waste root, until it wins
+- **Constitutions:** eleven kinds of body, from mortal to primal chaos, that wake as you train
 - **Techniques** with mastery, parrying, sword flight, soul travel and domains
 - **The Jianghu:** six regions, spirit veins, shrines, tombs, bandit forts, spirit beasts
 - **Villages, towns and great cities** with citizens, guards, inns, shops, a palace and auction houses
-- **Building blocks** in their own creative tab: curved tile roofs in five colours, pillars, brackets, lanterns, marble
+- **Treasure halls** in cities and sects, throne halls and living quarters for those who rule them
+- **Building blocks** in their own creative tab: curved tile roofs in five colours, pillars, brackets, lanterns, marble, furniture, sect emblems and monuments
 - **Six sects** with trials, ranks, missions, libraries, tournaments and war
+- **Ranks you can see:** tokens, capes, crowns and the shining sign of the sect
 - **Alchemy, spirit weapons, talismans, formations, merchants and auctions**
 - **The Spirit World** behind the Sealed Gate: floating islands, four regions, and people who find you weak
 - **Your own sect:** raise a banner, take in disciples, build five halls, survive raids, invite friends

@@ -25,7 +25,9 @@ public enum Pill {
     SPIRIT_ASCENT(1, 2, 12, () -> Cost.of(herb(2, 2), herb(5, 1), core(1))),
     RAGING_BLOOD(1, 1, 8, () -> Cost.of(herb(4, 2), herb(5, 2))),
     HEAVEN_WARD(0, 2, 5, () -> Cost.of(herb(3, 2), herb(1, 2), core(2), stones(4))),
-    MARROW_CLEANSING(2, 3, 20, () -> Cost.of(herb(0, 4), herb(1, 2), herb(2, 2), herb(3, 2), herb(4, 2), herb(5, 2), core(3), new ItemStack(Items.DIAMOND)));
+    MARROW_CLEANSING(2, 3, 20, () -> Cost.of(herb(0, 4), herb(1, 2), herb(2, 2), herb(3, 2), herb(4, 2), herb(5, 2), core(3), new ItemStack(Items.DIAMOND))),
+    /** Gives the body another constitution, never a poorer one. */
+    BONE_FORGING(2, 3, 18, () -> Cost.of(herb(2, 6), herb(4, 4), herb(5, 4), core(6), new ItemStack(Items.NETHERITE_SCRAP)));
 
     private final int realm;
     public final int difficulty;
@@ -81,6 +83,7 @@ public enum Pill {
                 if (c.root() == SpiritRoot.NONE) break;
                 RootTest.cleanse(p, quality == Quality.HEAVENLY);
             }
+            case BONE_FORGING -> RootTest.reforge(p);
         }
         float poisoned = poison * quality.poison;
         if (poisoned > 0) CultivationLogic.addDeviation(p, poisoned);

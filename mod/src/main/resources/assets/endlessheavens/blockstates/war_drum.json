@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/war_drum"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/war_drum",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/war_drum",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/war_drum",
+      "y": 270
+    }
+  }
+}

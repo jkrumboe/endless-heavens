@@ -1,5 +1,6 @@
 package dev.endlessheavens.technique;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
@@ -7,7 +8,6 @@ import dev.endlessheavens.cultivation.Realm;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -68,7 +68,7 @@ public final class Combat {
         if (source.getEntity() == null) return;
         if (DODGING.getOrDefault(target, 0L) >= level.getGameTime()) {
             event.setCanceled(true);
-            level.sendParticles(ParticleTypes.CLOUD, target.getX(), target.getY(0.5), target.getZ(), 6, 0.3, 0.4, 0.3, 0.02);
+            Qi.vanish(level, target, 6);
             return;
         }
         if (!(target instanceof ServerPlayer player)) return;
@@ -80,7 +80,8 @@ public final class Combat {
         int above = attacker == null ? 0 : Math.max(0, Realm.of(attacker).ordinal() - c.realm().ordinal());
         Vec3 front = player.getEyePosition().add(player.getLookAngle().scale(0.8));
         if (parry) {
-            level.sendParticles(ParticleTypes.FLASH, front.x, front.y, front.z, 1, 0, 0, 0, 0);
+            Qi.send(level, Qi.of(Qi.Look.FLARE, Qi.GOLD, 1.3F), front.x, front.y, front.z, 1, 0, 0, 0, 0);
+            Qi.send(level, Qi.of(Qi.Look.METAL, Qi.GOLD, 1.2F), front.x, front.y, front.z, 14, 0.1, 0.1, 0.1, 0.18);
             level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_PLACE, player.getSoundSource(), 0.7F, 1.9F);
             c.setQi(c.qi() + 15);
             CultivationLogic.addInsight(player, 0.5F + above);
@@ -142,7 +143,10 @@ public final class Combat {
                 player.setDeltaMovement(v.x, 0, v.z);
                 player.setOnGround(true);
                 player.resetFallDistance();
-                if (player.level().isClientSide) player.level().addParticle(ParticleTypes.SPLASH, player.getX(), surface + 0.1, player.getZ(), 0, 0.1, 0);
+                if (player.level().isClientSide) {
+                    if (player.tickCount % 4 == 0) player.level().addParticle(Qi.of(Qi.Look.RING, 0xBFE6FF, 0.9F), player.getX(), surface + 0.04, player.getZ(), 0, 0, 0);
+                    player.level().addParticle(Qi.of(Qi.Look.DROP, 0xBFE6FF, 0.8F), player.getX(), surface + 0.1, player.getZ(), 0, 0.08, 0);
+                }
             }
         } else if (player.horizontalCollision && !player.onGround() && c.wallRunTicks < 45) {
             c.wallRunTicks++;

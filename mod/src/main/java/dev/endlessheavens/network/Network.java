@@ -1,5 +1,6 @@
 package dev.endlessheavens.network;
 
+import dev.endlessheavens.sect.Shop;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
@@ -42,7 +43,7 @@ public final class Network {
     }
 
     /** What a key press or button asks for. The server decides whether it is allowed. */
-    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL }
+    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL, BUY, SELL, LEAVE_SHOP }
 
     public record ActionPayload(int action, int a, int b) implements CustomPacketPayload {
         public static final Type<ActionPayload> TYPE = new Type<>(EndlessHeavens.id("action"));
@@ -65,6 +66,27 @@ public final class Network {
         public Type<DialoguePayload> type() { return TYPE; }
     }
 
+    public record ShopEntry(ItemStack item, int price, int most, Component note) {
+        static final StreamCodec<RegistryFriendlyByteBuf, ShopEntry> CODEC = StreamCodec.composite(ItemStack.OPTIONAL_STREAM_CODEC, ShopEntry::item, ByteBufCodecs.VAR_INT, ShopEntry::price,
+                ByteBufCodecs.VAR_INT, ShopEntry::most, ComponentSerialization.STREAM_CODEC, ShopEntry::note, ShopEntry::new);
+    }
+
+    /** Who stands behind a counter, and what they are paid with. */
+    public record ShopHead(int seller, Component name, Component greeting, int currency, int balance) {
+        static final StreamCodec<RegistryFriendlyByteBuf, ShopHead> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, ShopHead::seller, ComponentSerialization.STREAM_CODEC, ShopHead::name,
+                ComponentSerialization.STREAM_CODEC, ShopHead::greeting, ByteBufCodecs.VAR_INT, ShopHead::currency, ByteBufCodecs.VAR_INT, ShopHead::balance, ShopHead::new);
+    }
+
+    /** Server to client: everything on a counter. flags: 1 the seller also buys, 2 there is a page to go back to. */
+    public record ShopPayload(ShopHead head, List<ShopEntry> goods, List<ShopEntry> wanted, int flags) implements CustomPacketPayload {
+        public static final Type<ShopPayload> TYPE = new Type<>(EndlessHeavens.id("shop"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ShopPayload> CODEC = StreamCodec.composite(ShopHead.CODEC, ShopPayload::head, ShopEntry.CODEC.apply(ByteBufCodecs.list(64)), ShopPayload::goods,
+                ShopEntry.CODEC.apply(ByteBufCodecs.list(64)), ShopPayload::wanted, ByteBufCodecs.VAR_INT, ShopPayload::flags, ShopPayload::new);
+
+        @Override
+        public Type<ShopPayload> type() { return TYPE; }
+    }
+
     /** Server to client: this player starts or stops riding a sword. */
     public record FlightPayload(int player, boolean flying) implements CustomPacketPayload {
         public static final Type<FlightPayload> TYPE = new Type<>(EndlessHeavens.id("flight"));
@@ -83,6 +105,18 @@ public final class Network {
         public Type<RealmPayload> type() { return TYPE; }
     }
 
+    /** Server to client: how far the testing stone has come. -1 means not known yet. */
+    public record CeremonyPayload(int stage, int element, int lit, int grade, List<Integer> minor, int body) implements CustomPacketPayload {
+        public enum Stage { START, RUNE, SILENCE, REVEAL, BODY, END }
+        public static final Type<CeremonyPayload> TYPE = new Type<>(EndlessHeavens.id("ceremony"));
+        public static final StreamCodec<ByteBuf, CeremonyPayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, CeremonyPayload::stage, ByteBufCodecs.VAR_INT, CeremonyPayload::element,
+                ByteBufCodecs.VAR_INT, CeremonyPayload::lit, ByteBufCodecs.VAR_INT, CeremonyPayload::grade, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(8)), CeremonyPayload::minor,
+                ByteBufCodecs.VAR_INT, CeremonyPayload::body, CeremonyPayload::new);
+
+        @Override
+        public Type<CeremonyPayload> type() { return TYPE; }
+    }
+
     /** Server to client: starts a small skill game. */
     public record MinigamePayload(int kind, int difficulty, Component title) implements CustomPacketPayload {
         public static final Type<MinigamePayload> TYPE = new Type<>(EndlessHeavens.id("minigame"));
@@ -95,7 +129,9 @@ public final class Network {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("8");
+        var registrar = event.registrar("9");
+        registrar.playToClient(ShopPayload.TYPE, ShopPayload.CODEC, (payload, context) -> EndlessHeavensClient.openShop(payload));
+        registrar.playToClient(CeremonyPayload.TYPE, CeremonyPayload.CODEC, (payload, context) -> EndlessHeavensClient.ceremony(payload));
         registrar.playToClient(RealmPayload.TYPE, RealmPayload.CODEC, (payload, context) -> EndlessHeavensClient.setRealm(payload));
         registrar.playToClient(FlightPayload.TYPE, FlightPayload.CODEC, (payload, context) -> EndlessHeavensClient.setFlying(payload));
         registrar.playToClient(MinigamePayload.TYPE, MinigamePayload.CODEC, (payload, context) -> EndlessHeavensClient.openMinigame(payload));
@@ -123,6 +159,9 @@ public final class Network {
             case SOUL -> Soul.toggle(player);
             case FLY -> Flight.toggle(player);
             case MINIGAME -> Minigame.finish(player, a);
+            case BUY -> Shop.buy(player, a, b);
+            case SELL -> Shop.sell(player, a, b);
+            case LEAVE_SHOP -> Shop.leave(player, a == 1);
             case DIALOGUE -> Dialogue.choose(player, a);
             case BREAKTHROUGH -> CultivationLogic.tryBreakthrough(player);
             case OPEN_MERIDIAN -> {

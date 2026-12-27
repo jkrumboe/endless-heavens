@@ -1,9 +1,9 @@
 package dev.endlessheavens.block;
 
+import dev.endlessheavens.effect.Qi;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -18,7 +18,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** A decoration that looks towards one side: brackets, statues, plaques, ridge ends. */
 public class OrnamentBlock extends HorizontalDirectionalBlock {
     /** The box is given for facing north. */
-    private final double[] box;
+    protected final double[] box;
     private final boolean smokes;
 
     public OrnamentBlock(Properties properties, boolean smokes, double... box) {
@@ -50,6 +50,6 @@ public class OrnamentBlock extends HorizontalDirectionalBlock {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (smokes) level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0.02, 0);
+        if (smokes) level.addParticle(Qi.of(Qi.Look.MIST, 0xD8D2E4, 0.8F, 70), pos.getX() + 0.4 + random.nextDouble() * 0.2, pos.getY() + 1, pos.getZ() + 0.4 + random.nextDouble() * 0.2, 0, 0.045, 0);
     }
 }

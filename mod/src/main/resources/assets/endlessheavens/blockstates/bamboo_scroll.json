@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/bamboo_scroll"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/bamboo_scroll",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/bamboo_scroll",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/bamboo_scroll",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/folding_screen"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/folding_screen",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/folding_screen",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/folding_screen",
+      "y": 270
+    }
+  }
+}

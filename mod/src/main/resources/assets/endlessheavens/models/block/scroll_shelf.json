@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "endlessheavens:block/scroll_shelf",
+    "side": "endlessheavens:block/wood_dark",
+    "top": "endlessheavens:block/wood_dark",
+    "particle": "endlessheavens:block/wood_dark"
+  }
+}

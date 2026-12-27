@@ -1,5 +1,7 @@
 package dev.endlessheavens.entity;
 
+import dev.endlessheavens.item.ModItems;
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.own.OwnSect;
 import dev.endlessheavens.own.OwnSectDialogues;
 import dev.endlessheavens.own.OwnSects;
@@ -10,7 +12,6 @@ import java.util.EnumSet;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -110,7 +111,7 @@ public class Disciple extends CultivatorMob {
         setCustomName(Component.literal(p.name));
         if (getRealm() != p.realm) setRealm(p.realm);
         if (getMainHandItem().isEmpty()) {
-            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.IRON_JIAN.get()));
             setDropChance(EquipmentSlot.MAINHAND, 0);
         }
         if (job == Pupil.Job.FOLLOW) clearRestriction();
@@ -125,7 +126,7 @@ public class Disciple extends CultivatorMob {
         OwnSect s = sect();
         Pupil p = s == null ? null : s.pupil(pupilId);
         if (p == null || !getUUID().equals(p.body)) { // dismissed, or someone else stands for them now
-            ((ServerLevel) level()).sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1, getZ(), 20, 0.3, 0.6, 0.3, 0.03);
+            Qi.vanish((ServerLevel) level(), this, 20);
             discard();
             return;
         }
@@ -134,7 +135,7 @@ public class Disciple extends CultivatorMob {
             if (getHealth() < getMaxHealth()) heal(getMaxHealth() * 0.03F);
             if (job == Pupil.Job.TRAIN && random.nextInt(3) == 0) {
                 swing(InteractionHand.MAIN_HAND);
-                ((ServerLevel) level()).sendParticles(ParticleTypes.ENCHANT, getX(), getY() + 1.4, getZ(), 8, 0.3, 0.4, 0.3, 0.4);
+                Qi.send((ServerLevel) level(), Qi.of(Qi.Look.GATHER, Qi.JADE, 0.8F), getX(), getY() + 1.1, getZ(), 4, 0.1, 0.2, 0.1, 1);
             }
             ServerPlayer master = master();
             if (job == Pupil.Job.FOLLOW && master != null) {

@@ -41,6 +41,7 @@ import dev.endlessheavens.craft.TalismanItem;
 import dev.endlessheavens.craft.WeaponItem;
 import dev.endlessheavens.entity.Merchant;
 import dev.endlessheavens.entity.SectMember;
+import dev.endlessheavens.sect.Shop;
 import dev.endlessheavens.sect.Trading;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
@@ -109,6 +110,7 @@ public class ModTests {
         p.moveTo(pos.x, pos.y, pos.z, 0, 0); // yaw 0 looks towards +z
         p.setYHeadRot(0);
         p.setOnGround(true);
+        CultivationLogic.get(p).setConstitution(null);
         return p;
     }
 
@@ -714,7 +716,7 @@ public class ModTests {
         h.assertTrue(s.rank == Rank.OUTER, "should be an outer disciple");
         SectDialogues.talk(p, elder);
         answer(h, p, "option.library");
-        answer(h, p, "option.buy");
+        Shop.buy(p, 0, 1);
         h.assertTrue(s.contribution == 15 && p.getInventory().countItem(ModItems.TECHNIQUE_SCROLL.get()) == 1, "scroll not bought");
 
         SectLogic.accept(p, new Mission(Mission.Type.ROGUES, "", 1, 20, false));
@@ -870,14 +872,15 @@ public class ModTests {
         Item stone = ModItems.SPIRIT_STONE.get();
         p.getInventory().add(new ItemStack(stone, 64));
         Trading.talk(p, m);
-        ItemStack goods = Dialogue.options(p).getFirst().icon();
-        Dialogue.choose(p, 0);
+        ItemStack goods = Shop.goods(p).getFirst().item();
+        Shop.buy(p, 0, 2);
+        h.assertTrue(p.getInventory().countItem(stone) == 64 - 2 * Shop.goods(p).getFirst().price(), "wrong price");
         h.assertTrue(p.getInventory().countItem(goods.getItem()) >= goods.getCount() && p.getInventory().countItem(stone) < 64, "nothing bought");
         p.getInventory().clearContent();
         p.getInventory().add(new ItemStack(ModItems.BEAST_CORE.get(), 3));
         Trading.talk(p, m);
-        answer(h, p, "option.sell");
-        answer(h, p, "option.sell_for");
+        h.assertTrue(Shop.wanted(p).size() == 1 && Shop.wanted(p).getFirst().most() == 3, "should want the cores");
+        Shop.sell(p, 0, 1);
         h.assertTrue(p.getInventory().countItem(stone) == 2 && p.getInventory().countItem(ModItems.BEAST_CORE.get()) == 2, "sale went wrong");
         h.assertFalse(m.hurt(h.getLevel().damageSources().playerAttack(p), 50), "merchants are protected");
 
@@ -1367,11 +1370,11 @@ public class ModTests {
         h.onEachTick(() -> CultivationLogic.tick(p));
         RootTest.start(p, h.absolutePos(stone));
         h.assertTrue(!c.isTested() && h.getBlockState(stone).getValue(TestingStoneBlock.LIT) == 1, "one rune at first");
-        h.runAfterDelay(85, () -> {
+        h.runAfterDelay(90, () -> {
             h.assertTrue(c.isTested() && RootTest.mood(c).equals("mutant"), "should be tested");
             h.assertTrue(h.getBlockState(stone).getValue(TestingStoneBlock.LIT) == 4 && h.getBlockState(stone).getValue(TestingStoneBlock.ELEMENT) == SpiritRoot.SHADOW, "four runes for an Earth root");
         });
-        h.runAfterDelay(250, () -> {
+        h.runAfterDelay(345, () -> {
             h.assertTrue(h.getBlockState(stone).getValue(TestingStoneBlock.LIT) == 0, "the glow should fade");
             h.setBlock(stone, net.minecraft.world.level.block.Blocks.AIR);
             h.assertTrue(h.getBlockState(stone.above()).isAir(), "the halves belong together");
@@ -1475,5 +1478,83 @@ public class ModTests {
             });
         }
         h.runAfterDelay(130, () -> done(h, p));
+    }
+
+    /** A constitution shows at the stone, grows with the body and survives saving. */
+    @GameTest(template = ARENA)
+    public static void constitutionsGrow(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        Cultivation c = CultivationLogic.get(p);
+        for (var kind : dev.endlessheavens.cultivation.Constitution.values()) {
+            c.setConstitution(kind);
+            if (kind.isSpecial()) h.assertTrue(kind.bonuses.length > 0, kind + " does nothing");
+            for (var bonus : kind.bonuses) h.assertTrue(Math.abs(bonus.amount()) > 0, kind + " has an empty bonus");
+        }
+        c.setConstitution(dev.endlessheavens.cultivation.Constitution.IRON_BONES);
+        var bonus = c.constitution().bonuses[0];
+        double weak = dev.endlessheavens.cultivation.Constitution.share(0), strong = dev.endlessheavens.cultivation.Constitution.share(1e6F);
+        h.assertTrue(strong > weak && weak > 0, "a stronger body should wake more of it");
+        Cultivation copy = Cultivation.load(c.save());
+        h.assertTrue(copy.constitution() == c.constitution(), "the constitution is lost when saving");
+        h.assertTrue(bonus != null, "no bonus");
+        done(h, p);
+    }
+
+    /** Treasures: a sect sells to its own people for contribution, a city to everybody. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void pedestalsSellTreasures(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        BlockPos a = new BlockPos(3, 2, 4), b = new BlockPos(5, 2, 4);
+        for (BlockPos pos : List.of(a, b)) h.setBlock(pos, dev.endlessheavens.block.FurnitureBlocks.PEDESTAL.get());
+        dev.endlessheavens.block.PedestalEntity city = h.getBlockEntity(a), sect = h.getBlockEntity(b);
+        city.sell(2, null);
+        sect.sell(1, Sect.AZURE_CLOUD);
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(!city.item().isEmpty() && !sect.item().isEmpty() && city.price() > 0 && sect.price() > 0, "the pedestals stay empty");
+            Trading.openTreasure(p, sect);
+            h.assertTrue(Shop.goods(p).getFirst().most() == 0, "strangers cannot buy from a sect");
+            ItemStack wanted = city.item().copy();
+            Trading.openTreasure(p, city);
+            Shop.buy(p, 0, 1);
+            h.assertTrue(!city.item().isEmpty(), "bought without a single stone");
+            for (int left = city.price(); left > 0; left -= 64) p.getInventory().add(new ItemStack(ModItems.SPIRIT_STONE.get(), Math.min(64, left)));
+            Trading.openTreasure(p, city);
+            Shop.buy(p, 0, 1);
+            h.assertTrue(city.item().isEmpty() && p.getInventory().countItem(wanted.getItem()) >= 1 && p.getInventory().countItem(ModItems.SPIRIT_STONE.get()) == 0, "the treasure was not sold properly");
+            done(h, p);
+        });
+    }
+
+    /** Whoever kneels on a cushion meditates, whoever sits on a chair just sits. */
+    @GameTest(template = ARENA)
+    public static void seatsKnowTheirUse(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        for (String name : List.of("red_cushion", "official_chair", "dragon_throne", "long_bench")) {
+            BlockPos pos = new BlockPos(4, 2, 4);
+            h.setBlock(pos, BuiltInRegistries.BLOCK.get(EndlessHeavens.id(name)));
+            h.useBlock(pos, p);
+            h.assertTrue(p.isPassenger(), "nobody sits on " + name);
+            h.assertTrue(CultivationLogic.isMeditating(p) == name.endsWith("cushion"), name + " is used the wrong way");
+            var seat = p.getVehicle();
+            p.stopRiding();
+            seat.discard();
+        }
+        done(h, p);
+    }
+
+    /** Sites are turned towards their gate: whatever looks somewhere has to turn with them. */
+    @GameTest(template = ARENA)
+    public static void everythingTurnsWithItsBuilding(GameTestHelper h) {
+        var wrong = new java.util.ArrayList<String>();
+        for (var block : BuiltInRegistries.BLOCK) {
+            if (!BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(EndlessHeavens.MODID)) continue;
+            for (var property : block.defaultBlockState().getProperties()) {
+                if (!(property instanceof net.minecraft.world.level.block.state.properties.DirectionProperty facing) || !facing.getPossibleValues().contains(net.minecraft.core.Direction.EAST)) continue;
+                var turned = block.defaultBlockState().setValue(facing, net.minecraft.core.Direction.NORTH).rotate(h.getLevel(), h.absolutePos(BlockPos.ZERO), net.minecraft.world.level.block.Rotation.CLOCKWISE_90);
+                if (turned.getValue(facing) != net.minecraft.core.Direction.EAST) wrong.add(BuiltInRegistries.BLOCK.getKey(block).getPath());
+            }
+        }
+        h.assertTrue(wrong.isEmpty(), "these do not turn: " + wrong);
+        h.succeed();
     }
 }

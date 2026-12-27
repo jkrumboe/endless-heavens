@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/red_curtain"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/red_curtain",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/red_curtain",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/red_curtain",
+      "y": 270
+    }
+  }
+}

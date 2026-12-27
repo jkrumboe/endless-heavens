@@ -1,6 +1,7 @@
 """Pictures, models, recipes and drops for alchemy, forging, talismans and formations."""
 import math, random
 from PIL import Image, ImageDraw
+import weapons
 from common import A, D, write_json
 
 M = "endlessheavens:"
@@ -12,7 +13,7 @@ def run(item, canvas, shade, save, loot_self):
             d.ellipse((x - r, y - r, x + r, y + r), fill=shade(c, .5)); d.ellipse((x - r + 1, y - r + 1, x + r - 1, y + r - 1), fill=shade(c, 1)); d.ellipse((x - r + 1, y - r + 1, x, y), fill=shade(c, 1.25)); d.point((x - r + 2, y - r + 2), fill=(255, 255, 255, 255))
         d.arc((5, 3, 11, 9), 200, 20, fill=shade(c, 1.5))
         item(name + "_pill", img)
-    for n, c in (("qi_gathering", (70, 170, 210)), ("healing", (210, 74, 80)), ("clear_mind", (196, 190, 236)), ("body_tempering", (190, 112, 60)), ("spirit_ascent", (120, 200, 96)), ("raging_blood", (140, 18, 34)), ("heaven_ward", (232, 186, 66)), ("marrow_cleansing", (238, 236, 220))): pill(n, c)
+    for n, c in (("qi_gathering", (70, 170, 210)), ("healing", (210, 74, 80)), ("clear_mind", (196, 190, 236)), ("body_tempering", (190, 112, 60)), ("spirit_ascent", (120, 200, 96)), ("raging_blood", (140, 18, 34)), ("heaven_ward", (232, 186, 66)), ("marrow_cleansing", (238, 236, 220)), ("bone_forging", (150, 96, 200))): pill(n, c)
 
     def talisman(name, ink, symbol):
         img, d = canvas()
@@ -25,22 +26,7 @@ def run(item, canvas, shade, save, loot_self):
     talisman("shield", (40, 70, 140, 255), [(6, 4), (7, 4), (8, 4), (9, 4), (6, 5), (9, 5), (6, 6), (9, 6), (6, 7), (9, 7), (6, 8), (9, 8), (7, 9), (8, 9), (7, 6), (8, 6), (7, 11), (8, 11)])
     talisman("escape", (30, 110, 84, 255), [(7, 4), (8, 4), (9, 5), (9, 6), (8, 7), (7, 7), (6, 8), (6, 9), (7, 10), (8, 10), (9, 9), (8, 11), (6, 5)])
 
-    W, G, DK = (232, 244, 250, 255), (206, 168, 78, 255), (96, 60, 40, 255)
-    def sword(d):
-        for i in range(10): d.point((5 + i, 10 - i), fill=W); d.point((5 + i, 9 - i), fill=(126, 206, 226, 255)); d.point((6 + i, 10 - i), fill=(164, 190, 206, 255))
-        d.line((3, 9, 6, 12), fill=G); d.line((1, 14, 4, 11), fill=DK); d.point((1, 14), fill=(200, 40, 44, 255)); d.point((0, 15), fill=(200, 40, 44, 255)); d.point((1, 15), fill=(150, 24, 34, 255))
-    def spear(d):
-        d.line((0, 15, 11, 4), fill=DK); d.line((1, 15, 11, 5), fill=(140, 92, 58, 255))
-        d.polygon(((15, 0), (14, 4), (11, 5), (10, 4), (11, 1)), fill=W); d.line((11, 4, 15, 0), fill=(126, 206, 226, 255))
-        for x, y in ((9, 7), (8, 6), (10, 7), (9, 8), (8, 5)): d.point((x, y), fill=(200, 40, 44, 255))
-    def fan(d):
-        d.pieslice((-1, 1, 15, 17), 200, 340, fill=(238, 232, 214, 255)); d.arc((-1, 1, 15, 17), 200, 340, fill=(96, 176, 200, 255), width=2)
-        for a in range(205, 340, 22): d.line((7, 13, 7 + 7 * math.cos(math.radians(a)), 9 + 7 * math.sin(math.radians(a))), fill=(150, 110, 70, 255))
-        d.rectangle((6, 11, 8, 14), fill=G); d.point((7, 15), fill=(200, 40, 44, 255))
-        for x, y in ((5, 5), (6, 4), (9, 5), (10, 6)): d.point((x, y), fill=(222, 110, 140, 255))
-    for n, f in (("spirit_sword", sword), ("spirit_spear", spear), ("spirit_fan", fan)):
-        img, d = canvas(); f(d); item(n, img, "minecraft:item/handheld")
-    write_json(D.replace("endlessheavens", "minecraft") + "tags/item/swords.json", {"values": [M + "spirit_sword", M + "spirit_spear", M + "spirit_fan"]})
+    weapons.run(item, write_json, A, D, M)
 
     # Block textures
     r = random.Random(8)

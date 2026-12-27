@@ -101,6 +101,7 @@ public final class CultivationEvents {
     @SubscribeEvent
     static void onIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity target = event.getEntity();
+        if (target instanceof ServerPlayer hit) event.setAmount(Constitution.taken(hit, event.getSource(), event.getAmount()));
         if (target.level().isClientSide || !(event.getSource().getEntity() instanceof LivingEntity attacker) || attacker == target) return;
         Realm attackerRealm = Realm.of(attacker);
         Realm targetRealm = Realm.of(target);
@@ -123,6 +124,7 @@ public final class CultivationEvents {
         }
         if (event.getSource().getEntity() instanceof ServerPlayer player && event.getEntity() != player && isWorthyOpponent(event.getEntity())) {
             CultivationLogic.addBody(player, Math.min(event.getNewDamage(), 40) * 0.2F);
+            Constitution.struck(player, event.getEntity());
         }
     }
 
@@ -155,7 +157,7 @@ public final class CultivationEvents {
         }
     }
 
-    /** Shortcuts for testing: /cultivation set|fill|root|grade|reset */
+    /** Shortcuts for testing: /cultivation set|fill|root|grade|body|reset */
     @SubscribeEvent
     static void onCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("sect").then(Commands.literal("rename").then(Commands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
@@ -211,6 +213,16 @@ public final class CultivationEvents {
             }));
         }
         root.then(grades);
+        var bodies = Commands.literal("body");
+        for (Constitution b : Constitution.values()) {
+            bodies.then(Commands.literal(b.id()).executes(ctx -> {
+                ServerPlayer player = ctx.getSource().getPlayerOrException();
+                CultivationLogic.get(player).setConstitution(b);
+                CultivationLogic.applyBonuses(player);
+                return 1;
+            }));
+        }
+        root.then(bodies);
         event.getDispatcher().register(root);
     }
 

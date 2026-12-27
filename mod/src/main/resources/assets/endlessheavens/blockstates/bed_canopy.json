@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/bed_canopy"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/bed_canopy",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/bed_canopy",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/bed_canopy",
+      "y": 270
+    }
+  }
+}

@@ -1,11 +1,11 @@
 package dev.endlessheavens.cultivation;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.entity.PlayerDouble;
 import dev.endlessheavens.entity.RogueCultivator;
 import dev.endlessheavens.technique.Technique;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -58,7 +58,7 @@ public final class Soul {
         c.bodyMode = p.gameMode.getGameModeForPlayer().getId();
         c.bodyId = body.getUUID();
         p.setGameMode(GameType.SPECTATOR);
-        p.serverLevel().sendParticles(ParticleTypes.SOUL, p.getX(), p.getY() + 1, p.getZ(), 40, 0.3, 0.7, 0.3, 0.05);
+        Qi.send(p.serverLevel(), Qi.of(Qi.Look.WISP, Qi.PALE, 1.5F), p.getX(), p.getY() + 1, p.getZ(), 36, 0.3, 0.7, 0.3, 0.05);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.5F, 0.8F);
         CultivationLogic.hint(p, "soul_out");
     }
@@ -106,7 +106,8 @@ public final class Soul {
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 80, 4));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 2));
         p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 100));
-        p.serverLevel().sendParticles(ParticleTypes.SOUL, p.getX(), p.getY() + 1, p.getZ(), 120, 0.5, 1, 0.5, 0.15);
+        Qi.send(p.serverLevel(), Qi.of(Qi.Look.WISP, Qi.PALE, 1.8F), p.getX(), p.getY() + 1, p.getZ(), 90, 0.5, 1, 0.5, 0.12);
+        Qi.burst(p.serverLevel(), p.getX(), p.getY(), p.getZ(), Qi.PALE, 30, 0.3);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1F, 0.7F);
         p.sendSystemMessage(Component.translatable("message.endlessheavens.soul_saved").withStyle(ChatFormatting.LIGHT_PURPLE));
         CultivationLogic.applyBonuses(p);
@@ -136,7 +137,8 @@ public final class Soul {
         ((net.minecraft.world.entity.Mob) foe).setTarget(p);
         ((net.minecraft.world.entity.Mob) foe).setPersistenceRequired();
         level.addFreshEntity(foe);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, y + 1, at.z, 80, 0.5, 1, 0.5, 0.05);
+        Qi.send(level, Qi.of(Qi.Look.INK, 0x2A0A16, 1.8F), at.x, y + 1, at.z, 70, 0.5, 1, 0.5, 0.05);
+        Qi.send(level, Qi.of(Qi.Look.SEAL, Qi.BLOOD, 3, 60), at.x, y + 0.08, at.z, 1, 0, 0, 0, 0);
         level.playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.7F, 1.2F);
         c.foe = foe.getUUID();
         c.foeMissing = 0;

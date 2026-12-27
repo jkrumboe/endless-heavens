@@ -1,5 +1,6 @@
 package dev.endlessheavens.entity;
 
+import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.cultivation.RootTest;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.EndlessHeavens;
@@ -52,7 +53,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 
 /** The people of towns and cities. They walk about, know the way, and call the guards if somebody attacks them. */
 public class Citizen extends CultivatorMob {
-    public enum Kind { CITIZEN, GUARD, MONK, CHILD }
+    public enum Kind { CITIZEN, GUARD, MONK, CHILD, LORD }
     public static final int LOOKS = 10, LINES = 12;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.INT);
@@ -91,11 +92,16 @@ public class Citizen extends CultivatorMob {
         builder.define(LOOK, 0);
     }
 
+    /** The lord of a city goes by that title. */
+    @Override
+    protected Component getTypeName() { return getKind() == Kind.LORD ? Component.translatable("role.endlessheavens.lord") : super.getTypeName(); }
+
     public Kind getKind() { return Kind.values()[Mth.clamp(entityData.get(KIND), 0, Kind.values().length - 1)]; }
     public String skin() {
         return switch (getKind()) {
             case GUARD -> SpiritWorld.is(level()) ? "heaven_guard" : "city_guard";
             case MONK -> "monk";
+            case LORD -> "city_lord";
             default -> "citizen_" + Math.floorMod(entityData.get(LOOK), LOOKS);
         };
     }
@@ -117,11 +123,14 @@ public class Citizen extends CultivatorMob {
     @Override
     protected double healthFactor() { return 1; }
     @Override
-    protected boolean hasAura() { return false; }
+    protected boolean hasAura() { return getKind() == Kind.LORD; }
     @Override
     protected boolean dodges() { return false; }
     @Override
     public boolean removeWhenFarAway(double distance) { return false; }
+    /** Many live close together, so they hold it back. */
+    @Override
+    protected Realm auraRealm() { return Realm.byIndex(Math.min(1, getRealm().ordinal())); }
     @Override
     protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.PLAYER_HURT; }
     @Override
@@ -133,7 +142,7 @@ public class Citizen extends CultivatorMob {
         SpawnGroupData result = super.finalizeSpawn(level, difficulty, type, data);
         entityData.set(LOOK, random.nextInt(LOOKS));
         setPersistenceRequired();
-        restrictTo(blockPosition(), getKind() == Kind.GUARD ? 12 : 22);
+        restrictTo(blockPosition(), getKind() == Kind.LORD ? 4 : getKind() == Kind.GUARD ? 12 : 22);
         return result;
     }
 
@@ -166,6 +175,7 @@ public class Citizen extends CultivatorMob {
             case GUARD -> "citizen.guard." + random.nextInt(4);
             case MONK -> "citizen.monk." + random.nextInt(4);
             case CHILD -> "citizen.child." + random.nextInt(4);
+            case LORD -> "citizen.lord." + random.nextInt(4);
             default -> "citizen." + place + "." + random.nextInt(LINES / 2);
         });
         String mood = RootTest.mood(CultivationLogic.get(p)); // word gets around
@@ -197,6 +207,6 @@ public class Citizen extends CultivatorMob {
         super.readAdditionalSaveData(tag);
         setKind(Kind.values()[Mth.clamp(tag.getInt("Kind"), 0, Kind.values().length - 1)]);
         entityData.set(LOOK, tag.getInt("Look"));
-        if (tag.contains("Home")) restrictTo(BlockPos.of(tag.getLong("Home")), getKind() == Kind.GUARD ? 12 : 22);
+        if (tag.contains("Home")) restrictTo(BlockPos.of(tag.getLong("Home")), getKind() == Kind.LORD ? 4 : getKind() == Kind.GUARD ? 12 : 22);
     }
 }

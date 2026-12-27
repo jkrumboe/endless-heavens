@@ -1,5 +1,6 @@
 package dev.endlessheavens.craft;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.SpiritRoot;
 import dev.endlessheavens.technique.Technique;
@@ -8,7 +9,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -59,7 +59,8 @@ public class TalismanItem extends Item {
             stack.consume(1, p);
             p.getCooldowns().addCooldown(this, 60);
             level.playSound(null, p.blockPosition(), SoundEvents.FIRECHARGE_USE, p.getSoundSource(), 0.7F, 1.5F);
-            p.serverLevel().sendParticles(ParticleTypes.FLAME, p.getX(), p.getY() + 1.2, p.getZ(), 12, 0.3, 0.3, 0.3, 0.02);
+            Qi.send(p.serverLevel(), Qi.of(Qi.Look.RUNE, Qi.GOLD, 1.2F), p.getX(), p.getY() + 1.3, p.getZ(), 7, 0.4, 0.4, 0.4, 0.02);
+            Qi.send(p.serverLevel(), Qi.of(Qi.Look.EMBER, 0xFF8A3D, 1), p.getX(), p.getY() + 1.2, p.getZ(), 10, 0.3, 0.3, 0.3, 0.02);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
@@ -72,7 +73,7 @@ public class TalismanItem extends Item {
             if (!p.serverLevel().isLoaded(pos) || p.serverLevel().dimensionType().hasCeiling()) continue;
             pos = p.serverLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos);
             if (pos.getY() <= p.serverLevel().getMinBuildHeight() || !p.serverLevel().getFluidState(pos.below()).isEmpty()) continue;
-            p.serverLevel().sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 1, p.getZ(), 40, 0.4, 0.7, 0.4, 0.05);
+            Qi.vanish(p.serverLevel(), p, 40);
             p.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
             p.resetFallDistance();
             return true;

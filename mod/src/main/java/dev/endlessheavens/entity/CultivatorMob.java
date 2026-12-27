@@ -1,18 +1,19 @@
 package dev.endlessheavens.entity;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.cultivation.SpiritRoot;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.technique.Techniques;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -33,6 +34,9 @@ import net.minecraft.world.level.ServerLevelAccessor;
 public abstract class CultivatorMob extends PathfinderMob {
     private static final EntityDataAccessor<Integer> REALM = SynchedEntityData.defineId(CultivatorMob.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> CHARGING = SynchedEntityData.defineId(CultivatorMob.class, EntityDataSerializers.BOOLEAN);
+
+    /** Only for the aura. */
+    private static final EntityDataAccessor<Integer> ELEMENT = SynchedEntityData.defineId(CultivatorMob.class, EntityDataSerializers.INT);
 
     // One entry per realm. Subclasses scale them.
     private static final double[] HEALTH = {24, 50, 110, 220, 420, 800};
@@ -59,6 +63,10 @@ public abstract class CultivatorMob extends PathfinderMob {
     protected double damageFactor() { return 1; }
     protected SpiritRoot element() { return SpiritRoot.NONE; }
     protected boolean dodges() { return true; }
+    /** How strong the visible aura is. */
+    protected Realm auraRealm() { return getRealm(); }
+    /** Lotuses open below the feet of a sect's master. */
+    protected boolean isLeader() { return false; }
     /** Slows weaker players who come close. */
     protected boolean hasAura() { return true; }
 
@@ -69,6 +77,7 @@ public abstract class CultivatorMob extends PathfinderMob {
         super.defineSynchedData(builder);
         builder.define(REALM, 0);
         builder.define(CHARGING, false);
+        builder.define(ELEMENT, 0);
     }
 
     public Realm getRealm() { return Realm.byIndex(entityData.get(REALM)); }
@@ -119,11 +128,10 @@ public abstract class CultivatorMob extends PathfinderMob {
     public void aiStep() {
         updateSwingTime();
         super.aiStep();
+        if (level().isClientSide && isAlive() && !isInvisible()) Qi.aura(level(), this, auraRealm(), SpiritRoot.values()[Mth.clamp(entityData.get(ELEMENT), 0, SpiritRoot.values().length - 1)], isLeader());
         if (!(level() instanceof ServerLevel level) || !isAlive()) return;
         int realm = getRealm().ordinal();
-        if (realm > 0 && tickCount % 5 == 0 && !isInvisible()) {
-            level.sendParticles(Techniques.aura(element()), getX(), getY() + 0.2, getZ(), realm, getBbWidth() * 0.6, 0.1, getBbWidth() * 0.6, 0.01);
-        }
+        if (tickCount % 20 == 1) entityData.set(ELEMENT, element().ordinal());
         if (hasAura() && tickCount % 20 == 0) {
             for (Player player : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(AURA_RANGE))) {
                 int above = realm - Realm.of(player).ordinal();
@@ -190,8 +198,9 @@ public abstract class CultivatorMob extends PathfinderMob {
             LivingEntity target = getTarget();
             if (target == null) return;
             getLookControl().setLookAt(target, 30F, 30F);
-            ((ServerLevel) level()).sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                    getX() + getLookAngle().x * 0.7, getEyeY() - 0.4, getZ() + getLookAngle().z * 0.7, 2, 0.1, 0.1, 0.1, 0.01);
+            ServerLevel level = (ServerLevel) level();
+            Qi.send(level, Qi.of(Qi.Look.GATHER, Qi.color(element()), 1), getX() + getLookAngle().x * 0.7, getEyeY() - 0.4, getZ() + getLookAngle().z * 0.7, 3, 0, 0, 0, 0.9);
+            if (timer == windup) Qi.send(level, Qi.of(Qi.Look.SEAL, Qi.color(element()), 1.4F, windup), getX(), getY() + 0.06, getZ(), 1, 0, 0, 0, 0);
             if (--timer == 0) {
                 lookAt(target, 360F, 360F);
                 float factor = switch (technique) {

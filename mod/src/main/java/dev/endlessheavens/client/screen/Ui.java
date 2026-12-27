@@ -1,43 +1,101 @@
 package dev.endlessheavens.client.screen;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.endlessheavens.EndlessHeavens;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
-/** Shared drawing for the mod's screens: dark lacquer panels with gold edges. */
+/** Shared drawing for the mod's screens: dark lacquer panels with gold edges. The pictures come from tools/gui.py. */
 public final class Ui {
-    public static final int GOLD = 0xFFC9A24B, DIM_GOLD = 0xFF6E5A2E, TEXT = 0xFFE9E1CF, MUTED = 0xFF9A927F, QI = 0xFF2F8FD8, BODY = 0xFFC0563B, INSIGHT = 0xFF9A6BD0;
-    private static final int INK = 0xF0141218, INK_LIGHT = 0xF0221E28;
+    public static final int GOLD = 0xFFE2BE72, DIM_GOLD = 0xFF6E5A2E, TEXT = 0xFFF0E9D8, MUTED = 0xFFA89F8A, GOOD = 0xFF9FD87F, BAD = 0xFFE8705F,
+            QI = 0xFF3FA6E0, PROGRESS = 0xFFD2A03A, BODY = 0xFFC8603F, INSIGHT = 0xFFA274DA;
+    private static final Map<String, ResourceLocation> SPRITES = new HashMap<>();
+
+    /** Screens that bring their own frame. The HUD steps aside for them. */
+    public interface Framed {}
 
     private Ui() {}
 
-    public static void panel(GuiGraphics g, int x, int y, int w, int h) {
-        g.fillGradient(x, y, x + w, y + h, INK_LIGHT, INK);
-        g.renderOutline(x, y, w, h, GOLD);
-        g.renderOutline(x + 2, y + 2, w - 4, h - 4, DIM_GOLD);
-        for (int cx : new int[] {x, x + w - 5}) for (int cy : new int[] {y, y + h - 5}) g.fill(cx, cy, cx + 5, cy + 5, GOLD);
+    /** A stretched picture from textures/gui/sprites. */
+    public static void sprite(GuiGraphics g, String name, int x, int y, int w, int h) {
+        RenderSystem.enableBlend();
+        g.blitSprite(SPRITES.computeIfAbsent(name, EndlessHeavens::id), x, y, w, h);
     }
 
-    public static void inset(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, 0x70000000);
-        g.renderOutline(x, y, w, h, 0xFF3A3340);
+    /** A square picture from textures/gui, in its real size on the screen. */
+    public static void picture(GuiGraphics g, String name, int x, int y, int w, int h) {
+        RenderSystem.enableBlend();
+        g.blit(SPRITES.computeIfAbsent("textures/gui/" + name + ".png", EndlessHeavens::id), x, y, 0, 0, w, h, w, h);
+    }
+
+    public static void panel(GuiGraphics g, int x, int y, int w, int h) { sprite(g, "panel", x, y, w, h); }
+    public static void inset(GuiGraphics g, int x, int y, int w, int h) { sprite(g, "inset", x, y, w, h); }
+
+    /** A ribbon with a title on it, in the middle of x. */
+    public static void plate(GuiGraphics g, Component title, int x, int y) {
+        int w = Math.max(90, font().width(title) + 34);
+        sprite(g, "plate", x - w / 2, y, w, 18);
+        g.drawCenteredString(font(), title, x, y + 5, 0xFFF6E3B4);
+    }
+
+    /** A small heading with a line that fades out behind it. */
+    public static void heading(GuiGraphics g, Component text, int x, int y, int w) {
+        g.drawString(font(), text, x, y, GOLD);
+        int from = x + font().width(text) + 5;
+        for (int i = from; i < x + w; i += 2) g.fill(i, y + 4, i + 2, y + 5, fade(DIM_GOLD, 1 - (float) (i - from) / Math.max(1, x + w - from)));
     }
 
     public static void bar(GuiGraphics g, int x, int y, int w, int h, float fraction, int color, Component label) {
-        g.fill(x, y, x + w, y + h, 0xFF1A1A22);
-        g.fill(x, y, x + Math.round(w * Math.clamp(fraction, 0F, 1F)), y + h, color);
+        sprite(g, "bar", x, y, w, h);
+        int full = Math.round((w - 2) * Math.clamp(fraction, 0F, 1F));
+        if (full > 0) {
+            g.fillGradient(x + 1, y + 1, x + 1 + full, y + h - 1, blend(color, 0xFFFFFFFF, 0.28F), blend(color, 0xFF000000, 0.25F));
+            g.fill(x + full, y + 1, x + 1 + full, y + h - 1, blend(color, 0xFFFFFFFF, 0.6F));
+        }
         if (label != null) g.drawCenteredString(font(), label, x + w / 2, y + (h - 8) / 2, 0xFFFFFF);
     }
 
     /** Draws wrapped text and returns the y below it. */
-    public static int paragraph(GuiGraphics g, Component text, int x, int y, int width, int color) {
+    public static int paragraph(GuiGraphics g, FormattedText text, int x, int y, int width, int color) {
         for (FormattedCharSequence line : font().split(text, width)) {
             g.drawString(font(), line, x, y, color);
             y += 10;
         }
         return y;
+    }
+
+    /** One line. If it is too long, it is written smaller, and if that does not help, cut off with dots. */
+    public static void line(GuiGraphics g, Component text, int x, int y, int width, int color) {
+        if (font().width(text) <= width) g.drawString(font(), text, x, y, color);
+        else if (font().width(text) * 0.75F <= width) small(g, text, x, y + 1, color, false);
+        else g.drawString(font(), net.minecraft.locale.Language.getInstance().getVisualOrder(FormattedText.composite(font().substrByWidth(text, width - 6), FormattedText.of("\u2026"))), x, y, color);
+    }
+
+    /** Smaller text for labels and notes. */
+    public static void small(GuiGraphics g, Component text, float x, float y, int color, boolean centered) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(0.75F, 0.75F, 1);
+        g.drawString(font(), text, centered ? -font().width(text) / 2 : 0, 0, color);
+        g.pose().popPose();
+    }
+
+    public static boolean over(double mx, double my, int x, int y, int w, int h) { return mx >= x && mx < x + w && my >= y && my < y + h; }
+
+    /** The same colour, partly see-through. */
+    public static int fade(int color, float alpha) { return Math.max(5, Math.round((color >>> 24) * Math.clamp(alpha, 0F, 1F))) << 24 | color & 0xFFFFFF; }
+
+    public static int blend(int a, int b, float t) {
+        int r = 0;
+        for (int shift = 0; shift < 24; shift += 8) r |= Math.round((a >> shift & 255) + ((b >> shift & 255) - (a >> shift & 255)) * t) << shift;
+        return 0xFF000000 | r;
     }
 
     public static Font font() { return Minecraft.getInstance().font; }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/porcelain_vase"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/porcelain_vase",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/porcelain_vase",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/porcelain_vase",
+      "y": 270
+    }
+  }
+}

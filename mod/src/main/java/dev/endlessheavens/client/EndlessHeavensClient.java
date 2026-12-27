@@ -1,9 +1,14 @@
 package dev.endlessheavens.client;
 
+import dev.endlessheavens.client.screen.ShopScreen;
+import dev.endlessheavens.block.FurnitureBlocks;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.cultivation.SpiritRoot;
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.client.model.BeastModel;
+import dev.endlessheavens.entity.Citizen;
 import dev.endlessheavens.entity.CultivatorMob;
 import dev.endlessheavens.client.screen.DialogueScreen;
 import dev.endlessheavens.client.screen.MinigameScreen;
@@ -96,7 +101,10 @@ public class EndlessHeavensClient {
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(EndlessHeavens.MEDITATION_SEAT.get(), NoopRenderer::new);
-        event.registerEntityRenderer(EndlessHeavens.QI_PROJECTILE.get(), NoopRenderer::new);
+        event.registerEntityRenderer(EndlessHeavens.CHAIR_SEAT.get(), NoopRenderer::new);
+        event.registerBlockEntityRenderer(FurnitureBlocks.MONUMENT_ENTITY.get(), TreasureRenderers.Monument::new);
+        event.registerBlockEntityRenderer(FurnitureBlocks.PEDESTAL_ENTITY.get(), TreasureRenderers.Pedestal::new);
+        event.registerEntityRenderer(EndlessHeavens.QI_PROJECTILE.get(), QiProjectileRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.ROGUE_CULTIVATOR.get(), c -> new CultivatorRenderer<>(c, e -> "rogue_cultivator"));
         event.registerEntityRenderer(EndlessHeavens.GATE_GUARDIAN.get(), c -> new CultivatorRenderer<>(c, e -> "gate_guardian"));
         event.registerEntityRenderer(EndlessHeavens.PLAYER_DOUBLE.get(), DoubleRenderer::new);
@@ -108,7 +116,17 @@ public class EndlessHeavensClient {
         EndlessHeavens.BEASTS.forEach((kind, type) -> event.registerEntityRenderer(type.get(), c -> new BeastRenderer(c, kind)));
     }
 
-    private static String skin(SectMember m) { return m.getSect().getSerializedName() + (m.getRole() == SectMember.Role.DISCIPLE ? "" : "_elder"); }
+    /** One diamond for a disciple, two for an elder, three for whoever rules. */
+    private static Component marks(CultivatorMob m) {
+        return switch (RankLayer.rank(m)) {
+            case NONE -> Component.empty();
+            case DISCIPLE -> Component.literal("\u25c6 ").withColor(0xB98A5E);
+            case ELDER -> Component.literal("\u25c6\u25c6 ").withColor(0xD5DCE8);
+            case MASTER, LORD -> Component.literal("\u25c6\u25c6\u25c6 ").withColor(0xF2C14E);
+        };
+    }
+
+    private static String skin(SectMember m) { return m.getSect().getSerializedName() + switch (m.getRole()) { case DISCIPLE -> ""; case ELDER -> "_elder"; case MASTER -> "_master"; }; }
 
     public static void setFlying(Network.FlightPayload payload) {
         if (payload.flying()) FLYING.add(payload.player());
@@ -117,12 +135,17 @@ public class EndlessHeavensClient {
 
     public static void setRealm(Network.RealmPayload payload) { REALMS.put(payload.player(), Realm.byIndex(payload.realm())); }
 
+    public static void ceremony(Network.CeremonyPayload news) { CeremonyHud.show(news); }
+
     public static void openGuide() { Minecraft.getInstance().setScreen(CultivationScreen.open(4)); }
 
     @SubscribeEvent
     static void onLeave(ClientPlayerNetworkEvent.LoggingOut event) {
         FLYING.clear();
+        WAITING.clear();
+        CeremonyHud.clear();
         REALMS.clear();
+        CeremonyHud.clear();
     }
 
     /** Draws the sword under the feet of flying cultivators. */
@@ -144,6 +167,11 @@ public class EndlessHeavensClient {
 
     public static void openMinigame(Network.MinigamePayload game) { Minecraft.getInstance().setScreen(new MinigameScreen(game)); }
 
+    public static void openShop(Network.ShopPayload shop) {
+        if (Minecraft.getInstance().screen instanceof ShopScreen s) s.update(shop);
+        else Minecraft.getInstance().setScreen(new ShopScreen(shop));
+    }
+
     public static void openDialogue(Network.DialoguePayload page) { Minecraft.getInstance().setScreen(new DialogueScreen(page)); }
 
     /** In the Spirit World the clouds lie below the islands. */
@@ -157,6 +185,7 @@ public class EndlessHeavensClient {
 
     @SubscribeEvent
     static void registerModels(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(RankLayer.LAYER, RankLayer::create);
         event.registerLayerDefinition(DragonRenderer.LAYER, DragonRenderer::create);
         for (SpiritBeast.Kind kind : SpiritBeast.Kind.values()) event.registerLayerDefinition(BeastModel.layer(kind), () -> BeastModel.create(kind));
     }
@@ -170,6 +199,25 @@ public class EndlessHeavensClient {
             if (type.preset() != null && type.preset().is(EndlessHeavens.id("jianghu"))) screen.getUiState().setWorldType(type);
         }
     }
+
+    /** During the ceremony at the testing stone, nothing else is on the screen. */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGH)
+    static void onLayer(RenderGuiLayerEvent.Pre event) {
+        if (CeremonyHud.isActive() && Minecraft.getInstance().screen == null && event.getName().getNamespace().equals("minecraft") && !event.getName().equals(VanillaGuiLayers.CAMERA_OVERLAYS)) event.setCanceled(true);
+    }
+
+    /** News about advancements waits until the stone has spoken. */
+    private static final java.util.List<net.minecraft.client.gui.components.toasts.Toast> WAITING = new java.util.ArrayList<>();
+
+    @SubscribeEvent
+    static void onToast(net.neoforged.neoforge.client.event.ToastAddEvent event) {
+        if (!CeremonyHud.isActive()) return;
+        WAITING.add(event.getToast());
+        event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    static void onSystemMessage(net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System event) { if (!event.isOverlay()) CeremonyHud.hear(event.getMessage()); }
 
     /** Above twenty hearts, one bar with a number takes less room than rows of hearts. */
     @SubscribeEvent
@@ -193,11 +241,17 @@ public class EndlessHeavensClient {
     @SubscribeEvent
     static void registerLayers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(EndlessHeavens.id("cultivation"), CultivationHud::render);
+        event.registerAboveAll(EndlessHeavens.id("ceremony"), CeremonyHud::render);
     }
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
         if (Minecraft.getInstance().player == null) return;
+        if (!WAITING.isEmpty() && !CeremonyHud.isActive()) {
+            WAITING.forEach(Minecraft.getInstance().getToasts()::addToast);
+            WAITING.clear();
+        }
+        showAuras(Minecraft.getInstance());
         if (pressed(MEDITATE)) Network.send(Network.Action.MEDITATE, 0, 0);
         for (int i = 0; i < TECHNIQUES.length; i++) if (pressed(TECHNIQUES[i])) Network.send(Network.Action.TECHNIQUE, i, 0);
         if (pressed(SOUL)) Network.send(Network.Action.SOUL, 0, 0);
@@ -209,6 +263,16 @@ public class EndlessHeavensClient {
         Minecraft.getInstance().player.getData(EndlessHeavens.CULTIVATION).tickCooldowns();
         if (pressed(BREAKTHROUGH)) Network.send(Network.Action.BREAKTHROUGH, 0, 0);
         if (pressed(SCREEN)) Minecraft.getInstance().setScreen(new CultivationScreen());
+    }
+
+    /** Players have an aura too. Your own is only drawn when you can see yourself. */
+    private static void showAuras(Minecraft mc) {
+        if (mc.isPaused() || mc.level == null) return;
+        for (var p : mc.level.players()) {
+            if (p.isSpectator() || p.isInvisible() || !p.isAlive() || p.isPassenger() || p == mc.player && mc.options.getCameraType().isFirstPerson()) continue;
+            Realm realm = p == mc.player ? Realm.of(p) : REALMS.getOrDefault(p.getId(), Realm.BODY_TEMPERING);
+            Qi.aura(mc.level, p, realm, SpiritRoot.NONE, false);
+        }
     }
 
     private static boolean pressed(KeyMapping key) {
@@ -246,11 +310,11 @@ public class EndlessHeavensClient {
         boolean hidden = enemy.getRealm().ordinal() > Realm.of(player).ordinal();
         Component realm = hidden ? Component.literal("???").withStyle(ChatFormatting.RED) : enemy.getRealm().displayName();
         if (enemy instanceof SectMember m) { // sect people show whom they serve
-            event.setContent(Component.empty().append(m.getName().copy().withColor(m.getSect().color)).append(" [").append(realm).append("]"));
+            event.setContent(Component.empty().append(marks(m)).append(m.getName().copy().withColor(m.getSect().color)).append(" [").append(realm).append("]"));
             event.setCanRender(TriState.TRUE);
             return;
         }
-        Component name = enemy instanceof Disciple d ? d.getName().copy().withColor(OwnSect.COLORS[d.color()]) : enemy.getName();
+        Component name = enemy instanceof Citizen c ? Component.empty().append(marks(c)).append(c.getName()) : enemy instanceof Disciple d ? d.getName().copy().withColor(OwnSect.COLORS[d.color()]) : enemy.getName();
         event.setContent(Component.empty().append(name).append(" [").append(realm).append("]"));
         event.setCanRender(TriState.TRUE);
     }

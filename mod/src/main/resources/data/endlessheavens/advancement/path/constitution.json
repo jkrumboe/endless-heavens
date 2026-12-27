@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/tested",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:bone_forging_pill"
+    },
+    "title": {
+      "translate": "path.endlessheavens.constitution"
+    },
+    "description": {
+      "translate": "path.endlessheavens.constitution.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -65,6 +65,12 @@ public class EndlessHeavens {
                     .sized(0.1F, 0.1F).passengerAttachments(Vec3.ZERO).noSave().noSummon().fireImmune()
                     .build("meditation_seat"));
 
+    /** The same, but on a chair: only resting. */
+    public static final DeferredHolder<EntityType<?>, EntityType<MeditationSeat>> CHAIR_SEAT =
+            ENTITIES.register("chair_seat", () -> EntityType.Builder.<MeditationSeat>of(MeditationSeat::new, MobCategory.MISC)
+                    .sized(0.1F, 0.1F).passengerAttachments(Vec3.ZERO).noSave().noSummon().fireImmune()
+                    .build("chair_seat"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<QiProjectile>> QI_PROJECTILE =
             ENTITIES.register("qi_projectile", () -> EntityType.Builder.<QiProjectile>of(QiProjectile::new, MobCategory.MISC)
                     .sized(0.9F, 0.5F).noSave().noSummon().clientTrackingRange(6).updateInterval(2)
@@ -106,7 +112,7 @@ public class EndlessHeavens {
     public static final DeferredHolder<EntityType<?>, EntityType<Disciple>> DISCIPLE =
             ENTITIES.register("disciple", () -> EntityType.Builder.of(Disciple::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).build("disciple"));
-    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FormationEntity>> FORMATION =
             BLOCK_ENTITIES.register("formation", () -> BlockEntityType.Builder.of(FormationEntity::new, ModBlocks.FORMATION_CORE.get()).build(null));
 
@@ -127,6 +133,7 @@ public class EndlessHeavens {
     public EndlessHeavens(IEventBus modBus, ModContainer container) {
         ATTACHMENTS.register(modBus);
         ENTITIES.register(modBus);
+        dev.endlessheavens.effect.Qi.TYPES.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         STRUCTURES.register(modBus);
         PIECES.register(modBus);

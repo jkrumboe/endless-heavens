@@ -111,21 +111,26 @@ final class Walkthrough {
         step(20, () -> server(mc, p -> {
             p.serverLevel().getEntitiesOfClass(SpiritBeast.class, p.getBoundingBox().inflate(30)).forEach(SpiritBeast::discard);
             int i = 0;
-            for (Sect sect : Sect.values()) for (SectMember.Role role : new SectMember.Role[] {SectMember.Role.DISCIPLE, SectMember.Role.ELDER}) {
+            for (Sect sect : Sect.values()) for (SectMember.Role role : SectMember.Role.values()) {
                 SectMember m = EndlessHeavens.SECT_MEMBER.get().create(p.serverLevel());
                 m.setup(sect, role);
-                m.moveTo(p.getX() - 4 + 1.6 * i++, p.getY(), p.getZ() + 5);
+                boolean front = i < 9; // three sects in front of the player, three behind
+                m.moveTo(p.getX() - 5.6 + 1.4 * (i++ % 9), p.getY(), p.getZ() + (front ? 5 : -5));
                 m.finalizeSpawn(p.serverLevel(), p.serverLevel().getCurrentDifficultyAt(p.blockPosition()), MobSpawnType.EVENT, null);
-                m.setRealm(role == SectMember.Role.ELDER ? Realm.QI_TRANSFORMATION : Realm.BODY_TEMPERING);
-                m.setYRot(180); m.setYBodyRot(180); m.setYHeadRot(180);
+                m.setRealm(Realm.byIndex(role.ordinal()));
+                float turn = front ? 180 : 0;
+                m.setYRot(turn); m.setYBodyRot(turn); m.setYHeadRot(turn);
                 m.setNoAi(true);
                 p.serverLevel().addFreshEntity(m);
             }
         }));
-        step(5, () -> shot(mc, "09_sect_people"));
+        step(15, () -> { shot(mc, "09_sect_people"); server(mc, p -> p.serverLevel().getEntitiesOfClass(SectMember.class, p.getBoundingBox().inflate(30)).forEach(m -> { m.setYRot(m.getYRot() + 150); m.setYBodyRot(m.getYRot()); m.setYHeadRot(m.getYRot()); })); });
+        step(10, () -> { shot(mc, "09b_ranks_behind"); mc.player.setYRot(180); });
+        step(15, () -> { shot(mc, "09c_ranks_behind"); server(mc, p -> p.serverLevel().getEntitiesOfClass(SectMember.class, p.getBoundingBox().inflate(30)).forEach(m -> { m.setYRot(m.getYRot() - 150); m.setYBodyRot(m.getYRot()); m.setYHeadRot(m.getYRot()); })); });
+        step(5, () -> { shot(mc, "09d_sect_people"); mc.player.setYRot(0); });
         step(15, () -> server(mc, p -> SectDialogues.talk(p, elder(p, Sect.AZURE_CLOUD))));
         step(5, () -> shot(mc, "10_elder_stranger"));
-        step(100, () -> { // a testing stone among the people of the sects
+        step(70, () -> { // a testing stone among the people of the sects
             mc.setScreen(null);
             server(mc, p -> {
                 var c = CultivationLogic.get(p);
@@ -137,13 +142,15 @@ final class Walkthrough {
                 dev.endlessheavens.cultivation.RootTest.start(p, p.blockPosition().offset(1, 0, 3));
             });
         });
-        step(75, () -> shot(mc, "10b_testing"));
-        step(5, () -> { shot(mc, "10c_reaction"); mc.setScreen(CultivationScreen.open(0)); });
+        step(72, () -> shot(mc, "10b_testing"));
+        step(60, () -> shot(mc, "10c_reaction"));
+        step(60, () -> shot(mc, "10c_body"));
+        step(5, () -> { mc.setScreen(CultivationScreen.open(0)); });
         step(8, () -> shot(mc, "10d_root"));
-        step(110, () -> { mc.setScreen(null); server(mc, p -> {
+        step(40, () -> { mc.setScreen(null); server(mc, p -> {
             CultivationLogic.get(p).setRoot(dev.endlessheavens.cultivation.SpiritRoot.LIGHTNING);
         }); });
-        step(90, () -> server(mc, p -> dev.endlessheavens.cultivation.RootTest.start(p, p.blockPosition().offset(1, 0, 3))));
+        step(150, () -> server(mc, p -> dev.endlessheavens.cultivation.RootTest.start(p, p.blockPosition().offset(1, 0, 3))));
         step(5, () -> shot(mc, "10e_crack"));
         step(5, () -> { mc.setScreen(null); server(mc, p -> {
             p.serverLevel().setBlockAndUpdate(p.blockPosition().offset(1, 0, 3), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
@@ -315,7 +322,8 @@ final class Walkthrough {
         step(5, () -> shot(mc, "40_own_sect"));
         step(10, () -> mc.setScreen(new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(mc.player.connection.getAdvancements())));
         step(5, () -> shot(mc, "41_advancements"));
-        for (int part = 0; part < 2; part++) { // all building blocks as items
+        showroom(mc);
+        for (int part = 0; part < 4; part++) { // all building blocks as items
             int first = part * 36;
             step(10, () -> server(mc, p -> {
                 p.getInventory().clearContent();
@@ -325,6 +333,31 @@ final class Walkthrough {
             step(5, () -> shot(mc, "42_blocks_" + first));
         }
         step(8, () -> { mc.setScreen(null); server(mc, p -> OwnSects.dissolve(p.server.overworld(), OwnSects.of(p))); });
+    }
+
+    /** Every piece of furniture in rows, then the signs and blades. */
+    private static void showroom(Minecraft mc) {
+        var pieces = dev.endlessheavens.block.DecoBlocks.ITEMS.stream().map(i -> ((net.minecraft.world.item.BlockItem) i.get()).getBlock()).toList();
+        var furniture = pieces.stream().filter(b -> b instanceof dev.endlessheavens.block.OrnamentBlock || b instanceof dev.endlessheavens.block.PedestalBlock).toList();
+        step(40, () -> { mc.setScreen(null); server(mc, p -> {
+            var level = p.server.overworld();
+            for (int i = 0; i < furniture.size(); i++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(396 + i % 9 * 4, -60, 400 + i / 9 * 4), furniture.get(i).defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.NORTH));
+            int x = 380;
+            for (var m : dev.endlessheavens.block.FurnitureBlocks.MONUMENTS.values()) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x += 6, m.get().shape == dev.endlessheavens.block.MonumentBlock.Shape.SIGN || m.get().shape == dev.endlessheavens.block.MonumentBlock.Shape.FLOATING ? -56 : -60, 340),
+                    m.get().defaultBlockState().setValue(dev.endlessheavens.block.MonumentBlock.SIZE, 2).setValue(dev.endlessheavens.block.MonumentBlock.FACING, net.minecraft.core.Direction.NORTH));
+            p.teleportTo(level, 402, -55, 394, 0, 38);
+        }); });
+        step(10, () -> shot(mc, "43_furniture_a"));
+        step(10, () -> server(mc, p -> p.teleportTo(p.serverLevel(), 424, -55, 394, 0, 38)));
+        step(10, () -> shot(mc, "43_furniture_b"));
+        step(10, () -> server(mc, p -> p.teleportTo(p.serverLevel(), 402, -55, 406, 0, 38)));
+        step(10, () -> shot(mc, "43_furniture_c"));
+        step(10, () -> server(mc, p -> p.teleportTo(p.serverLevel(), 424, -55, 406, 0, 38)));
+        step(10, () -> shot(mc, "43_furniture_d"));
+        step(20, () -> server(mc, p -> p.teleportTo(p.serverLevel(), 404, -54, 320, 0, 5)));
+        step(10, () -> shot(mc, "44_monuments_a"));
+        step(20, () -> server(mc, p -> p.teleportTo(p.serverLevel(), 446, -54, 320, 0, 5)));
+        step(10, () -> shot(mc, "44_monuments_b"));
     }
 
     private static void useOn(ServerPlayer p, net.minecraft.world.item.ItemStack stack, net.minecraft.core.BlockPos ground, int yaw) {

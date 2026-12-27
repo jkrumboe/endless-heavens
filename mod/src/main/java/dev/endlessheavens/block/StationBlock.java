@@ -1,9 +1,9 @@
 package dev.endlessheavens.block;
 
+import dev.endlessheavens.effect.Qi;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -38,7 +38,7 @@ public class StationBlock extends Block {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        ParticleOptions particle = random.nextInt(3) == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.SMOKE;
+        ParticleOptions particle = random.nextInt(3) == 0 ? Qi.of(Qi.Look.EMBER, 0xFF8A3D, 0.9F) : random.nextInt(4) == 0 ? Qi.of(Qi.Look.RUNE, Qi.GOLD, 0.6F) : Qi.of(Qi.Look.MIST, 0xC8D8D0, 0.6F);
         level.addParticle(particle, pos.getX() + 0.3 + random.nextDouble() * 0.4, pos.getY() + shape.max(net.minecraft.core.Direction.Axis.Y), pos.getZ() + 0.3 + random.nextDouble() * 0.4, 0, 0.01, 0);
     }
 }

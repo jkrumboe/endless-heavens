@@ -1,5 +1,6 @@
 package dev.endlessheavens.entity;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.cultivation.SpiritRoot;
@@ -9,7 +10,6 @@ import java.util.EnumSet;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -131,7 +131,7 @@ public class SpiritBeast extends CultivatorMob {
         if (kind() == Kind.MIST_TIGER && getTarget() != null && distanceTo(getTarget()) > 7 && --hideTimer <= 0) {
             hideTimer = 240;
             addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 80, 0, false, false));
-            ((ServerLevel) level()).sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.7, getZ(), 40, 1, 0.5, 1, 0.02);
+            Qi.vanish((ServerLevel) level(), this, 45);
         }
     }
 
@@ -153,7 +153,8 @@ public class SpiritBeast extends CultivatorMob {
                 c.setDeviation(0);
                 c.setQi(c.maxQi());
                 p.sendSystemMessage(Component.translatable("message.endlessheavens.qilin_blessing"));
-                ((ServerLevel) level()).sendParticles(ParticleTypes.GLOW, p.getX(), p.getY() + 1, p.getZ(), 60, 0.6, 0.9, 0.6, 0.1);
+                Qi.burst((ServerLevel) level(), p.getX(), p.getY(), p.getZ(), Qi.GOLD, 60, 0.12);
+                Qi.send((ServerLevel) level(), Qi.of(Qi.Look.LOTUS, Qi.GOLD, 2, 80), p.getX(), p.getY() + 0.08, p.getZ(), 1, 0, 0, 0, 0);
                 playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 2F, 0.7F);
             }
         }

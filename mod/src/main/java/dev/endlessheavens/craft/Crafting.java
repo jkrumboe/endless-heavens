@@ -1,5 +1,6 @@
 package dev.endlessheavens.craft;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
@@ -7,7 +8,6 @@ import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.sect.Dialogue;
 import dev.endlessheavens.sect.Dialogue.Page;
 import dev.endlessheavens.sect.SectLogic;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -52,7 +52,7 @@ public final class Crafting {
         Quality quality = Quality.of(score);
         if (quality == null) {
             p.sendSystemMessage(Component.translatable("message.endlessheavens.pill_failed"));
-            p.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE, p.getX(), p.getY() + 1, p.getZ(), 30, 0.5, 0.5, 0.5, 0.05);
+            Qi.send(p.serverLevel(), Qi.of(Qi.Look.INK, Qi.INK_COLOR, 1.3F), p.getX(), p.getY() + 1, p.getZ(), 24, 0.5, 0.5, 0.5, 0.05);
             sound(p, SoundEvents.GENERIC_EXTINGUISH_FIRE, 0.8F);
             return;
         }
@@ -71,6 +71,12 @@ public final class Crafting {
             case SWORD -> Cost.of(new ItemStack(Items.IRON_INGOT, 6), new ItemStack(Items.GOLD_INGOT, 2), stones);
             case SPEAR -> Cost.of(new ItemStack(Items.IRON_INGOT, 5), new ItemStack(ModBlocks.HERBS.get(2).get(), 2), stones);
             case FAN -> Cost.of(new ItemStack(Items.PAPER, 8), new ItemStack(Items.IRON_INGOT, 3), new ItemStack(ModBlocks.HERBS.get(1).get(), 2), stones);
+            case SABER -> Cost.of(new ItemStack(Items.IRON_INGOT, 7), new ItemStack(Items.REDSTONE, 4), stones);
+            case GLAIVE -> Cost.of(new ItemStack(Items.IRON_INGOT, 8), new ItemStack(Items.GOLD_INGOT, 2), stones);
+            case DAGGER -> Cost.of(new ItemStack(Items.IRON_INGOT, 3), new ItemStack(Items.AMETHYST_SHARD, 4), stones);
+            case HAMMER -> Cost.of(new ItemStack(Items.IRON_INGOT, 12), new ItemStack(Items.COPPER_INGOT, 6), stones);
+            case STAFF -> Cost.of(new ItemStack(Items.BAMBOO, 12), new ItemStack(Items.GOLD_INGOT, 3), stones);
+            default -> Cost.of(new ItemStack(Items.BAMBOO, 8), new ItemStack(Items.AMETHYST_SHARD, 2), stones);
         };
     }
 
@@ -87,7 +93,7 @@ public final class Crafting {
 
     private static Page forge(ServerPlayer p) {
         Page page = Page.of("forge");
-        for (WeaponItem.Kind kind : WeaponItem.Kind.values()) {
+        for (WeaponItem.Kind kind : WeaponItem.Kind.COMMON) {
             ItemStack icon = new ItemStack(ModItems.WEAPONS.get(kind).get());
             page.option(icon.getHoverName(), true, icon, q -> weapon(q, kind));
         }

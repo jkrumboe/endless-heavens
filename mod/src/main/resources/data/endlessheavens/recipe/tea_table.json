@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "B",
+    "T"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:flower_pot"
+    },
+    "T": {
+      "item": "endlessheavens:low_table"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:tea_table",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/azure_curtain"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/azure_curtain",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/azure_curtain",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/azure_curtain",
+      "y": 270
+    }
+  }
+}

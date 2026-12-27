@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/mountain_throne"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/mountain_throne",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/mountain_throne",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/mountain_throne",
+      "y": 270
+    }
+  }
+}

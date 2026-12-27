@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/drum_stool"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/drum_stool",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/drum_stool",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/drum_stool",
+      "y": 270
+    }
+  }
+}

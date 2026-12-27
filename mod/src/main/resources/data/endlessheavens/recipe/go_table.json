@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "C",
+    "T"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:clock"
+    },
+    "T": {
+      "item": "endlessheavens:low_table"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:go_table",
+    "count": 1
+  }
+}

@@ -48,6 +48,8 @@ public class Cultivation {
     @Nullable RootGrade grade;
     /** The grade is known, to the player and to everyone who listens to gossip. */
     boolean tested;
+    /** Null until the body has been looked at. */
+    @Nullable Constitution constitution;
     private Manual manual = Manual.BREATHING_BASICS;
     /** 0 closed, 1 first effect, 2 second effect. */
     private final int[] meridians = new int[Meridian.ALL.length];
@@ -132,6 +134,7 @@ public class Cultivation {
         tag.put("minorRoots", minor);
         if (grade != null) tag.putString("grade", grade.id());
         tag.putBoolean("tested", tested);
+        if (constitution != null) tag.putString("constitution", constitution.id());
         tag.putString("manual", manual.getSerializedName());
         tag.putIntArray("meridians", meridians.clone());
         tag.putIntArray("foundations", foundations.stream().mapToInt(Enum::ordinal).toArray());
@@ -173,6 +176,7 @@ public class Cultivation {
         for (Tag t : tag.getList("minorRoots", Tag.TAG_STRING)) for (SpiritRoot r : SpiritRoot.values()) if (r.getSerializedName().equals(t.getAsString())) c.minorRoots.add(r);
         c.grade = RootGrade.byName(tag.getString("grade"));
         c.tested = tag.getBoolean("tested") && c.grade != null;
+        c.constitution = Constitution.byName(tag.getString("constitution"));
         for (Manual m : Manual.values()) if (m.getSerializedName().equals(tag.getString("manual"))) c.manual = m;
         int[] opened = tag.getIntArray("meridians");
         for (int i = 0; i < Math.min(opened.length, c.meridians.length); i++) c.meridians[i] = Mth.clamp(opened[i], 0, 2);
@@ -230,6 +234,7 @@ public class Cultivation {
     public double purity() { return root == SpiritRoot.NONE ? 0 : new double[] {0.1, 0, -0.05, -0.1, -0.15}[Math.min(minorRoots.size(), 4)]; }
     /** With the grade, if it is known. */
     public Component rootName() { return tested ? Component.translatable("root.endlessheavens.graded", grade().displayName(), root.displayName()) : root.displayName(); }
+    public Constitution constitution() { return constitution == null ? Constitution.MORTAL : constitution; }
     public Manual manual() { return manual; }
     public List<Foundation> foundations() { return foundations; }
     public int meridian(Meridian m) { return meridians[m.ordinal()]; }
@@ -273,6 +278,7 @@ public class Cultivation {
             for (Stat.Bonus b : grade().bonuses) if (b.stat() == stat) sum += b.amount();
             if (stat == Stat.CULTIVATION) sum += purity();
         }
+        if (constitution != null) for (Stat.Bonus b : constitution.bonuses) if (b.stat() == stat) sum += b.amount() * Constitution.share(body);
         for (Stat.Bonus b : manual.bonuses) if (b.stat() == stat) sum += b.amount();
         return sum;
     }
@@ -359,6 +365,7 @@ public class Cultivation {
     }
 
     public void setGrade(RootGrade grade) { this.grade = grade; changed = true; }
+    public void setConstitution(@Nullable Constitution body) { constitution = body; changed = true; }
     public void setTested(boolean tested) { this.tested = tested; changed = true; }
 
     /** Draws new elements. A mutated root is never a poor one. */

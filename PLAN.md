@@ -48,6 +48,9 @@ A screen showing a body with 12 meridians. Opening one costs Qi and Insight. Eac
 ### Spirit roots
 Found when you reach Qi Awakening: **fire, water, wood, metal or earth**, rarely **lightning, ice or shadow**. The root shapes your techniques and domain. No root is simply worse, and roots can be changed late with a rare item.
 
+### Constitutions
+Eleven bodies, seen by the testing stone together with the root. The root decides how fast Qi flows in, the constitution what the flesh does with it. It gives half its effect asleep, all of it at 60 body training and half as much again at 200. Rarer ones are stronger; mortal bodies learn faster.
+
 ### Cultivation manuals
 Your main art decides your style, for example fast but unstable, slow but solid, or gaining Qi from combat. Grades: Mortal, Earth, Heaven, Divine. Switching costs part of your progress.
 
@@ -156,8 +159,9 @@ Each version is playable, and is tested by you before the next one starts.
 | **1.0** | Own sect, guide book, advancements, multiplayer testing, release | Done, balance needs real play |
 | **1.1 Great Cities** | New blocks and look, villages, towns, cities, citizens, graded auctions, larger sects | Done |
 | **1.2 The Testing Stone** | Spirit root grades, testing ceremony in towns and sects, mixed and mutant roots, treasures that raise a root | Done, balance needs real play |
-| **1.3 City Life** | Jobs and requests from citizens, city reputation, bidding rivals who come after you, property in a city, festivals | A city is worth visiting ten times |
-| **1.4 Clans and Secret Realms** | Family clans in cities, secret realms that open for a short time, young masters as rivals | |
+| **1.3 A Finer World** | Shop and other screens, testing ceremony, constitutions, visible ranks, weapons, furnished buildings, treasure halls, emblems, own particles | Built, balance needs real play |
+| **1.4 City Life** | Jobs and requests from citizens, city reputation, bidding rivals who come after you, property in a city, festivals | A city is worth visiting ten times |
+| **1.5 Clans and Secret Realms** | Family clans in cities, secret realms that open for a short time, young masters as rivals | |
 | **Later** | Star Sea, Open Heaven, realms 7 and 8 | |
 
 ### Notes for 1.2: spirit roots

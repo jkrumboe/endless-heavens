@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "RAR",
+    "ASA",
+    "RAR"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "S": {
+      "item": "endlessheavens:crimson_moon_emblem"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:floating_crimson_moon",
+    "count": 1
+  }
+}

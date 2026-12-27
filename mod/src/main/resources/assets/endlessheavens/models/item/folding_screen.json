@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:block/folding_screen",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -3.33,
+        0
+      ],
+      "scale": [
+        0.208,
+        0.208,
+        0.208
+      ]
+    }
+  }
+}

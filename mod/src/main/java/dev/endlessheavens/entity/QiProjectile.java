@@ -1,11 +1,11 @@
 package dev.endlessheavens.entity;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.cultivation.SpiritRoot;
 import dev.endlessheavens.technique.Techniques;
 import java.util.HashSet;
 import java.util.Set;
 import javax.annotation.Nullable;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -83,19 +83,22 @@ public class QiProjectile extends Projectile {
         discard();
     }
 
+    public boolean isNeedle() { return entityData.get(KIND) == NEEDLE; }
+    public int color() { return Qi.color(SpiritRoot.values()[entityData.get(ELEMENT)]); }
+
+    /** The blade itself is drawn by the renderer. This is what falls off it. */
     private void trail(Vec3 motion) {
         var particle = Techniques.aura(SpiritRoot.values()[entityData.get(ELEMENT)]);
-        if (entityData.get(KIND) == NEEDLE) {
-            level().addParticle(ParticleTypes.CRIT, getX(), getY(), getZ(), 0, 0, 0);
-            level().addParticle(particle, getX(), getY(), getZ(), 0, 0, 0);
+        if (isNeedle()) {
+            level().addParticle(Qi.of(Qi.Look.MOTE, color(), 0.7F, 9), getX(), getY() + 0.2, getZ(), 0, 0, 0);
             return;
         }
         Vec3 side = motion.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 back = motion.normalize();
-        for (double s = -1.6; s <= 1.6; s += 0.25) { // a crescent
-            Vec3 p = position().add(side.scale(s)).subtract(back.scale(s * s * 0.45));
-            level().addParticle(particle, p.x, p.y, p.z, motion.x * 0.2, 0, motion.z * 0.2);
+        for (int i = 0; i < 4; i++) {
+            double s = random.nextDouble() * 3 - 1.5;
+            Vec3 p = position().add(side.scale(s)).subtract(back.scale(s * s * 0.45 + 0.2));
+            level().addParticle(i == 0 ? particle : Qi.of(Qi.Look.WISP, color(), 0.8F, 9), p.x, p.y + 0.25, p.z, motion.x * 0.25, 0, motion.z * 0.25);
         }
-        if (tickCount % 2 == 0) level().addParticle(ParticleTypes.SWEEP_ATTACK, getX(), getY(), getZ(), 0, 0, 0);
     }
 }

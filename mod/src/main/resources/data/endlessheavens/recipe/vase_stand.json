@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "V",
+    "P",
+    "P"
+  ],
+  "key": {
+    "V": {
+      "item": "endlessheavens:porcelain_vase"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:vase_stand",
+    "count": 1
+  }
+}

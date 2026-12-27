@@ -6,7 +6,8 @@ import numpy as np
 from scipy import ndimage
 from murim import *
 from common import D, write_json
-from structures import throne, library, dormitory, person, dummy
+from interiors import throne, library, dormitory, residence, treasury, tower, THRONE, SECT_COLOR, BLADE
+from structures import person, dummy
 
 MARGIN, TILE = 16, 32
 HEAVEN = Style(E + "gold_tile", "quartz_pillar", E + "white_marble", "birch", base=MARBLE, floor="polished_diorite", lamp=E + "palace_lantern", banner="yellow", pave=["polished_diorite", "smooth_quartz", E + "white_marble", "polished_diorite"])
@@ -138,6 +139,8 @@ def testing_stone(s, x, y, z):
         for b in range(z - 2, z + 3):
             if (a, y + 1, b) in s.blocks or (a, y + 2, b) in s.blocks: raise ValueError(f"something stands where the testing stone belongs: {a}, {b}")
     s.fill(x - 1, y + 1, z - 1, x + 1, y + 1, z + 1, E + "carved_marble"); s.used[z - 2:z + 3, x - 2:x + 3] = True
+    for t in range(-2, 3):                                          # one step all around, a stone lantern on every corner
+        for a, b, f in ((x + t, z - 2, "south"), (x + t, z + 2, "north"), (x - 2, z + t, "east"), (x + 2, z + t, "west")): s.set(a, y + 1, b, E + "stone_lantern", facing="south") if abs(t) == 2 else s.stairs(a, y + 1, b, MARBLE + "_stairs", f)
     for i, half in enumerate(("lower", "upper")): s.set(x, y + 2 + i, z, E + "testing_stone", half=half, element="none", lit="0")
 
 def canal(s, x1, z1, x2, z2, style, depth=4):
@@ -183,6 +186,7 @@ def town(heaven=False):
     if heaven: s.place(auction_house(2, HEAVEN, small=True), 72, 67, 2)
     s.place(inn(17, 13, 3, st), 70, 35, 1)
     s.place(inn(13, 11, 3, mix[1]), 13, 36, 0)
+    s.place(hall(11, 7, st, 5, furnish=treasury(1 if heaven else 0, None, st, "azure" if heaven else "red"), plaque=True), 72, 4)
     px = 18 if heaven else 86; pagoda(s, px, 0, 86, 5, 5, st); s.used[76:97, px - 10:px + 11] = True; s.land(px - 9, 77, px + 9, 95, st.pave)
     s.set(px, 1, 97, E + "incense_burner", facing="south"); citizen(s, px - 2, 1, 96, 2, 1 + realm); citizen(s, px + 2, 1, 96, 2, realm)
     for i, (x, z) in enumerate(((37, 51), (43, 51), (58, 51), (64, 51), (37, 71), (43, 71), (58, 71), (64, 71))): stall(s, x, 0, z, CLOTH[i % 7], i); s.used[z:z + 3, x:x + 4] = True; (merchant if i % 3 == 0 else citizen)(s, x + 1, 1, z + 1)
@@ -202,7 +206,7 @@ def palace(s, cx, z1, z2, half, st, y=0, realm=0):
     s.land(cx - half, z1, cx + half, z2, st.pave, y, True); low_wall(s, cx - half, z1, cx + half, z2, y, PALACE if st is not HEAVEN else HEAVEN, 6)
     s.fill(cx - 5, y + 1, z2, cx + 5, y + 8, z2, "air"); g = hall(17, 5, st, 5, upper=(1, 2), back=True, plaque=True); s.paste(g, cx - g.size[0] // 2, y, z2 - 5)
     for x in range(cx - 1, cx + 2): s.fill(x, y + 2, z2 - 4, x, y + 4, z2 + 1, "air")
-    great = hall(33, 15, st, 8, upper=(5, 4), furnish=lambda h, x1, yy, a, x2, b: (throne("", 1, st.lamp, "yellow", "quartz", master=False)(h, x1, yy, a, x2, b), citizen(h, (x1 + x2) // 2, yy + 1, a + 1, 0, 3 + realm)), porch=2, plaque=True)
+    great = hall(33, 15, st, 8, upper=(5, 4), furnish=throne("", 3 + realm, st, "dragon", "gold", "city", master=False), porch=2, plaque=True, emblem="city")
     gw, gd = great.size[0], great.size[2]; gz = z1 + 9
     for i in range(3):
         k = 8 - i * 3; s.fill(cx - gw // 2 - k, y + 1 + i * 2, gz - k + 2, cx + gw // 2 + k, y + 2 + i * 2, gz + gd + k, E + "white_marble"); s.ring(cx - gw // 2 - k, y + 3 + i * 2, gz - k + 2, cx + gw // 2 + k, gz + gd + k, E + "marble_balustrade")
@@ -213,7 +217,7 @@ def palace(s, cx, z1, z2, half, st, y=0, realm=0):
     s.paste(great, cx - gw // 2, y + 6, gz)
     for x, t in ((cx - half + 2, 3), (cx + half - 2, 1)):
         for z in range(gz + 2, z2 - 22, 21):
-            b = hall(15, 7, st, 5, furnish=library("auction") if t == 3 else dormitory("yellow"), plaque=True); s.paste(b, x if t == 3 else x - b.size[2] + 1, y, z, t)
+            north = z == gz + 2; b = hall(15, 7, st, 5, furnish=(treasury(2, None, st, "gold") if north else library("auction", "gold")) if t == 3 else residence("gold", "city") if north else dormitory("yellow"), plaque=True); s.paste(b, x if t == 3 else x - b.size[2] + 1, y, z, t)
     for x in (cx - 12, cx + 12):
         s.set(x, y + 1, z2 - 14, E + "incense_burner", facing="south"); s.lamp(x, z2 - 18, st); lions(s, x, x, y + 1, z2 + 2)
     for x, z in ((cx - half + 5, z2 - 7), (cx + half - 5, z2 - 7), (cx - half + 5, z1 + 5), (cx + half - 5, z1 + 5)): s.tree("blossom", x, z)
@@ -234,7 +238,11 @@ def city(heaven=False):
     canal(s, 10, 84, W - 11, 92, st)
     if heaven:                                                      # a tower that touches the clouds
         s.land(c - 40, 10, c + 40, 76, pave, use=True); s.fill(c - 24, 1, 14, c + 24, 3, 62, E + "white_marble"); s.ring(c - 24, 4, 14, c + 24, 62, E + "marble_balustrade"); s.fill(c - 6, 4, 62, c + 6, 4, 62, "air"); stairs_up(s, c - 6, c + 6, 63, 0, 3, HEAVEN)
-        pagoda(s, c, 3, 38, 13, 11, HEAVEN, high=7)
+        seat, rooms = throne("", 5, HEAVEN, "dragon", "gold", "city", master=False), tower("gold", "city", True)
+        def lord(h, f, n, x1, y, z1, x2, z2):                       # the lord of the city receives below and lives above; the northern door is walled up for the throne
+            if f: return rooms(h, f, n, x1, y, z1, x2, z2)
+            m = (x1 + x2) // 2; h.fill(m - 1, y, z1 - 1, m + 1, y + 2, z1 - 1, E + "white_plaster"); seat(h, x1, y, z1, x2, z2)
+        pagoda(s, c, 3, 38, 13, 11, HEAVEN, high=7, furnish=lord)
         for x in (c - 33, c + 33):
             for z in (20, 58): pagoda(s, x, 0, z, 4, 5, SKY)
         lions(s, c - 9, c + 9, 1, 68)
@@ -244,6 +252,7 @@ def city(heaven=False):
     for i, x in enumerate((40, 78, 118, 152, 190)): boat(s, x if x < 190 else 182, -1, 85 + i * 3 % 6, CLOTH[i])
     # landmarks around the market
     s.place(auction_house(2 if heaven else 1, st), c + 28, 98); s.place(inn(21, 13, 4, SKY if heaven else TOWN), c - 28 - 22, 108, 3); s.place(shop(13, 9, st, "herbs", True), c - 28 - 15, 152, 3)
+    s.place(hall(19, 15, st, 7, upper=(4, 4), furnish=treasury(2 if heaven else 1, None, st, "gold" if heaven else "red"), porch=2, plaque=True, emblem="treasure"), 33, 147, 2)
     px, pz = 158, 184                                                # temple quarter with the great pagoda
     s.land(px - 14, pz - 14, px + 14, pz + 14, pave, use=True); pagoda(s, px, 0, pz, 7, 7 if not heaven else 9, st, high=6); low_wall(s, px - 14, pz - 14, px + 14, pz + 14, 0, st); s.fill(px - 14, 1, pz - 2, px - 14, 5, pz + 2, "air")
     s.set(px - 11, 1, pz, E + "incense_burner", facing="west"); [citizen(s, px - 11, 1, pz + k, 2, 1 + realm) for k in (-4, 4)]
@@ -295,16 +304,14 @@ def mountain(s, flat, steep, seed, rock=("stone", "tuff", "stone", "cobblestone"
     gz, gx = np.gradient(s.h.astype(float)); slope = np.hypot(gx, gz); r = np.random.default_rng(seed).random(s.h.shape)
     ids = np.array([s.mat(q) for q in rock], np.int8)[(r * len(rock)).astype(int)]; s.m = np.where(flat, s.m, np.where((slope < 1.3) | (slope < 2.4) & (r < .35), s.mat(grass), ids)).astype(np.int8)
 
-def sword(b, x, y, z, size, blade="iron_block", hilt="gold_block", grip=E + "lacquer_pillar", up=False):
-    """A giant sword in the ground, the hilt on top."""
-    w = size // 14
-    for t in range(size): b.fill(x - w, y + t, z, x + w, y + t, z, blade); b.set(x, y + t, z - 1, "polished_andesite" if blade == "iron_block" else blade); b.set(x, y + t, z + 1, "polished_andesite" if blade == "iron_block" else blade)
-    b.fill(x - w - 3, y + size, z - 1, x + w + 3, y + size + 1, z + 1, hilt); b.fill(x, y + size + 2, z, x, y + size + 7, z, grip, axis="y"); b.fill(x - 1, y + size + 8, z - 1, x + 1, y + size + 9, z + 1, hilt)
+def monument(b, x, y, z, what, size, solid=0, facing="south"):
+    """One of the mod's great signs and blades. solid: how many blocks of it nobody can walk through."""
+    b.set(x, y, z, E + what, facing=facing, size=str(size)); solid and b.fill(x, y + 1, z, x, y + solid, z, E + "monument_core")
 
 def brazier(s, x, z, style):
     y = int(s.h[z, x]); soul = "soul" in style.lamp; s.fill(x, y + 1, z, x, y + 2, z, full(style.base)); s.set(x, y + 3, z, "soul_campfire" if soul else "campfire", facing="north", lit="true", signal_fire="false", waterlogged="false")
 
-def sect(name, W, style, levels, tree, centre, realm=0, wall=None, seed=3, extra=None, mountains=None, floating=False, bed_color="white", people=24, seat="quartz"):
+def sect(name, W, style, levels, tree, centre, realm=0, wall=None, seed=3, extra=None, mountains=None, floating=False, bed_color="white", people=24):
     """The common plan: gate, outer court with halls on both sides, stairs, inner court, great hall, and the master's tower.
     levels: heights of outer court, inner court, hall terrace and tower terrace."""
     D_ = W + 20 if mountains else W; s = Site(W, D_, seed=seed); s.floating = floating; c = W // 2; a, b, h3, h4 = levels; in_ = 24 if mountains else 5
@@ -339,19 +346,24 @@ def sect(name, W, style, levels, tree, centre, realm=0, wall=None, seed=3, extra
     # inner court: the heart of the sect, library and treasury on both sides
     zi = (z2 + max(h3 - b, 0) + z3) // 2; centre(s, c, b, zi, style)
     lib = hall(17, 11, style, 5, upper=(3, 3), furnish=library("sect_library"), plaque=True, porch=2); s.paste(lib, in_ + n2 + (6 if wall else 2), b, zi - 10, 3)
-    mess = hall(17, 11, style, 5, upper=(3, 3), furnish=dormitory(bed_color), plaque=True, porch=2); s.paste(mess, W - 1 - in_ - n2 - (6 if wall else 2) - mess.size[2] + 1, b, zi - 10, 1)
+    mess = hall(25 if W > 180 else 17, 13 if W > 180 else 11, style, 5, upper=(4, 4), furnish=treasury(2 if floating else 1, name, style, SECT_COLOR[name], keeper=4 if floating else 2), plaque=True, porch=2, emblem="treasure"); s.paste(mess, W - 1 - in_ - n2 - (6 if wall else 2) - mess.size[2] + 1, b, zi - 10, 1)
     for x in (c - 14, c + 14): brazier(s, x, z3 - 4, style); s.set(x, b + 1, zi, E + "incense_burner", facing="south")
     # the great hall and two pagodas
     gd = z2 - z1; big = W > 140
-    hall_ = hall(35 if big else 27, min(17, gd - 12 - max(0, h4 - h3) // 2) | 1, style, 9 if big else 7, upper=(5, 5) if big else (4, 4), furnish=throne(name, 5 if floating else 2, style.lamp, {"light_blue": "light_blue", "purple": "purple", "black": "red", "gray": "gray", "green": "lime", "yellow": "yellow"}[style.banner], seat), porch=2, plaque=True)
+    hall_ = hall(35 if big else 27, min(17, gd - 12 - max(0, h4 - h3) // 2) | 1, style, 9 if big else 7, upper=(5, 5) if big else (4, 4), furnish=throne(name, 5 if floating else 2, style, THRONE[name], SECT_COLOR[name], name), porch=2, plaque=True, emblem=name)
     hz = z2 - 5 - hall_.size[2]; s.paste(hall_, c - hall_.size[0] // 2, h3, hz); lions(s, c - 7, c + 7, h3 + 1, z2 - 3)
     for x in (in_ + n3 + 8, W - 1 - in_ - n3 - 8):
         if abs(x - c) > hall_.size[0] // 2 + 7: pagoda(s, x, h3, hz + hall_.size[2] // 2, 4, 5 if big else 4, style)
     # the master's tower
-    zt = (in_ + z1) // 2; pagoda(s, c, h4, zt, 6 if big else 5, 7 if big else 5, style, high=6)
+    zt = (in_ + z1) // 2; pagoda(s, c, h4, zt, 6 if big else 5, 7 if big else 5, style, high=6, furnish=tower(SECT_COLOR[name], name, True, "sect_library"))
     # the way up to it: behind the hall if there is room to walk, otherwise one flight on each side of the hall
     flights = [(c, path)] if hz - z1 >= h4 - h3 + 2 else [(c + k * (hall_.size[0] // 2 + 6), 3) for k in (-1, 1)]
     for x, half in flights: stairs_up(s, x - half, x + half, z1, h3, h4 - h3, style); s.used[z1 - 3:z1 + h4 - h3 + 3, x - half - 1:x + half + 2] = True
+    # the master's house and a garden pavilion next to the tower, where the terrace is wide enough
+    left, right = in_ + n4 + (5 if wall else 1), min(x - half for x, half in flights) - 2
+    if (w := min(21, right - left - 4) - (1 - min(21, right - left - 4) % 2)) >= 11 and z1 - in_ >= 16:
+        s.paste(hall(w, min(9, z1 - in_ - 7) | 1 if (z1 - in_) > 16 else 9, style, 5, furnish=residence(SECT_COLOR[name], name, bed_color), plaque=True), left, h4, in_ + (4 if wall else 1)); s.used[in_:z1, left:left + w + 4] = True
+        pavilion(s, W - 1 - left - 7, h4, zt, 4, style); s.used[zt - 5:zt + 6, W - 1 - left - 12:W - left] = True
     clear = lambda x, z: abs(x - c) <= path + 1 and any(abs(z - q) <= 1 for q in (z2 - 1, z3 - 1, z4)) or abs(z - z1 + 1) <= 1 and any(abs(x - q) <= half + 1 for q, half in flights)
     faces(s, style, (clear,))
     if extra: extra(s, dict(c=c, z1=z1, z2=z2, z3=z3, z4=z4, a=a, b=b, h3=h3, h4=h4, in_=in_, zc=zc, zi=zi))
@@ -395,8 +407,8 @@ def azure_cloud():
             for x in range(0, W):
                 for y, k in ((int(p["a"] * .45), .60), (int(p["a"] * .45) + 1, .72)):
                     if n[z, x] > k and s.h[z, x] < y and (x, y, z) not in s.blocks and abs(x - p["c"]) > 9: s.set(x, y, z, E + "cloud")
-    def founder(s, c, y, z, st): s.fill(c - 4, y + 1, z - 4, c + 4, y + 1, z + 4, E + "white_marble"); s.fill(c - 3, y + 2, z - 3, c + 3, y + 2, z + 3, E + "carved_marble"); sword(s, c, y + 3, z, 20)
-    return sect("azure_cloud", 157, AZURE, (18, 26, 36, 46), "pine", founder, mountains=peaks, extra=more, bed_color="light_blue", people=30, seat="quartz")
+    def founder(s, c, y, z, st): s.fill(c - 4, y + 1, z - 4, c + 4, y + 1, z + 4, E + "white_marble"); s.fill(c - 3, y + 2, z - 3, c + 3, y + 2, z + 3, E + "carved_marble"); monument(s, c, y + 3, z, "great_cloud_sword", 5, 18)
+    return sect("azure_cloud", 157, AZURE, (18, 26, 36, 46), "pine", founder, mountains=peaks, extra=more, bed_color="light_blue", people=30)
 
 def thousand_shadows():
     def blade(s, c, y, z, st):
@@ -404,8 +416,8 @@ def thousand_shadows():
             for zz in range(z - 9, z + 10):
                 q = math.hypot(x - c, zz - z)
                 if 5 < q < 8.6: s.land(x, zz, x, zz, "deepslate", y - 2); s.fill(x, y - 1, zz, x, y, zz, "water", level="0")
-        s.fill(c - 1, y, z + 5, c + 1, y, z + 9, "polished_deepslate"); s.fill(c - 3, y + 1, z - 3, c + 3, y + 1, z + 3, "polished_blackstone_bricks"); sword(s, c, y + 2, z, 24, "polished_deepslate", "amethyst_block"); s.set(c, y + 2, z + 3, "enchanting_table"); s.set(c - 2, y + 2, z + 3, "amethyst_cluster", facing="up", waterlogged="false")
-    return sect("thousand_shadows", 129, SHADOW, (0, 3, 8, 14), "ghost", blade, bed_color="purple", seed=5, seat="dark_oak")
+        s.fill(c - 1, y, z + 5, c + 1, y, z + 9, "polished_deepslate"); s.fill(c - 3, y + 1, z - 3, c + 3, y + 1, z + 3, "polished_blackstone_bricks"); monument(s, c, y + 2, z, "great_shadow_fang", 5, 18); [s.set(c + a, y + 2, z + b, E + "candle_stand", facing="south") for a in (-3, 3) for b in (-3, 3)]
+    return sect("thousand_shadows", 129, SHADOW, (0, 3, 8, 14), "ghost", blade, bed_color="purple", seed=5)
 
 def crimson_moon():
     def moon(s, c, y, z, st):
@@ -414,14 +426,12 @@ def crimson_moon():
                 q = math.hypot(x - c, zz - z)
                 if q < 8: s.land(x, zz, x, zz, "blackstone", y - 2); s.set(x, y - 1, zz, "crying_obsidian" if q < 2 else "shroomlight"); s.set(x, y, zz, "red_stained_glass")
                 elif q < 9.5: s.set(x, y + 1, zz, "polished_blackstone_brick_slab", type="bottom", waterlogged="false")
-        for a in range(-140, 141, 3):
-            for t in np.arange(0, 3.1, .7):
-                w = 10 - t * (1.2 if abs(a) < 80 else .45); s.set(int(round(c + math.sin(math.radians(a)) * w)), int(round(y + 15 - math.cos(math.radians(a)) * w)), z, "crying_obsidian" if t else "redstone_block")
-        s.fill(c - 1, y + 1, z, c + 1, y + 5, z, "obsidian")
+        s.fill(c - 1, y - 1, z - 1, c + 1, y + 1, z + 1, "polished_blackstone_bricks"); s.set(c, y + 2, z, E + "bronze_brazier", facing="south"); monument(s, c, y + 11, z, "floating_crimson_moon", 5)
+        for x, zz in ((c - 10, z - 9), (c + 10, z - 9), (c - 10, z + 9), (c + 10, z + 9)): s.fill(x, y + 1, zz, x, y + 5, zz, "polished_basalt", axis="y"); s.set(x, y + 6, zz, E + "bronze_brazier", facing="south")
     def cages(s, p):
         for x0 in (p["c"] - 40, p["c"] + 32):
             z0 = p["z4"] - 12; s.fill(x0, 1, z0, x0 + 8, 5, z0 + 8, "air"); s.ring(x0, 1, z0, x0 + 8, z0 + 8, "iron_bars", 4); s.fill(x0, 5, z0, x0 + 8, 5, z0 + 8, "blackstone_slab", type="bottom", waterlogged="false")
-    return sect("crimson_moon", 145, CRIMSON, (0, 5, 11, 18), "blood", moon, wall=10, extra=cages, bed_color="red", seed=6, people=30, seat="red_nether_brick")
+    return sect("crimson_moon", 145, CRIMSON, (0, 5, 11, 18), "blood", moon, wall=10, extra=cages, bed_color="red", seed=6, people=30)
 
 def iron_mountain():
     def forge(s, c, y, z, st):
@@ -433,7 +443,8 @@ def iron_mountain():
         for x, zz in ((c - 4, z - 4), (c + 3, z - 4), (c + 3, z + 4), (c - 4, z + 4)): s.fill(x, y + 13, zz, x, y + 15, zz, st.pillar, axis="y")
         s.fill(c - 2, y + 2, z - 2, c + 2, y + 2, z + 2, "polished_blackstone_bricks"); s.fill(c - 1, y + 2, z - 1, c + 1, y + 2, z + 1, "lava", level="0")
         for x, zz in ((c - 5, z), (c + 5, z)): s.set(x, y + 2, zz, E + "spirit_forge"); s.set(x, y + 2, zz + 3, "anvil", facing="north"); s.set(x, y + 2, zz - 3, "blast_furnace", facing="south", lit="true")
-    return sect("iron_mountain", 137, IRON, (0, 4, 9, 16), "pine", forge, wall=12, bed_color="gray", seed=7, people=30, seat="stone_brick")
+        for x in (c - 13, c + 13): s.fill(x - 1, y + 1, z + 8, x + 1, y + 1, z + 10, "polished_blackstone_bricks"); monument(s, x, y + 2, z + 9, "great_mountain_hammer", 3, 8)
+    return sect("iron_mountain", 137, IRON, (0, 4, 9, 16), "pine", forge, wall=12, bed_color="gray", seed=7, people=30)
 
 def hundred_herbs():
     def cauldron(s, c, y, z, st):
@@ -447,7 +458,7 @@ def hundred_herbs():
                 for z in range(z0, z0 + 8):
                     if z == z0 + 3: s.set(x, y, z, "water", level="0")
                     elif r.random() < .6: s.set(x, y + 1, z, E + herbs[i % 5])
-    return sect("hundred_herbs", 129, HERBS, (0, 3, 7, 12), "blossom", cauldron, extra=gardens, bed_color="green", seed=9, seat="cherry")
+    return sect("hundred_herbs", 129, HERBS, (0, 3, 7, 12), "blossom", cauldron, extra=gardens, bed_color="green", seed=9)
 
 def nine_heavens():
     def well(s, c, y, z, st):
@@ -456,7 +467,7 @@ def nine_heavens():
                 q = math.hypot(x - c, zz - z)
                 if q < 10: s.land(x, zz, x, zz, "smooth_quartz", y - 3); s.fill(x, y - 2, zz, x, y, zz, "water", level="0"); (s.rng.random() < .06) and s.set(x, y + 1, zz, "lily_pad")
                 elif q < 11: s.set(x, y + 1, zz, E + "marble_balustrade")
-        s.fill(c - 2, y - 2, z - 2, c + 2, y + 1, z + 2, E + "white_marble"); s.fill(c, y + 2, z, c, y + 14, z, E + "gilded_pillar", axis="y"); s.fill(c - 1, y + 15, z - 1, c + 1, y + 15, z + 1, "gold_block"); s.fill(c, y + 16, z, c, y + 17, z, "sea_lantern"); s.set(c, y + 18, z, "lightning_rod", facing="up", powered="false", waterlogged="false")
+        s.fill(c - 2, y - 2, z - 2, c + 2, y + 1, z + 2, E + "white_marble"); monument(s, c, y + 2, z, "great_dawn_sword", 5, 18)
     def falls(s, p):                                                # water runs down from terrace to terrace on both sides
         W = s.size[0]
         for z, hi, lo in ((p["z1"], p["h4"], p["h3"]), (p["z2"], p["h3"], p["b"]), (p["z3"], p["b"], p["a"])):
@@ -471,13 +482,13 @@ def nine_heavens():
 
 def fallen_palace():
     """The home of a sect that somebody ended long ago."""
-    s = sect("nine_heavens", 129, HEAVEN, (0, 6, 14, 22), "pine", lambda s, c, y, z, st: sword(s, c + 2, y - 4, z, 26, "polished_blackstone", "gold_block"), floating=True, seed=13, people=0)
+    s = sect("nine_heavens", 129, HEAVEN, (0, 6, 14, 22), "pine", lambda s, c, y, z, st: monument(s, c + 2, y + 1, z, "great_dawn_sword", 5, 18), floating=True, seed=13, people=0)
     for q in [q for q, b in s.blocks.items() if "testing_stone" in b[0]]: del s.blocks[q]
     s.entities = []; W, Z = s.size[0], s.size[2]; r = np.random.default_rng(3); n = [ndimage.zoom(r.random((Z // 9 + 3, W // 9 + 3)), 9, order=1)[:Z, :W] for _ in range(2)]
-    gone = ("tile_", "lattice", "bracket", "painted", "lantern", "planks", "bed", "bookshelf", "chest", "barrel", "plaque", "railing", "door", "lightning", "carpet", "candle", "lectern", "table", "ladder")
+    gone = ("tile_", "lattice", "bracket", "painted", "lantern", "planks", "bed", "bookshelf", "chest", "barrel", "plaque", "railing", "door", "lightning", "carpet", "candle", "lectern", "table", "ladder", "curtain", "scroll", "shelf", "cushion", "chair", "bench", "desk", "vase", "bonsai", "screen", "heap", "pedestal", "canopy", "emblem", "brazier", "candle", "drum", "bell", "throne", "rug")
     for (x, y, z), (name, props) in list(s.blocks.items()):
         above = y - int(s.h[z, x])
-        if (x, y, z) in s.nbt or any(g in name for g in gone) or above > 1 and "blackstone" not in name and "gold_block" not in name and "leaves" not in name and "log" not in name and n[0][z, x] * 1.15 + (.25 if "pillar" in name else 0) < .30 + above * .035 + s.rng.random() * .07: s.blocks.pop((x, y, z)); s.nbt.pop((x, y, z), None)
+        if (x, y, z) in s.nbt or any(g in name for g in gone) or above > 1 and "great_" not in name and "monument" not in name and "gold_block" not in name and "leaves" not in name and "log" not in name and n[0][z, x] * 1.15 + (.25 if "pillar" in name else 0) < .30 + above * .035 + s.rng.random() * .07: s.blocks.pop((x, y, z)); s.nbt.pop((x, y, z), None)
         elif name.endswith("white_marble") and s.rng.random() < .3: s.blocks[x, y, z] = (s.rng.choice(("mossy_cobblestone", "cracked_stone_bricks", "calcite", "diorite")), ())
     c = W // 2
     for _ in range(26):                                             # torn cloth, still waving
@@ -503,7 +514,7 @@ SKY_LAND = ["heavenly_plains", "maple_sea", "star_forest", "thunder_peaks"]
 ABOVE = {"sky_city": (lambda: city(True), 3, SKY_LAND, [], 90), "nine_heavens": (nine_heavens, 3, SKY_LAND, [], 90), "sky_market": (lambda: town(True), 4, SKY_LAND, [], 80), "fallen_palace": (fallen_palace, 3, SKY_LAND, [], 80)}
 
 def make(name):
-    build = {**PLACES, **ABOVE}[name][0]; return build().save(name)
+    Build.made = 0; build = {**PLACES, **ABOVE}[name][0]; return build().save(name)
 
 def data(structure_set, salt=None):
     E_ = E
@@ -517,7 +528,7 @@ def data(structure_set, salt=None):
 
 def run(only=()):
     """Builds only what has changed since the last time."""
-    here = os.path.dirname(os.path.abspath(__file__)); key = hashlib.sha1(b"".join(open(os.path.join(here, f), "rb").read() for f in ("sites.py", "murim.py", "build.py", "structures.py"))).hexdigest(); stamp = "build/sites.txt"
+    here = os.path.dirname(os.path.abspath(__file__)); key = hashlib.sha1(b"".join(open(os.path.join(here, f), "rb").read() for f in ("sites.py", "murim.py", "build.py", "structures.py", "interiors.py"))).hexdigest(); stamp = "build/sites.txt"
     names = list(only) or [*PLACES, *ABOVE]
     if not only and os.path.exists(stamp) and open(stamp).read() == key and all(os.path.exists(D + f"site/{n}.bin") for n in names): return
     with ProcessPoolExecutor(min(8, len(names))) as pool:

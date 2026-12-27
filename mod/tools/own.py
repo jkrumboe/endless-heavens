@@ -2,7 +2,8 @@
 import math
 from build import *
 from common import A, D, write_json
-from structures import bed, table, library
+from structures import table
+from interiors import dormitory, library, put, tea, candle
 M = "endlessheavens:"
 OWN = TOWN
 
@@ -14,11 +15,7 @@ def ground(b, w, d, path="stone_bricks"):
     return out
 
 def quarters():
-    def inside(h, x1, y, z1, x2, z2):
-        for i, x in enumerate(range(x1, x2 + 1, 2)): bed(h, x, y, z1 + 1, ("red", "white", "blue", "green", "white", "red")[i % 6])
-        h.set(x1, y, z2, "barrel", facing="up", open="false"); h.set(x2, y, z2, "barrel", facing="up", open="false"); table(h, x1 + 2, y, z2 - 1)
-        for x in (x1, x2): h.set(x, y, z2 - 1, "chest", facing="east" if x == x1 else "west", type="single", waterlogged="false")
-    return ground(hall(13, 9, OWN, 4, furnish=inside), 13, 9)
+    return ground(hall(13, 9, OWN, 4, furnish=dormitory("red", None)), 13, 9)
 
 def training():
     b = Build(17, 9, 17, clear=False); b.fill(0, 0, 0, 16, 0, 16, ["stone_bricks", "andesite", "stone_bricks"]); b.fill(0, 1, 0, 16, 8, 16, "air")
@@ -32,8 +29,7 @@ def training():
     for x in (1, 15): b.set(x, 1, 1, "decorated_pot", facing="south", cracked="false", waterlogged="false")
     return b
 
-def books(): return ground(hall(11, 11, OWN, 5, upper=(3, 3), furnish=lambda h, x1, y, z1, x2, z2: ([h.fill(x, y, z, x, y + 2, z, "bookshelf") for x in (x1, x2) for z in range(z1, z2, 1) if z != (z1 + z2) // 2],
-    h.fill(x1 + 2, y, z1, x2 - 2, y + 2, z1, "bookshelf"), h.set((x1 + x2) // 2, y, z1 + 3, "lectern", facing="south", has_book="false", powered="false"), table(h, (x1 + x2) // 2, y, z2 - 2))), 11, 11)
+def books(): return ground(hall(11, 11, OWN, 5, upper=(3, 3), furnish=library(None, "red")), 11, 11)
 
 def garden():
     b = Build(17, 8, 15, clear=False); b.fill(0, 0, 0, 16, 0, 14, "stone_bricks"); b.fill(0, 1, 0, 16, 7, 14, "air")
@@ -96,7 +92,7 @@ def art(item, canvas, shade, save, book):
 def milestones(add):
     """name: (parent, icon, frame, english, german). The code gives those without a trigger."""
     have = lambda *i: {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": list(i)}]}}
-    pills = [M + p + "_pill" for p in ("qi_gathering", "healing", "clear_mind", "body_tempering", "spirit_ascent", "raging_blood", "heaven_ward", "marrow_cleansing")]
+    pills = [M + p + "_pill" for p in ("qi_gathering", "healing", "clear_mind", "body_tempering", "spirit_ascent", "raging_blood", "heaven_ward", "marrow_cleansing", "bone_forging")]
     rows = [
         ("first_breath", None, M + "handbook", "task", ("Endless Heavens", "Gather your first Qi: meditate with [V]"), ("Endless Heavens", "Sammle dein erstes Qi: meditiere mit [V]"), None),
         ("qi_awakening", "first_breath", M + "spirit_stone", "task", ("Struck by Heaven", "Survive the tribulation and reach Qi Awakening"), ("Vom Himmel getroffen", "Überlebe die Prüfung und erreiche das Qi-Erwachen"), None),
@@ -112,12 +108,13 @@ def milestones(add):
         ("sect", "first_breath", M + "sect_letter", "task", ("Sweep the Courtyard", "Pass a trial and join a sect"), ("Feg den Hof", "Bestehe eine Prüfung und tritt einer Sekte bei"), None),
         ("core_disciple", "sect", "minecraft:golden_helmet", "goal", ("Known by Name", "Become a Core Disciple"), ("Man kennt deinen Namen", "Werde Kernschüler"), None),
         ("tested", "first_breath", M + "testing_stone", "task", ("What Heaven Gave", "Lay your hand on a testing stone"), ("Was der Himmel gab", "Lege die Hand auf einen Prüfstein"), None),
+        ("constitution", "tested", M + "bone_forging_pill", "goal", ("More Than Flesh", "Awaken a special constitution"), ("Mehr als Fleisch", "Erwecke eine besondere Konstitution"), None),
         ("proved", "tested", "minecraft:rooted_dirt", "challenge", ("Waste, They Said", "Beat a sect's best disciple with a Waste root"), ("Abfall, sagten sie", "Besiege mit einer Abfallwurzel den besten Schüler einer Sekte"), None),
         ("heaven_root", "tested", M + "soul_lotus", "challenge", ("The Stone Forgets to Stop", "Own a Heaven root"), ("Der Stein hört nicht auf", "Besitze eine Himmelswurzel"), None),
         ("own_sect", "first_breath", M + "sect_banner", "goal", ("Raise the Banner", "Found or join a sect of your own"), ("Hisse das Banner", "Gründe eine eigene Sekte oder tritt einer bei"), None),
         ("great_sect", "own_sect", "minecraft:gold_block", "challenge", ("Known Under Heaven", "Bring your own sect to level 5"), ("Unter dem Himmel bekannt", "Bringe deine eigene Sekte auf Stufe 5"), None),
         ("pill", "first_breath", M + "healing_pill", "task", ("Trust the Cauldron", "Get hold of a pill"), ("Vertrau dem Kessel", "Nimm eine Pille in Besitz"), have(*pills)),
-        ("weapon", "first_breath", M + "spirit_spear", "task", ("It Knows Your Hand", "Get hold of a spirit weapon"), ("Sie kennt deine Hand", "Nimm eine Geistwaffe in Besitz"), have(M + "spirit_sword", M + "spirit_spear", M + "spirit_fan")),
+        ("weapon", "first_breath", M + "spirit_spear", "task", ("It Knows Your Hand", "Get hold of a spirit weapon"), ("Sie kennt deine Hand", "Nimm eine Geistwaffe in Besitz"), have(*(M + "spirit_" + k for k in ("sword", "spear", "fan", "saber", "glaive", "dagger", "hammer", "staff", "flute")))),
         ("manual", "first_breath", M + "cultivation_manual", "task", ("A Better Path", "Find a cultivation manual"), ("Ein besserer Weg", "Finde eine Kultivierungsschrift"), have(M + "cultivation_manual")),
     ]
     for name, parent, icon, frame, en, de, trigger in rows:

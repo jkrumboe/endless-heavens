@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:block/candle_stand",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -2.08,
+        0
+      ],
+      "scale": [
+        0.365,
+        0.365,
+        0.365
+      ]
+    }
+  }
+}

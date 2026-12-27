@@ -1,6 +1,7 @@
 package dev.endlessheavens.client.screen;
 
 import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.cultivation.Constitution;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.Foundation;
@@ -29,7 +30,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 /** The player's cultivation: overview, meridians and guide. */
-public class CultivationScreen extends Screen {
+public class CultivationScreen extends Screen implements Ui.Framed {
     private enum Tab { OVERVIEW, MERIDIANS, TECHNIQUES, SECT, GUIDE }
 
     private static final int W = 316, H = 208;
@@ -39,6 +40,9 @@ public class CultivationScreen extends Screen {
     private int left, top;
     private int guidePage;
     private InkButton choiceA, choiceB;
+    /** Filled while a page is drawn, shown on top of everything. */
+    private List<Component> lines;
+    private List<net.minecraft.util.FormattedCharSequence> tooltip;
 
     public CultivationScreen() { super(Component.translatable("screen.endlessheavens.title")); }
 
@@ -56,8 +60,8 @@ public class CultivationScreen extends Screen {
         top = (height - H) / 2 + 8;
         int tabWidth = W / Tab.values().length;
         for (Tab t : Tab.values()) {
-            InkButton button = new InkButton(left + t.ordinal() * tabWidth, top - 18, tabWidth - 2, 16,
-                    Component.translatable("screen.endlessheavens.tab." + t.name().toLowerCase(Locale.ROOT)), () -> {
+            InkButton button = new InkButton(left + 4 + t.ordinal() * (tabWidth - 2), top - 16, tabWidth - 4, 18,
+                    Component.translatable("screen.endlessheavens.tab." + t.name().toLowerCase(Locale.ROOT)), InkButton.Look.TAB, () -> {
                 tab = t;
                 rebuildWidgets();
             });
@@ -66,8 +70,8 @@ public class CultivationScreen extends Screen {
         }
         choiceA = choiceB = null;
         switch (tab) {
-            case OVERVIEW -> addRenderableWidget(new InkButton(left + 10, top + H - 26, 140, 16,
-                    Component.translatable("screen.endlessheavens.breakthrough"), () -> {
+            case OVERVIEW -> addRenderableWidget(new InkButton(left + 10, top + H - 28, 140, 18,
+                    Component.translatable("screen.endlessheavens.breakthrough"), InkButton.Look.MAIN, () -> {
                 Network.send(Network.Action.BREAKTHROUGH, 0, 0);
                 if (CultivationLogic.breakthroughProblem(data()) == null) onClose();
             }));
@@ -86,8 +90,8 @@ public class CultivationScreen extends Screen {
             }
             case SECT -> { }
             case GUIDE -> {
-                addRenderableWidget(new InkButton(left + 10, top + H - 26, 60, 16, Component.literal("<"), () -> guidePage = Math.max(0, guidePage - 1)));
-                addRenderableWidget(new InkButton(left + W - 70, top + H - 26, 60, 16, Component.literal(">"), () -> guidePage = Math.min(GUIDE_PAGES - 1, guidePage + 1)));
+                addRenderableWidget(new InkButton(left + 10, top + H - 26, 60, 16, Component.literal("\u25c0"), () -> guidePage = Math.max(0, guidePage - 1)));
+                addRenderableWidget(new InkButton(left + W - 70, top + H - 26, 60, 16, Component.literal("\u25b6"), () -> guidePage = Math.min(GUIDE_PAGES - 1, guidePage + 1)));
             }
         }
     }
@@ -114,80 +118,115 @@ public class CultivationScreen extends Screen {
             case SECT -> sect(g, c);
             case GUIDE -> guide(g);
         }
+        if (lines != null) g.renderTooltip(font, lines.stream().flatMap(l -> font.split(l, 200).stream()).toList(), mouseX, mouseY);
+        else if (tooltip != null) g.renderTooltip(font, tooltip, mouseX, mouseY);
+        lines = null;
+        tooltip = null;
     }
 
     // --- Overview ---
 
-    private void overview(GuiGraphics g, Cultivation c, int mx, int my) {
-        int x = left + 10, y = top + 10;
-        g.drawString(font, c.title(), x, y, 0xFFFFFF);
-        y += 14;
-        y = labelledBar(g, "qi", x, y, c.qi(), c.maxQi(), Ui.QI);
-        y = labelledBar(g, "progress", x, y, 100 * c.progress() / c.requiredProgress(), 100, 0xFFB8862B);
-        y = labelledBar(g, "body", x, y, c.body(), c.trainingCap(), Ui.BODY);
-        y = labelledBar(g, "insight", x, y, c.insight(), c.trainingCap(), Ui.INSIGHT);
-        y = labelledBar(g, "deviation", x, y, c.deviation(), 100, c.deviation() >= CultivationLogic.DANGEROUS_DEVIATION ? 0xFFD02828 : 0xFF7A3B3B);
-        y += 4;
-        String problem = CultivationLogic.breakthroughProblem(c);
-        Ui.paragraph(g, Component.translatable("message.endlessheavens." + (problem == null ? "ready" : problem)), x, y, 140,
-                problem == null ? Ui.GOLD : Ui.MUTED);
+    private static final String[] BARS = {"qi", "progress", "body", "insight", "deviation"};
+    private static final int RIGHT = 164, RIGHT_W = W - RIGHT - 12;
 
-        x = left + 164;
-        y = top + 10;
-        y = row(g, "root", c.root() == SpiritRoot.NONE ? Component.translatable("screen.endlessheavens.root_unknown") : c.rootName(), x, y);
-        int dot = x + font.width(Component.translatable("screen.endlessheavens.root")) + 6;
-        if (c.root() != SpiritRoot.NONE) for (int i = -1; i < c.minorRoots().size(); i++, dot += 8) // one jewel for each element
-            g.fill(dot, y - 23 + (i < 0 ? 0 : 1), dot + (i < 0 ? 7 : 5), y - 23 + (i < 0 ? 7 : 6), 0xFF000000 | (i < 0 ? c.root() : c.minorRoots().get(i)).color);
-        int manualY = y;
-        y = row(g, "manual", c.manual().displayName(), x, y);
-        y = row(g, "density", Component.translatable("density.endlessheavens." + QiDensity.tier(c.density)), x, y);
-        g.drawString(font, Component.translatable("screen.endlessheavens.foundation"), x, y, Ui.MUTED);
-        y += 10;
+    private void overview(GuiGraphics g, Cultivation c, int mx, int my) {
+        int x = left + 11, y = top + 12;
+        g.drawString(font, c.title(), x, y, 0xFFFFFF);
+        y += 15;
+        float[][] values = {{c.qi(), c.maxQi()}, {100 * c.progress() / c.requiredProgress(), 100}, {c.body(), c.trainingCap()}, {c.insight(), c.trainingCap()}, {c.deviation(), 100}};
+        int[] colors = {Ui.QI, Ui.PROGRESS, Ui.BODY, Ui.INSIGHT, c.deviation() >= CultivationLogic.DANGEROUS_DEVIATION ? 0xFFD02828 : 0xFF8A4343};
+        for (int i = 0; i < BARS.length; i++) labelledBar(g, BARS[i], x, y + i * 21, values[i][0], values[i][1], colors[i]);
+        String problem = CultivationLogic.breakthroughProblem(c);
+        Ui.paragraph(g, Component.translatable("message.endlessheavens." + (problem == null ? "ready" : problem)), x, y + 109, 140, problem == null ? Ui.GOLD : Ui.MUTED);
+        for (int i = 0; i < BARS.length; i++) if (Ui.over(mx, my, x, y + i * 21, 140, 20)) tooltip = font.split(Component.translatable("screen.endlessheavens.help." + BARS[i]), 180);
+
+        // What someone was born with: root and body, side by side
+        x = left + RIGHT;
+        y = top + 12;
+        boolean root = c.root() != SpiritRoot.NONE, tested = root && c.isTested();
+        birth(g, x, y, "root", root ? c.rootName() : Component.translatable("screen.endlessheavens.root_unknown"), root ? c.root().color : 0x5A5462, root ? runeOf(c.root()) : null);
+        for (int i = 0; root && i < c.minorRoots().size(); i++) { // a small jewel for each other element
+            int jx = x + 27 - (i + 1) * 6, jy = y + 21;
+            g.fill(jx, jy, jx + 5, jy + 5, 0xFF0C0A10);
+            g.fill(jx + 1, jy + 1, jx + 4, jy + 4, 0xFF000000 | c.minorRoots().get(i).color);
+        }
+        if (root && Ui.over(mx, my, x, y, RIGHT_W, 27)) lines = rootLines(c);
+        y += 30;
+        birth(g, x, y, "body_kind", tested ? c.constitution().displayName() : Component.translatable("screen.endlessheavens.body_unknown"), tested ? c.constitution().color : 0x5A5462, tested ? "seal_0" : null);
+        if (tested) for (int i = 0; i < Constitution.STEPS; i++) g.fill(x + 6 + i * 5, y + 21, x + 10 + i * 5, y + 23, i <= Constitution.step(c.body()) ? 0xFF000000 | c.constitution().color : 0xFF3A3340);
+        if (Ui.over(mx, my, x, y, RIGHT_W, 27)) lines = tested ? bodyLines(c) : List.of(Component.translatable("screen.endlessheavens.body_untested"));
+        y += 31;
+        if (Ui.over(mx, my, x, y, RIGHT_W, 20)) {
+            lines = new ArrayList<>(List.of(c.manual().displayName()));
+            ManualItem.describe(c.manual(), lines);
+        }
+        y = pair(g, "manual", c.manual().displayName(), x, y);
+        y = pair(g, "density", Component.translatable("density.endlessheavens." + QiDensity.tier(c.density)), x, y);
+        if (c.core != null) y = Ui.paragraph(g, Component.translatable("screen.endlessheavens.core", c.core.displayName()), x, y, RIGHT_W, Ui.TEXT) + 1;
+        Ui.heading(g, Component.translatable("screen.endlessheavens.foundation"), x, y + 2, RIGHT_W);
+        y += 13;
         if (c.foundations().isEmpty()) {
-            g.drawString(font, Component.translatable("screen.endlessheavens.none_yet"), x, y, Ui.TEXT);
-            y += 12;
+            g.drawString(font, Component.translatable("screen.endlessheavens.none_yet"), x, y, Ui.MUTED);
+            y += 11;
         }
-        for (int i = 0; i < c.foundations().size(); i++) {
+        for (int i = Math.max(0, c.foundations().size() - 3); i < c.foundations().size(); i++, y += 10) {
             Foundation f = c.foundations().get(i);
-            MutableComponent line = Component.empty().append(Realm.byIndex(i + 1).displayName()).append(": ").append(f.displayName());
-            g.drawString(font, line, x, y, 0xFFFFFF);
-            y += 10;
+            Ui.line(g, Component.empty().append(Realm.byIndex(i + 1).displayName()).append(": ").append(f.displayName()), x, y, RIGHT_W, 0xFFFFFFFF);
         }
-        if (c.core != null) {
-            g.drawString(font, Component.translatable("screen.endlessheavens.core", c.core.displayName()), x, y, Ui.TEXT);
-            y += 10;
-        }
-        y += 4;
         List<Component> bonuses = new ArrayList<>();
         for (Stat stat : Stat.values()) {
             double amount = c.stat(stat);
             if (Math.abs(amount) >= 0.005) bonuses.add(stat.of(amount).text());
         }
-        int bonusY = y, room = Math.max(1, (top + H - 6 - y) / 10), shown = bonuses.size() <= room ? bonuses.size() : room - 1;
-        for (int i = 0; i < shown; i++, y += 10) g.drawString(font, bonuses.get(i), x, y, 0xFFFFFF);
+        if (bonuses.isEmpty()) return;
+        Ui.heading(g, Component.translatable("screen.endlessheavens.bonuses"), x, y + 2, RIGHT_W);
+        y += 13;
+        int from = y, room = Math.max(1, (top + H - 9 - y) / 9), shown = bonuses.size() <= room ? bonuses.size() : room - 1;
+        for (int i = 0; i < shown; i++, y += 9) Ui.small(g, bonuses.get(i), x, y, 0xFFFFFFFF, false);
         if (shown < bonuses.size()) {
-            g.drawString(font, Component.translatable("screen.endlessheavens.more", bonuses.size() - shown), x, y, Ui.MUTED);
-            if (mx >= x && mx < left + W && my >= bonusY && my < top + H) g.renderComponentTooltip(font, bonuses, mx, my);
-        }
-        if (c.root() != SpiritRoot.NONE && mx >= left + 164 && mx < left + W && my >= top + 10 && my < top + 31) g.renderComponentTooltip(font, rootLines(c), mx, my);
-        if (mx >= left + 164 && my >= manualY && my < manualY + 20 && mx < left + W) {
-            List<Component> lines = new ArrayList<>(List.of(c.manual().displayName()));
-            ManualItem.describe(c.manual(), lines);
-            g.renderComponentTooltip(font, lines, mx, my);
-        }
-        int hovered = (my - (top + 24)) / 21;
-        String[] names = {"qi", "progress", "body", "insight", "deviation"};
-        if (mx >= left + 10 && mx < left + 150 && my >= top + 24 && hovered < names.length) {
-            g.renderTooltip(font, font.split(Component.translatable("screen.endlessheavens.help." + names[hovered]), 180), mx, my);
+            Ui.small(g, Component.translatable("screen.endlessheavens.more", bonuses.size() - shown), x, y, Ui.MUTED, false);
+            if (Ui.over(mx, my, x, from, RIGHT_W, top + H - from)) lines = bonuses;
         }
     }
 
-    private int labelledBar(GuiGraphics g, String name, int x, int y, float value, float max, int color) {
-        g.drawString(font, Component.translatable("screen.endlessheavens." + name), x, y, Ui.MUTED);
+    private static String runeOf(SpiritRoot root) { return "rune_" + root.ordinal() % 10; }
+
+    /** A round picture in the colour of what it stands for, with a name next to it. */
+    private void birth(GuiGraphics g, int x, int y, String label, Component value, int color, String rune) {
+        Ui.sprite(g, "card", x, y, RIGHT_W, 27);
+        g.fillGradient(x + 1, y + 1, x + 27, y + 26, Ui.fade(0xFF000000 | color, 0.45F), Ui.fade(0xFF000000 | color, 0.12F));
+        if (rune != null) {
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            g.setColor((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, 1);
+            g.blit(EndlessHeavens.id("textures/particle/" + rune + ".png"), x + 5, y + 3, 0, 0, 18, 18, 18, 18);
+            g.setColor(1, 1, 1, 1);
+        } else g.drawCenteredString(font, "?", x + 14, y + 9, Ui.MUTED);
+        Ui.small(g, Component.translatable("screen.endlessheavens." + label), x + 31, y + 4, Ui.MUTED, false);
+        Ui.line(g, value, x + 31, y + 13, RIGHT_W - 35, Ui.TEXT);
+    }
+
+    private static List<Component> bodyLines(Cultivation c) {
+        Constitution b = c.constitution();
+        int step = Constitution.step(c.body()), next = Constitution.next(c.body());
+        List<Component> lines = new ArrayList<>(List.of(b.displayName(), Component.empty().append(b.rarityName()).append(", ").append(Constitution.stepName(step)).withColor(Ui.MUTED), b.description()));
+        for (Stat.Bonus bonus : b.bonuses) lines.add(bonus.stat().of(bonus.amount() * Constitution.share(c.body())).text());
+        if (next > 0) lines.add(Component.translatable("screen.endlessheavens.body_next", next).withColor(Ui.MUTED));
+        return lines;
+    }
+
+    private int pair(GuiGraphics g, String label, Component value, int x, int y) {
+        Component name = Component.translatable("screen.endlessheavens." + label);
+        Ui.small(g, name, x, y + 1, Ui.MUTED, false);
+        Ui.line(g, value, x, y + 8, RIGHT_W, Ui.TEXT);
+        return y + 20;
+    }
+
+    private void labelledBar(GuiGraphics g, String name, int x, int y, float value, float max, int color) {
+        Ui.picture(g, "icon_" + name, x, y - 1, 10, 10);
+        g.drawString(font, Component.translatable("screen.endlessheavens." + name), x + 13, y, Ui.MUTED);
         String text = name.equals("progress") ? (int) value + "%" : (int) value + " / " + (int) max;
         g.drawString(font, text, x + 140 - font.width(text), y, Ui.TEXT);
-        Ui.bar(g, x, y + 10, 140, 5, value / max, color, null);
-        return y + 21;
+        Ui.bar(g, x, y + 10, 140, 6, value / max, color, null);
     }
 
     private static List<Component> rootLines(Cultivation c) {
@@ -213,29 +252,29 @@ public class CultivationScreen extends Screen {
     // --- Meridians ---
 
     private int nodeX(Meridian m) { return left + 16 + m.x * 11 / 10; }
-    private int nodeY(Meridian m) { return top + 16 + m.y * 11 / 10; }
+    private int nodeY(Meridian m) { return top + 11 + m.y * 11 / 10; }
 
     private void meridians(GuiGraphics g, Cultivation c, int mx, int my) {
         Ui.inset(g, left + 8, top + 8, 126, H - 16);
-        int bx = left + 16, by = top + 16;
-        body(g, bx, by);
+        int bx = left + 16, by = top + 11;
+        Ui.picture(g, "body", bx - 4, by - 1, 118, 190);
         Meridian[][] paths = {{Meridian.CROWN, Meridian.THROAT, Meridian.HEART, Meridian.SPLEEN, Meridian.DANTIAN, Meridian.KIDNEY},
                 {Meridian.THROAT, Meridian.LUNG, Meridian.LIVER, Meridian.DANTIAN}, {Meridian.THROAT, Meridian.RIGHT_ARM},
                 {Meridian.THROAT, Meridian.LEFT_ARM}, {Meridian.KIDNEY, Meridian.RIGHT_LEG}, {Meridian.KIDNEY, Meridian.LEFT_LEG}};
         for (Meridian[] path : paths) {
             for (int i = 1; i < path.length; i++) {
                 boolean lit = c.meridian(path[i - 1]) != 0 && c.meridian(path[i]) != 0;
-                line(g, nodeX(path[i - 1]), nodeY(path[i - 1]), nodeX(path[i]), nodeY(path[i]), lit ? 0xFF4FD8E8 : 0xFF4A4452);
+                line(g, nodeX(path[i - 1]), nodeY(path[i - 1]), nodeX(path[i]), nodeY(path[i]), lit ? 0xFF7FE9F5 : 0x80708098);
             }
         }
         long time = System.currentTimeMillis();
         for (Meridian m : Meridian.ALL) {
-            int x = nodeX(m), y = nodeY(m), choice = c.meridian(m);
-            if (m == selected) g.fill(x - 5, y - 5, x + 6, y + 6, Ui.GOLD);
-            int pulse = (int) (60 + 40 * Math.sin(time / 400.0 + m.ordinal()));
-            if (choice != 0) g.fill(x - 4, y - 4, x + 5, y + 5, pulse << 24 | 0x4FD8E8);
-            g.fill(x - 3, y - 3, x + 4, y + 4, 0xFF0C0A10);
-            g.fill(x - 2, y - 2, x + 3, y + 3, choice == 0 ? 0xFF5A5462 : choice == 1 ? 0xFF4FD8E8 : 0xFFE8B84F);
+            int x = nodeX(m), y = nodeY(m), choice = c.meridian(m), color = choice == 0 ? 0x8A93A8 : choice == 1 ? 0x4FD8E8 : 0xF0C060;
+            float pulse = choice == 0 ? 0.35F : (float) (0.75 + 0.25 * Math.sin(time / 400.0 + m.ordinal()));
+            if (m == selected) orb(g, "seal_0", x, y, 11, 0xFFE2A0, 1);
+            orb(g, "mote_0", x, y, over(m, mx, my) ? 10 : 8, color, pulse);
+            g.fill(x - 1, y - 2, x + 2, y + 3, choice == 0 ? 0xFF9AA2B4 : 0xFFFFFFFF);
+            g.fill(x - 2, y - 1, x + 3, y + 2, choice == 0 ? 0xFF9AA2B4 : 0xFFFFFFFF);
         }
 
         int x = left + 142, y = top + 12;
@@ -269,13 +308,14 @@ public class CultivationScreen extends Screen {
         choiceA.active = choiceB.active = c.qi() >= c.qiCostOfNextMeridian() && c.insight() >= c.insightForNextMeridian();
     }
 
-    /** A simple seated-ink silhouette built from rectangles. */
-    private static void body(GuiGraphics g, int x, int y) {
-        int skin = 0xFF2B2734, edge = 0xFF37323F;
-        int[][] parts = {{44, 0, 22, 24}, {50, 24, 10, 8}, {34, 32, 42, 58}, {38, 90, 34, 22}, {22, 34, 11, 48}, {77, 34, 11, 48},
-                {14, 74, 12, 14}, {84, 74, 12, 14}, {36, 112, 16, 66}, {58, 112, 16, 66}};
-        for (int[] p : parts) g.fill(x + p[0] - 1, y + p[1] - 1, x + p[0] + p[2] + 1, y + p[1] + p[3] + 1, edge);
-        for (int[] p : parts) g.fill(x + p[0], y + p[1], x + p[0] + p[2], y + p[1] + p[3], skin);
+    /** A glowing picture around a point. */
+    private static void orb(GuiGraphics g, String what, int x, int y, int half, int color, float alpha) {
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+        g.setColor((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, alpha);
+        g.blit(EndlessHeavens.id("textures/particle/" + what + ".png"), x - half, y - half, 0, 0, 2 * half + 1, 2 * half + 1, 2 * half + 1, 2 * half + 1);
+        g.setColor(1, 1, 1, 1);
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
     }
 
     private static void line(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
@@ -311,10 +351,10 @@ public class CultivationScreen extends Screen {
         for (Technique t : Technique.values()) {
             if (t.ordinal() < scroll || t.ordinal() >= scroll + ROWS) continue;
             int x = left + 11, y = top + 11 + (t.ordinal() - scroll) * ROW;
-            if (t == technique) g.fill(x - 1, y - 1, x + 129, y + ROW - 1, 0x60C9A24B);
+            Ui.sprite(g, t == technique ? "card_selected" : "card", x - 1, y - 2, 126, ROW - 1);
             boolean known = c.knows(t);
             if (!known) g.setColor(0.25F, 0.25F, 0.3F, 1);
-            g.blit(t.icon(), x, y, 0, 0, 16, 16, 16, 16);
+            g.blit(t.icon(), x + 1, y, 0, 0, 16, 16, 16, 16);
             g.setColor(1, 1, 1, 1);
             g.drawString(font, t.displayName(), x + 20, y + 4, known ? Ui.TEXT : 0xFF6A6470);
         }
@@ -387,7 +427,8 @@ public class CultivationScreen extends Screen {
         for (Sect other : Sect.values()) {
             if (other.isAbove() && !c.hasDiscovered(SpiritWorld.ARRIVED)) continue; // the world is bigger than you think
             int value = s.reputation(other);
-            y = Ui.paragraph(g, other.displayName(), x, y, 132, 0xFFFFFF);
+            Ui.line(g, other.displayName(), x, y, 134, 0xFFFFFFFF);
+            y += 10;
             g.fill(x, y, x + 132, y + 5, 0xFF1A1A22);
             int middle = x + 66, end = middle + 66 * value / 100;
             g.fill(Math.min(middle, end), y, Math.max(middle, end), y + 5, value < 0 ? 0xFFC03A3A : 0xFF5FB760);
@@ -402,7 +443,7 @@ public class CultivationScreen extends Screen {
 
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 21;
+    private static final int GUIDE_PAGES = 24;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);

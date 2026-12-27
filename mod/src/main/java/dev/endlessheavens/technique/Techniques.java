@@ -1,5 +1,6 @@
 package dev.endlessheavens.technique;
 
+import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.craft.WeaponItem;
 import dev.endlessheavens.cultivation.Cultivation;
@@ -130,8 +131,11 @@ public final class Techniques {
                 sound(user, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F);
                 for (double d = 1; d <= range; d += 0.5) {
                     Vec3 p = origin.add(look.scale(d));
-                    level.sendParticles(aura(cast.element), p.x, p.y, p.z, 5, d * 0.15, d * 0.15, d * 0.15, 0.01);
+                    level.sendParticles(aura(cast.element), p.x, p.y, p.z, 3, d * 0.13, d * 0.13, d * 0.13, 0.01);
+                    Qi.fly(level, Qi.of(Qi.Look.WISP, Qi.color(cast.element), (float) (0.7 + d * 0.2), 10), p.x, p.y, p.z, look.x * 0.25, look.y * 0.25, look.z * 0.25);
                 }
+                Vec3 palm = origin.add(look.scale(1.2));
+                Qi.send(level, Qi.of(Qi.Look.FLARE, Qi.color(cast.element), 1.2F), palm.x, palm.y, palm.z, 1, 0, 0, 0, 0);
                 return strike(cast, range, t -> inCone(user, t, look), 1.2, 0);
             }
             case FLASH_STEP -> {
@@ -139,7 +143,9 @@ public final class Techniques {
                 if (user instanceof ServerPlayer p) direction = p.getKnownMovement().multiply(1, 0, 1); // where they are walking
                 direction = direction.lengthSqr() < 0.002 ? look.multiply(1, 0, 1) : direction;
                 direction = direction.normalize();
-                level.sendParticles(ParticleTypes.CLOUD, user.getX(), user.getY() + 0.8, user.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
+                Qi.vanish(level, user, 12);
+                Qi.send(level, Qi.of(Qi.Look.RING, Qi.color(cast.element), 1.5F, 9), user.getX(), user.getY() + 0.06, user.getZ(), 1, 0, 0, 0, 0);
+                for (int i = 0; i < 8; i++) Qi.fly(level, Qi.of(Qi.Look.WISP, Qi.color(cast.element), 0.9F, 14), user.getX() + direction.x * i * 0.35, user.getY() + 0.3 + 0.18 * i, user.getZ() + direction.z * i * 0.35, direction.x * 0.2, 0, direction.z * 0.2);
                 user.setDeltaMovement(direction.scale(master ? 2.1 : 1.6).add(0, user.onGround() ? 0.22 : 0.1, 0));
                 user.hurtMarked = true;
                 sound(user, SoundEvents.ENDER_DRAGON_FLAP, 1.7F);
@@ -157,7 +163,9 @@ public final class Techniques {
                 user.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, seconds * 20, master ? 2 : 1, false, false, true));
                 user.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, seconds * 20, cast.mastery, false, false, true));
                 sound(user, SoundEvents.ANVIL_LAND, 0.6F);
-                level.sendParticles(ParticleTypes.WAX_ON, user.getX(), user.getY() + 1, user.getZ(), 30, 0.4, 0.7, 0.4, 0.1);
+                Qi.send(level, Qi.of(Qi.Look.METAL, 0xE8E2D0, 1.1F), user.getX(), user.getY() + 1, user.getZ(), 26, 0.4, 0.6, 0.4, 0.04);
+                Qi.send(level, Qi.of(Qi.Look.GATHER, Qi.GOLD, 1.1F), user.getX(), user.getY() + 1, user.getZ(), 24, 0.2, 0.6, 0.2, 1.2);
+                Qi.send(level, Qi.of(Qi.Look.SEAL, Qi.GOLD, 1.6F, 40), user.getX(), user.getY() + 0.06, user.getZ(), 1, 0, 0, 0, 0);
                 return 0;
             }
             case DRAGON_UPPERCUT -> {
@@ -166,7 +174,9 @@ public final class Techniques {
                     double angle = i * 0.5, r = 0.4 + i * 0.03;
                     level.sendParticles(aura(cast.element), user.getX() + look.x + Math.cos(angle) * r, user.getY() + i * 0.1,
                             user.getZ() + look.z + Math.sin(angle) * r, 1, 0, 0, 0, 0);
+                    Qi.fly(level, Qi.of(Qi.Look.WISP, Qi.GOLD, 1.1F, 16), user.getX() + look.x + Math.cos(angle + Math.PI) * r, user.getY() + i * 0.1, user.getZ() + look.z + Math.sin(angle + Math.PI) * r, 0, 0.12, 0);
                 }
+                Qi.send(level, Qi.of(Qi.Look.RING, Qi.GOLD, 3), user.getX() + look.x, user.getY() + 0.08, user.getZ() + look.z, 1, 0, 0, 0, 0);
                 int hits = strike(cast, 3.5, t -> inCone(user, t, look) || user.distanceTo(t) < 1.8, 0.2, master ? 1.2 : 0.85);
                 if (user instanceof ServerPlayer) {
                     user.setDeltaMovement(user.getDeltaMovement().add(look.x * 0.2, 0.7, look.z * 0.2));
@@ -193,10 +203,11 @@ public final class Techniques {
             case LIONS_ROAR -> {
                 sound(user, SoundEvents.RAVAGER_ROAR, 1.1F);
                 double range = 7 + cast.mastery;
-                level.sendParticles(ParticleTypes.SONIC_BOOM, user.getX() + look.x, user.getEyeY(), user.getZ() + look.z, 1, 0, 0, 0, 0);
+                Qi.send(level, Qi.of(Qi.Look.FLARE, Qi.GOLD, 2.4F), user.getX() + look.x, user.getEyeY(), user.getZ() + look.z, 1, 0, 0, 0, 0);
+                for (int i = 0; i < 3; i++) Qi.send(level, Qi.of(Qi.Look.RING, Qi.GOLD, (float) range * (0.5F + 0.25F * i), 12 + 6 * i), user.getX(), user.getY() + 0.1 + 0.5 * i, user.getZ(), 1, 0, 0, 0, 0);
                 for (int i = 0; i < 48; i++) {
                     double a = i * Math.PI / 24;
-                    level.sendParticles(ParticleTypes.CLOUD, user.getX(), user.getY() + 0.3, user.getZ(), 0, Math.cos(a), 0.05, Math.sin(a), 0.6);
+                    Qi.fly(level, Qi.of(Qi.Look.MIST, 0xF4E8C8, 1.2F), user.getX(), user.getY() + 0.3, user.getZ(), Math.cos(a) * 0.6, 0.03, Math.sin(a) * 0.6);
                 }
                 for (LivingEntity t : targets(user, range)) {
                     t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60 + 20 * cast.mastery, 3), user);
@@ -227,7 +238,10 @@ public final class Techniques {
                 for (double r = 1; r <= range; r++) for (int i = 0; i < 8 * r; i++) {
                     double a = Math.PI * 2 * i / (8 * r);
                     level.sendParticles(ground, user.getX() + Math.cos(a) * r, user.getY() + 0.2, user.getZ() + Math.sin(a) * r, 2, 0.1, 0.1, 0.1, 0.2);
+                    if (i % 4 == 0) Qi.send(level, Qi.of(Qi.Look.PEBBLE, 0xB08050, 1.8F), user.getX() + Math.cos(a) * r, user.getY() + 0.2, user.getZ() + Math.sin(a) * r, 1, 0.1, 0.1, 0.1, 0.15);
                 }
+                Qi.send(level, Qi.of(Qi.Look.RING, 0xE0B070, (float) range + 1, 16), user.getX(), user.getY() + 0.08, user.getZ(), 1, 0, 0, 0, 0);
+                Qi.send(level, Qi.of(Qi.Look.RING, 0xE0B070, (float) range * 0.6F, 22), user.getX(), user.getY() + 0.1, user.getZ(), 1, 0, 0, 0, 0);
                 return strike(cast, range, t -> {
                     t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2), user);
                     return true;
@@ -235,8 +249,9 @@ public final class Techniques {
             }
             case SPRING_RAIN -> {
                 sound(user, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.3F);
-                level.sendParticles(ParticleTypes.FALLING_WATER, user.getX(), user.getY() + 3, user.getZ(), 120, 3, 0.3, 3, 0);
-                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, user.getX(), user.getY() + 1, user.getZ(), 40, 3, 0.6, 3, 0);
+                Qi.send(level, Qi.of(Qi.Look.DROP, 0x9FE0D0, 1), user.getX(), user.getY() + 3.2, user.getZ(), 90, 3, 0.4, 3, 0);
+                for (int i = 0; i < 5; i++) Qi.send(level, Qi.of(Qi.Look.LOTUS, 0x9BE28A, 1.2F, 60), user.getX() + Math.cos(i * 1.2566) * 2.6, user.getY() + 0.07, user.getZ() + Math.sin(i * 1.2566) * 2.6, 1, 0, 0, 0, 0);
+                Qi.send(level, Qi.of(Qi.Look.WISP, 0x9BE28A, 1), user.getX(), user.getY() + 0.5, user.getZ(), 40, 3, 0.4, 3, 0.01);
                 float part = master ? 0.4F : 0.25F;
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, user.getBoundingBox().inflate(8), e -> e == user || user instanceof Player p && (e instanceof Player || e instanceof SectMember m && m.isFriendTo(p) || e instanceof Disciple d && d.isFriendTo(p)))) {
                     e.heal(e.getMaxHealth() * part);
@@ -252,8 +267,10 @@ public final class Techniques {
             case MAGMA_BURST -> {
                 Vec3 at = aim(user, 18);
                 double range = master ? 5 : 3.5;
-                level.sendParticles(ParticleTypes.LAVA, at.x, at.y + 0.3, at.z, 50, range / 3, 0.3, range / 3, 0);
-                level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 1, at.z, 80, 0.6, 1.6, 0.6, 0.08);
+                Qi.send(level, Qi.of(Qi.Look.PEBBLE, 0xFF7A30, 2.2F), at.x, at.y + 0.3, at.z, 50, range / 3, 0.3, range / 3, 0.2);
+                Qi.send(level, Qi.of(Qi.Look.BEAM, 0xFF6A2A, 7, 18), at.x, at.y, at.z, 1, 0, 0, 0, 0);
+                Qi.send(level, Qi.of(Qi.Look.RING, 0xFF6A2A, (float) range + 1), at.x, at.y + 0.08, at.z, 1, 0, 0, 0, 0);
+                Qi.send(level, Qi.of(Qi.Look.EMBER, 0xFF8A3D, 2), at.x, at.y + 1, at.z, 80, 0.6, 1.4, 0.6, 0.08);
                 level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.MAGMA_BLOCK.defaultBlockState()), at.x, at.y + 0.5, at.z, 90, range / 2, 0.6, range / 2, 0.3);
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 0.9F);
                 int hits = 0;
@@ -272,8 +289,10 @@ public final class Techniques {
                 sound(user, SoundEvents.BELL_BLOCK, 0.5F);
                 for (int i = 0; i < 60; i++) {
                     double a = i * 0.7, up = i / 60.0;
-                    level.sendParticles(ParticleTypes.WAX_ON, user.getX() + Math.cos(a) * (1.5 - up * 0.6), user.getY() + up * 2.4, user.getZ() + Math.sin(a) * (1.5 - up * 0.6), 1, 0, 0, 0, 0);
+                    Qi.send(level, Qi.of(i % 5 == 0 ? Qi.Look.RUNE : Qi.Look.MOTE, Qi.GOLD, 1.3F, 40), user.getX() + Math.cos(a) * (1.5 - up * 0.6), user.getY() + up * 2.4, user.getZ() + Math.sin(a) * (1.5 - up * 0.6), 1, 0, 0, 0, 0);
                 }
+                Qi.send(level, Qi.of(Qi.Look.SEAL, Qi.GOLD, 2.4F, 60), user.getX(), user.getY() + 0.07, user.getZ(), 1, 0, 0, 0, 0);
+                Qi.send(level, Qi.of(Qi.Look.RING, Qi.GOLD, master ? 7 : 4.5F), user.getX(), user.getY() + 0.09, user.getZ(), 1, 0, 0, 0, 0);
                 for (LivingEntity t : targets(user, master ? 7 : 4.5)) {
                     Vec3 away = t.position().subtract(user.position());
                     t.knockback(1.6, -away.x, -away.z);
@@ -284,7 +303,7 @@ public final class Techniques {
                 sound(user, SoundEvents.TRIDENT_RIPTIDE_2.value(), 1.5F);
                 int blades = master ? 7 : 5;
                 for (int i = 0; i < blades; i++) shoot(cast, look.yRot((float) Math.toRadians((i - blades / 2) * 9)), 1.7, QiProjectile.WAVE, 3);
-                level.sendParticles(ParticleTypes.SPLASH, user.getX() + look.x, user.getY() + 1.2, user.getZ() + look.z, 40, 0.6, 0.3, 0.6, 0.1);
+                Qi.send(level, Qi.of(Qi.Look.DROP, 0x8FD0FF, 1.1F), user.getX() + look.x, user.getY() + 1.2, user.getZ() + look.z, 24, 0.5, 0.3, 0.5, 0.08);
                 return blades;
             }
             case VERDANT_TIDE -> {
@@ -292,7 +311,7 @@ public final class Techniques {
                 sound(user, SoundEvents.AZALEA_LEAVES_BREAK, 0.6F);
                 for (double r = 1; r <= range; r++) for (int i = 0; i < 6 * r; i++) {
                     double a = Math.PI * 2 * i / (6 * r);
-                    level.sendParticles(i % 2 == 0 ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.SPLASH, user.getX() + Math.cos(a) * r, user.getY() + 0.3, user.getZ() + Math.sin(a) * r, 1, 0.1, 0.2, 0.1, 0);
+                    level.sendParticles(i % 2 == 0 ? Qi.of(Qi.Look.LEAF, 0x7FD060, 1.4F) : Qi.of(Qi.Look.DROP, 0x8FD0FF, 1), user.getX() + Math.cos(a) * r, user.getY() + 0.3, user.getZ() + Math.sin(a) * r, 1, 0.1, 0.2, 0.1, 0);
                 }
                 int hits = strike(cast, range, t -> {
                     t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 4), user);
@@ -309,7 +328,7 @@ public final class Techniques {
             }
             case SHADOW_STEP -> {
                 LivingEntity target = nearestAhead(user, master ? 20 : 14);
-                level.sendParticles(ParticleTypes.LARGE_SMOKE, user.getX(), user.getY() + 0.9, user.getZ(), 30, 0.3, 0.6, 0.3, 0.02);
+                Qi.send(level, Qi.of(Qi.Look.INK, 0x2A1840, 1.6F), user.getX(), user.getY() + 0.9, user.getZ(), 26, 0.3, 0.6, 0.3, 0.02);
                 sound(user, SoundEvents.ILLUSIONER_MIRROR_MOVE, 1.4F);
                 if (target == null) {
                     cast(new Cast(user, Technique.FLASH_STEP, 0, cast.element, cast.mastery));
@@ -322,7 +341,8 @@ public final class Techniques {
                 else user.moveTo(behind.x, behind.y, behind.z, yaw, 0);
                 user.resetFallDistance();
                 Combat.startDodge(user, 8);
-                level.sendParticles(ParticleTypes.SQUID_INK, behind.x, behind.y + 0.9, behind.z, 15, 0.2, 0.5, 0.2, 0.02);
+                Qi.send(level, Qi.of(Qi.Look.INK, 0x2A1840, 1.3F), behind.x, behind.y + 0.9, behind.z, 16, 0.2, 0.5, 0.2, 0.02);
+                Qi.fly(level, Qi.of(Qi.Look.SLASH, 0xB48CFF, 1.5F, 7), target.getX(), target.getY() + 1, target.getZ(), -target.getLookAngle().x * 0.05, 0.02, -target.getLookAngle().z * 0.05);
                 return hit(new Cast(user, cast.technique, cast.damage * (master ? 1.5F : 1), cast.element, cast.mastery), target) ? 1 : 0;
             }
             case BLOOD_PALM -> {
@@ -331,8 +351,8 @@ public final class Techniques {
                 Vec3 origin = user.getEyePosition().subtract(0, 0.3, 0);
                 for (double d = 1; d <= range; d += 0.4) {
                     Vec3 p = origin.add(look.scale(d));
-                    level.sendParticles(ParticleTypes.CRIMSON_SPORE, p.x, p.y, p.z, 8, d * 0.12, d * 0.12, d * 0.12, 0.01);
-                    level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, p.x, p.y, p.z, 1, d * 0.1, d * 0.1, d * 0.1, 0.01);
+                    Qi.send(level, Qi.of(Qi.Look.WISP, Qi.BLOOD, 1.3F), p.x, p.y, p.z, 4, d * 0.11, d * 0.11, d * 0.11, 0.02);
+                    Qi.send(level, Qi.of(Qi.Look.INK, 0x5A0A14, 0.9F), p.x, p.y, p.z, 1, d * 0.1, d * 0.1, d * 0.1, 0.01);
                 }
                 int hits = strike(cast, range, t -> inCone(user, t, look), 0.4, 0);
                 if (hits > 0) user.heal(cast.damage * (master ? 0.6F : 0.35F) * Math.min(hits, 3));
@@ -352,7 +372,8 @@ public final class Techniques {
                 continue;
             }
             if (o.cast.technique == Technique.WILDFIRE) {
-                if (o.ticks % 2 == 0) o.cast.level().sendParticles(ParticleTypes.FLAME, o.place.x, o.place.y + 0.3, o.place.z, 22, 2, 0.3, 2, 0.03);
+                if (o.ticks % 2 == 0) Qi.send(o.cast.level(), Qi.of(Qi.Look.EMBER, 0xFF8A3D, 2), o.place.x, o.place.y + 0.3, o.place.z, 18, 2, 0.3, 2, 0.03);
+                if (o.ticks % 3 == 0) Qi.send(o.cast.level(), Qi.of(Qi.Look.WISP, 0xFF5A24, 2.4F), o.place.x, o.place.y + 0.4, o.place.z, 7, 2, 0.2, 2, 0.02);
                 if (o.ticks % 10 != 0) continue;
                 o.cast.level().playSound(null, o.place.x, o.place.y, o.place.z, SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 1.2F, 1);
                 for (LivingEntity t : around(o, 4)) if (hit(o.cast, t)) t.igniteForSeconds(4);
@@ -368,9 +389,10 @@ public final class Techniques {
             }
             if (o.cast.technique == Technique.SWORD_ARRAY) {
                 // Swords circle above the user and dive at the nearest enemy, one after another.
+                if (o.ticks % 20 == 0) Qi.send(o.cast.level(), Qi.of(Qi.Look.SEAL, Qi.color(o.cast.element), 2.4F, 26), user.getX(), user.getY() + 3.4, user.getZ(), 1, 0, 0, 0, 0);
                 for (int i = 0; i < 6; i++) {
                     double a = o.ticks * 0.2 + i * Math.PI / 3;
-                    o.cast.level().sendParticles(ParticleTypes.END_ROD, user.getX() + Math.cos(a) * 2, user.getY() + 3, user.getZ() + Math.sin(a) * 2, 1, 0, 0, 0, 0);
+                    o.cast.level().sendParticles(Qi.of(Qi.Look.SWORD, Qi.color(o.cast.element), 1.3F, 3), user.getX() + Math.cos(a) * 2, user.getY() + 3, user.getZ() + Math.sin(a) * 2, 1, 0, 0, 0, 0);
                 }
                 if (o.ticks % 3 != 0) continue;
                 LivingEntity prey = null;
@@ -387,6 +409,7 @@ public final class Techniques {
                 continue;
             }
             if (o.cast.technique == Technique.SWORD_RAIN) {
+                if (o.ticks % 20 == 0) Qi.send(o.cast.level(), Qi.of(Qi.Look.SEAL, Qi.color(o.cast.element), 4, 28), o.place.x, o.place.y + 9.2, o.place.z, 1, 0, 0, 0, 0);
                 if (o.ticks % 2 != 0) continue;
                 var random = user.getRandom();
                 QiProjectile sword = new QiProjectile(EndlessHeavens.QI_PROJECTILE.get(), o.cast.level());
@@ -399,7 +422,7 @@ public final class Techniques {
             }
             for (int i = 0; i < 4; i++) {
                 double a = o.ticks * 0.35 + i * Math.PI / 2, r = 1.5 + i % 2;
-                o.cast.level().sendParticles(ParticleTypes.CHERRY_LEAVES, user.getX() + Math.cos(a) * r, user.getY() + 1 + 0.4 * i % 1.3,
+                o.cast.level().sendParticles(Qi.of(Qi.Look.PETAL, 0xFFB7D0, 1.3F, 22), user.getX() + Math.cos(a) * r, user.getY() + 1 + 0.4 * i % 1.3,
                         user.getZ() + Math.sin(a) * r, 2, 0.1, 0.1, 0.1, 0.02);
             }
             if (o.ticks % 10 == 0) {
@@ -426,15 +449,19 @@ public final class Techniques {
     private static void tickStar(Ongoing o) {
         ServerLevel level = o.cast.level();
         Vec3 star = o.place.add(o.ticks * 0.35, o.ticks * 0.9, o.ticks * 0.2);
-        level.sendParticles(ParticleTypes.FLAME, star.x, star.y, star.z, 14, 0.4, 0.4, 0.4, 0.02);
-        level.sendParticles(ParticleTypes.END_ROD, star.x, star.y, star.z, 6, 0.2, 0.2, 0.2, 0.02);
+        Qi.far(level, Qi.of(Qi.Look.EMBER, 0xFF9A4A, 4), star.x, star.y, star.z, 14, 0.4, 0.4, 0.4, 0.02);
+        Qi.far(level, Qi.of(Qi.Look.FLARE, 0xFFD890, 3.2F, 5), star.x, star.y, star.z, 1, 0, 0, 0, 0);
+        if (o.ticks % 16 == 0) Qi.send(level, Qi.of(Qi.Look.SEAL, 0xFF7A3D, 5.5F, 22), o.place.x, o.place.y + 0.1, o.place.z, 1, 0, 0, 0, 0);
         if (o.ticks % 4 == 0) for (int i = 0; i < 20; i++) {
             double a = Math.PI * i / 10;
-            level.sendParticles(ParticleTypes.SMALL_FLAME, o.place.x + Math.cos(a) * 5, o.place.y + 0.2, o.place.z + Math.sin(a) * 5, 1, 0, 0, 0, 0);
+            level.sendParticles(Qi.of(Qi.Look.EMBER, 0xFF8A3D, 1.3F), o.place.x + Math.cos(a) * 5, o.place.y + 0.2, o.place.z + Math.sin(a) * 5, 1, 0, 0, 0, 0);
         }
         if (o.ticks > 0) return;
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, o.place.x, o.place.y + 1, o.place.z, 1, 0, 0, 0, 0);
-        level.sendParticles(ParticleTypes.LAVA, o.place.x, o.place.y + 0.5, o.place.z, 40, 2, 0.4, 2, 0);
+        Qi.far(level, Qi.of(Qi.Look.FLARE, 0xFFC070, 9, 14), o.place.x, o.place.y + 1, o.place.z, 1, 0, 0, 0, 0);
+        Qi.far(level, Qi.of(Qi.Look.BEAM, 0xFF8A3D, 24, 24), o.place.x, o.place.y, o.place.z, 1, 0, 0, 0, 0);
+        Qi.send(level, Qi.of(Qi.Look.RING, 0xFF9A4A, 8, 18), o.place.x, o.place.y + 0.1, o.place.z, 1, 0, 0, 0, 0);
+        Qi.send(level, Qi.of(Qi.Look.INK, 0x3A2018, 4), o.place.x, o.place.y + 1, o.place.z, 24, 2, 0.8, 2, 0.05);
+        Qi.send(level, Qi.of(Qi.Look.PEBBLE, 0xFF7A30, 3), o.place.x, o.place.y + 0.5, o.place.z, 40, 2, 0.4, 2, 0.3);
         level.playSound(null, o.place.x, o.place.y, o.place.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 2F, 0.7F);
         for (LivingEntity t : around(o, 5.5)) if (hit(o.cast, t)) {
             Vec3 away = t.position().subtract(o.place);
@@ -457,7 +484,9 @@ public final class Techniques {
                 level.sendParticles(look, o.place.x + Math.cos(a) * Math.cos(up) * DOMAIN_RADIUS, o.place.y + Math.sin(up) * DOMAIN_RADIUS, o.place.z + Math.sin(a) * Math.cos(up) * DOMAIN_RADIUS, 1, 0, 0, 0, 0);
             }
             level.sendParticles(look, o.place.x, o.place.y + 1, o.place.z, 12, 6, 1.5, 6, 0.01);
+            Qi.send(level, Qi.of(Qi.Look.RUNE, Qi.color(element), 1.6F), o.place.x, o.place.y + 1.5, o.place.z, 2, 6, 1.5, 6, 0.01);
         }
+        if (o.ticks % 40 == 0) Qi.far(level, Qi.of(Qi.Look.SEAL, Qi.color(element), (float) DOMAIN_RADIUS, 54), o.place.x, o.place.y + 0.1, o.place.z, 1, 0, 0, 0, 0);
         if (o.ticks % 20 != 0) return;
         if (o.ticks % 60 == 0) level.playSound(null, o.place.x, o.place.y, o.place.z, SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 1.5F, 0.6F);
         List<LivingEntity> inside = around(o, DOMAIN_RADIUS);
@@ -536,6 +565,7 @@ public final class Techniques {
         target.invulnerableTime = 0;
         boolean hurt = target.hurt(user instanceof ServerPlayer p ? level.damageSources().playerAttack(p) : level.damageSources().mobAttack(user), damage);
         if (!hurt) return false;
+        Qi.send(level, Qi.of(Qi.Look.FLARE, Qi.color(cast.element), 0.9F), target.getX(), target.getY(0.6), target.getZ(), 1, 0.15, 0.2, 0.15, 0);
         switch (cast.element) {
             case FIRE -> target.igniteForSeconds(3);
             case ICE -> target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1), user);
@@ -544,7 +574,7 @@ public final class Techniques {
             case EARTH -> user.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 0, false, false, true));
             case METAL -> target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0), user);
             case LIGHTNING -> {
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), target.getY(0.5), target.getZ(), 12, 0.3, 0.5, 0.3, 0.3);
+                Qi.send(level, Qi.of(Qi.Look.SPARK, 0xF5E663, 1.5F), target.getX(), target.getY(0.5), target.getZ(), 9, 0.3, 0.5, 0.3, 0.05);
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 5), user);
             }
             default -> { }
@@ -581,19 +611,7 @@ public final class Techniques {
         return !user.isAlliedTo(target);
     }
 
-    public static ParticleOptions aura(SpiritRoot element) {
-        return switch (element) {
-            case FIRE -> ParticleTypes.FLAME;
-            case WATER -> ParticleTypes.SPLASH;
-            case WOOD -> ParticleTypes.HAPPY_VILLAGER;
-            case METAL -> ParticleTypes.CRIT;
-            case EARTH -> ParticleTypes.WAX_ON;
-            case LIGHTNING -> ParticleTypes.ELECTRIC_SPARK;
-            case ICE -> ParticleTypes.SNOWFLAKE;
-            case SHADOW -> ParticleTypes.WITCH;
-            default -> ParticleTypes.SOUL_FIRE_FLAME;
-        };
-    }
+    public static ParticleOptions aura(SpiritRoot element) { return Qi.of(element, 1); }
 
     private static void sound(LivingEntity user, SoundEvent sound, float pitch) {
         user.level().playSound(null, user.blockPosition(), sound, user.getSoundSource(), 1F, pitch);
