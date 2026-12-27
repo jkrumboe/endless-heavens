@@ -321,7 +321,7 @@ public final class CultivationLogic {
         }
         float before = player.getHealth();
         player.hurt(level.damageSources().lightningBolt(),
-                Config.TRIBULATION_DAMAGE.get().floatValue() + 2 * c.realm().ordinal());
+                (Config.TRIBULATION_DAMAGE.get().floatValue() + 2 * c.realm().ordinal()) * (1 - c.ward));
         c.tribulationDamage += Math.max(0, before - player.getHealth());
         // Death is handled by failTribulation, which has already ended it.
         if (player.isAlive() && c.inTribulation() && --c.strikesLeft == 0) completeBreakthrough(player, c);
@@ -330,6 +330,7 @@ public final class CultivationLogic {
     private static void completeBreakthrough(ServerPlayer player, Cultivation c) {
         Foundation foundation = Foundation.fromScore(foundationScore(c, c.tribulationDamage / player.getMaxHealth()));
         c.foundations().add(foundation);
+        c.ward = 0;
         advance(player, Realm.byIndex(c.realm().ordinal() + 1), 0);
         addInsight(player, 15);
         player.sendSystemMessage(Component.translatable("message.endlessheavens.foundation", foundation.displayName()));
@@ -346,6 +347,7 @@ public final class CultivationLogic {
         Cultivation c = get(player);
         if (!c.inTribulation()) return;
         c.strikesLeft = 0;
+        c.ward = 0;
         c.setProgress(c.progress() / 2);
         player.sendSystemMessage(Component.translatable("message.endlessheavens.tribulation_failed").withStyle(ChatFormatting.RED));
     }

@@ -1,6 +1,9 @@
 {
   "values": [
     "endlessheavens:spirit_stone_ore",
-    "endlessheavens:deepslate_spirit_stone_ore"
+    "endlessheavens:deepslate_spirit_stone_ore",
+    "endlessheavens:alchemy_cauldron",
+    "endlessheavens:spirit_forge",
+    "endlessheavens:formation_core"
   ]
 }

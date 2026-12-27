@@ -47,6 +47,9 @@ public class Cultivation {
     /** Set while the player is on their own sect's grounds, where a formation gathers Qi. */
     boolean atHome;
 
+    /** Part of the next tribulation's damage that a pill takes away. */
+    public float ward;
+
     /** Known techniques and how practised each one is. */
     private final Map<Technique, Float> techniques = new EnumMap<>(Technique.class);
     private final Technique[] slots = new Technique[Technique.SLOTS];
@@ -101,6 +104,7 @@ public class Cultivation {
         tag.put("slots", chosen);
         tag.putIntArray("cooldowns", cooldowns.clone());
         tag.put("standing", standing.save());
+        tag.putFloat("ward", ward);
         return tag;
     }
 
@@ -126,6 +130,7 @@ public class Cultivation {
             int[] waiting = tag.getIntArray("cooldowns");
             System.arraycopy(waiting, 0, c.cooldowns, 0, Math.min(waiting.length, c.cooldowns.length));
         }
+        c.ward = tag.getFloat("ward");
         c.standing = Standing.load(tag.getCompound("standing"));
         if (tag.getInt("version") < 2) c.upgradeFromFirstVersion();
         c.density = tag.contains("density") ? tag.getFloat("density") : 1;

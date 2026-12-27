@@ -6,6 +6,7 @@ import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.client.model.BeastModel;
 import dev.endlessheavens.entity.CultivatorMob;
 import dev.endlessheavens.client.screen.DialogueScreen;
+import dev.endlessheavens.client.screen.MinigameScreen;
 import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.client.screen.CultivationScreen;
@@ -68,11 +69,14 @@ public class EndlessHeavensClient {
         event.registerEntityRenderer(EndlessHeavens.MEDITATION_SEAT.get(), NoopRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.QI_PROJECTILE.get(), NoopRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.ROGUE_CULTIVATOR.get(), c -> new CultivatorRenderer<>(c, e -> "rogue_cultivator"));
+        event.registerEntityRenderer(EndlessHeavens.MERCHANT.get(), c -> new CultivatorRenderer<>(c, e -> "merchant"));
         event.registerEntityRenderer(EndlessHeavens.SECT_MEMBER.get(), c -> new CultivatorRenderer<>(c, EndlessHeavensClient::skin));
         EndlessHeavens.BEASTS.forEach((kind, type) -> event.registerEntityRenderer(type.get(), c -> new BeastRenderer(c, kind)));
     }
 
     private static String skin(SectMember m) { return m.getSect().getSerializedName() + (m.getRole() == SectMember.Role.DISCIPLE ? "" : "_elder"); }
+
+    public static void openMinigame(Network.MinigamePayload game) { Minecraft.getInstance().setScreen(new MinigameScreen(game)); }
 
     public static void openDialogue(Network.DialoguePayload page) { Minecraft.getInstance().setScreen(new DialogueScreen(page)); }
 

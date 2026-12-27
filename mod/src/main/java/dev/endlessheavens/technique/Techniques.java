@@ -1,6 +1,7 @@
 package dev.endlessheavens.technique;
 
 import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.craft.WeaponItem;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.SpiritRoot;
@@ -66,7 +67,7 @@ public final class Techniques {
         }
         c.setQi(c.qi() - t.cost);
         c.setCooldown(t, (int) (t.cooldown * (1 - Math.min(0.6, c.stat(Stat.COOLDOWN)))));
-        int hits = cast(new Cast(player, t, playerDamage(c, t), c.root(), Technique.masteryLevel(c.mastery(t))));
+        int hits = cast(new Cast(player, t, (float) (playerDamage(c, t) * (1 + WeaponItem.techniqueBonus(player.getMainHandItem()))), c.root(), Technique.masteryLevel(c.mastery(t))));
         if (hits > 0 || t.damage == 0) gainMastery(player, t, t.damage == 0 ? 0.7F : 1);
     }
 

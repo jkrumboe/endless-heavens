@@ -1,0 +1,117 @@
+"""Pictures, models, recipes and drops for alchemy, forging, talismans and formations."""
+import math, random
+from PIL import Image, ImageDraw
+from common import A, D, write_json
+
+M = "endlessheavens:"
+
+def run(item, canvas, shade, save, loot_self):
+    def pill(name, c):
+        img, d = canvas()
+        for x, y, r in ((5, 10, 3), (10, 11, 3), (8, 6, 4)):
+            d.ellipse((x - r, y - r, x + r, y + r), fill=shade(c, .5)); d.ellipse((x - r + 1, y - r + 1, x + r - 1, y + r - 1), fill=shade(c, 1)); d.ellipse((x - r + 1, y - r + 1, x, y), fill=shade(c, 1.25)); d.point((x - r + 2, y - r + 2), fill=(255, 255, 255, 255))
+        d.arc((5, 3, 11, 9), 200, 20, fill=shade(c, 1.5))
+        item(name + "_pill", img)
+    for n, c in (("qi_gathering", (70, 170, 210)), ("healing", (210, 74, 80)), ("clear_mind", (196, 190, 236)), ("body_tempering", (190, 112, 60)), ("spirit_ascent", (120, 200, 96)), ("raging_blood", (140, 18, 34)), ("heaven_ward", (232, 186, 66)), ("marrow_cleansing", (238, 236, 220))): pill(n, c)
+
+    def talisman(name, ink, symbol):
+        img, d = canvas()
+        d.rectangle((4, 1, 11, 14), fill=(240, 208, 104, 255)); d.line((4, 14, 11, 14), fill=(196, 160, 66, 255)); d.line((11, 1, 11, 14), fill=(214, 178, 80, 255))
+        d.line((5, 2, 10, 2), fill=ink); d.line((5, 13, 10, 13), fill=ink)
+        for x, y in symbol: d.point((x, y), fill=ink)
+        item(name + "_talisman", img)
+    talisman("fire", (190, 34, 24, 255), [(7, 4), (8, 5), (6, 6), (7, 6), (8, 6), (9, 7), (6, 8), (7, 7), (8, 8), (9, 9), (6, 9), (6, 10), (7, 11), (8, 11), (9, 10), (7, 9)])
+    talisman("thunder", (90, 40, 150, 255), [(9, 4), (8, 5), (7, 6), (6, 7), (7, 7), (8, 7), (9, 7), (8, 8), (7, 9), (6, 10), (6, 11), (9, 10), (10, 11)])
+    talisman("shield", (40, 70, 140, 255), [(6, 4), (7, 4), (8, 4), (9, 4), (6, 5), (9, 5), (6, 6), (9, 6), (6, 7), (9, 7), (6, 8), (9, 8), (7, 9), (8, 9), (7, 6), (8, 6), (7, 11), (8, 11)])
+    talisman("escape", (30, 110, 84, 255), [(7, 4), (8, 4), (9, 5), (9, 6), (8, 7), (7, 7), (6, 8), (6, 9), (7, 10), (8, 10), (9, 9), (8, 11), (6, 5)])
+
+    W, G, DK = (232, 244, 250, 255), (206, 168, 78, 255), (96, 60, 40, 255)
+    def sword(d):
+        for i in range(10): d.point((5 + i, 10 - i), fill=W); d.point((5 + i, 9 - i), fill=(126, 206, 226, 255)); d.point((6 + i, 10 - i), fill=(164, 190, 206, 255))
+        d.line((3, 9, 6, 12), fill=G); d.line((1, 14, 4, 11), fill=DK); d.point((1, 14), fill=(200, 40, 44, 255)); d.point((0, 15), fill=(200, 40, 44, 255)); d.point((1, 15), fill=(150, 24, 34, 255))
+    def spear(d):
+        d.line((0, 15, 11, 4), fill=DK); d.line((1, 15, 11, 5), fill=(140, 92, 58, 255))
+        d.polygon(((15, 0), (14, 4), (11, 5), (10, 4), (11, 1)), fill=W); d.line((11, 4, 15, 0), fill=(126, 206, 226, 255))
+        for x, y in ((9, 7), (8, 6), (10, 7), (9, 8), (8, 5)): d.point((x, y), fill=(200, 40, 44, 255))
+    def fan(d):
+        d.pieslice((-1, 1, 15, 17), 200, 340, fill=(238, 232, 214, 255)); d.arc((-1, 1, 15, 17), 200, 340, fill=(96, 176, 200, 255), width=2)
+        for a in range(205, 340, 22): d.line((7, 13, 7 + 7 * math.cos(math.radians(a)), 9 + 7 * math.sin(math.radians(a))), fill=(150, 110, 70, 255))
+        d.rectangle((6, 11, 8, 14), fill=G); d.point((7, 15), fill=(200, 40, 44, 255))
+        for x, y in ((5, 5), (6, 4), (9, 5), (10, 6)): d.point((x, y), fill=(222, 110, 140, 255))
+    for n, f in (("spirit_sword", sword), ("spirit_spear", spear), ("spirit_fan", fan)):
+        img, d = canvas(); f(d); item(n, img, "minecraft:item/handheld")
+    write_json(D.replace("endlessheavens", "minecraft") + "tags/item/swords.json", {"values": [M + "spirit_sword", M + "spirit_spear", M + "spirit_fan"]})
+
+    # Block textures
+    r = random.Random(8)
+    def tex(name, base, extra=None, var=.08, size=16):
+        img, d = canvas(size)
+        for x in range(size):
+            for y in range(size): d.point((x, y), fill=shade(base, r.uniform(1 - var, 1 + var)))
+        if extra: extra(d)
+        save(img, f"textures/block/{name}.png")
+    def bronze(d):
+        d.line((0, 0, 15, 0), fill=(214, 168, 92, 255)); d.line((0, 15, 15, 15), fill=(84, 56, 30, 255))
+        for x in range(0, 16, 4): d.line((x, 5, x + 2, 5), fill=(96, 66, 36, 255)); d.point((x + 2, 6), fill=(96, 66, 36, 255)); d.point((x, 7), fill=(96, 66, 36, 255)); d.line((x, 8, x + 2, 8), fill=(212, 170, 96, 255))
+        for x, y in ((3, 11), (9, 12), (13, 3), (6, 2)): d.point((x, y), fill=(82, 142, 116, 255))
+    tex("cauldron_bronze", (156, 112, 58), bronze)
+    tex("cauldron_brew", (72, 186, 176), lambda d: [d.ellipse((x, y, x + 2, y + 2), outline=(190, 255, 240, 255)) for x, y in ((3, 4), (9, 2), (7, 9), (12, 10), (2, 11))])
+    def embers(d):
+        for x, y in ((2, 3), (5, 8), (9, 2), (12, 6), (7, 12), (13, 13), (3, 13), (10, 9)): d.rectangle((x, y, x + 2, y + 1), fill=(255, 176, 58, 255)); d.point((x + 1, y), fill=(255, 240, 170, 255))
+    tex("forge_embers", (176, 56, 20), embers, .2)
+    def brick(d):
+        for y in (0, 5, 10, 15): d.line((0, y, 15, y), fill=(30, 26, 32, 255))
+        for i, y in enumerate((1, 6, 11)): [d.line((x, y, x, y + 3), fill=(30, 26, 32, 255)) for x in ((3, 11) if i % 2 else (7, 15))]
+    tex("forge_brick", (74, 66, 76), brick)
+    tex("forge_anvil", (112, 118, 130), lambda d: (d.line((0, 0, 15, 0), fill=(186, 194, 206, 255)), d.line((2, 6, 6, 5), fill=(70, 74, 84, 255)), d.line((9, 10, 13, 11), fill=(70, 74, 84, 255))))
+    def disc(color, symbol, lit):
+        def draw(d):
+            line = shade(color, 1.35 if lit else .7)
+            d.ellipse((1, 1, 30, 30), outline=line); d.ellipse((4, 4, 27, 27), outline=line)
+            for a in range(0, 360, 45):
+                x, y = 15.5 + 12.5 * math.cos(math.radians(a)), 15.5 + 12.5 * math.sin(math.radians(a)); d.rectangle((x - 1, y - 1, x + 1, y + 1), fill=line)
+            if symbol == 0:   # yin and yang
+                d.pieslice((9, 9, 22, 22), 90, 270, fill=line); d.ellipse((12, 9, 19, 15), fill=line); d.ellipse((12, 16, 19, 22), fill=(58, 60, 70, 255)); d.arc((9, 9, 22, 22), 0, 360, fill=line)
+            elif symbol == 1: d.polygon(((15, 8), (22, 11), (21, 18), (15, 23), (9, 18), (9, 11)), outline=line); d.line((15, 11, 15, 20), fill=line); d.line((12, 14, 19, 14), fill=line)
+            else:
+                d.line((9, 9, 22, 22), fill=line, width=2); d.line((22, 9, 9, 22), fill=line, width=2)
+        return draw
+    states = {}
+    for i, (kind, color) in enumerate((("gathering", (70, 196, 206)), ("protection", (222, 178, 74)), ("killing", (216, 54, 58)))):
+        for lit in (False, True):
+            n = f"formation_{kind}" + ("_on" if lit else "")
+            tex(n, (66, 68, 78), disc(color, i, lit), .05, 32)
+            write_json(A + f"models/block/{n}.json", {"parent": "minecraft:block/block", "textures": {"top": M + "block/" + n, "side": "minecraft:block/polished_deepslate", "particle": "#side"}, "elements": [
+                {"from": [0, 0, 0], "to": [16, 2, 16], "faces": {f: {"texture": "#top" if f == "up" else "#side", "uv": [0, 0, 16, 16] if f in ("up", "down") else [0, 0, 16, 2]} for f in ("up", "down", "north", "south", "east", "west")}},
+                {"from": [6, 2, 6], "to": [10, 3, 10], "faces": {f: {"texture": "#top", "uv": [6, 6, 10, 10]} for f in ("up", "north", "south", "east", "west")}}]})
+            states[f"kind={kind},lit={str(lit).lower()}"] = {"model": M + "block/" + n}
+    write_json(A + "blockstates/formation_core.json", {"variants": states}); write_json(A + "models/item/formation_core.json", {"parent": M + "block/formation_gathering_on"})
+
+    def cube(x1, y1, z1, x2, y2, z2, t, top=None, light=False):
+        e = {"from": [x1, y1, z1], "to": [x2, y2, z2], "faces": {}}
+        for f in ("up", "down", "north", "south", "east", "west"):
+            uv = [x1, z1, x2, z2] if f in ("up", "down") else [x1, 16 - y2, x2, 16 - y1] if f in ("north", "south") else [z1, 16 - y2, z2, 16 - y1]
+            e["faces"][f] = {"texture": "#" + (top if top and f == "up" else t), "uv": uv}
+        if light: e["neoforge_data"] = {"block_light": 15, "sky_light": 15}
+        return e
+    b = "bronze"
+    pot = [cube(2, 5, 2, 14, 6, 14, b), cube(1, 6, 1, 15, 12, 3, b), cube(1, 6, 13, 15, 12, 15, b), cube(1, 6, 3, 3, 12, 13, b), cube(13, 6, 3, 15, 12, 13, b), cube(3, 6, 3, 13, 10, 13, "brew", light=True),
+           cube(2, 0, 2, 4, 5, 4, b), cube(12, 0, 2, 14, 5, 4, b), cube(2, 0, 12, 4, 5, 14, b), cube(12, 0, 12, 14, 5, 14, b), cube(6, 12, 1, 10, 13, 2, b), cube(6, 14, 1, 10, 15, 2, b), cube(5, 12, 1, 6, 15, 2, b), cube(10, 12, 1, 11, 15, 2, b),
+           cube(6, 14, 14, 10, 15, 15, b), cube(5, 12, 14, 6, 15, 15, b), cube(10, 12, 14, 11, 15, 15, b), cube(5, 0, 5, 11, 2, 11, "fire", light=True)]
+    forge = [cube(0, 0, 0, 16, 7, 16, "brick"), cube(0, 7, 0, 16, 10, 2, "brick"), cube(0, 7, 2, 2, 10, 9, "brick"), cube(14, 7, 2, 16, 10, 9, "brick"), cube(2, 7, 2, 14, 8, 9, "fire", light=True),
+             cube(3, 7, 10, 13, 9, 15, "anvil"), cube(5, 9, 11, 11, 11, 14, "anvil"), cube(2, 11, 10, 14, 14, 15, "anvil")]
+    tx = {"bronze": M + "block/cauldron_bronze", "brew": M + "block/cauldron_brew", "fire": M + "block/forge_embers", "brick": M + "block/forge_brick", "anvil": M + "block/forge_anvil"}
+    for n, e, p in (("alchemy_cauldron", pot, "bronze"), ("spirit_forge", forge, "brick")):
+        write_json(A + f"models/block/{n}.json", {"parent": "minecraft:block/block", "textures": {**tx, "particle": "#" + p}, "elements": e})
+        write_json(A + f"blockstates/{n}.json", {"variants": {"": {"model": M + "block/" + n}}}); write_json(A + f"models/item/{n}.json", {"parent": M + "block/" + n})
+    for n in ("alchemy_cauldron", "spirit_forge", "formation_core"): loot_self(n)
+
+    # Recipes
+    def shaped(result, pattern, count=1, **key):
+        write_json(D + f"recipe/{result}.json", {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": pattern, "key": {k: {"item": v if ":" in v else "minecraft:" + v} for k, v in key.items()}, "result": {"id": M + result, "count": count}})
+    def shapeless(result, count, *items):
+        write_json(D + f"recipe/{result}.json", {"type": "minecraft:crafting_shapeless", "category": "misc", "ingredients": [{"item": v if ":" in v else "minecraft:" + v} for v in items], "result": {"id": M + result, "count": count}})
+    shaped("alchemy_cauldron", ["C C", "CSC", "CFC"], C="copper_ingot", S=M + "spirit_stone", F="campfire")
+    shaped("spirit_forge", ["III", "BSB", "BLB"], I="iron_ingot", B="bricks", S=M + "spirit_stone", L="lava_bucket")
+    shaped("formation_core", ["SAS", "AGA", "DDD"], S=M + "spirit_stone", A="amethyst_shard", G="gold_block", D="polished_deepslate")
+    for n, herb in (("fire", "fire_lily"), ("thunder", "moon_orchid"), ("shield", "jade_shoot"), ("escape", "cloud_ginseng")): shapeless(n + "_talisman", 2, "paper", "paper", "red_dye", M + herb, M + "spirit_stone")

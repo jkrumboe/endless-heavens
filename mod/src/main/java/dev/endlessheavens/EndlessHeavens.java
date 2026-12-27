@@ -6,7 +6,10 @@ import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.entity.MeditationSeat;
 import dev.endlessheavens.entity.QiProjectile;
 import dev.endlessheavens.entity.RogueCultivator;
+import dev.endlessheavens.block.FormationEntity;
+import dev.endlessheavens.entity.Merchant;
 import dev.endlessheavens.entity.SectMember;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.world.PlaceStructure;
@@ -74,6 +77,13 @@ public class EndlessHeavens {
             ENTITIES.register("sect_member", () -> EntityType.Builder.of(SectMember::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).build("sect_member"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Merchant>> MERCHANT =
+            ENTITIES.register("merchant", () -> EntityType.Builder.of(Merchant::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).build("merchant"));
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FormationEntity>> FORMATION =
+            BLOCK_ENTITIES.register("formation", () -> BlockEntityType.Builder.of(FormationEntity::new, ModBlocks.FORMATION_CORE.get()).build(null));
+
     public static final Map<SpiritBeast.Kind, DeferredHolder<EntityType<?>, EntityType<SpiritBeast>>> BEASTS = new EnumMap<>(SpiritBeast.Kind.class);
 
     static {
@@ -91,6 +101,7 @@ public class EndlessHeavens {
     public EndlessHeavens(IEventBus modBus, ModContainer container) {
         ATTACHMENTS.register(modBus);
         ENTITIES.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         STRUCTURES.register(modBus);
         PIECES.register(modBus);
         ModBlocks.BLOCKS.register(modBus);
@@ -106,6 +117,7 @@ public class EndlessHeavens {
 
     private static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(ROGUE_CULTIVATOR.get(), RogueCultivator.createAttributes().build());
+        event.put(MERCHANT.get(), Merchant.createAttributes().build());
         event.put(SECT_MEMBER.get(), SectMember.createAttributes().build());
         BEASTS.values().forEach(type -> event.put(type.get(), SpiritBeast.createAttributes().build()));
     }

@@ -2,6 +2,7 @@ package dev.endlessheavens.cultivation;
 
 import dev.endlessheavens.EndlessHeavens;
 import javax.annotation.Nullable;
+import dev.endlessheavens.block.FormationEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -40,7 +41,7 @@ public final class QiDensity {
             double distance = Math.sqrt(square(pos.getX() - vein.x) + square(pos.getZ() - vein.z));
             if (distance < VEIN_RADIUS) density += (float) ((0.8 + 0.5 * vein.grade) * (1 - distance / VEIN_RADIUS));
         }
-        return Math.max(0.3F, density);
+        return Math.max(0.3F, density) + FormationEntity.gatheredQi(level, pos);
     }
 
     /** The closest vein in the surrounding squares, or null where there are none. */

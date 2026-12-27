@@ -123,7 +123,7 @@ Each version is playable, and is tested by you before the next one starts.
 | **0.3 The Fist and the Sword** | Technique screen and slots, 6 more techniques, mastery, parry and dodge, light-body skill | Done |
 | **0.4 The Jianghu** | World type, 6 regions, spirit veins, towns, shrines, tombs, 4 spirit beasts | Done |
 | **0.5 The Sects** | 3 sects first, trials, ranks, missions, library, reputation, tournament | Done |
-| **0.6 Pills and Steel** | Alchemy, forging, talismans, formations, auction house | Crafting is a real second path to power |
+| **0.6 Pills and Steel** | Alchemy, forging, talismans, formations, auction house | Done |
 | **0.7 Golden Core** | Realm 4, flying sword, remaining sects, sect wars, first world's final boss, sealed gate | The Mortal World has an ending |
 | **0.8 The Spirit World** | Second world, realms 5 and 6, domains | The "I am an ant again" moment works |
 | **1.0** | Own sect, balance, guide book, multiplayer testing, release | Ready for CurseForge |

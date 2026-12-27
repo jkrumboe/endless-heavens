@@ -1,0 +1,91 @@
+package dev.endlessheavens.craft;
+
+import dev.endlessheavens.block.ModBlocks;
+import dev.endlessheavens.cultivation.Cultivation;
+import dev.endlessheavens.cultivation.CultivationLogic;
+import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.cultivation.SpiritRoot;
+import dev.endlessheavens.item.ModItems;
+import java.util.Locale;
+import java.util.function.Supplier;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/** Every pill: who can refine it, how hard that is, its poison, and what goes into the cauldron. */
+public enum Pill {
+    QI_GATHERING(0, 0, 2, () -> Cost.of(herb(0, 3), stones(1))),
+    HEALING(0, 0, 2, () -> Cost.of(herb(3, 2), herb(0, 2))),
+    CLEAR_MIND(0, 1, 0, () -> Cost.of(herb(1, 2), herb(0, 2))),
+    BODY_TEMPERING(0, 1, 6, () -> Cost.of(herb(2, 2), core(1))),
+    SPIRIT_ASCENT(1, 2, 12, () -> Cost.of(herb(2, 2), herb(5, 1), core(1))),
+    RAGING_BLOOD(1, 1, 8, () -> Cost.of(herb(4, 2), herb(5, 2))),
+    HEAVEN_WARD(0, 2, 5, () -> Cost.of(herb(3, 2), herb(1, 2), core(2), stones(4))),
+    MARROW_CLEANSING(2, 3, 20, () -> Cost.of(herb(0, 4), herb(1, 2), herb(2, 2), herb(3, 2), herb(4, 2), herb(5, 2), core(3), new ItemStack(Items.DIAMOND)));
+
+    private final int realm;
+    public final int difficulty;
+    public final float poison;
+    public final Supplier<Cost> cost;
+
+    Pill(int realm, int difficulty, float poison, Supplier<Cost> cost) {
+        this.realm = realm;
+        this.difficulty = difficulty;
+        this.poison = poison;
+        this.cost = cost;
+    }
+
+    private static ItemStack herb(int index, int count) { return new ItemStack(ModBlocks.HERBS.get(index).get(), count); }
+    private static ItemStack stones(int count) { return new ItemStack(ModItems.SPIRIT_STONE.get(), count); }
+    private static ItemStack core(int count) { return new ItemStack(ModItems.BEAST_CORE.get(), count); }
+
+    public Realm realm() { return Realm.byIndex(realm); }
+    public String id() { return name().toLowerCase(Locale.ROOT); }
+    public Component description() { return Component.translatable("pill.endlessheavens." + id()); }
+
+    public ItemStack stack(Quality quality, int count) {
+        ItemStack stack = new ItemStack(ModItems.PILLS.get(this).get(), count);
+        stack.set(ModItems.QUALITY.get(), quality);
+        return stack;
+    }
+
+    /** What happens when it is swallowed. */
+    public void apply(ServerPlayer p, Quality quality) {
+        Cultivation c = CultivationLogic.get(p);
+        float s = quality.strength;
+        switch (this) {
+            case QI_GATHERING -> c.setQi(c.qi() + c.maxQi() * 0.5F * s);
+            case HEALING -> {
+                p.heal(p.getMaxHealth() * 0.35F * s);
+                p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, (int) (200 * s), 0));
+            }
+            case CLEAR_MIND -> {
+                c.setDeviation(c.deviation() - 25 * s);
+                CultivationLogic.addInsight(p, 3 * s);
+            }
+            case BODY_TEMPERING -> CultivationLogic.addBody(p, 10 * s * (c.realm().ordinal() + 1));
+            case SPIRIT_ASCENT -> CultivationLogic.addProgress(p, c.requiredProgress() * 0.12F * s);
+            case RAGING_BLOOD -> {
+                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, (int) (1200 * s), s >= 1.4F ? 2 : 1));
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, (int) (1200 * s), 0));
+            }
+            case HEAVEN_WARD -> {
+                c.ward = Math.min(0.7F, 0.35F * s);
+                CultivationLogic.hint(p, "warded");
+            }
+            case MARROW_CLEANSING -> {
+                if (c.root() == SpiritRoot.NONE) break;
+                SpiritRoot before = c.root();
+                while (c.root() == before) c.setRoot(SpiritRoot.random(p.getRandom()));
+                CultivationLogic.applyBonuses(p);
+                p.sendSystemMessage(Component.translatable("message.endlessheavens.root", c.root().displayName()));
+            }
+        }
+        float poisoned = poison * quality.poison;
+        if (poisoned > 0) CultivationLogic.addDeviation(p, poisoned);
+        c.markChanged();
+    }
+}

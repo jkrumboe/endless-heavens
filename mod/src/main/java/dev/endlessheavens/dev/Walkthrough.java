@@ -12,7 +12,14 @@ import dev.endlessheavens.cultivation.Meridian;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.entity.RogueCultivator;
+import dev.endlessheavens.block.FormationEntity;
+import dev.endlessheavens.block.ModBlocks;
+import dev.endlessheavens.craft.Crafting;
+import dev.endlessheavens.craft.Minigame;
+import dev.endlessheavens.entity.Merchant;
 import dev.endlessheavens.entity.SectMember;
+import dev.endlessheavens.item.ModItems;
+import dev.endlessheavens.sect.Trading;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.network.Network;
 import dev.endlessheavens.sect.Sect;
@@ -125,6 +132,41 @@ final class Walkthrough {
         step(5, () -> shot(mc, "13_sect_tab"));
         step(15, () -> { mc.setScreen(null); server(mc, SectDialogues::letter); });
         step(5, () -> shot(mc, "14_letter"));
+        step(10, () -> { mc.setScreen(null); server(mc, p -> {
+            p.serverLevel().getEntitiesOfClass(SectMember.class, p.getBoundingBox().inflate(30)).forEach(SectMember::discard);
+            int x = 0;
+            for (var block : new net.minecraft.world.level.block.Block[] {ModBlocks.ALCHEMY_CAULDRON.get(), ModBlocks.SPIRIT_FORGE.get(), ModBlocks.FORMATION_CORE.get()}) {
+                p.serverLevel().setBlockAndUpdate(p.blockPosition().offset(2 - 2 * x++, 0, 3), block.defaultBlockState());
+            }
+            ((FormationEntity) p.serverLevel().getBlockEntity(p.blockPosition().offset(-2, 0, 3))).addStone();
+            Merchant m = EndlessHeavens.MERCHANT.get().create(p.serverLevel());
+            m.moveTo(p.getX() - 4, p.getY(), p.getZ() + 4);
+            m.finalizeSpawn(p.serverLevel(), p.serverLevel().getCurrentDifficultyAt(p.blockPosition()), MobSpawnType.EVENT, null);
+            p.serverLevel().addFreshEntity(m);
+            ModItems.WEAPONS.values().forEach(i -> p.getInventory().add(new net.minecraft.world.item.ItemStack(i.get())));
+            ModItems.TALISMANS.values().forEach(i -> p.getInventory().add(new net.minecraft.world.item.ItemStack(i.get(), 3)));
+            ModItems.PILLS.values().forEach(i -> p.getInventory().add(new net.minecraft.world.item.ItemStack(i.get(), 2)));
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(ModItems.SPIRIT_STONE.get(), 60));
+            p.getInventory().selected = 1;
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(1));
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.position().add(0, 0.3, 4));
+        }); });
+        step(30, () -> shot(mc, "15_stations"));
+        step(10, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+        step(5, () -> shot(mc, "16_items"));
+        step(10, () -> { mc.setScreen(null); server(mc, Crafting::openCauldron); });
+        step(5, () -> shot(mc, "17_cauldron"));
+        step(10, () -> Network.send(Network.Action.DIALOGUE, 1, 0));
+        step(5, () -> shot(mc, "18_pill"));
+        step(60, () -> server(mc, p -> Minigame.start(p, Minigame.Kind.FLAME, 1, net.minecraft.network.chat.Component.translatable("item.endlessheavens.healing_pill"), (q, s) -> { })));
+        step(5, () -> shot(mc, "19_flame"));
+        step(45, () -> server(mc, p -> Minigame.start(p, Minigame.Kind.TIMING, 1, net.minecraft.network.chat.Component.translatable("item.endlessheavens.spirit_sword"), (q, s) -> { })));
+        step(5, () -> shot(mc, "20_timing"));
+        step(10, () -> { mc.setScreen(null); server(mc, p -> p.serverLevel().getEntitiesOfClass(Merchant.class, p.getBoundingBox().inflate(30)).forEach(m -> Trading.talk(p, m))); });
+        step(5, () -> shot(mc, "21_shop"));
+        step(5, () -> { mc.setScreen(null); server(mc, p -> p.serverLevel().getEntitiesOfClass(Merchant.class, p.getBoundingBox().inflate(30)).forEach(m -> { m.setAuctioneer(true); Trading.talk(p, m); })); });
+        step(10, () -> Network.send(Network.Action.DIALOGUE, 0, 0));
+        step(5, () -> shot(mc, "22_auction"));
     }
 
     private static SectMember elder(ServerPlayer p, Sect sect) {

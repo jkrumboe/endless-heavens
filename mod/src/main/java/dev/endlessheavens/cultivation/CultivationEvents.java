@@ -2,6 +2,7 @@ package dev.endlessheavens.cultivation;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.craft.WeaponItem;
 import dev.endlessheavens.entity.CultivatorMob;
 import dev.endlessheavens.network.Network;
 import net.minecraft.commands.Commands;
@@ -109,6 +110,7 @@ public final class CultivationEvents {
             int above = Realm.of(victim).ordinal() - Realm.of(killer).ordinal();
             float factor = above < 0 ? 0.1F : 1 + above;
             Cultivation c = CultivationLogic.get(killer);
+            WeaponItem.feed(killer, factor * Math.min(4, 1 + victim.getMaxHealth() / 40));
             CultivationLogic.addProgress(killer, Math.min(victim.getMaxHealth() / 4, 40) * factor * c.manual().combatProgress);
             CultivationLogic.addInsight(killer, (above < 0 ? 0.2F : 1 + 5 * above) * (c.realm().ordinal() + 1));
         }

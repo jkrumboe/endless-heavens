@@ -8,7 +8,9 @@ import dev.endlessheavens.technique.Combat;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.technique.Techniques;
 import dev.endlessheavens.client.EndlessHeavensClient;
+import dev.endlessheavens.craft.Minigame;
 import dev.endlessheavens.sect.Dialogue;
+import net.minecraft.world.item.ItemStack;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
@@ -38,7 +40,7 @@ public final class Network {
     }
 
     /** What a key press or button asks for. The server decides whether it is allowed. */
-    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE }
+    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME }
 
     public record ActionPayload(int action, int a, int b) implements CustomPacketPayload {
         public static final Type<ActionPayload> TYPE = new Type<>(EndlessHeavens.id("action"));
@@ -50,19 +52,31 @@ public final class Network {
     }
 
     /** Server to client: one page of a conversation. "enabled" has one bit per answer. */
-    public record DialoguePayload(int speaker, Component name, Component text, List<Component> options, int enabled) implements CustomPacketPayload {
+    public record DialoguePayload(int speaker, Component name, Component text, List<Component> options, int enabled, List<ItemStack> icons) implements CustomPacketPayload {
         public static final Type<DialoguePayload> TYPE = new Type<>(EndlessHeavens.id("dialogue"));
         public static final StreamCodec<RegistryFriendlyByteBuf, DialoguePayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, DialoguePayload::speaker,
                 ComponentSerialization.STREAM_CODEC, DialoguePayload::name, ComponentSerialization.STREAM_CODEC, DialoguePayload::text,
-                ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(16)), DialoguePayload::options, ByteBufCodecs.VAR_INT, DialoguePayload::enabled, DialoguePayload::new);
+                ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(16)), DialoguePayload::options, ByteBufCodecs.VAR_INT, DialoguePayload::enabled,
+                ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list(16)), DialoguePayload::icons, DialoguePayload::new);
 
         @Override
         public Type<DialoguePayload> type() { return TYPE; }
     }
 
+    /** Server to client: starts a small skill game. */
+    public record MinigamePayload(int kind, int difficulty, Component title) implements CustomPacketPayload {
+        public static final Type<MinigamePayload> TYPE = new Type<>(EndlessHeavens.id("minigame"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, MinigamePayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, MinigamePayload::kind,
+                ByteBufCodecs.VAR_INT, MinigamePayload::difficulty, ComponentSerialization.STREAM_CODEC, MinigamePayload::title, MinigamePayload::new);
+
+        @Override
+        public Type<MinigamePayload> type() { return TYPE; }
+    }
+
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("4");
+        var registrar = event.registrar("5");
+        registrar.playToClient(MinigamePayload.TYPE, MinigamePayload.CODEC, (payload, context) -> EndlessHeavensClient.openMinigame(payload));
         registrar.playToClient(DialoguePayload.TYPE, DialoguePayload.CODEC, (payload, context) -> EndlessHeavensClient.openDialogue(payload));
         registrar.playToClient(SyncPayload.TYPE, SyncPayload.CODEC, (payload, context) -> {
             Cultivation received = Cultivation.load(payload.data);
@@ -84,6 +98,7 @@ public final class Network {
             case ASSIGN -> {
                 if (b >= 0 && b < Technique.values().length) CultivationLogic.get(player).assign(a, Technique.values()[b]);
             }
+            case MINIGAME -> Minigame.finish(player, a);
             case DIALOGUE -> Dialogue.choose(player, a);
             case BREAKTHROUGH -> CultivationLogic.tryBreakthrough(player);
             case OPEN_MERIDIAN -> {

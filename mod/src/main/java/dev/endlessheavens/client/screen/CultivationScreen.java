@@ -361,7 +361,7 @@ public class CultivationScreen extends Screen {
 
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 10;
+    private static final int GUIDE_PAGES = 13;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);

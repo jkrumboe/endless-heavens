@@ -58,6 +58,7 @@ def skin(name, robe, trim, sash, hair, face=(232, 190, 156), eyes=(40, 30, 40), 
 
 def run():
     WHITE = (232, 232, 236)
+    skin("merchant", (196, 140, 40), (110, 30, 36), (110, 30, 36), (60, 44, 34), beard=(70, 52, 40), seed=9)
     skin("azure_cloud", (196, 222, 242), (62, 116, 184), (62, 116, 184), (34, 28, 34))
     skin("azure_cloud_elder", (236, 242, 248), (66, 128, 200), (214, 176, 84), WHITE, beard=WHITE, seed=2)
     skin("thousand_shadows", (58, 50, 82), (128, 98, 184), (30, 26, 42), (26, 22, 34), mask=(36, 32, 50), eyes=(150, 90, 220), seed=3)

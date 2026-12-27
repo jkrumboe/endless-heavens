@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "kind=gathering,lit=false": {
+      "model": "endlessheavens:block/formation_gathering"
+    },
+    "kind=gathering,lit=true": {
+      "model": "endlessheavens:block/formation_gathering_on"
+    },
+    "kind=protection,lit=false": {
+      "model": "endlessheavens:block/formation_protection"
+    },
+    "kind=protection,lit=true": {
+      "model": "endlessheavens:block/formation_protection_on"
+    },
+    "kind=killing,lit=false": {
+      "model": "endlessheavens:block/formation_killing"
+    },
+    "kind=killing,lit=true": {
+      "model": "endlessheavens:block/formation_killing_on"
+    }
+  }
+}

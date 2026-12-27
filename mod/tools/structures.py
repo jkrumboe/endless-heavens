@@ -98,17 +98,17 @@ def town():
         for x, z in ((x1 + 2, z2 - 1), (x2 - 2, z2 - 1), (x2 - 2, z1 + 2)): table(h, x, y, z)
         h.mob(x1 + 2, y, z1, "villager"); h.mob(x2 - 4, y, z1 + 3, "villager")
     def smith(h, x1, y, z1, x2, z2):
-        h.set(x1, y, z1, "blast_furnace", facing="south", lit="false"); h.set(x1 + 1, y, z1, "anvil", facing="north"); h.set(x2, y, z1, "smithing_table"); h.set(x2 - 1, y, z1, "grindstone", face="floor", facing="south")
+        h.set(x1, y, z1, "blast_furnace", facing="south", lit="false"); h.set(x1 + 1, y, z1, "endlessheavens:spirit_forge"); h.set(x2, y, z1, "smithing_table"); h.set(x2 - 1, y, z1, "grindstone", face="floor", facing="south")
         h.set(x1, y, z2, "lava_cauldron"); h.chest(x2, y, z2 - 1, "smith", "west"); h.mob(x1 + 2, y, z1 + 1, "villager")
     def herbs(h, x1, y, z1, x2, z2):
-        h.set(x1, y, z1, "brewing_stand", has_bottle_0="false", has_bottle_1="false", has_bottle_2="false"); h.set(x2, y, z1, "composter", level="3"); h.set(x1 + 1, y, z1, "bookshelf"); h.set(x2 - 1, y, z1, "lectern", facing="south", has_book="false", powered="false")
+        h.set(x1, y, z1, "endlessheavens:alchemy_cauldron"); h.set(x2, y, z1, "composter", level="3"); h.set(x1 + 1, y, z1, "bookshelf"); h.set(x2 - 1, y, z1, "lectern", facing="south", has_book="false", powered="false")
         h.chest(x1, y, z2 - 1, "herbalist", "east"); h.mob(x1 + 2, y, z1 + 1, "villager")
     def auction(h, x1, y, z1, x2, z2):
         h.fill(x1 + 2, y, z1 + 1, x2 - 2, y, z1 + 2, "dark_oak_slab", type="top", waterlogged="false"); h.set((x1 + x2) // 2, y + 1, z1 + 2, "lectern", facing="south", has_book="false", powered="false")
         for z in range(z1 + 5, z2 - 1, 2):
             for x in range(x1 + 1, x2, 2):
                 if x != (x1 + x2) // 2: h.stairs(x, y, z, "dark_oak_stairs", "south")
-        h.fill((x1 + x2) // 2, y, z1 + 3, (x1 + x2) // 2, y, z2, "red_carpet"); h.chest(x1, y, z1, "auction"); h.chest(x2, y, z1, "auction")
+        h.fill((x1 + x2) // 2, y, z1 + 3, (x1 + x2) // 2, y, z2, "red_carpet"); h.chest(x1, y, z1, "auction"); h.chest(x2, y, z1, "auction"); h.mob((x1 + x2) // 2, y, z1, M + "merchant", Auctioneer=1)
     b.paste(hall(13, 12, TOWN, 5, upper=(3, 3), furnish=auction), 1, 0, 1)            # north west: auction house
     b.paste(hall(13, 10, TOWN, 4, upper=(3, 3), furnish=inn), 28, 0, 3)               # north east: inn
     b.paste(house(7, 7, smith), 1, 0, 26, 2); b.paste(house(7, 6, home), 1, 0, 36); b.paste(house(7, 6, herbs), 12 - 2, 0, 28)
@@ -123,7 +123,7 @@ def town():
     for x, z in ((20, 5), (26, 5), (20, 13), (26, 13), (20, 33), (26, 33), (20, 41), (26, 41), (5, 20), (13, 20), (33, 20), (41, 20), (5, 26), (41, 26), (13, 26), (33, 26)): lamp_post(b, x, z)
     for x, z in ((17, 40), (17, 36), (42, 28), (43, 43), (42, 15), (19, 9)): cherry(b, x, z)
     b.paste(gate(TOWN, 9), 23 - 7, 0, 42); b.paste(gate(TOWN, 9), 23 - 7, 0, 0)
-    b.mob(23, 1, 30, "iron_golem"); b.mob(20, 1, 31, "villager")
+    b.mob(23, 1, 30, "iron_golem"); b.mob(20, 1, 31, "villager"); b.mob(18, 1, 19, M + "merchant"); b.mob(28, 1, 27, M + "merchant")
     return b
 
 # --- Sects -------------------------------------------------------------------------------------
@@ -326,14 +326,14 @@ def pool(lo, hi, *entries): return {"rolls": {"type": "minecraft:uniform", "min"
 STONE = lambda w, a, b: entry(M + "spirit_stone", w, a, b)
 HERB = lambda n, w, a, b: entry(M + n, w, a, b)
 LOOT = {
-    "shrine": [pool(2, 4, STONE(4, 1, 4), HERB("spirit_grass", 4, 1, 4), entry("bread", 3, 1, 4), entry("red_candle", 2, 1, 3), entry("golden_apple", 1)), pool(1, 1, entry("paper", 6, 1, 3), *scrolls(1, "sword_wave", "iron_body"), *manuals(1, "flowing_river"))],
+    "shrine": [pool(2, 4, STONE(4, 1, 4), HERB("spirit_grass", 4, 1, 4), entry("bread", 3, 1, 4), entry("red_candle", 2, 1, 3), entry("golden_apple", 1), entry(M + "healing_pill", 1, 1, 2)), pool(1, 1, entry("paper", 6, 1, 3), *scrolls(1, "sword_wave", "iron_body"), *manuals(1, "flowing_river"))],
     "town": [pool(2, 4, entry("bread", 4, 1, 5), entry("cooked_porkchop", 3, 1, 3), entry("emerald", 2, 1, 4), entry("rice" if False else "wheat", 3, 2, 8), STONE(1, 1, 2), entry("paper", 2, 1, 4)), pool(1, 1, entry("paper", 4), entry(M + "sect_letter", 1))],
     "smith": [pool(3, 5, entry("iron_ingot", 5, 1, 5), entry("iron_sword", 2), entry("iron_chestplate", 1), entry("coal", 4, 2, 8), entry("gold_ingot", 2, 1, 3), entry("diamond", 1))],
-    "herbalist": [pool(3, 5, HERB("spirit_grass", 5, 2, 6), HERB("moon_orchid", 3, 1, 3), HERB("cloud_ginseng", 2, 1, 2), HERB("jade_shoot", 2, 1, 2), entry("glass_bottle", 3, 1, 4))],
+    "herbalist": [pool(3, 5, HERB("spirit_grass", 5, 2, 6), HERB("moon_orchid", 3, 1, 3), HERB("cloud_ginseng", 2, 1, 2), HERB("jade_shoot", 2, 1, 2), entry("glass_bottle", 3, 1, 4), entry(M + "healing_pill", 2, 1, 2), entry(M + "qi_gathering_pill", 2, 1, 2))],
     "auction": [pool(1, 3, STONE(4, 4, 12), entry("emerald", 3, 3, 9), entry("diamond", 1, 1, 2)), pool(1, 1, entry("paper", 5), *scrolls(1, "needle_rain", "dragon_uppercut", "petal_blades"), *manuals(1, "blazing_sun", "stone_body"))],
-    "sect_library": [pool(2, 4, STONE(4, 1, 4), entry("book", 4, 1, 3), entry("paper", 3, 2, 6), HERB("spirit_grass", 3, 1, 3), entry("experience_bottle", 1, 1, 3))],
-    "bandit": [pool(3, 5, entry("iron_ingot", 3, 2, 6), entry("emerald", 3, 1, 6), STONE(3, 2, 6), entry("cooked_beef", 3, 2, 5), entry("arrow", 2, 4, 16)), pool(1, 1, entry("iron_axe", 2), *scrolls(1, "sword_wave", "dragon_uppercut", "needle_rain"), *manuals(1, "crimson_battle", "blazing_sun"))],
-    "tomb": [pool(2, 4, STONE(5, 3, 9), entry("bone", 3, 2, 6), entry("gold_ingot", 3, 2, 6), entry("diamond", 1, 1, 3), entry(M + "beast_core", 2, 1, 2)), pool(1, 1, *scrolls(2, "petal_blades", "lions_roar", "dragon_uppercut"), *manuals(2, "stone_body", "flowing_river", "crimson_battle"), *manuals(1, "heaven_swallowing"), entry("paper", 4))],
+    "sect_library": [pool(2, 4, STONE(4, 1, 4), entry("book", 4, 1, 3), entry("paper", 3, 2, 6), HERB("spirit_grass", 3, 1, 3), entry("experience_bottle", 1, 1, 3), entry(M + "clear_mind_pill", 2, 1, 2), entry(M + "shield_talisman", 2, 1, 2))],
+    "bandit": [pool(3, 5, entry("iron_ingot", 3, 2, 6), entry("emerald", 3, 1, 6), STONE(3, 2, 6), entry("cooked_beef", 3, 2, 5), entry("arrow", 2, 4, 16), entry(M + "fire_talisman", 2, 1, 3), entry(M + "raging_blood_pill", 1)), pool(1, 1, entry("iron_axe", 2), *scrolls(1, "sword_wave", "dragon_uppercut", "needle_rain"), *manuals(1, "crimson_battle", "blazing_sun"))],
+    "tomb": [pool(2, 4, STONE(5, 3, 9), entry("bone", 3, 2, 6), entry("gold_ingot", 3, 2, 6), entry("diamond", 1, 1, 3), entry(M + "beast_core", 2, 1, 2), entry(M + "spirit_ascent_pill", 1), entry(M + "thunder_talisman", 2, 1, 2)), pool(1, 1, *scrolls(2, "petal_blades", "lions_roar", "dragon_uppercut"), *manuals(2, "stone_body", "flowing_river", "crimson_battle"), *manuals(1, "heaven_swallowing"), entry("paper", 4))],
     "battlefield": [pool(2, 4, entry("iron_nugget", 4, 4, 12), entry("iron_sword", 2), STONE(3, 2, 5), HERB("fire_lily", 2, 1, 2), entry("netherite_scrap", 1))],
 }
 

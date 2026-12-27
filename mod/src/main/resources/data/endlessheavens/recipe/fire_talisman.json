@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:red_dye"
+    },
+    {
+      "item": "endlessheavens:fire_lily"
+    },
+    {
+      "item": "endlessheavens:spirit_stone"
+    }
+  ],
+  "result": {
+    "id": "endlessheavens:fire_talisman",
+    "count": 2
+  }
+}

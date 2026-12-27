@@ -23,6 +23,9 @@ public final class Standing {
     @Nullable public BlockPos tracked;
     public String trackedName = "";
     public boolean hasLetter;
+    /** How many auction lots were called today. */
+    public long auctionDay = -1;
+    public int lots;
 
     // Not saved: a duel or trial ends when the player leaves.
     @Nullable public Duel duel;
@@ -53,6 +56,8 @@ public final class Standing {
         tag.putLong("lastStipend", lastStipend);
         tag.putLong("lastTournament", lastTournament);
         tag.putBoolean("hasLetter", hasLetter);
+        tag.putLong("auctionDay", auctionDay);
+        tag.putInt("lots", lots);
         if (mission != null) tag.put("mission", mission.save());
         CompoundTag rep = new CompoundTag();
         reputation.forEach((s, v) -> rep.putInt(s.getSerializedName(), v));
@@ -73,6 +78,8 @@ public final class Standing {
         s.missionsDone = tag.getInt("missionsDone");
         if (tag.contains("lastStipend")) s.lastStipend = tag.getLong("lastStipend");
         if (tag.contains("lastTournament")) s.lastTournament = tag.getLong("lastTournament");
+        if (tag.contains("auctionDay")) s.auctionDay = tag.getLong("auctionDay");
+        s.lots = tag.getInt("lots");
         s.hasLetter = tag.getBoolean("hasLetter");
         if (tag.contains("mission")) s.mission = Mission.load(tag.getCompound("mission"));
         CompoundTag rep = tag.getCompound("reputation");

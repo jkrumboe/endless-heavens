@@ -11,9 +11,9 @@ import net.minecraft.world.entity.LivingEntity;
 public class DialogueScreen extends Screen {
     /** The portrait shows no name tag. */
     public static boolean drawingPortrait;
-    private static final int W = 300, ROW = 17;
+    private static final int W = 300;
     private final Network.DialoguePayload page;
-    private int left, top, h, textHeight;
+    private int left, top, h, textHeight, row;
 
     public DialogueScreen(Network.DialoguePayload page) {
         super(page.name());
@@ -29,12 +29,13 @@ public class DialogueScreen extends Screen {
     @Override
     protected void init() {
         left = (width - W) / 2;
-        textHeight = Math.max(speaker() == null ? 20 : 56, font.split(page.text(), W - textX() - 12).size() * 10);
-        h = 34 + textHeight + page.options().size() * ROW + 6;
+        textHeight = Math.max(speaker() == null ? 20 : 56, font.split(page.text(), W - textX() - 12).size() * 10 + 2);
+        row = Math.clamp((height - 44 - textHeight) / Math.max(1, page.options().size()), 12, 19);
+        h = 34 + textHeight + page.options().size() * row + 6;
         top = (height - h) / 2;
         for (int i = 0; i < page.options().size(); i++) {
             int index = i;
-            InkButton b = addRenderableWidget(new InkButton(left + 10, top + 34 + textHeight + i * ROW, W - 20, ROW - 2, page.options().get(i), () -> {
+            InkButton b = addRenderableWidget(new InkButton(left + 10, top + 34 + textHeight + i * row, W - 20, row - 2, page.options().get(i), () -> {
                 Minecraft.getInstance().setScreen(null); // the server sends the next page, if there is one
                 Network.send(Network.Action.DIALOGUE, index, 0);
             }));
@@ -58,7 +59,18 @@ public class DialogueScreen extends Screen {
             drawingPortrait = false;
         }
         g.drawString(font, title, left + textX(), top + 12, Ui.GOLD);
+        for (int i = 0; i < page.icons().size(); i++) {
+            var icon = page.icons().get(i);
+            int y = top + 34 + textHeight + i * row;
+            if (icon.isEmpty()) continue;
+            g.renderItem(icon, left + 13, y);
+            g.renderItemDecorations(font, icon, left + 13, y);
+        }
         Ui.paragraph(g, page.text(), left + textX(), top + 27, W - textX() - 12, Ui.TEXT);
+        int over = (mouseY - top - 34 - textHeight) / row;
+        if (mouseX > left + 10 && mouseX < left + 40 && mouseY > top + 34 + textHeight && over < page.icons().size() && !page.icons().get(over).isEmpty()) {
+            g.renderTooltip(font, page.icons().get(over), mouseX, mouseY);
+        }
     }
 
     @Override

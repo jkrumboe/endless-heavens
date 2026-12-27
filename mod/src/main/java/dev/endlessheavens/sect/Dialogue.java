@@ -10,6 +10,7 @@ import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 /** Conversations. The server keeps the page, the client only shows it and says which answer was picked. */
 public final class Dialogue {
@@ -18,7 +19,7 @@ public final class Dialogue {
     private Dialogue() {}
 
     /** The action returns the next page, or null to end the conversation. */
-    public record Option(Component text, boolean enabled, Function<ServerPlayer, Page> action) {}
+    public record Option(Component text, boolean enabled, ItemStack icon, Function<ServerPlayer, Page> action) {}
 
     public static final class Page {
         final Component text;
@@ -30,7 +31,12 @@ public final class Dialogue {
         public static Page of(String key, Object... args) { return new Page(Component.translatable("dialogue.endlessheavens." + key, args)); }
 
         public Page option(Component text, boolean enabled, Function<ServerPlayer, Page> action) {
-            options.add(new Option(text, enabled, action));
+            return option(text, enabled, ItemStack.EMPTY, action);
+        }
+
+        /** With an item in front, whose tooltip can be read. */
+        public Page option(Component text, boolean enabled, ItemStack icon, Function<ServerPlayer, Page> action) {
+            options.add(new Option(text, enabled, icon, action));
             return this;
         }
 
@@ -49,7 +55,7 @@ public final class Dialogue {
         int enabled = 0;
         for (int i = 0; i < page.options.size(); i++) if (page.options.get(i).enabled) enabled |= 1 << i;
         Network.send(player, new Network.DialoguePayload(speaker == null ? -1 : speaker.getId(), name, page.text,
-                page.options.stream().map(Option::text).toList(), enabled));
+                page.options.stream().map(Option::text).toList(), enabled, page.options.stream().map(Option::icon).toList()));
     }
 
     public static void choose(ServerPlayer player, int index) {

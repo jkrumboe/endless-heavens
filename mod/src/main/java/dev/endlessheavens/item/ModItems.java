@@ -4,6 +4,15 @@ import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Manual;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.technique.Technique;
+import dev.endlessheavens.craft.Pill;
+import dev.endlessheavens.craft.PillItem;
+import dev.endlessheavens.craft.Quality;
+import dev.endlessheavens.craft.TalismanItem;
+import dev.endlessheavens.craft.WeaponItem;
+import dev.endlessheavens.craft.WeaponSoul;
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -44,9 +53,19 @@ public final class ModItems {
     public static final DeferredItem<QiItem> SPIRIT_STONE = ITEMS.registerItem("spirit_stone", p -> new QiItem(p, 80, 0, 0));
     public static final DeferredItem<QiItem> BEAST_CORE = ITEMS.registerItem("beast_core", p -> new QiItem(p, 60, 15, 12));
     public static final DeferredItem<SectLetterItem> SECT_LETTER = ITEMS.registerItem("sect_letter", SectLetterItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Quality>> QUALITY =
+            COMPONENTS.registerComponentType("quality", b -> b.persistent(Quality.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(Quality.CODEC)));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<WeaponSoul>> SOUL =
+            COMPONENTS.registerComponentType("weapon_soul", b -> b.persistent(WeaponSoul.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(WeaponSoul.CODEC)));
+    public static final Map<Pill, DeferredItem<PillItem>> PILLS = new EnumMap<>(Pill.class);
+    public static final Map<TalismanItem.Kind, DeferredItem<TalismanItem>> TALISMANS = new EnumMap<>(TalismanItem.Kind.class);
+    public static final Map<WeaponItem.Kind, DeferredItem<WeaponItem>> WEAPONS = new EnumMap<>(WeaponItem.Kind.class);
     public static final TagKey<Item> HERBS = TagKey.create(Registries.ITEM, EndlessHeavens.id("herbs"));
 
     static {
+        for (Pill pill : Pill.values()) PILLS.put(pill, ITEMS.registerItem(pill.id() + "_pill", p -> new PillItem(p, pill), new Item.Properties().stacksTo(16)));
+        for (TalismanItem.Kind kind : TalismanItem.Kind.values()) TALISMANS.put(kind, ITEMS.registerItem(kind.id(), p -> new TalismanItem(p, kind), new Item.Properties().stacksTo(16)));
+        for (WeaponItem.Kind kind : WeaponItem.Kind.values()) WEAPONS.put(kind, ITEMS.registerItem("spirit_" + kind.name().toLowerCase(Locale.ROOT), p -> new WeaponItem(p, kind)));
         int[][] eggs = {{0xF4EFE6, 0xE8743A}, {0xDDE4E8, 0x3A4654}, {0x6B5140, 0x9AA3AD}, {0x3F9C8C, 0xE8C860}};
         for (SpiritBeast.Kind kind : SpiritBeast.Kind.values()) {
             int[] colors = eggs[kind.ordinal()];

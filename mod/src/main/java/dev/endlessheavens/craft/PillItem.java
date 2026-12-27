@@ -1,0 +1,49 @@
+package dev.endlessheavens.craft;
+
+import dev.endlessheavens.item.ModItems;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+
+public class PillItem extends Item {
+    private final Pill pill;
+
+    public PillItem(Properties properties, Pill pill) {
+        super(properties);
+        this.pill = pill;
+    }
+
+    private static Quality quality(ItemStack stack) { return stack.getOrDefault(ModItems.QUALITY.get(), Quality.COMMON); }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
+        ItemStack stack = user.getItemInHand(hand);
+        if (user instanceof ServerPlayer p) {
+            pill.apply(p, quality(stack));
+            stack.consume(1, p);
+            ModItems.PILLS.values().forEach(i -> p.getCooldowns().addCooldown(i.get(), 100)); // one pill at a time
+            level.playSound(null, p.blockPosition(), SoundEvents.PLAYER_BURP, p.getSoundSource(), 0.6F, 1.4F);
+        }
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    @Override
+    public boolean isFoil(ItemStack stack) { return quality(stack) == Quality.HEAVENLY; }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        Quality q = quality(stack);
+        lines.add(q.displayName());
+        lines.add(pill.description().copy().withStyle(ChatFormatting.GRAY));
+        if (pill.poison * q.poison > 0) lines.add(Component.translatable("tooltip.endlessheavens.deviation", Math.round(pill.poison * q.poison)).withStyle(ChatFormatting.RED));
+    }
+}

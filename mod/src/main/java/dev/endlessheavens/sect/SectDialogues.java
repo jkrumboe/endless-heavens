@@ -1,10 +1,13 @@
 package dev.endlessheavens.sect;
 
+import dev.endlessheavens.craft.Pill;
+import dev.endlessheavens.craft.Quality;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.sect.Dialogue.Page;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 /** What the people of the sects say. */
 public final class SectDialogues {
@@ -78,6 +81,7 @@ public final class SectDialogues {
             return start(q, npc);
         });
         page.option("option.library", q -> library(q, npc));
+        page.option("option.pill_hall", q -> pillHall(q, npc));
         String problem = SectLogic.promotionProblem(p);
         if (!"highest".equals(problem)) {
             Rank next = s.rank.next();
@@ -125,9 +129,29 @@ public final class SectDialogues {
             boolean ranked = s.rank.ordinal() >= l.rank();
             Component label = known ? text("option.known", l.displayName()) : ranked ? text("option.buy", l.displayName(), l.cost())
                     : text("option.locked", l.displayName(), Rank.values()[l.rank()].displayName());
-            page.option(label, !known && ranked && s.contribution >= l.cost(), q -> {
+            page.option(label, !known && ranked && s.contribution >= l.cost(), l.asItem(), q -> {
                 SectLogic.buy(q, l);
                 return library(q, npc);
+            });
+        }
+        return page.option("option.back", q -> start(q, npc));
+    }
+
+    private static Page pillHall(ServerPlayer p, SectMember npc) {
+        Standing s = SectLogic.get(p);
+        Page page = Page.of("elder.pill_hall", s.contribution);
+        Pill[] pills = {Pill.HEALING, Pill.QI_GATHERING, Pill.CLEAR_MIND, Pill.BODY_TEMPERING, Pill.HEAVEN_WARD};
+        int[] prices = {12, 12, 15, 20, 45};
+        for (int i = 0; i < pills.length; i++) {
+            ItemStack stack = pills[i].stack(s.rank == Rank.CORE ? Quality.FINE : Quality.COMMON, 1);
+            int price = prices[i];
+            page.option(text("option.buy", stack.getHoverName(), price), s.contribution >= price, stack, q -> {
+                if (s.contribution >= price) {
+                    s.contribution -= price;
+                    CultivationLogic.get(q).markChanged();
+                    SectLogic.give(q, stack.copy());
+                }
+                return pillHall(q, npc);
             });
         }
         return page.option("option.back", q -> start(q, npc));

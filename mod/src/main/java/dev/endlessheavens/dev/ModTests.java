@@ -14,7 +14,19 @@ import dev.endlessheavens.cultivation.Stat;
 import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.entity.RogueCultivator;
 import dev.endlessheavens.entity.SpiritBeast;
+import dev.endlessheavens.block.FormationBlock;
+import dev.endlessheavens.block.FormationEntity;
+import dev.endlessheavens.craft.Crafting;
+import dev.endlessheavens.craft.Minigame;
+import dev.endlessheavens.craft.Pill;
+import dev.endlessheavens.craft.Quality;
+import dev.endlessheavens.craft.TalismanItem;
+import dev.endlessheavens.craft.WeaponItem;
+import dev.endlessheavens.entity.Merchant;
 import dev.endlessheavens.entity.SectMember;
+import dev.endlessheavens.sect.Trading;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.sect.Dialogue;
 import dev.endlessheavens.sect.Mission;
@@ -40,7 +52,6 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -717,6 +728,131 @@ public class ModTests {
             else h.assertTrue(p.getZ() > zombie.getZ(), "should stand behind the target");
             zombie.discard();
         }
+        done(h, p);
+    }
+
+    // --- 0.6: crafting and trade ---
+
+    @GameTest(template = ARENA)
+    public static void refiningAPill(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        Crafting.openCauldron(p);
+        Dialogue.choose(p, Pill.HEALING.ordinal());
+        h.assertFalse(Dialogue.options(p).getFirst().enabled(), "refining without herbs");
+        Pill.HEALING.cost.get().items().forEach(s -> p.getInventory().add(s.copy()));
+        Crafting.openCauldron(p);
+        Dialogue.choose(p, Pill.HEALING.ordinal());
+        answer(h, p, "option.refine");
+        h.assertFalse(Pill.HEALING.cost.get().has(p), "the herbs should be used up");
+        h.runAfterDelay(45, () -> {
+            Minigame.finish(p, 100);
+            Item item = ModItems.PILLS.get(Pill.HEALING).get();
+            h.assertValueEqual(p.getInventory().countItem(item), 3, "heavenly pills");
+            Minigame.finish(p, 100); // a second report must not give anything
+            h.assertValueEqual(p.getInventory().countItem(item), 3, "pills after a second report");
+            p.setHealth(4);
+            Pill.HEALING.apply(p, Quality.HEAVENLY);
+            h.assertTrue(p.getHealth() > 10 && CultivationLogic.get(p).deviation() == 0, "a heavenly pill heals without poison");
+            Pill.HEAVEN_WARD.apply(p, Quality.COMMON);
+            h.assertTrue(CultivationLogic.get(p).ward > 0.3F && CultivationLogic.get(p).deviation() > 0, "ward and poison");
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA)
+    public static void everyPillWorks(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        CultivationLogic.advance(p, Realm.QI_AWAKENING, 0);
+        var root = CultivationLogic.get(p).root();
+        for (Pill pill : Pill.values()) for (Quality q : Quality.values()) pill.apply(p, q);
+        h.assertTrue(p.isAlive() && CultivationLogic.get(p).body() > 0 && CultivationLogic.get(p).progress() > 0 && root != null, "pills had no effect");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void weaponsGrow(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        ItemStack sword = new ItemStack(ModItems.WEAPONS.get(WeaponItem.Kind.SWORD).get());
+        p.setItemInHand(InteractionHand.MAIN_HAND, sword);
+        double before = WeaponItem.techniqueBonus(sword);
+        WeaponItem.feed(p, 500);
+        h.assertTrue(WeaponItem.soul(sword).isRipe() && WeaponItem.soul(sword).level() == 3, "should be ripe at level 3, is " + WeaponItem.soul(sword).level());
+        h.assertTrue(WeaponItem.techniqueBonus(sword) > before, "technique bonus should grow");
+        for (int i = 0; i < 3; i++) {
+            sword.set(ModItems.SOUL.get(), WeaponItem.soul(sword).upgrade(1));
+            WeaponItem.feed(p, 500);
+        }
+        h.assertTrue(WeaponItem.soul(sword).isAwake(), "a heaven grade weapon should awaken");
+        h.assertFalse(sword.isDamageableItem(), "spirit weapons never break");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+        for (int i = 0; i < 30; i++) sword.getItem().hurtEnemy(sword, zombie, p); // the spirit strikes now and then
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void formationsWork(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        BlockPos at = new BlockPos(4, 2, 4);
+        h.setBlock(at, ModBlocks.FORMATION_CORE.get());
+        var core = (FormationEntity) h.getBlockEntity(at);
+        float thin = QiDensity.at(h.getLevel(), h.absolutePos(at));
+        core.addStone();
+        Zombie[] zombie = new Zombie[1];
+        h.runAfterDelay(45, () -> {
+            h.assertTrue(QiDensity.at(h.getLevel(), h.absolutePos(at)) > thin + 0.5F, "Qi should gather");
+            h.setBlock(at, h.getBlockState(at).setValue(FormationBlock.KIND, FormationBlock.Kind.KILLING));
+            zombie[0] = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(6, 2, 6));
+        });
+        h.runAfterDelay(130, () -> {
+            h.assertTrue(!zombie[0].isAlive() || zombie[0].getHealth() < zombie[0].getMaxHealth(), "the killing formation should hurt monsters");
+            h.assertTrue(p.getHealth() == p.getMaxHealth(), "but not players");
+            h.assertTrue(QiDensity.at(h.getLevel(), h.absolutePos(at)) < thin + 0.1F, "Qi should be back to normal");
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA)
+    public static void tradingWithStones(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        Merchant m = h.spawn(EndlessHeavens.MERCHANT.get(), new BlockPos(4, 2, 4));
+        Item stone = ModItems.SPIRIT_STONE.get();
+        p.getInventory().add(new ItemStack(stone, 64));
+        Trading.talk(p, m);
+        ItemStack goods = Dialogue.options(p).getFirst().icon();
+        Dialogue.choose(p, 0);
+        h.assertTrue(p.getInventory().countItem(goods.getItem()) >= goods.getCount() && p.getInventory().countItem(stone) < 64, "nothing bought");
+        p.getInventory().clearContent();
+        p.getInventory().add(new ItemStack(ModItems.BEAST_CORE.get(), 3));
+        Trading.talk(p, m);
+        answer(h, p, "option.sell");
+        answer(h, p, "option.sell_for");
+        h.assertTrue(p.getInventory().countItem(stone) == 2 && p.getInventory().countItem(ModItems.BEAST_CORE.get()) == 2, "sale went wrong");
+        h.assertFalse(m.hurt(h.getLevel().damageSources().playerAttack(p), 50), "merchants are protected");
+
+        m.setAuctioneer(true);
+        for (int lot = 0; lot < 3; lot++) {
+            p.getInventory().clearContent();
+            for (int i = 0; i < 10; i++) p.getInventory().add(new ItemStack(stone, 64));
+            Trading.talk(p, m);
+            answer(h, p, "option.next_lot");
+            for (int bids = 0; bids < 200 && Dialogue.options(p).size() > 1; bids++) Dialogue.choose(p, 0);
+            h.assertTrue(p.getInventory().countItem(stone) < 640 && p.getInventory().items.stream().anyMatch(s -> !s.isEmpty() && !s.is(stone)), "the lot was not won");
+        }
+        Trading.talk(p, m);
+        h.assertTrue(Dialogue.options(p).size() == 1, "only three lots a day");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void talismansWork(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        for (TalismanItem.Kind kind : TalismanItem.Kind.values()) {
+            if (kind == TalismanItem.Kind.ESCAPE) continue; // would leave the arena
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.TALISMANS.get(kind).get()));
+            p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            h.assertTrue(p.getMainHandItem().isEmpty(), kind + " was not used");
+        }
+        h.assertTrue(p.hasEffect(net.minecraft.world.effect.MobEffects.ABSORPTION), "no shield");
         done(h, p);
     }
 }
