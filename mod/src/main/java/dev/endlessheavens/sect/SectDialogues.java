@@ -6,6 +6,7 @@ import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.world.Gate;
+import dev.endlessheavens.world.SpiritWorld;
 import dev.endlessheavens.sect.Dialogue.Page;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -183,21 +184,23 @@ public final class SectDialogues {
             String problem = CultivationLogic.breakthroughProblem(CultivationLogic.get(q));
             return new Page(Component.translatable("message.endlessheavens." + (problem == null ? "ready" : problem))).option("option.back", r -> start(r, npc)).leave();
         });
-        if (CultivationLogic.get(p).realm().ordinal() >= Realm.GOLDEN_CORE.ordinal()) page.option("option.gate", q -> Page.of(Gate.track(q) ? "master.gate" : "letter.nothing").leave());
+        if (CultivationLogic.get(p).realm().ordinal() >= Realm.GOLDEN_CORE.ordinal() && !SpiritWorld.is(p.level())) page.option("option.gate", q -> Page.of(Gate.track(q) ? "master.gate" : "letter.nothing").leave());
         return page.leave();
     }
 
     // --- The letter that points the way ---
 
     public static void letter(ServerPlayer p) {
-        Page page = Page.of("letter");
+        Page page = Page.of(SpiritWorld.is(p.level()) ? "letter.above" : "letter");
+        boolean above = SpiritWorld.is(p.level());
         for (Sect sect : Sect.values()) {
+            if (sect.isAbove() != above) continue;
             page.option(text("option.seek", sect.displayName(), text(sect.getSerializedName() + ".style")), true, q -> {
                 if (SectLogic.home(q, sect)) return Page.of("letter.tracking", sect.displayName()).leave();
                 return Page.of("letter.nothing").option("option.back", r -> { letter(r); return null; }).leave();
             });
         }
-        if (CultivationLogic.get(p).realm().ordinal() >= Realm.GOLDEN_CORE.ordinal()) page.option("option.seek_gate", q -> Page.of(Gate.track(q) ? "letter.gate" : "letter.nothing").leave());
+        if (!above && CultivationLogic.get(p).realm().ordinal() >= Realm.GOLDEN_CORE.ordinal()) page.option("option.seek_gate", q -> Page.of(Gate.track(q) ? "letter.gate" : "letter.nothing").leave());
         if (SectLogic.get(p).tracked != null) page.option("option.stop_tracking", q -> {
             SectLogic.track(q, null, "");
             return null;

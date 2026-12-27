@@ -2,7 +2,7 @@
 import math, json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import beasts, crafts, lang, skins, structures, worldgen
+import beasts, crafts, lang, skins, spirit, structures, worldgen
 from common import A, D, MC, write_json
 
 def shade(c, f):
@@ -92,7 +92,11 @@ def icons():
         for i in range(8):
             a = math.pi * i / 4; x, y = 7.5 + math.cos(a) * 3, 7.5 + math.sin(a) * 3; d.line((x, y, 7.5 + math.cos(a) * 7, 7.5 + math.sin(a) * 7), fill=W if i % 2 else Y)
         d.ellipse((6, 6, 9, 9), fill=C)
-    for n, b, f in (("mountain_crush", (92, 70, 50), crush), ("spring_rain", (34, 84, 66), spring), ("sword_array", (92, 66, 24), array), ("sword_rain", (36, 60, 120), rain), ("shadow_step", (44, 34, 66), shadow), ("blood_palm", (76, 12, 22), blood), ("qi_palm", (28, 74, 104), palm), ("flash_step", (40, 60, 90), step), ("sword_wave", (50, 52, 96), wave), ("iron_body", (74, 70, 66), iron),
+    def star(d):
+        d.line((13, 0, 8, 7), fill=Y, width=2); d.line((15, 3, 9, 8), fill=(255, 150, 60, 255)); d.ellipse((3, 6, 9, 12), fill=Y); d.ellipse((4, 7, 8, 11), fill=W); d.line((1, 14, 14, 14), fill=(255, 150, 60, 255))
+    def domain(d):
+        d.arc((1, 3, 14, 17), 180, 360, fill=W); d.arc((3, 5, 12, 15), 180, 360, fill=C); d.line((0, 12, 15, 12), fill=Y); d.ellipse((6, 7, 9, 10), fill=Y)
+    for n, b, f in (("star_fall", (70, 28, 40), star), ("domain", (54, 34, 96), domain), ("mountain_crush", (92, 70, 50), crush), ("spring_rain", (34, 84, 66), spring), ("sword_array", (92, 66, 24), array), ("sword_rain", (36, 60, 120), rain), ("shadow_step", (44, 34, 66), shadow), ("blood_palm", (76, 12, 22), blood), ("qi_palm", (28, 74, 104), palm), ("flash_step", (40, 60, 90), step), ("sword_wave", (50, 52, 96), wave), ("iron_body", (74, 70, 66), iron),
                     ("dragon_uppercut", (120, 40, 30), dragon), ("needle_rain", (36, 70, 60), needles), ("petal_blades", (104, 44, 78), petals), ("lions_roar", (116, 70, 24), roar)):
         icon(n, b, f)
 
@@ -214,4 +218,5 @@ if __name__ == "__main__":
     skins.run()
     worldgen.run()
     structures.run()
+    spirit.run()
     print(len(texts), "texts")

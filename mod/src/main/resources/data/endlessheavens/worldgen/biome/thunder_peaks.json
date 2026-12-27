@@ -1,0 +1,90 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.35,
+  "downfall": 0.7,
+  "effects": {
+    "sky_color": 6977696,
+    "fog_color": 11055304,
+    "water_color": 4881080,
+    "water_fog_color": 4881080,
+    "grass_color": 8034938,
+    "foliage_color": 6982250,
+    "mood_sound": {
+      "block_search_extent": 8,
+      "offset": 2.0,
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000
+    },
+    "music": {
+      "max_delay": 14000,
+      "min_delay": 6000,
+      "replace_current_music": false,
+      "sound": "minecraft:music.overworld.cherry_grove"
+    },
+    "particle": {
+      "options": {
+        "type": "minecraft:white_ash"
+      },
+      "probability": 0.004
+    }
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [
+    [],
+    [
+      "endlessheavens:spirit_lake"
+    ],
+    [],
+    [],
+    [],
+    [],
+    [
+      "minecraft:ore_iron_middle",
+      "minecraft:ore_iron_small",
+      "minecraft:ore_gold",
+      "minecraft:ore_diamond_medium",
+      "endlessheavens:spirit_stone_rich"
+    ],
+    [],
+    [
+      "minecraft:spring_water"
+    ],
+    [
+      "endlessheavens:crystal_spire",
+      "minecraft:patch_grass_plain",
+      "endlessheavens:cloud_ginseng"
+    ],
+    []
+  ],
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "misc": [],
+    "water_ambient": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "creature": [
+      {
+        "type": "endlessheavens:ironback_boar",
+        "weight": 5,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ],
+    "monster": [
+      {
+        "type": "endlessheavens:rogue_cultivator",
+        "weight": 60,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "endlessheavens:mist_tiger",
+        "weight": 40,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ]
+  }
+}

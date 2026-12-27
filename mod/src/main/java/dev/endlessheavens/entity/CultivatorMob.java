@@ -197,6 +197,7 @@ public abstract class CultivatorMob extends PathfinderMob {
                 float factor = switch (technique) {
                     case NEEDLE_RAIN -> 0.3F;
                     case SWORD_RAIN, SWORD_ARRAY -> 0.4F;
+                    case DOMAIN -> 0.25F;
                     case PETAL_BLADES -> 0.35F;
                     case LIONS_ROAR -> 0.7F;
                     default -> 1;

@@ -3,6 +3,7 @@ package dev.endlessheavens.cultivation;
 import dev.endlessheavens.Config;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.entity.CultivatorMob;
+import dev.endlessheavens.world.SpiritWorld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,7 +15,9 @@ public enum Realm {
     BODY_TEMPERING("body_tempering", 0xD9A066),
     QI_AWAKENING("qi_awakening", 0x5FD3F3),
     QI_TRANSFORMATION("qi_transformation", 0xC58BFF),
-    GOLDEN_CORE("golden_core", 0xFFD24A);
+    GOLDEN_CORE("golden_core", 0xFFD24A),
+    NASCENT_SOUL("nascent_soul", 0xFF9AD5),
+    DOMAIN_LORD("domain_lord", 0xFF6A4D);
 
     public static final int STAGES = 3;
     private static final Realm[] VALUES = values();
@@ -43,6 +46,7 @@ public enum Realm {
     public static Realm inTheWild(ServerLevelAccessor level, BlockPos pos) {
         double distance = Math.sqrt(pos.distSqr(level.getLevel().getSharedSpawnPos().atY(pos.getY())));
         double luck = level.getRandom().nextDouble() - Math.min(distance / 12000, 0.45);
+        if (SpiritWorld.is(level.getLevel())) return luck < 0.04 ? DOMAIN_LORD : luck < 0.34 ? NASCENT_SOUL : GOLDEN_CORE; // here, this is the bottom
         return luck < -0.36 ? GOLDEN_CORE : luck < 0.02 ? QI_TRANSFORMATION : luck < 0.32 ? QI_AWAKENING : BODY_TEMPERING;
     }
 

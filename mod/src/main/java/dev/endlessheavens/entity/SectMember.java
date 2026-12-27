@@ -94,6 +94,10 @@ public class SectMember extends CultivatorMob {
             @Override
             public boolean canUse() { return getSect() == Sect.HUNDRED_HERBS && super.canUse(); }
         });
+        goalSelector.addGoal(1, new CastGoal(Technique.SWORD_RAIN, 1, 5, 18, 20, 180) {
+            @Override
+            public boolean canUse() { return getSect() == Sect.NINE_HEAVENS && super.canUse(); }
+        });
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.05, false));
         goalSelector.addGoal(3, new OpenDoorGoal(this, true));
         goalSelector.addGoal(4, new MoveTowardsRestrictionGoal(this, 0.8));
@@ -133,6 +137,7 @@ public class SectMember extends CultivatorMob {
             case THOUSAND_SHADOWS -> ItemStack.EMPTY;
             case CRIMSON_MOON -> new ItemStack(role == Role.DISCIPLE ? Items.IRON_SWORD : Items.NETHERITE_SWORD);
             case IRON_MOUNTAIN -> new ItemStack(role == Role.DISCIPLE ? Items.IRON_AXE : Items.MACE);
+            case NINE_HEAVENS -> new ItemStack(ModItems.WEAPONS.get(role == Role.DISCIPLE ? WeaponItem.Kind.SPEAR : WeaponItem.Kind.SWORD).get());
             case HUNDRED_HERBS -> new ItemStack(ModItems.WEAPONS.get(WeaponItem.Kind.FAN).get());
         });
         setDropChance(EquipmentSlot.MAINHAND, 0);

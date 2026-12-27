@@ -11,6 +11,9 @@ import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -32,7 +35,7 @@ public class Cultivation {
 
     /** Seconds of plain meditation needed to finish each stage. */
     private static final double[] CORE_BONUS = {0, 0.05, 0.11, 0.2};
-    private static final int[] REQUIRED = {60, 90, 120, 180, 240, 300, 360, 420, 480, 560, 640, 720};
+    private static final int[] REQUIRED = {60, 90, 120, 180, 240, 300, 360, 420, 480, 560, 640, 720, 800, 900, 1000, 1150, 1300, 1500};
 
     private Realm realm = Realm.BODY_TEMPERING;
     private int stage;
@@ -51,6 +54,21 @@ public class Cultivation {
 
     /** How well the golden core was formed. Null before that realm. */
     @Nullable public Quality core;
+    /** Game time from which the soul can save its body from death again. */
+    public long soulReady;
+    /** Where the body waits while the soul is out, or null. Saved, so nobody stays a ghost after a crash. */
+    @Nullable Vec3 bodyPlace;
+    String bodyWorld = "";
+    int bodyMode;
+    @Nullable UUID bodyId;
+    /** Where the player left the Mortal World. */
+    @Nullable public BlockPos mortalGate;
+    /** Standing in the Spirit World. Kept here so the screen knows. */
+    boolean above;
+    /** The last enemy of a breakthrough. Not saved. */
+    @Nullable UUID foe;
+    int foeMissing;
+
     /** Riding the sword right now. Not saved. */
     public boolean flying;
 
@@ -113,6 +131,16 @@ public class Cultivation {
         tag.put("standing", standing.save());
         tag.putFloat("ward", ward);
         if (core != null) tag.putInt("core", core.ordinal());
+        tag.putLong("soulReady", soulReady);
+        tag.putBoolean("above", above);
+        if (mortalGate != null) tag.putLong("mortalGate", mortalGate.asLong());
+        if (bodyPlace != null) {
+            tag.putDouble("bodyX", bodyPlace.x);
+            tag.putDouble("bodyY", bodyPlace.y);
+            tag.putDouble("bodyZ", bodyPlace.z);
+            tag.putString("bodyWorld", bodyWorld);
+            tag.putInt("bodyMode", bodyMode);
+        }
         return tag;
     }
 
@@ -140,6 +168,14 @@ public class Cultivation {
         }
         c.ward = tag.getFloat("ward");
         if (tag.contains("core")) c.core = Quality.values()[Mth.clamp(tag.getInt("core"), 0, 3)];
+        c.soulReady = tag.getLong("soulReady");
+        c.above = tag.getBoolean("above");
+        if (tag.contains("mortalGate")) c.mortalGate = BlockPos.of(tag.getLong("mortalGate"));
+        if (tag.contains("bodyWorld")) {
+            c.bodyPlace = new Vec3(tag.getDouble("bodyX"), tag.getDouble("bodyY"), tag.getDouble("bodyZ"));
+            c.bodyWorld = tag.getString("bodyWorld");
+            c.bodyMode = tag.getInt("bodyMode");
+        }
         c.standing = Standing.load(tag.getCompound("standing"));
         if (tag.getInt("version") < 2) c.upgradeFromFirstVersion();
         c.density = tag.contains("density") ? tag.getFloat("density") : 1;
@@ -185,7 +221,9 @@ public class Cultivation {
     public float requiredProgress() { return REQUIRED[Math.min(level(), REQUIRED.length - 1)]; }
     public boolean isProgressFull() { return progress >= requiredProgress(); }
     public boolean isLastStage() { return stage == Realm.STAGES - 1; }
-    public boolean inTribulation() { return strikesLeft > 0; }
+    public boolean inTribulation() { return strikesLeft > 0 || foe != null; }
+    /** The double with this id belongs to this player. */
+    public boolean owns(UUID id) { return id.equals(foe) || id.equals(bodyId); }
 
     public double foundationBonus() { return foundations.stream().mapToDouble(f -> f.bonus).sum() + (core == null ? 0 : CORE_BONUS[core.ordinal()]); }
 

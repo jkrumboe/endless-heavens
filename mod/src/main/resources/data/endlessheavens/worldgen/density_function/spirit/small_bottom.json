@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:flat_cache",
+  "argument": {
+    "type": "minecraft:cache_2d",
+    "argument": {
+      "type": "minecraft:spline",
+      "spline": {
+        "coordinate": "endlessheavens:spirit/small",
+        "points": [
+          {
+            "location": 0.3,
+            "value": 0.6562,
+            "derivative": 0.0
+          },
+          {
+            "location": 0.38,
+            "value": 0.3438,
+            "derivative": 0.0
+          },
+          {
+            "location": 0.55,
+            "value": 0.0625,
+            "derivative": 0.0
+          },
+          {
+            "location": 0.8,
+            "value": -0.25,
+            "derivative": 0.0
+          }
+        ]
+      }
+    }
+  }
+}

@@ -18,6 +18,9 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
 
 @EventBusSubscriber(modid = EndlessHeavens.MODID)
 public final class CultivationEvents {
@@ -39,6 +42,7 @@ public final class CultivationEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         boolean firstTime = !player.hasData(EndlessHeavens.CULTIVATION);
         CultivationLogic.applyBonuses(player);
+        Soul.back(player, 0); // the game was closed while the soul was out
         Network.sync(player, CultivationLogic.get(player));
         if (firstTime) {
             player.sendSystemMessage(Component.translatable("message.endlessheavens.welcome",
@@ -50,6 +54,7 @@ public final class CultivationEvents {
 
     @SubscribeEvent
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) Soul.back(player, 0);
         // Stand up first, so the seat is not saved as the player's vehicle.
         if (event.getEntity() instanceof ServerPlayer player && CultivationLogic.isMeditating(player)) {
             player.stopRiding();
@@ -100,10 +105,20 @@ public final class CultivationEvents {
 
     private static boolean isWorthyOpponent(LivingEntity e) { return e instanceof Enemy || e instanceof CultivatorMob; }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
     static void onDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
+        if (victim.level() instanceof ServerLevel level) for (ServerPlayer p : level.players()) {
+            if (victim.getUUID().equals(CultivationLogic.get(p).foe) && p.isAlive()) {
+                CultivationLogic.foeDefeated(p);
+                return;
+            }
+        }
         if (victim instanceof ServerPlayer player) {
+            if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && Soul.escapeDeath(player)) {
+                event.setCanceled(true);
+                return;
+            }
             CultivationLogic.failTribulation(player);
         } else if (isWorthyOpponent(victim) && event.getSource().getEntity() instanceof ServerPlayer killer) {
             // Fighting teaches you something, unless the enemy was beneath you.

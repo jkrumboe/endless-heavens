@@ -13,6 +13,7 @@ import dev.endlessheavens.item.ManualItem;
 import dev.endlessheavens.network.Network;
 import dev.endlessheavens.client.EndlessHeavensClient;
 import dev.endlessheavens.sect.Sect;
+import dev.endlessheavens.world.SpiritWorld;
 import dev.endlessheavens.sect.Standing;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.technique.Techniques;
@@ -152,11 +153,16 @@ public class CultivationScreen extends Screen {
             y += 10;
         }
         y += 4;
+        List<Component> bonuses = new ArrayList<>();
         for (Stat stat : Stat.values()) {
             double amount = c.stat(stat);
-            if (Math.abs(amount) < 0.005 || y > top + H - 16) continue;
-            g.drawString(font, stat.of(amount).text(), x, y, 0xFFFFFF);
-            y += 10;
+            if (Math.abs(amount) >= 0.005) bonuses.add(stat.of(amount).text());
+        }
+        int bonusY = y, room = Math.max(1, (top + H - 6 - y) / 10), shown = bonuses.size() <= room ? bonuses.size() : room - 1;
+        for (int i = 0; i < shown; i++, y += 10) g.drawString(font, bonuses.get(i), x, y, 0xFFFFFF);
+        if (shown < bonuses.size()) {
+            g.drawString(font, Component.translatable("screen.endlessheavens.more", bonuses.size() - shown), x, y, Ui.MUTED);
+            if (mx >= x && mx < left + W && my >= bonusY && my < top + H) g.renderComponentTooltip(font, bonuses, mx, my);
         }
         if (mx >= left + 164 && my >= manualY && my < manualY + 20 && mx < left + W) {
             List<Component> lines = new ArrayList<>(List.of(c.manual().displayName()));
@@ -350,6 +356,7 @@ public class CultivationScreen extends Screen {
         g.drawString(font, Component.translatable("screen.endlessheavens.reputation"), x, y, Ui.GOLD);
         y += 14;
         for (Sect other : Sect.values()) {
+            if (other.isAbove() && !c.hasDiscovered(SpiritWorld.ARRIVED)) continue; // the world is bigger than you think
             int value = s.reputation(other);
             y = Ui.paragraph(g, other.displayName(), x, y, 132, 0xFFFFFF);
             g.fill(x, y, x + 132, y + 5, 0xFF1A1A22);
@@ -366,7 +373,7 @@ public class CultivationScreen extends Screen {
 
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 15;
+    private static final int GUIDE_PAGES = 17;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);

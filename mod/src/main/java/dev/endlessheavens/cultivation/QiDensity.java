@@ -3,6 +3,7 @@ package dev.endlessheavens.cultivation;
 import dev.endlessheavens.EndlessHeavens;
 import javax.annotation.Nullable;
 import dev.endlessheavens.block.FormationEntity;
+import dev.endlessheavens.world.SpiritWorld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -35,6 +36,7 @@ public final class QiDensity {
         else if (biome.is(CORRUPTED)) density += 0.5F;
         else if (biome.is(BiomeTags.IS_NETHER)) density -= 0.4F;
         else if (biome.is(BiomeTags.IS_END)) density += 0.3F;
+        if (SpiritWorld.is(level)) density += biome.is(EndlessHeavens.id("thunder_peaks")) ? 1.5F : 1.1F;
         density += Mth.clamp((pos.getY() - 80) / 200F, -0.2F, 0.4F);
         Vein vein = nearestVein(level, pos);
         if (vein != null) {

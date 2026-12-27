@@ -15,6 +15,7 @@ import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.item.ScrollItem;
 import dev.endlessheavens.sect.Dialogue.Page;
 import dev.endlessheavens.technique.Technique;
+import dev.endlessheavens.world.SpiritWorld;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -55,6 +56,15 @@ public final class Trading {
         for (Manual x : new Manual[] {Manual.FLOWING_RIVER, Manual.STONE_BODY}) all.add(new Offer(ModItems.manual(x), 18));
         all.add(new Offer(new ItemStack(ModItems.BEAST_CORE.get()), 5));
         all.add(new Offer(new ItemStack(ModBlocks.ALCHEMY_CAULDRON.get()), 10));
+        if (SpiritWorld.is(p.level())) { // better goods, and nobody sells the simple ones
+            all.clear();
+            for (Pill pill : Pill.values()) all.add(new Offer(pill.stack(Quality.FINE, 2), 14));
+            all.add(new Offer(Pill.SPIRIT_ASCENT.stack(Quality.HEAVENLY, 1), 30));
+            for (Technique t : new Technique[] {Technique.STAR_FALL, Technique.SWORD_ARRAY, Technique.SWORD_RAIN}) all.add(new Offer(ModItems.scroll(t), 60));
+            for (Manual x : new Manual[] {Manual.NINE_PHOENIX, Manual.HEAVEN_SWALLOWING}) all.add(new Offer(ModItems.manual(x), 90));
+            all.add(new Offer(new ItemStack(ModItems.BEAST_CORE.get(), 4), 14));
+            all.add(new Offer(new ItemStack(ModBlocks.FORMATION_CORE.get()), 24));
+        }
         RandomSource random = RandomSource.create(m.getUUID().getLeastSignificantBits() ^ SectLogic.day(p) * 7919);
         while (all.size() > GOODS) all.remove(random.nextInt(all.size()));
         return all;

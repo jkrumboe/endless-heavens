@@ -1,0 +1,158 @@
+package dev.endlessheavens.cultivation;
+
+import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.entity.PlayerDouble;
+import dev.endlessheavens.entity.RogueCultivator;
+import dev.endlessheavens.technique.Technique;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+
+/** What a Nascent Soul can do: leave the body, and survive its death once a day. Also the last enemy of a high breakthrough. */
+public final class Soul {
+    private static final double MAX_DISTANCE = 90;
+    private static final float COST_PER_TICK = 0.6F;
+    private static final long RECOVERY = 24000;
+
+    private Soul() {}
+
+    // --- Leaving the body ---
+
+    public static void toggle(ServerPlayer p) {
+        Cultivation c = CultivationLogic.get(p);
+        if (c.bodyPlace != null) {
+            back(p, 0);
+            return;
+        }
+        if (c.realm().ordinal() < Realm.NASCENT_SOUL.ordinal()) {
+            CultivationLogic.hint(p, "soul_realm");
+            return;
+        }
+        if (!p.isAlive() || p.isSpectator() || c.inTribulation() || c.flying || p.isPassenger() || !p.onGround() || c.standing.duel != null || c.standing.endurance != null) {
+            CultivationLogic.hint(p, "soul_calm");
+            return;
+        }
+        if (c.qi() < 60) {
+            CultivationLogic.hint(p, "not_enough_qi");
+            return;
+        }
+        PlayerDouble body = EndlessHeavens.PLAYER_DOUBLE.get().create(p.serverLevel());
+        body.setupBody(p);
+        p.serverLevel().addFreshEntity(body);
+        c.bodyPlace = p.position();
+        c.bodyWorld = p.level().dimension().location().toString();
+        c.bodyMode = p.gameMode.getGameModeForPlayer().getId();
+        c.bodyId = body.getUUID();
+        p.setGameMode(GameType.SPECTATOR);
+        p.serverLevel().sendParticles(ParticleTypes.SOUL, p.getX(), p.getY() + 1, p.getZ(), 40, 0.3, 0.7, 0.3, 0.05);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.5F, 0.8F);
+        CultivationLogic.hint(p, "soul_out");
+    }
+
+    static void tick(ServerPlayer p, Cultivation c) {
+        if (c.bodyPlace == null) return;
+        c.setQi(c.qi() - COST_PER_TICK);
+        boolean elsewhere = !p.level().dimension().location().toString().equals(c.bodyWorld);
+        if (c.qi() <= 0 || elsewhere || p.position().distanceTo(c.bodyPlace) > MAX_DISTANCE) back(p, 0);
+    }
+
+    /** Returns to the body. If the body was hit, the soul feels it. */
+    public static void back(ServerPlayer p, float hurt) {
+        Cultivation c = CultivationLogic.get(p);
+        if (c.bodyPlace == null) return;
+        Vec3 at = c.bodyPlace;
+        c.bodyPlace = null;
+        ServerLevel level = p.server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(c.bodyWorld)));
+        if (level == null) level = p.serverLevel();
+        p.teleportTo(level, at.x, at.y, at.z, p.getYRot(), p.getXRot());
+        p.setGameMode(GameType.byId(c.bodyMode));
+        Entity body = c.bodyId == null ? null : level.getEntity(c.bodyId);
+        if (body != null) body.discard();
+        c.bodyId = null;
+        p.resetFallDistance();
+        if (hurt > 0) {
+            CultivationLogic.hint(p, "soul_hurt");
+            p.hurt(level.damageSources().magic(), hurt);
+            CultivationLogic.addDeviation(p, 8);
+        }
+    }
+
+    // --- Surviving death ---
+
+    /** Returns true if the soul saved the player. */
+    public static boolean escapeDeath(ServerPlayer p) {
+        Cultivation c = CultivationLogic.get(p);
+        long now = p.serverLevel().getGameTime();
+        if (c.realm().ordinal() < Realm.NASCENT_SOUL.ordinal() || c.inTribulation() || now < c.soulReady) return false;
+        c.soulReady = now + RECOVERY;
+        p.setHealth(p.getMaxHealth() * 0.35F);
+        p.removeAllEffects();
+        p.clearFire();
+        p.invulnerableTime = 60;
+        p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 80, 4));
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 2));
+        p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 100));
+        p.serverLevel().sendParticles(ParticleTypes.SOUL, p.getX(), p.getY() + 1, p.getZ(), 120, 0.5, 1, 0.5, 0.15);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1F, 0.7F);
+        p.sendSystemMessage(Component.translatable("message.endlessheavens.soul_saved").withStyle(ChatFormatting.LIGHT_PURPLE));
+        CultivationLogic.applyBonuses(p);
+        return true;
+    }
+
+    // --- The last enemy of a breakthrough ---
+
+    /** After the lightning: the inner demon, or for a future Domain Lord a rival. */
+    public static void summonFoe(ServerPlayer p, Cultivation c) {
+        ServerLevel level = p.serverLevel();
+        Vec3 at = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(5));
+        LivingEntity foe;
+        if (c.realm() == Realm.GOLDEN_CORE) {
+            PlayerDouble demon = EndlessHeavens.PLAYER_DOUBLE.get().create(level);
+            demon.setupDemon(p);
+            foe = demon;
+        } else {
+            RogueCultivator lord = EndlessHeavens.ROGUE_CULTIVATOR.get().create(level);
+            lord.finalizeSpawn(level, level.getCurrentDifficultyAt(p.blockPosition()), MobSpawnType.EVENT, null);
+            lord.makeLord(c.realm());
+            foe = lord;
+        }
+        double y = at.y;
+        while (y < at.y + 4 && !level.noCollision(foe, foe.getDimensions(foe.getPose()).makeBoundingBox(at.x, y, at.z))) y++;
+        foe.moveTo(at.x, y, at.z, p.getYRot() + 180, 0);
+        ((net.minecraft.world.entity.Mob) foe).setTarget(p);
+        ((net.minecraft.world.entity.Mob) foe).setPersistenceRequired();
+        level.addFreshEntity(foe);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, y + 1, at.z, 80, 0.5, 1, 0.5, 0.05);
+        level.playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.7F, 1.2F);
+        c.foe = foe.getUUID();
+        c.foeMissing = 0;
+        p.sendSystemMessage(Component.translatable("message.endlessheavens." + (c.realm() == Realm.GOLDEN_CORE ? "inner_demon" : "rival_lord")).withStyle(ChatFormatting.DARK_RED));
+    }
+
+    /** Running away counts as losing. */
+    static void tickFoe(ServerPlayer p, Cultivation c) {
+        Entity foe = p.serverLevel().getEntity(c.foe);
+        if (foe != null && foe.isAlive() && foe.distanceTo(p) < 60) c.foeMissing = 0;
+        else if (++c.foeMissing > 60) {
+            if (foe != null) foe.discard();
+            CultivationLogic.failTribulation(p);
+        }
+    }
+
+    /** Techniques that work for something that aims by itself. */
+    public static boolean canBeCopied(Technique t) { return t != null && t.damage > 0 && !t.isMovement() && t != Technique.DOMAIN; }
+}

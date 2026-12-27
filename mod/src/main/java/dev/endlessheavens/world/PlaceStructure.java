@@ -52,6 +52,7 @@ public class PlaceStructure extends Structure {
         for (Rotation r : rotations) sides[r.ordinal()] = ground(c, middle.offset(new BlockPos(0, 0, size.getZ() / 2 + 4).rotate(r)));
         int[] all = {sides[0], sides[1], sides[2], sides[3], ground(c, middle)};
         Arrays.sort(all);
+        if (all[0] <= c.heightAccessor().getMinBuildHeight() + 20) return Optional.empty(); // half of it would hang in the air
         int base = all[2];
         Rotation best = rotations.getFirst();
         for (Rotation r : rotations) if (Math.abs(sides[r.ordinal()] - base) < Math.abs(sides[best.ordinal()] - base)) best = r;

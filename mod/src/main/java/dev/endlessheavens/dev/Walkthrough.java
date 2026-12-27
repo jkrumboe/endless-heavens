@@ -17,6 +17,9 @@ import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.craft.Crafting;
 import dev.endlessheavens.craft.Minigame;
 import dev.endlessheavens.entity.Merchant;
+import dev.endlessheavens.cultivation.Soul;
+import dev.endlessheavens.entity.PlayerDouble;
+import dev.endlessheavens.world.SpiritWorld;
 import dev.endlessheavens.entity.SectMember;
 import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.sect.Trading;
@@ -202,6 +205,46 @@ final class Walkthrough {
         step(5, () -> { log(mc); shot(mc, "27_flight"); });
         step(20, () -> { mc.player.setXRot(55); mc.player.setYRot(mc.player.getYRot() + 70); });
         step(5, () -> shot(mc, "28_flight_front"));
+        step(100, () -> server(mc, p -> EndlessHeavens.LOGGER.info("SHOTRUN spirit world problem: {}", ModTests.spiritWorldProblem(p))));
+        step(80, () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); server(mc, p -> {
+            CultivationLogic.advance(p, Realm.NASCENT_SOUL, 2);
+            CultivationLogic.get(p).setRoot(dev.endlessheavens.cultivation.SpiritRoot.FIRE);
+            CultivationEvents.fill(p);
+            var at = SpiritWorld.gate(p.serverLevel());
+            p.teleportTo(p.serverLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 2.5, 0, 0);
+        }); });
+        step(20, () -> press(GLFW.GLFW_KEY_J));
+        step(10, () -> server(mc, p -> p.teleportTo(p.serverLevel(), p.getX() + 1, p.getY() + 1.5, p.getZ() + 5, 170, 20)));
+        step(5, () -> shot(mc, "29_soul"));
+        step(20, () -> press(GLFW.GLFW_KEY_J));
+        step(20, () -> server(mc, p -> {
+            CultivationLogic.advance(p, Realm.GOLDEN_CORE, 2);
+            Cultivation c = CultivationLogic.get(p);
+            CultivationEvents.fill(p);
+            Soul.summonFoe(p, c);
+        }));
+        step(5, () -> shot(mc, "30_inner_demon"));
+        step(10, () -> server(mc, p -> {
+            p.serverLevel().getEntitiesOfClass(PlayerDouble.class, p.getBoundingBox().inflate(30)).forEach(d -> {
+                d.setNoAi(true);
+                d.setInvulnerable(false);
+                d.hurt(p.damageSources().playerAttack(p), 1e6F);
+            });
+            CultivationLogic.advance(p, Realm.DOMAIN_LORD, 0);
+            CultivationLogic.get(p).assign(0, Technique.DOMAIN);
+            CultivationEvents.fill(p);
+            p.setXRot(0);
+            p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0, 5);
+            spawnRogue(p, Realm.NASCENT_SOUL);
+        }));
+        step(50, () -> { press(GLFW.GLFW_KEY_R); mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); });
+        step(5, () -> { log(mc); shot(mc, "31_domain"); });
+        step(8, () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.setScreen(CultivationScreen.open(0)); });
+        step(5, () -> shot(mc, "32_domain_lord"));
+        step(8, () -> mc.setScreen(CultivationScreen.open(3)));
+        step(5, () -> shot(mc, "33_six_sects"));
+        step(8, () -> mc.setScreen(CultivationScreen.open(2)));
+        step(5, () -> shot(mc, "34_techniques"));
     }
 
     private static SectMember elder(ServerPlayer p, Sect sect) {

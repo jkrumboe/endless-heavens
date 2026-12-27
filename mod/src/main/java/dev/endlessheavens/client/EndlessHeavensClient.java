@@ -8,6 +8,8 @@ import dev.endlessheavens.entity.CultivatorMob;
 import dev.endlessheavens.client.screen.DialogueScreen;
 import dev.endlessheavens.client.screen.MinigameScreen;
 import com.mojang.math.Axis;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
+import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import dev.endlessheavens.client.screen.Ui;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
@@ -56,6 +58,7 @@ public class EndlessHeavensClient {
             key("technique3", GLFW.GLFW_KEY_X), key("technique4", GLFW.GLFW_KEY_Z), key("movement", GLFW.GLFW_KEY_LEFT_ALT)};
     private static final KeyMapping GUARD = key("guard", GLFW.GLFW_KEY_C);
     private static final KeyMapping FLY = key("fly", GLFW.GLFW_KEY_H);
+    private static final KeyMapping SOUL = key("soul", GLFW.GLFW_KEY_J);
     /** Players who are riding a sword, by entity id. */
     private static final Set<Integer> FLYING = new HashSet<>();
     private static boolean guarding;
@@ -78,6 +81,7 @@ public class EndlessHeavensClient {
         for (KeyMapping key : TECHNIQUES) event.register(key);
         event.register(GUARD);
         event.register(FLY);
+        event.register(SOUL);
         event.register(BREAKTHROUGH);
         event.register(SCREEN);
     }
@@ -88,6 +92,8 @@ public class EndlessHeavensClient {
         event.registerEntityRenderer(EndlessHeavens.QI_PROJECTILE.get(), NoopRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.ROGUE_CULTIVATOR.get(), c -> new CultivatorRenderer<>(c, e -> "rogue_cultivator"));
         event.registerEntityRenderer(EndlessHeavens.GATE_GUARDIAN.get(), c -> new CultivatorRenderer<>(c, e -> "gate_guardian"));
+        event.registerEntityRenderer(EndlessHeavens.PLAYER_DOUBLE.get(), DoubleRenderer::new);
+        event.registerEntityRenderer(EndlessHeavens.SKY_DRAGON.get(), DragonRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.MERCHANT.get(), c -> new CultivatorRenderer<>(c, e -> "merchant"));
         event.registerEntityRenderer(EndlessHeavens.SECT_MEMBER.get(), c -> new CultivatorRenderer<>(c, EndlessHeavensClient::skin));
         EndlessHeavens.BEASTS.forEach((kind, type) -> event.registerEntityRenderer(type.get(), c -> new BeastRenderer(c, kind)));
@@ -121,8 +127,18 @@ public class EndlessHeavensClient {
 
     public static void openDialogue(Network.DialoguePayload page) { Minecraft.getInstance().setScreen(new DialogueScreen(page)); }
 
+    /** In the Spirit World the clouds lie below the islands. */
+    @SubscribeEvent
+    static void registerSky(RegisterDimensionSpecialEffectsEvent event) {
+        event.register(EndlessHeavens.id("spirit_world"), new DimensionSpecialEffects.OverworldEffects() {
+            @Override
+            public float getCloudHeight() { return 34; }
+        });
+    }
+
     @SubscribeEvent
     static void registerModels(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(DragonRenderer.LAYER, DragonRenderer::create);
         for (SpiritBeast.Kind kind : SpiritBeast.Kind.values()) event.registerLayerDefinition(BeastModel.layer(kind), () -> BeastModel.create(kind));
     }
 
@@ -165,6 +181,7 @@ public class EndlessHeavensClient {
         if (Minecraft.getInstance().player == null) return;
         if (pressed(MEDITATE)) Network.send(Network.Action.MEDITATE, 0, 0);
         for (int i = 0; i < TECHNIQUES.length; i++) if (pressed(TECHNIQUES[i])) Network.send(Network.Action.TECHNIQUE, i, 0);
+        if (pressed(SOUL)) Network.send(Network.Action.SOUL, 0, 0);
         if (pressed(FLY)) Network.send(Network.Action.FLY, 0, 0);
         if (GUARD.isDown() != guarding) {
             guarding = GUARD.isDown();

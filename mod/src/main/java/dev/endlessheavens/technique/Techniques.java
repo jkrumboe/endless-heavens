@@ -28,7 +28,11 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 
 /** Casting techniques. Players and enemies share the same effects. */
 public final class Techniques {
@@ -196,10 +200,18 @@ public final class Techniques {
             }
             case SWORD_RAIN -> {
                 sound(user, SoundEvents.TRIDENT_THUNDER.value(), 1.6F);
-                Vec3 end = user.getEyePosition().add(look.scale(22));
-                Vec3 at = user.level().clip(new ClipContext(user.getEyePosition(), end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user)).getLocation();
-                LivingEntity aimed = nearestAhead(user, 22);
-                ONGOING.add(new Ongoing(cast, master ? 60 : 40, aimed == null ? at : aimed.position()));
+                ONGOING.add(new Ongoing(cast, master ? 60 : 40, aim(user, 22)));
+                return 1;
+            }
+            case STAR_FALL -> {
+                sound(user, SoundEvents.BEACON_POWER_SELECT, 0.6F);
+                ONGOING.add(new Ongoing(cast, 34, aim(user, 32)));
+                return 1;
+            }
+            case DOMAIN -> {
+                sound(user, SoundEvents.END_PORTAL_SPAWN, 1.5F);
+                ONGOING.removeIf(o -> o.cast.user == user && o.cast.technique == Technique.DOMAIN);
+                ONGOING.add(new Ongoing(cast, master ? 400 : 300, user.position()));
                 return 1;
             }
             case MOUNTAIN_CRUSH -> {
@@ -275,6 +287,14 @@ public final class Techniques {
                 it.remove();
                 continue;
             }
+            if (o.cast.technique == Technique.STAR_FALL) {
+                tickStar(o);
+                continue;
+            }
+            if (o.cast.technique == Technique.DOMAIN) {
+                tickDomain(o);
+                continue;
+            }
             if (o.cast.technique == Technique.SWORD_ARRAY) {
                 // Swords circle above the user and dive at the nearest enemy, one after another.
                 for (int i = 0; i < 6; i++) {
@@ -317,7 +337,96 @@ public final class Techniques {
         }
     }
 
-    static void clearOngoing() { ONGOING.clear(); }
+    /** The enemy ahead, or the spot the user looks at. */
+    private static Vec3 aim(LivingEntity user, double range) {
+        LivingEntity aimed = nearestAhead(user, range);
+        if (aimed != null) return aimed.position();
+        Vec3 end = user.getEyePosition().add(user.getLookAngle().scale(range));
+        return user.level().clip(new ClipContext(user.getEyePosition(), end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user)).getLocation();
+    }
+
+    private static List<LivingEntity> around(Ongoing o, double range) {
+        return o.cast.level().getEntitiesOfClass(LivingEntity.class, new AABB(o.place, o.place).inflate(range), t -> t != o.cast.user && canHit(o.cast.user, t) && t.position().distanceTo(o.place) <= range);
+    }
+
+    /** A burning star comes down. A circle on the ground warns of it. */
+    private static void tickStar(Ongoing o) {
+        ServerLevel level = o.cast.level();
+        Vec3 star = o.place.add(o.ticks * 0.35, o.ticks * 0.9, o.ticks * 0.2);
+        level.sendParticles(ParticleTypes.FLAME, star.x, star.y, star.z, 14, 0.4, 0.4, 0.4, 0.02);
+        level.sendParticles(ParticleTypes.END_ROD, star.x, star.y, star.z, 6, 0.2, 0.2, 0.2, 0.02);
+        if (o.ticks % 4 == 0) for (int i = 0; i < 20; i++) {
+            double a = Math.PI * i / 10;
+            level.sendParticles(ParticleTypes.SMALL_FLAME, o.place.x + Math.cos(a) * 5, o.place.y + 0.2, o.place.z + Math.sin(a) * 5, 1, 0, 0, 0, 0);
+        }
+        if (o.ticks > 0) return;
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, o.place.x, o.place.y + 1, o.place.z, 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.LAVA, o.place.x, o.place.y + 0.5, o.place.z, 40, 2, 0.4, 2, 0);
+        level.playSound(null, o.place.x, o.place.y, o.place.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 2F, 0.7F);
+        for (LivingEntity t : around(o, 5.5)) if (hit(o.cast, t)) {
+            Vec3 away = t.position().subtract(o.place);
+            t.knockback(1.2, -away.x, -away.z);
+        }
+    }
+
+    private static final double DOMAIN_RADIUS = 13;
+
+    /** Inside a domain the rules of its lord's element apply. */
+    private static void tickDomain(Ongoing o) {
+        ServerLevel level = o.cast.level();
+        LivingEntity lord = o.cast.user;
+        SpiritRoot element = o.cast.element;
+        ParticleOptions look = aura(element);
+        if (o.ticks % 4 == 0) {
+            for (int i = 0; i < 40; i++) { // the border and the dome above
+                double a = Math.PI * i / 20 + o.ticks * 0.01, up = (i * 7 % 12) / 12.0 * Math.PI / 2;
+                level.sendParticles(look, o.place.x + Math.cos(a) * DOMAIN_RADIUS, o.place.y + 0.3, o.place.z + Math.sin(a) * DOMAIN_RADIUS, 1, 0, 0.1, 0, 0);
+                level.sendParticles(look, o.place.x + Math.cos(a) * Math.cos(up) * DOMAIN_RADIUS, o.place.y + Math.sin(up) * DOMAIN_RADIUS, o.place.z + Math.sin(a) * Math.cos(up) * DOMAIN_RADIUS, 1, 0, 0, 0, 0);
+            }
+            level.sendParticles(look, o.place.x, o.place.y + 1, o.place.z, 12, 6, 1.5, 6, 0.01);
+        }
+        if (o.ticks % 20 != 0) return;
+        if (o.ticks % 60 == 0) level.playSound(null, o.place.x, o.place.y, o.place.z, SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 1.5F, 0.6F);
+        List<LivingEntity> inside = around(o, DOMAIN_RADIUS);
+        boolean home = lord.position().distanceTo(o.place) <= DOMAIN_RADIUS;
+        if (home) {
+            lord.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 30, 1, true, false));
+            switch (element) {
+                case WATER, WOOD -> lord.heal(lord.getMaxHealth() * 0.03F);
+                case EARTH, METAL -> lord.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 30, 1, true, false));
+                case SHADOW -> lord.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, true, false));
+                default -> lord.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, 1, true, false));
+            }
+        }
+        for (LivingEntity t : inside) {
+            boolean strikes = switch (element) {
+                case LIGHTNING -> t.getRandom().nextInt(2) == 0;
+                default -> true;
+            };
+            if (element == SpiritRoot.LIGHTNING && strikes) {
+                LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+                bolt.moveTo(t.position());
+                bolt.setVisualOnly(true);
+                level.addFreshEntity(bolt);
+            }
+            Cast blow = strikes && element == SpiritRoot.LIGHTNING ? new Cast(lord, o.cast.technique, o.cast.damage * 2, element, o.cast.mastery) : o.cast;
+            if (strikes) hit(blow, t);
+            switch (element) {
+                case FIRE -> t.igniteForSeconds(4);
+                case WATER, EARTH -> t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 3), lord);
+                case WOOD -> t.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 1), lord);
+                case METAL -> t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 1), lord);
+                case ICE -> {
+                    t.setTicksFrozen(Math.max(t.getTicksFrozen(), 200));
+                    t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 4), lord);
+                }
+                case SHADOW -> t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0), lord);
+                default -> t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), lord);
+            }
+        }
+    }
+
+    public static void clearOngoing() { ONGOING.clear(); }
 
     private static void shoot(Cast cast, Vec3 direction, double speed, int kind, int pierce) {
         QiProjectile p = new QiProjectile(EndlessHeavens.QI_PROJECTILE.get(), cast.level());

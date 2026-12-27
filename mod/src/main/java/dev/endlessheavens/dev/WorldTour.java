@@ -3,6 +3,10 @@ package dev.endlessheavens.dev;
 import static dev.endlessheavens.dev.ScreenshotRun.*;
 
 import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.cultivation.CultivationLogic;
+import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.entity.SkyDragon;
+import dev.endlessheavens.world.SpiritWorld;
 import dev.endlessheavens.entity.SectMember;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -29,7 +33,27 @@ final class WorldTour {
             p.serverLevel().setDayTime(4000);
             EndlessHeavens.LOGGER.info("SHOTRUN spawn={} biome={}", p.serverLevel().getSharedSpawnPos(), p.serverLevel().getBiome(p.blockPosition()).getRegisteredName());
         }));
-        for (String region : REGIONS) {
+        regions(mc, only, REGIONS);
+        places(mc, only, PLACES);
+        if (!"spirit".matches(only + ".*")) return;
+        step(160, () -> server(mc, p -> {
+            p.setGameMode(GameType.CREATIVE);
+            CultivationLogic.advance(p, Realm.GOLDEN_CORE, 2);
+            SpiritWorld.ascend(p);
+        }));
+        step(5, () -> shot(mc, "s_arrival"));
+        step(60, () -> server(mc, p -> { p.setGameMode(GameType.SPECTATOR); look(p, p.position().add(-26, 16, 30), p.position()); }));
+        step(5, () -> shot(mc, "s_gate"));
+        step(20, () -> server(mc, p -> p.serverLevel().getEntitiesOfClass(SkyDragon.class, p.getBoundingBox().inflate(150)).stream().findFirst().ifPresent(d -> look(p, d.position().add(16, 5, 16), d.position()))));
+        step(5, () -> shot(mc, "s_dragon"));
+        regions(mc, "", SPIRIT_REGIONS);
+        places(mc, "", SPIRIT_PLACES);
+    }
+
+    private static final String[] SPIRIT_REGIONS = {"heavenly_plains", "maple_sea", "star_forest", "thunder_peaks"}, SPIRIT_PLACES = {"nine_heavens", "sky_market", "fallen_palace"};
+
+    private static void regions(Minecraft mc, String only, String[] regions) {
+        for (String region : regions) {
             if (!region.matches(only + ".*")) continue;
             step(100, () -> server(mc, p -> {
                 BlockPos middle = middleOf(p.serverLevel(), region);
@@ -43,7 +67,10 @@ final class WorldTour {
                 step(5, () -> shot(mc, "r_cloud_pillars_2"));
             }
         }
-        for (String place : PLACES) {
+    }
+
+    private static void places(Minecraft mc, String only, String[] places) {
+        for (String place : places) {
             if (!place.matches(only + ".*")) continue;
             step(100, () -> server(mc, p -> {
                 ServerLevel level = p.serverLevel();
@@ -68,7 +95,7 @@ final class WorldTour {
             step(5, () -> shot(mc, "p_" + place));
             step(30, () -> server(mc, p -> look(p, viewed.add(-65, 45, -45), viewed)));
             step(5, () -> shot(mc, "p_" + place + "_above"));
-            if (place.contains("_") && !place.equals("bandit_fort") && !place.equals("giant_sword")) { // walk up to the elder
+            if (place.contains("_") && !place.equals("bandit_fort") && !place.equals("giant_sword") && !place.equals("fallen_palace")) { // walk up to the elder
                 step(30, () -> server(mc, p -> p.serverLevel().getEntitiesOfClass(SectMember.class, p.getBoundingBox().inflate(150), m -> m.getRole() == SectMember.Role.ELDER).stream().findFirst()
                         .ifPresent(m -> look(p, m.getEyePosition().add(4, 2, 9), m.getEyePosition()))));
                 step(5, () -> shot(mc, "p_" + place + "_yard"));

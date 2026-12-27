@@ -15,6 +15,10 @@ import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.cultivation.Flight;
 import dev.endlessheavens.entity.GateGuardian;
 import dev.endlessheavens.world.Gate;
+import dev.endlessheavens.world.SpiritWorld;
+import dev.endlessheavens.entity.PlayerDouble;
+import dev.endlessheavens.entity.SkyDragon;
+import dev.endlessheavens.cultivation.Soul;
 import dev.endlessheavens.entity.RogueCultivator;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.block.FormationBlock;
@@ -1011,6 +1015,149 @@ public class ModTests {
             g.setInvulnerable(false);
             g.hurt(h.getLevel().damageSources().playerAttack(p), 1000);
             h.assertTrue(g.isDeadOrDying() && CultivationLogic.get(p).hasDiscovered(Gate.OPENED), "the gate should open");
+            done(h, p);
+        });
+    }
+
+    // --- 0.8: the Spirit World ---
+
+    private static void ready(ServerPlayer p) {
+        Cultivation c = CultivationLogic.get(p);
+        c.setBody(c.trainingCap());
+        c.setInsight(c.trainingCap());
+        c.setProgress(c.requiredProgress());
+        CultivationLogic.applyBonuses(p);
+        c.setQi(c.maxQi());
+        p.setHealth(p.getMaxHealth());
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void theMortalWorldGetsTooSmall(GameTestHelper h) {
+        ServerPlayer p = goldenCore(h, 4.5, 4.5);
+        Gate.touch(p);
+        h.assertFalse(SpiritWorld.is(p.level()), "the guardian comes first");
+        h.getLevel().getEntitiesOfClass(GateGuardian.class, p.getBoundingBox().inflate(30)).forEach(net.minecraft.world.entity.Entity::discard);
+        Cultivation c = CultivationLogic.get(p);
+        CultivationLogic.advance(p, Realm.GOLDEN_CORE, 2);
+        ready(p);
+        h.assertTrue("need_spirit_world".equals(CultivationLogic.breakthroughProblem(c)), "the Mortal World should be too small");
+        done(h, p);
+    }
+
+    /** The test server has no extra dimensions, so the scripted playthrough runs this one in a real world. */
+    static String spiritWorldProblem(ServerPlayer p) {
+        Cultivation c = CultivationLogic.get(p);
+        CultivationLogic.advance(p, Realm.GOLDEN_CORE, 2);
+        c.discover(Gate.OPENED);
+        Gate.touch(p);
+        if (!SpiritWorld.is(p.level()) || !c.hasDiscovered(SpiritWorld.ARRIVED)) return "did not arrive";
+        BlockPos gate = SpiritWorld.gate(p.serverLevel());
+        if (!p.serverLevel().getBlockState(gate.below()).isSolid()) return "no floor to stand on";
+        CultivationLogic.tick(p);
+        ready(p);
+        if (CultivationLogic.breakthroughProblem(c) != null) return "breakthrough impossible: " + CultivationLogic.breakthroughProblem(c);
+        p.teleportTo(p.getX(), 3, p.getZ());
+        SpiritWorld.tick(p);
+        if (p.level() != p.server.overworld() || !p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING)) return "did not fall back";
+        SpiritWorld.ascend(p);
+        return SpiritWorld.is(p.level()) ? "none" : "cannot return";
+    }
+
+    @GameTest(template = ARENA)
+    public static void nascentSoulSurvivesDeathOnce(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        for (int i = 0; i < 70; i++) p.tick();
+        CultivationLogic.advance(p, Realm.NASCENT_SOUL, 0);
+        p.hurt(h.getLevel().damageSources().generic(), 100000);
+        h.assertTrue(p.isAlive() && p.getHealth() > 5, "the soul should save the body");
+        p.removeAllEffects();
+        p.invulnerableTime = 0;
+        p.hurt(h.getLevel().damageSources().generic(), 100000);
+        h.assertFalse(p.isAlive(), "but only once a day");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void soulLeavesAndReturns(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        for (int i = 0; i < 70; i++) p.tick();
+        CultivationLogic.advance(p, Realm.NASCENT_SOUL, 0);
+        Vec3 home = h.absoluteVec(new Vec3(4.5, 2, 4.5));
+        p.moveTo(home.x, home.y, home.z);
+        p.setOnGround(true);
+        Soul.toggle(p);
+        h.assertTrue(p.isSpectator(), "should be a soul");
+        var bodies = h.getLevel().getEntitiesOfClass(PlayerDouble.class, p.getBoundingBox().inflate(2));
+        h.assertTrue(bodies.size() == 1 && !bodies.getFirst().isDemon(), "no body left behind");
+        h.assertTrue(Cultivation.load(CultivationLogic.get(p).save()).save().contains("bodyWorld"), "the body's place must be saved");
+        p.teleportTo(home.x + 20, home.y + 10, home.z);
+        float before = p.getHealth();
+        bodies.getFirst().hurt(h.getLevel().damageSources().generic(), 4);
+        h.assertTrue(p.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && p.position().distanceTo(home) < 1 && p.getHealth() < before && bodies.getFirst().isRemoved(), "a blow should tear the soul back");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 500)
+    public static void innerDemonAndRivalStandInTheWay(GameTestHelper h) {
+        ServerPlayer p = goldenCore(h, 4.5, 3.5);
+        Cultivation c = CultivationLogic.get(p);
+        CultivationLogic.advance(p, Realm.GOLDEN_CORE, 2);
+        c.learn(Technique.SWORD_WAVE);
+        ready(p);
+        h.onEachTick(() -> {
+            CultivationLogic.tick(p);
+            p.setHealth(p.getMaxHealth());
+        });
+        CultivationLogic.beginTribulation(p);
+        h.runAfterDelay(260, () -> {
+            var demons = h.getLevel().getEntitiesOfClass(PlayerDouble.class, p.getBoundingBox().inflate(20), PlayerDouble::isDemon);
+            h.assertTrue(demons.size() == 1 && c.realm() == Realm.GOLDEN_CORE && c.inTribulation(), "the demon should have come");
+            demons.getFirst().setNoAi(true); // so it does not dodge
+            demons.getFirst().hurt(h.getLevel().damageSources().playerAttack(p), 100000);
+            h.assertTrue(c.realm() == Realm.NASCENT_SOUL && !c.inTribulation() && c.foundations().size() == 4, "should have a Nascent Soul, is " + c.realm());
+            CultivationLogic.advance(p, Realm.NASCENT_SOUL, 2);
+            ready(p);
+            Soul.summonFoe(p, c);
+            var lord = h.getLevel().getEntitiesOfClass(RogueCultivator.class, p.getBoundingBox().inflate(20)).stream().filter(r -> c.owns(r.getUUID())).findFirst().orElseThrow();
+            lord.setNoAi(true);
+            lord.hurt(h.getLevel().damageSources().playerAttack(p), 100000);
+            h.assertTrue(c.realm() == Realm.DOMAIN_LORD && c.knows(Technique.DOMAIN), "should be a Domain Lord");
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 420)
+    public static void domainsAndStarsHurt(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        CultivationLogic.advance(p, Realm.DOMAIN_LORD, 0);
+        Cultivation c = CultivationLogic.get(p);
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 6));
+        zombie.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1024);
+        c.assign(0, Technique.DOMAIN);
+        c.learn(Technique.STAR_FALL);
+        c.assign(1, Technique.STAR_FALL);
+        SpiritRoot[] roots = SpiritRoot.values();
+        for (int i = 1; i < roots.length; i++) {
+            SpiritRoot root = roots[i];
+            h.runAfterDelay(1 + (i - 1) * 45, () -> {
+                zombie.setHealth(1024);
+                c.setRoot(root);
+                c.setQi(c.maxQi());
+                c.setCooldown(Technique.DOMAIN, 0);
+                Techniques.use(p, 0);
+            });
+            h.runAfterDelay(43 + (i - 1) * 45, () -> {
+                if (root != SpiritRoot.LIGHTNING) h.assertTrue(zombie.getHealth() < 1024, root + " domain did nothing"); // lightning strikes at random
+            });
+        }
+        h.runAfterDelay(368, () -> {
+            Techniques.clearOngoing();
+            zombie.setHealth(1024);
+            c.setQi(c.maxQi());
+            Techniques.use(p, 1);
+        });
+        h.runAfterDelay(410, () -> {
+            h.assertTrue(zombie.getHealth() < 1024, "the star missed");
             done(h, p);
         });
     }

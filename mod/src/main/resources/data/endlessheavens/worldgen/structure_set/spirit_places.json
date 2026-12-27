@@ -1,0 +1,22 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 968931098,
+    "spacing": 15,
+    "separation": 7
+  },
+  "structures": [
+    {
+      "structure": "endlessheavens:nine_heavens",
+      "weight": 3
+    },
+    {
+      "structure": "endlessheavens:sky_market",
+      "weight": 3
+    },
+    {
+      "structure": "endlessheavens:fallen_palace",
+      "weight": 3
+    }
+  ]
+}

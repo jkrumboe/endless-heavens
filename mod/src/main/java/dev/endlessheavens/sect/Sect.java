@@ -27,7 +27,10 @@ public enum Sect implements StringRepresentable {
     IRON_MOUNTAIN(0xC2C6D0, Trial.DUEL, new Lesson(Technique.IRON_BODY, 0, 30), new Lesson(Manual.STONE_BODY, 1, 60), new Lesson(Technique.DRAGON_UPPERCUT, 1, 80),
             new Lesson(Technique.MOUNTAIN_CRUSH, 2, 160), new Lesson(Manual.MOUNTAIN_HEART, 3, 350)),
     HUNDRED_HERBS(0x86C96B, Trial.GATHER, new Lesson(Manual.FLOWING_RIVER, 0, 40), new Lesson(Technique.PETAL_BLADES, 1, 80),
-            new Lesson(Technique.SPRING_RAIN, 1, 100), new Lesson(Manual.HUNDRED_HERBS, 3, 320));
+            new Lesson(Technique.SPRING_RAIN, 1, 100), new Lesson(Manual.HUNDRED_HERBS, 3, 320)),
+    /** The great power of the Spirit World. */
+    NINE_HEAVENS(0xFFE08A, Trial.DUEL, new Lesson(Technique.SWORD_RAIN, 0, 60), new Lesson(Technique.SWORD_ARRAY, 1, 160), new Lesson(Technique.SPRING_RAIN, 1, 120),
+            new Lesson(Technique.STAR_FALL, 2, 260), new Lesson(Manual.NINE_HEAVENS, 3, 600));
 
     /** How someone proves they are worthy of joining. */
     public enum Trial { DUEL, HUNT, ENDURE, GATHER }
@@ -61,6 +64,7 @@ public enum Sect implements StringRepresentable {
         return other != null && (this == CRIMSON_MOON && other.isRighteous() || isRighteous() && other == CRIMSON_MOON);
     }
 
+    public boolean isAbove() { return this == NINE_HEAVENS; }
     public boolean isRighteous() { return this == AZURE_CLOUD || this == IRON_MOUNTAIN; }
     /** Takes part in the war between the righteous and the cult. */
     public boolean isAtWar() { return isRighteous() || this == CRIMSON_MOON; }

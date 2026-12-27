@@ -1,0 +1,100 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.5,
+  "downfall": 0.7,
+  "effects": {
+    "sky_color": 4873400,
+    "fog_color": 9082072,
+    "water_color": 3828448,
+    "water_fog_color": 3828448,
+    "grass_color": 4098698,
+    "foliage_color": 4901056,
+    "mood_sound": {
+      "block_search_extent": 8,
+      "offset": 2.0,
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000
+    },
+    "music": {
+      "max_delay": 14000,
+      "min_delay": 6000,
+      "replace_current_music": false,
+      "sound": "minecraft:music.overworld.cherry_grove"
+    },
+    "particle": {
+      "options": {
+        "type": "minecraft:end_rod"
+      },
+      "probability": 0.0008
+    }
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [
+    [],
+    [
+      "endlessheavens:spirit_lake"
+    ],
+    [],
+    [],
+    [],
+    [],
+    [
+      "minecraft:ore_iron_middle",
+      "minecraft:ore_iron_small",
+      "minecraft:ore_gold",
+      "minecraft:ore_diamond_medium",
+      "endlessheavens:spirit_stone_rich"
+    ],
+    [],
+    [
+      "minecraft:spring_water"
+    ],
+    [
+      "endlessheavens:star_tree",
+      "endlessheavens:crystal_spire",
+      "minecraft:patch_grass_plain",
+      "minecraft:patch_large_fern",
+      "endlessheavens:spirit_grass",
+      "endlessheavens:jade_shoot",
+      "endlessheavens:blood_lotus"
+    ],
+    []
+  ],
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "misc": [],
+    "water_ambient": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "creature": [
+      {
+        "type": "endlessheavens:spirit_fox",
+        "weight": 6,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "endlessheavens:qilin",
+        "weight": 2,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ],
+    "monster": [
+      {
+        "type": "endlessheavens:rogue_cultivator",
+        "weight": 60,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "endlessheavens:mist_tiger",
+        "weight": 40,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ]
+  }
+}

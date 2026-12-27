@@ -4,6 +4,7 @@ import dev.endlessheavens.Config;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.craft.Minigame;
 import dev.endlessheavens.craft.Quality;
+import dev.endlessheavens.world.SpiritWorld;
 import dev.endlessheavens.entity.MeditationSeat;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.technique.Techniques;
@@ -54,6 +55,12 @@ public final class CultivationLogic {
         if (!player.isAlive()) return;
         if (c.inTribulation()) tickTribulation(player, c);
         Flight.tick(player, c);
+        Soul.tick(player, c);
+        SpiritWorld.tick(player);
+        if (c.above != SpiritWorld.is(player.level())) {
+            c.above = !c.above;
+            c.markChanged();
+        }
         if (player.tickCount % 20 != 0) return;
 
         float density = QiDensity.at(player.serverLevel(), player.blockPosition()) + (c.atHome ? 0.6F : 0);
@@ -75,7 +82,7 @@ public final class CultivationLogic {
             player.serverLevel().sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.6, player.getZ(),
                     Math.round(10 * density), 0.4, 0.3, 0.4, 0.6);
         } else {
-            if (!c.flying) c.setQi(c.qi() + (1 + c.maxQi() * 0.004F) * regen);
+            if (!c.flying && c.bodyPlace == null) c.setQi(c.qi() + (1 + c.maxQi() * 0.004F) * regen);
         }
         tickDeviation(player, c);
         if (player.tickCount % 100 == 0) {
@@ -107,8 +114,14 @@ public final class CultivationLogic {
         title(player, Component.translatable(id.toLanguageKey("place")), "new_place");
     }
 
-    private static void title(ServerPlayer player, Component title, String subtitle) {
+    public static void title(ServerPlayer player, Component title, String subtitle) {
         player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
+        if (title.getString().length() > 15) { // too wide for a title on small windows
+            player.connection.send(new ClientboundSetSubtitleTextPacket(title.copy().withStyle(ChatFormatting.GOLD)));
+            player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(" ")));
+            hint(player, subtitle);
+            return;
+        }
         player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("message.endlessheavens." + subtitle).withStyle(ChatFormatting.GRAY)));
         player.connection.send(new ClientboundSetTitleTextPacket(title.copy().withStyle(ChatFormatting.GOLD)));
     }
@@ -120,6 +133,7 @@ public final class CultivationLogic {
         BlockPos pos = new BlockPos(vein.x(), 0, vein.z());
         if (!player.serverLevel().isLoaded(pos)) return;
         int ground = player.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, vein.x(), vein.z());
+        if (ground < player.serverLevel().getMinBuildHeight() + 5) return; // nothing but clouds
         for (int y = 0; y < 14; y++) {
             player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true, vein.x() + 0.5, ground + y, vein.z() + 0.5,
                     vein.grade(), 0.3, 0.4, 0.3, 0.005);
@@ -251,6 +265,7 @@ public final class CultivationLogic {
         if (c.level() >= 1 && !c.knows(Technique.FLASH_STEP)) Techniques.learn(player, Technique.FLASH_STEP);
         while (c.foundations().size() < realm.ordinal()) c.foundations().add(Foundation.SOLID); // only commands skip breakthroughs
         if (realm.ordinal() >= Realm.GOLDEN_CORE.ordinal() && c.core == null) c.core = Quality.COMMON;
+        if (realm == Realm.DOMAIN_LORD && !c.knows(Technique.DOMAIN)) Techniques.learn(player, Technique.DOMAIN);
         c.setQi(c.maxQi());
         applyBonuses(player);
         player.setHealth(player.getMaxHealth());
@@ -288,6 +303,7 @@ public final class CultivationLogic {
     public static String breakthroughProblem(Cultivation c) {
         if (c.realm().isLast()) return c.isLastStage() && c.isProgressFull() ? "world_limit" : "not_ready";
         if (!c.isLastStage() || !c.isProgressFull()) return "not_ready";
+        if (c.realm().ordinal() >= Realm.GOLDEN_CORE.ordinal() && !c.above) return "need_spirit_world";
         if (c.body() < c.trainingNeeded()) return "need_body";
         if (c.insight() < c.trainingNeeded()) return "need_insight";
         if (c.realm() == Realm.QI_AWAKENING && c.openMeridians() < Meridian.ALL.length) return "need_meridians";
@@ -304,6 +320,11 @@ public final class CultivationLogic {
             hint(player, problem);
             return;
         }
+        beginTribulation(player);
+    }
+
+    public static void beginTribulation(ServerPlayer player) {
+        Cultivation c = get(player);
         if (isMeditating(player)) player.stopRiding();
         c.strikesLeft = 3 + c.realm().ordinal() + (c.deviation() >= DANGEROUS_DEVIATION ? 2 : 0);
         c.strikeTimer = STRIKE_INTERVAL;
@@ -314,6 +335,10 @@ public final class CultivationLogic {
     }
 
     private static void tickTribulation(ServerPlayer player, Cultivation c) {
+        if (c.foe != null) {
+            Soul.tickFoe(player, c);
+            return;
+        }
         if (--c.strikeTimer > 0) return;
         c.strikeTimer = STRIKE_INTERVAL;
         ServerLevel level = player.serverLevel();
@@ -328,7 +353,16 @@ public final class CultivationLogic {
                 (Config.TRIBULATION_DAMAGE.get().floatValue() + 2 * c.realm().ordinal()) * (1 - c.ward));
         c.tribulationDamage += Math.max(0, before - player.getHealth());
         // Death is handled by failTribulation, which has already ended it.
-        if (player.isAlive() && c.inTribulation() && --c.strikesLeft == 0) completeBreakthrough(player, c);
+        if (player.isAlive() && c.inTribulation() && --c.strikesLeft == 0) {
+            if (c.realm().ordinal() >= Realm.GOLDEN_CORE.ordinal()) Soul.summonFoe(player, c);
+            else completeBreakthrough(player, c);
+        }
+    }
+
+    /** The inner demon or the rival has fallen. */
+    static void foeDefeated(ServerPlayer player) {
+        get(player).foe = null;
+        completeBreakthrough(player, get(player));
     }
 
     private static void completeBreakthrough(ServerPlayer player, Cultivation c) {
@@ -364,6 +398,7 @@ public final class CultivationLogic {
         Cultivation c = get(player);
         if (!c.inTribulation()) return;
         c.strikesLeft = 0;
+        c.foe = null;
         c.ward = 0;
         c.setProgress(c.progress() / 2);
         player.sendSystemMessage(Component.translatable("message.endlessheavens.tribulation_failed").withStyle(ChatFormatting.RED));

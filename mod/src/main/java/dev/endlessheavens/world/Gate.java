@@ -28,13 +28,17 @@ public final class Gate {
 
     /** Someone lays a hand on the seal. */
     public static void touch(ServerPlayer p) {
+        if (SpiritWorld.is(p.level())) {
+            SpiritWorld.descend(p, false);
+            return;
+        }
         Cultivation c = CultivationLogic.get(p);
         if (c.realm().ordinal() < Realm.GOLDEN_CORE.ordinal()) {
             CultivationLogic.hint(p, "gate_ignores");
             return;
         }
         if (c.hasDiscovered(OPENED)) {
-            p.sendSystemMessage(Component.translatable("message.endlessheavens.gate_open").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
+            SpiritWorld.ascend(p);
             return;
         }
         if (p.serverLevel().getEntitiesOfClass(GateGuardian.class, p.getBoundingBox().inflate(60)).isEmpty()) summon(p);

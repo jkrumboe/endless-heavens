@@ -21,7 +21,8 @@ public enum Manual implements StringRepresentable {
     FORMLESS_SHADOW(Grade.HEAVEN, 2, 1.5F, CULTIVATION.of(0.50), SPEED.of(0.12), COOLDOWN.of(0.15), INSIGHT_GAIN.of(0.25)),
     CRIMSON_MOON(Grade.HEAVEN, -10, 2.5F, CULTIVATION.of(0.90), ATTACK.of(0.20), CALM.of(-0.80)),
     MOUNTAIN_HEART(Grade.HEAVEN, 10, 1.5F, CULTIVATION.of(0.45), HEALTH.of(0.20), ARMOR.of(0.30)),
-    HUNDRED_HERBS(Grade.HEAVEN, 8, 1, CULTIVATION.of(0.50), QI_REGEN.of(0.40), CALM.of(0.40));
+    HUNDRED_HERBS(Grade.HEAVEN, 8, 1, CULTIVATION.of(0.50), QI_REGEN.of(0.40), CALM.of(0.40)),
+    NINE_HEAVENS(Grade.DIVINE, 12, 1.5F, CULTIVATION.of(1.2), MAX_QI.of(0.30), TECHNIQUE_DAMAGE.of(0.20), COOLDOWN.of(0.10));
 
     public enum Grade {
         MORTAL(ChatFormatting.WHITE), EARTH(ChatFormatting.GREEN), HEAVEN(ChatFormatting.AQUA), DIVINE(ChatFormatting.GOLD);

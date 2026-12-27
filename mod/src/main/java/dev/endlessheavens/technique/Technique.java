@@ -24,7 +24,9 @@ public enum Technique implements StringRepresentable {
     BLOOD_PALM(35, 80, 1, 8),
     MOUNTAIN_CRUSH(45, 160, 1, 10),
     SPRING_RAIN(60, 360, 1, 0),
-    SWORD_ARRAY(120, 500, 3, 5);
+    SWORD_ARRAY(120, 500, 3, 5),
+    STAR_FALL(110, 600, 3, 15),
+    DOMAIN(250, 1500, 5, 4);
 
     public static final Codec<Technique> CODEC = StringRepresentable.fromEnum(Technique::values);
     /** Slots 0 to 3 are for techniques, 4 is the movement skill. */
