@@ -9,6 +9,8 @@ import dev.endlessheavens.sect.Dialogue;
 import dev.endlessheavens.sect.Dialogue.Page;
 import dev.endlessheavens.sect.Sect;
 import dev.endlessheavens.sect.SectLogic;
+import dev.endlessheavens.effect.Qi;
+import dev.endlessheavens.story.StoryLogic;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.world.Settlement;
 import dev.endlessheavens.world.SpiritWorld;
@@ -20,6 +22,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -52,10 +55,16 @@ import net.minecraft.world.level.ServerLevelAccessor;
 
 /** The people of towns and cities. They walk about, know the way, and call the guards if somebody attacks them. */
 public class Citizen extends CultivatorMob {
-    public enum Kind { CITIZEN, GUARD, MONK, CHILD, LORD, FAMILY }
+    public enum Kind { CITIZEN, GUARD, MONK, CHILD, LORD, FAMILY, ACTOR }
     public static final int LOOKS = 10, LINES = 12;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.INT);
+
+    /** The skin of somebody who plays a part in a story. */
+    private static final EntityDataAccessor<String> PART = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.STRING);
+    /** Whom an actor has come for. */
+    @Nullable private Player partner;
+    private int leaving;
 
     public Citizen(EntityType<? extends Citizen> type, Level level) { super(type, level); }
 
@@ -64,7 +73,7 @@ public class Citizen extends CultivatorMob {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new PanicGoal(this, 1.3) {
             @Override
-            public boolean canUse() { return getKind() != Kind.GUARD && super.canUse(); }
+            public boolean canUse() { return getKind() != Kind.GUARD && getKind() != Kind.ACTOR && super.canUse(); }
         });
         goalSelector.addGoal(1, new CastGoal(Technique.QI_PALM, 0, 0, 4, 20, 100));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.1, false));
@@ -78,7 +87,7 @@ public class Citizen extends CultivatorMob {
             @Override
             public boolean canUse() { return getKind() == Kind.GUARD && super.canUse(); }
         });
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 20, true, false, e -> e instanceof Enemy && !(e instanceof Creeper)) {
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 20, true, false, e -> e.getTags().contains(StoryLogic.RAIDER) || e instanceof Enemy && !(e instanceof Creeper) && !(e instanceof RogueCultivator r && r.isDuel())) {
             @Override
             public boolean canUse() { return getKind() == Kind.GUARD && super.canUse(); }
         });
@@ -89,6 +98,7 @@ public class Citizen extends CultivatorMob {
         super.defineSynchedData(builder);
         builder.define(KIND, 0);
         builder.define(LOOK, 0);
+        builder.define(PART, "");
     }
 
     /** The lord of a city goes by that title. */
@@ -101,6 +111,7 @@ public class Citizen extends CultivatorMob {
             case GUARD -> SpiritWorld.is(level()) ? "heaven_guard" : "city_guard";
             case MONK -> "monk";
             case LORD -> "city_lord";
+            case ACTOR -> entityData.get(PART).isEmpty() ? "citizen_0" : entityData.get(PART);
             default -> "citizen_" + Math.floorMod(entityData.get(LOOK), LOOKS);
         };
     }
@@ -119,6 +130,49 @@ public class Citizen extends CultivatorMob {
         restrictTo(blockPosition(), 5);
     }
 
+    /** Comes to the player with something to say. */
+    public void play(String look, Component name, Player partner) {
+        entityData.set(PART, look);
+        setKind(Kind.ACTOR);
+        setCustomName(name);
+        setInvulnerable(true);
+        setRealm(Realm.BODY_TEMPERING);
+        clearRestriction();
+        this.partner = partner;
+    }
+
+    /** Has said everything and goes. */
+    public void leave() {
+        partner = null;
+        leaving = 120;
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (getKind() != Kind.ACTOR) return;
+        if (leaving > 0 && --leaving == 0) {
+            Qi.vanish((ServerLevel) level(), this, 18);
+            discard();
+        }
+        if (partner == null || partner.isRemoved() || partner.level() != level()) {
+            if (leaving == 0) leave();
+            return;
+        }
+        double far = distanceToSqr(partner);
+        if (tickCount % 10 == 0) {
+            if (far > 9) getNavigation().moveTo(partner, 1.05);
+            else getNavigation().stop();
+            getLookControl().setLookAt(partner);
+        }
+        if (tickCount % 200 == 0 && far > 64) { // walls are in the way
+            BlockPos near = SectLogic.openSpot((ServerLevel) level(), partner.blockPosition(), 4, random);
+            Qi.vanish((ServerLevel) level(), this, 12);
+            teleportTo(near.getX() + 0.5, near.getY(), near.getZ() + 0.5);
+        }
+        if (tickCount % 12 == 0) Qi.send((ServerLevel) level(), Qi.of(Qi.Look.RUNE, Qi.GOLD, 0.9F, 16), getX(), getY() + getBbHeight() + 0.65, getZ(), 1, 0, 0, 0, 0);
+    }
+
     public void setKind(Kind kind) {
         entityData.set(KIND, kind.ordinal());
         refreshDimensions();
@@ -129,10 +183,10 @@ public class Citizen extends CultivatorMob {
     }
 
     @Override
-    public boolean isBaby() { return entityData != null && getKind() == Kind.CHILD; }
+    public boolean isBaby() { return entityData != null && (getKind() == Kind.CHILD || getKind() == Kind.ACTOR && skin().equals("orphan")); }
     /** A whole street of name tags would be too much: they only show when looked at. */
     @Override
-    public boolean shouldShowName() { return false; }
+    public boolean shouldShowName() { return getKind() == Kind.ACTOR; }
     @Override
     protected double healthFactor() { return 1; }
     @Override
@@ -177,6 +231,11 @@ public class Citizen extends CultivatorMob {
         if (player instanceof ServerPlayer p) {
             getNavigation().stop();
             getLookControl().setLookAt(p);
+            if (getKind() == Kind.ACTOR) {
+                Page page = StoryLogic.talk(p, this);
+                if (page != null) Dialogue.open(p, this, getName(), page);
+                return InteractionResult.CONSUME;
+            }
             Dialogue.open(p, this, Component.translatable("role.endlessheavens." + getKind().name().toLowerCase(java.util.Locale.ROOT)), greet(p));
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
@@ -225,7 +284,11 @@ public class Citizen extends CultivatorMob {
         if (!mood.isEmpty() && !mood.equals("plain") && random.nextInt(3) == 0) page = Page.of("root.citizen." + mood + "." + random.nextInt(2));
         String origin = origin(own, SpiritWorld.is(level()));
         if (origin != null && getKind() == Kind.CITIZEN && random.nextInt(4) == 0) page = Page.of("birth." + origin + "." + random.nextInt(2));
+        String fame = getKind() == Kind.CITIZEN || getKind() == Kind.GUARD ? StoryLogic.fame(p) : null;
+        if (fame != null && random.nextInt(fame.equals("fell") ? 2 : 3) == 0) page = Page.of("fame." + fame + "." + random.nextInt(2));
         if (getKind() == Kind.CHILD) return page.leave();
+        if (getKind() == Kind.LORD && StoryLogic.canOpen(p, "audience")) page.option("option.audience", q -> StoryLogic.open(q, "audience"));
+        else if (here != null && getKind() != Kind.LORD) page.option("option.news", StoryLogic::news);
         if (here != null) page.option("option.ask_history", q -> history(here, 0));
         page.option("option.ask_sect", q -> {
             Sect[] sects = Sect.values();

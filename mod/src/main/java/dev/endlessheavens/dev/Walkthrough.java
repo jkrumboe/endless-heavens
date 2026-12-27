@@ -66,7 +66,7 @@ final class Walkthrough {
             mc.setScreen(screen);
         });
         step(5, () -> shot(mc, "04_meridians"));
-        step(8, () -> mc.setScreen(CultivationScreen.open(4)));
+        step(8, () -> mc.setScreen(CultivationScreen.open(5)));
         step(5, () -> shot(mc, "05_guide"));
         step(10, () -> server(mc, p -> {
             for (Technique t : Technique.values()) CultivationLogic.get(p).learn(t);

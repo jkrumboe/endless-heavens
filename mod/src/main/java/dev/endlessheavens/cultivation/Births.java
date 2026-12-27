@@ -55,7 +55,7 @@ public final class Births {
         if (birth.knows != null && !c.knows(birth.knows)) Techniques.learn(p, birth.knows);
         CultivationLogic.applyBonuses(p);
         for (ItemStack stack : birth.goods()) SectLogic.give(p, stack.copy());
-        for (int left = birth.stones; left > 0; left -= 64) SectLogic.give(p, new ItemStack(ModItems.SPIRIT_STONE.get(), Math.min(64, left)));
+        for (int left = birth.purse(p.getRandom()); left > 0; left -= 64) SectLogic.give(p, new ItemStack(ModItems.SPIRIT_STONE.get(), Math.min(64, left)));
 
         Settlement home = goHome(p, birth);
         if (home == null) p.sendSystemMessage(Component.translatable("message.endlessheavens.birth.lost").withStyle(ChatFormatting.GRAY));
@@ -64,17 +64,23 @@ public final class Births {
         Network.send(p, new Network.StoryPayload(birth.displayName(), home == null ? birth.wealth.displayName() : home.line(), List.of(birth.story(place))));
     }
 
-    /** Looks from the middle of the world, so that everybody with the same birth comes from the same place. */
+    private static final int WIDE = 2400;
+
+    /** Everybody begins somewhere else: looks from a random place, then from the middle of the world, and in the end takes any settlement there is. */
     @Nullable
     private static Settlement goHome(ServerPlayer p, Birth birth) {
         ServerLevel level = birth.above ? p.server.getLevel(SpiritWorld.KEY) : p.server.overworld();
         if (level == null) return null;
         BlockPos from = birth.above ? BlockPos.ZERO : level.getSharedSpawnPos();
         Settlement.Found found = null;
-        for (int i = KINDS.indexOf(birth.home); i >= 0 && found == null; i--) found = Settlement.find(level, from, birth.home.equals("capital") ? 5 : 8, List.of(KINDS.get(i)));
+        var random = p.getRandom();
+        BlockPos start = from.offset(random.nextInt(2 * WIDE) - WIDE, 0, random.nextInt(2 * WIDE) - WIDE);
+        for (String kind : birth.homes(random)) if (found == null) found = Settlement.find(level, start, 4, List.of(kind));
+        if (found == null) found = Settlement.find(level, start, 10, KINDS);
+        if (found == null) found = Settlement.find(level, from, 20, KINDS);
         if (found == null) return null;
-        var start = level.getChunk(found.chunk().x, found.chunk().z, ChunkStatus.STRUCTURE_STARTS).getAllStarts().values().stream().filter(s -> found(s, birth)).findFirst().orElse(null);
-        if (start == null || !(start.getPieces().getFirst() instanceof SiteStructure.Land land)) return null;
+        var home = level.getChunk(found.chunk().x, found.chunk().z, ChunkStatus.STRUCTURE_STARTS).getAllStarts().values().stream().filter(s -> found(s, birth)).findFirst().orElse(null);
+        if (home == null || !(home.getPieces().getFirst() instanceof SiteStructure.Land land)) return null;
         Vec3 front = land.front();
         BlockPos at = land.centre().offset((int) Math.round(front.x * (land.reach() - 24)), 0, (int) Math.round(front.z * (land.reach() - 24)));
         BlockPos spot = standing(level, at);

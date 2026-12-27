@@ -115,6 +115,8 @@ Every hall follows the same order from bottom to top: stone base, pillars, latti
 
 Villages suit Body Tempering, towns Qi Awakening, great cities Qi Transformation and the capital Golden Core. Above, the same sizes stand for Golden Core, Nascent Soul and Domain Lord. Names and histories follow from the place in the world (`tools/stories.py`).
 
+The story lives in `story/`: `Scenes.java` lists every scene, its conditions, answers and results, `StoryLogic.java` stages them, `tools/saga.py` holds the texts. Three chapters come in one of three versions, chosen when a life begins. Each storm can be averted by a task; otherwise the settlement has to be defended.
+
 Each new world should be larger than the last. In the Star Sea a single city should fill a whole island star.
 
 ## 4. Sects

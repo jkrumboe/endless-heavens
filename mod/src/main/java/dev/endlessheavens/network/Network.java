@@ -150,7 +150,7 @@ public final class Network {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("11");
+        var registrar = event.registrar("12");
         registrar.playToClient(StoryPayload.TYPE, StoryPayload.CODEC, (payload, context) -> EndlessHeavensClient.openStory(payload));
         registrar.playToClient(BirthPayload.TYPE, BirthPayload.CODEC, (payload, context) -> EndlessHeavensClient.openBirth());
         registrar.playToClient(ShopPayload.TYPE, ShopPayload.CODEC, (payload, context) -> EndlessHeavensClient.openShop(payload));

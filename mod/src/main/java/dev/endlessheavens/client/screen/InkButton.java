@@ -46,7 +46,8 @@ public class InkButton extends Button {
                 x += 9;
             }
             Ui.line(g, getMessage(), x, y, getX() + width - 5 - x, color);
-        } else if (Ui.font().width(getMessage()) > width - 2) Ui.line(g, getMessage(), getX() + 4, y, width - 8, color);
+        } else if (look == Look.TAB && Ui.font().width(getMessage()) > width - 6) Ui.small(g, getMessage(), getX() + width / 2F, y + 2, color, true);
+        else if (Ui.font().width(getMessage()) > width - 2) Ui.line(g, getMessage(), getX() + 4, y, width - 8, color);
         else g.drawCenteredString(Ui.font(), getMessage(), getX() + width / 2, y + (look == Look.TAB ? 1 : 0), color);
     }
 }

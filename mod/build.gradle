@@ -235,5 +235,5 @@ idea {
 
 // Tests and scripted playthroughs stay out of the released file.
 tasks.named('jar', Jar) {
-    exclude 'dev/endlessheavens/dev/**', 'data/endlessheavens/structure/arena.nbt'
+    exclude 'dev/endlessheavens/dev/**', 'dev/endlessheavens/story/StoryTests*.class', 'data/endlessheavens/structure/arena.nbt'
 }

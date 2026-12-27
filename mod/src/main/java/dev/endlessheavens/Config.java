@@ -24,8 +24,11 @@ public final class Config {
 
     public enum BirthMode { CHOOSE, RANDOM, OFF }
     public static final ModConfigSpec.EnumValue<BirthMode> BIRTH = BUILDER
-            .comment("How new characters are born. CHOOSE: the player picks a life, RANDOM: heaven decides, OFF: everybody begins at the world's spawn with nothing.")
-            .defineEnum("birth", BirthMode.CHOOSE);
+            .comment("How new characters are born. RANDOM: heaven decides, CHOOSE: the player picks a life, OFF: everybody begins at the world's spawn with nothing.")
+            .defineEnum("birth", BirthMode.RANDOM);
+    public static final ModConfigSpec.BooleanValue STORY = BUILDER
+            .comment("Whether the story is told: chapters, events in the cities, and enemies who remember.")
+            .define("story", true);
 
     static final ModConfigSpec SPEC = BUILDER.build();
 

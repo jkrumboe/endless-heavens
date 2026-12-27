@@ -105,7 +105,7 @@ public class EndlessHeavensClient {
         event.registerBlockEntityRenderer(FurnitureBlocks.MONUMENT_ENTITY.get(), TreasureRenderers.Monument::new);
         event.registerBlockEntityRenderer(FurnitureBlocks.PEDESTAL_ENTITY.get(), TreasureRenderers.Pedestal::new);
         event.registerEntityRenderer(EndlessHeavens.QI_PROJECTILE.get(), QiProjectileRenderer::new);
-        event.registerEntityRenderer(EndlessHeavens.ROGUE_CULTIVATOR.get(), c -> new CultivatorRenderer<>(c, e -> "rogue_cultivator"));
+        event.registerEntityRenderer(EndlessHeavens.ROGUE_CULTIVATOR.get(), c -> new CultivatorRenderer<>(c, dev.endlessheavens.entity.RogueCultivator::skin));
         event.registerEntityRenderer(EndlessHeavens.GATE_GUARDIAN.get(), c -> new CultivatorRenderer<>(c, e -> "gate_guardian"));
         event.registerEntityRenderer(EndlessHeavens.PLAYER_DOUBLE.get(), DoubleRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.SKY_DRAGON.get(), DragonRenderer::new);
@@ -149,7 +149,7 @@ public class EndlessHeavensClient {
         });
     }
 
-    public static void openGuide() { Minecraft.getInstance().setScreen(CultivationScreen.open(4)); }
+    public static void openGuide() { Minecraft.getInstance().setScreen(CultivationScreen.open(5)); }
 
     @SubscribeEvent
     static void onLeave(ClientPlayerNetworkEvent.LoggingOut event) {
@@ -330,7 +330,8 @@ public class EndlessHeavensClient {
             return;
         }
         Component name = enemy instanceof Citizen c ? Component.empty().append(marks(c)).append(c.getName()) : enemy instanceof Disciple d ? d.getName().copy().withColor(OwnSect.COLORS[d.color()]) : enemy.getName();
-        event.setContent(Component.empty().append(name).append(" [").append(realm).append("]"));
+        boolean actor = enemy instanceof Citizen c && c.getKind() == Citizen.Kind.ACTOR; // nobody asks people of the story for their realm
+        event.setContent(actor ? name : Component.empty().append(name).append(" [").append(realm).append("]"));
         event.setCanRender(TriState.TRUE);
     }
 }

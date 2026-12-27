@@ -2,7 +2,7 @@
 import math, json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import beasts, crafts, deco, gui, lang, own, particles, regalia, sigils, sites, skins, spirit, stories, structures, worldgen
+import beasts, crafts, deco, gui, lang, own, particles, regalia, saga, sigils, sites, skins, spirit, stories, structures, worldgen
 from common import A, D, MC, write_json
 
 def shade(c, f):
@@ -155,7 +155,7 @@ def logo():
 
 if __name__ == "__main__":
     logo()
-    own.milestones(lang.add); stories.run(lang.add)
+    own.milestones(lang.add); stories.run(lang.add); saga.run(lang.add)
     DECO = deco.run(lang.add)
     texts = lang.finish()
     for i, code in enumerate(("en_us", "de_de")):

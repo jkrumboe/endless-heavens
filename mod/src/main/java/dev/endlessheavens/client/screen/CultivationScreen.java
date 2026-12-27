@@ -16,6 +16,9 @@ import dev.endlessheavens.network.Network;
 import dev.endlessheavens.client.EndlessHeavensClient;
 import dev.endlessheavens.own.OwnSect;
 import dev.endlessheavens.sect.Sect;
+import dev.endlessheavens.story.Saga;
+import dev.endlessheavens.story.Task;
+import dev.endlessheavens.world.Settlement;
 import dev.endlessheavens.world.SpiritWorld;
 import dev.endlessheavens.sect.Standing;
 import dev.endlessheavens.technique.Technique;
@@ -31,7 +34,7 @@ import net.minecraft.network.chat.MutableComponent;
 
 /** The player's cultivation: overview, meridians and guide. */
 public class CultivationScreen extends Screen implements Ui.Framed {
-    private enum Tab { OVERVIEW, MERIDIANS, TECHNIQUES, SECT, GUIDE }
+    private enum Tab { OVERVIEW, MERIDIANS, TECHNIQUES, SECT, STORY, GUIDE }
 
     private static final int W = 316, H = 208;
     private static Tab tab = Tab.OVERVIEW;
@@ -88,7 +91,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
                     addRenderableWidget(b);
                 }
             }
-            case SECT -> { }
+            case SECT, STORY -> { }
             case GUIDE -> {
                 addRenderableWidget(new InkButton(left + 10, top + H - 26, 60, 16, Component.literal("\u25c0"), () -> guidePage = Math.max(0, guidePage - 1)));
                 addRenderableWidget(new InkButton(left + W - 70, top + H - 26, 60, 16, Component.literal("\u25b6"), () -> guidePage = Math.min(GUIDE_PAGES - 1, guidePage + 1)));
@@ -116,6 +119,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
             case MERIDIANS -> meridians(g, c, mouseX, mouseY);
             case TECHNIQUES -> techniques(g, c);
             case SECT -> sect(g, c);
+            case STORY -> story(g, c.saga);
             case GUIDE -> guide(g);
         }
         if (lines != null) g.renderTooltip(font, lines.stream().flatMap(l -> font.split(l, 200).stream()).toList(), mouseX, mouseY);
@@ -394,6 +398,10 @@ public class CultivationScreen extends Screen implements Ui.Framed {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        if (tab == Tab.STORY) {
+            unread = Math.max(0, unread - (int) Math.signum(dy) * 20);
+            return true;
+        }
         if (tab != Tab.TECHNIQUES) return super.mouseScrolled(mx, my, dx, dy);
         scroll = Math.clamp(scroll - (int) Math.signum(dy), 0, Math.max(0, Technique.values().length - ROWS));
         return true;
@@ -449,9 +457,69 @@ public class CultivationScreen extends Screen implements Ui.Framed {
         Ui.paragraph(g, s.mission == null ? Component.translatable("screen.endlessheavens.no_mission") : s.mission.describe(true), x, y + 12, 132, s.mission == null ? Ui.MUTED : Ui.TEXT);
     }
 
+    // --- Story ---
+
+    /** How far the chronicle is scrolled, in pixels. */
+    private int unread;
+
+    private void story(GuiGraphics g, Saga s) {
+        int x = left + 12, y = top + 12, wide = 122;
+        long now = minecraft.level.getGameTime();
+        Ui.heading(g, Component.translatable("screen.endlessheavens.story.now"), x, y, wide);
+        y += 13;
+        if (!s.goal.isEmpty()) y = Ui.paragraph(g, Component.translatable("saga.endlessheavens." + s.goal), x, y, wide, Ui.TEXT) + 3;
+        for (Task t : s.tasks) {
+            y = Ui.paragraph(g, Component.literal("\u2022 ").append(t.describe()), x, y, wide, t.isDone() ? Ui.GOOD : Ui.GOLD);
+            if (t.deadline > 0) {
+                Ui.small(g, Component.translatable("task.endlessheavens.left", t.minutes(now)), x + 8, y, t.minutes(now) < 6 ? Ui.BAD : Ui.MUTED, false);
+                y += 8;
+            }
+            y += 2;
+        }
+        y = Math.max(y + 4, top + H - 78);
+        Ui.heading(g, Component.translatable("screen.endlessheavens.story.renown"), x, y, wide);
+        scale(g, x, y + 12, wide, s.renown);
+        y += 23;
+        Ui.heading(g, Component.translatable("screen.endlessheavens.story.grudge"), x, y, wide);
+        y += 12;
+        for (Saga.Power p : Saga.Power.values()) {
+            Ui.small(g, p.displayName(), x, y + 1, Ui.MUTED, false);
+            scale(g, x + 60, y, wide - 60, -s.grudge(p));
+            y += 10;
+        }
+        x = left + 142;
+        wide = W - 142 - 10;
+        Ui.inset(g, x, top + 9, wide, H - 18);
+        if (s.log.isEmpty()) {
+            Ui.paragraph(g, Component.translatable("screen.endlessheavens.story.empty"), x + 7, top + 16, wide - 14, Ui.MUTED);
+            return;
+        }
+        g.enableScissor(x, top + 11, x + wide, top + H - 11);
+        int from = top + 15 - unread;
+        y = from;
+        for (int i = s.log.size() - 1; i >= 0; i--) { // the newest first
+            Saga.Line line = s.log.get(i);
+            Component place = line.place().isEmpty() ? Component.translatable("saga.endlessheavens.somewhere") : Settlement.named(line.place());
+            Ui.small(g, Component.translatable("screen.endlessheavens.story.day", line.day()).append(line.place().isEmpty() ? Component.empty() : Component.literal(" \u00b7 ").append(place)), x + 7, y, Ui.GOLD, false);
+            y = Ui.paragraph(g, Component.translatable(line.key(), minecraft.player.getDisplayName(), place), x + 7, y + 8, wide - 16, Ui.TEXT) + 5;
+        }
+        g.disableScissor();
+        int all = y - from, room = H - 26;
+        unread = Math.clamp(unread, 0, Math.max(0, all - room));
+        if (all > room) g.fill(x + wide - 5, top + 13 + (H - 26) * unread / all, x + wide - 3, top + 13 + (H - 26) * Math.min(all, unread + room) / all, Ui.DIM_GOLD);
+    }
+
+    /** From -100 on the left to 100 on the right. */
+    private static void scale(GuiGraphics g, int x, int y, int wide, int value) {
+        g.fill(x, y, x + wide, y + 5, 0xFF1A1A22);
+        int middle = x + wide / 2, end = middle + wide / 2 * value / 100;
+        g.fill(Math.min(middle, end), y, Math.max(middle, end), y + 5, value < 0 ? 0xFFC03A3A : 0xFF5FB760);
+        g.fill(middle, y - 1, middle + 1, y + 6, 0xFF9A927F);
+    }
+
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 26;
+    private static final int GUIDE_PAGES = 28;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);

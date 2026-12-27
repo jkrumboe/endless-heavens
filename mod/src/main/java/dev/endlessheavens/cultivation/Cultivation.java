@@ -57,7 +57,10 @@ public class Cultivation {
     private final Set<String> discoveries = new HashSet<>();
 
     /** The life this character was born into: empty for characters from before births existed. */
-    String birth = "";
+    public String birth = "";
+
+    /** Choices, enemies and what is still to come. */
+    public dev.endlessheavens.story.Saga saga = new dev.endlessheavens.story.Saga();
 
     /** Sect, rank, reputation and mission. */
     public Standing standing = new Standing();
@@ -157,6 +160,7 @@ public class Cultivation {
         tag.put("slots", chosen);
         tag.putIntArray("cooldowns", cooldowns.clone());
         tag.put("standing", standing.save());
+        tag.put("saga", saga.save());
         tag.putFloat("ward", ward);
         if (core != null) tag.putInt("core", core.ordinal());
         tag.putLong("soulReady", soulReady);
@@ -210,6 +214,7 @@ public class Cultivation {
             c.bodyMode = tag.getInt("bodyMode");
         }
         c.standing = Standing.load(tag.getCompound("standing"));
+        c.saga = dev.endlessheavens.story.Saga.load(tag.getCompound("saga"));
         if (tag.getInt("version") < 2) c.upgradeFromFirstVersion();
         c.density = tag.contains("density") ? tag.getFloat("density") : 1;
         c.qi = Mth.clamp(tag.getFloat("qi"), 0, c.maxQi());

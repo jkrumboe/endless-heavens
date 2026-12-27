@@ -27,7 +27,8 @@ All keys can be changed in the controls menu.
 - **Techniques** learned from scrolls, each with its own seal, with mastery, parrying, sword flight, soul travel and domains
 - **The Jianghu:** six regions, spirit veins, shrines, tombs, bandit forts, spirit beasts
 - **Villages, towns, great cities and capitals** in many styles, with citizens, guards, inns, shops, palaces and auction houses. The higher the realm, the larger the city, and each has a name and a history of its own
-- **Twelve births:** poor, modest or rich, in the Mortal or the Spirit World, each with a story, a home, belongings and family
+- **Twelve births:** poor, modest or rich, in a random village, town or city, and now and then in the Spirit World, each with a story, a home, belongings and family
+- **A story that depends on you:** eleven chapters, seven endings, and more than twenty encounters in the streets. Disasters can be prevented, and powerful people remember who insulted them
 - **Treasure halls** in cities and sects, throne halls and living quarters for those who rule them
 - **Building blocks** in their own creative tab: curved tile roofs in five colours, pillars, brackets, lanterns, marble, furniture, sect emblems and monuments
 - **Six sects** with trials, ranks, missions, libraries, tournaments and war
@@ -39,10 +40,10 @@ All keys can be changed in the controls menu.
 
 ## Commands
 - `/sect rename <name>` renames your own sect.
-- `/cultivation set <realm 1-6> <stage 1-3>`, `fill`, `root <element>`, `grade <grade>`, `birth` (choose a new life), `reset` are for testing and need cheats.
+- `/cultivation set <realm 1-6> <stage 1-3>`, `fill`, `root <element>`, `grade <grade>`, `birth` (choose a new life), `story` (what is waiting happens now), `story <scene>`, `reset` are for testing and need cheats.
 
 ## Settings
-`serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage, and how new characters are born (`CHOOSE`, `RANDOM`, `OFF`).
+`serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage, and how new characters are born (`RANDOM`, `CHOOSE`, `OFF`), and whether the story is told.
 
 ## For development
 | Script (in `mod/`) | Does |

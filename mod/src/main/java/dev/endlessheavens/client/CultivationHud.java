@@ -9,6 +9,9 @@ import dev.endlessheavens.technique.Technique;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import dev.endlessheavens.story.Saga;
+import dev.endlessheavens.story.Task;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
 /** Realm name, Qi bar and progress bar in the top left corner. */
@@ -38,23 +41,48 @@ final class CultivationHud {
             Ui.picture(g, "icon_deviation", X, Y + 45, 9, 9);
             Ui.bar(g, X + 12, Y + 47, WIDTH - 12, 5, c.deviation() / 100, 0xFFD02828, null);
         }
-        journey(g, mc, c.standing, danger ? 9 : 0);
+        story(g, mc, c.saga, journey(g, mc, c.standing, danger ? 9 : 0));
     }
 
     private static final String[] ARROWS = {"\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199", "\u2190", "\u2196"};
 
     /** The current mission and the way to the place the player is looking for. */
-    private static void journey(GuiGraphics g, Minecraft mc, Standing s, int more) {
+    private static int journey(GuiGraphics g, Minecraft mc, Standing s, int more) {
         int y = Y + 56 + more;
         if (s.mission != null) {
-            g.drawString(mc.font, s.mission.describe(true), X, y, s.mission.isDone() ? 0x9FD87F : 0xD8D0C0);
+            note(g, mc, s.mission.describe(true), y, s.mission.isDone() ? 0x9FD87F : 0xD8D0C0);
             y += 11;
         }
-        if (s.tracked == null) return;
-        double dx = s.tracked.getX() - mc.player.getX(), dz = s.tracked.getZ() - mc.player.getZ();
+        if (s.tracked == null) return y;
+        way(g, mc, s.tracked, dev.endlessheavens.world.Settlement.named(s.trackedName), y);
+        return y + 11;
+    }
+
+    /** What the player has promised, how much time is left, and where to go. */
+    private static void story(GuiGraphics g, Minecraft mc, Saga s, int y) {
+        for (int i = 0; i < Math.min(3, s.tasks.size()); i++) {
+            Task t = s.tasks.get(i);
+            int left = t.minutes(mc.level.getGameTime());
+            Component text = left < 0 ? t.describe() : Component.empty().append(t.describe()).append(" (").append(Component.translatable("task.endlessheavens.left", left)).append(")");
+            note(g, mc, text, y, t.isDone() ? 0x9FD87F : left >= 0 && left < 6 ? 0xE8705F : 0xD8D0C0);
+            y += 11;
+            if (t.target() == null) continue;
+            way(g, mc, t.target(), t.place == null ? t.spot.displayName() : Component.translatable("task.endlessheavens.place"), y);
+            y += 11;
+        }
+    }
+
+    /** A line that stays readable in front of name tags. */
+    private static void note(GuiGraphics g, Minecraft mc, Component text, int y, int color) {
+        g.fill(X, y - 2, X + mc.font.width(text) + 4, y + 9, 0x90100C14);
+        g.drawString(mc.font, text, X + 2, y, color);
+    }
+
+    private static void way(GuiGraphics g, Minecraft mc, BlockPos to, Component name, int y) {
+        double dx = to.getX() - mc.player.getX(), dz = to.getZ() - mc.player.getZ();
         double turn = Math.toDegrees(Math.atan2(-dx, dz)) - mc.player.getYRot();
         String arrow = ARROWS[Math.floorMod(Math.round((float) turn / 45), 8)];
-        g.drawString(mc.font, Component.literal(arrow + " ").append(dev.endlessheavens.world.Settlement.named(s.trackedName)).append(" " + (int) Math.sqrt(dx * dx + dz * dz) + " m"), X, y, 0xC9A24B);
+        note(g, mc, Component.literal(arrow + " ").append(name).append(" " + (int) Math.sqrt(dx * dx + dz * dz) + " m"), y, 0xC9A24B);
     }
 
     /** Technique slots to the right of the hotbar, with their keys and remaining waiting time. */

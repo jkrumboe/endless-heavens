@@ -70,6 +70,7 @@ public class ScreenshotRun {
         if (mc.screen instanceof dev.endlessheavens.client.screen.BirthScreen && !birthWanted) mc.setScreen(null);
         if (steps.isEmpty()) {
             if (TOUR && System.getProperty("endlessheavens.only", "").contains("birth")) BirthRun.plan(mc);
+            else if (TOUR && System.getProperty("endlessheavens.only", "").contains("story")) StoryRun.plan(mc);
             else if (TOUR) WorldTour.plan(mc);
             else if (MULTI.equals("host")) MultiRun.host(mc);
             else if (MULTI.equals("guest")) MultiRun.guest(mc);

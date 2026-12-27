@@ -46,7 +46,7 @@ public enum Birth {
 
     public final boolean above;
     public final Wealth wealth;
-    /** The kind of settlement this life begins in. */
+    /** The usual kind of settlement for this life. */
     public final String home;
     public final Realm realm;
     public final int stage, stones;
@@ -77,6 +77,21 @@ public enum Birth {
     @Nullable
     public Technique knows() { return knows; }
 
+    /** Most, but not all, live where one would expect. Nobody grows rice in a great city, and no governor lives in a village. */
+    List<String> homes(RandomSource random) {
+        List<String> all = new java.util.ArrayList<>(this == FARMER ? List.of("village") : above ? List.of("town", "city") : wealth == Wealth.RICH ? List.of("city", "town") : List.of("town", "village", "city"));
+        if (wealth == Wealth.RICH || random.nextInt(6) == 0) all.add("capital");
+        java.util.Collections.shuffle(all, new java.util.Random(random.nextLong()));
+        if (random.nextInt(5) < 2) {
+            all.remove(home);
+            all.addFirst(home);
+        }
+        return all;
+    }
+
+    /** No two purses are the same. */
+    int purse(RandomSource random) { return Math.round(stones * (0.6F + 0.8F * random.nextFloat())); }
+
     public String id() { return name().toLowerCase(Locale.ROOT); }
     public MutableComponent text(String part) { return Component.translatable("birth.endlessheavens." + id() + part); }
     public MutableComponent displayName() { return text(""); }
@@ -88,7 +103,7 @@ public enum Birth {
         return null;
     }
 
-    /** Heaven is not generous: three of four are born below, and few are born rich. */
+    /** Heaven is not generous: about one in fourteen is born above, and few are born rich. */
     public static Birth random(RandomSource random) {
         int all = 0;
         for (Birth b : values()) all += b.weight();
@@ -97,5 +112,5 @@ public enum Birth {
         return BEGGAR;
     }
 
-    private int weight() { return wealth.weight * (above ? 1 : 3); }
+    private int weight() { return wealth.weight * (above ? 1 : 13); }
 }

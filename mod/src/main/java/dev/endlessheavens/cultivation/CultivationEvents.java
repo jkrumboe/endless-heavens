@@ -159,7 +159,7 @@ public final class CultivationEvents {
         }
     }
 
-    /** Shortcuts for testing: /cultivation set|fill|root|grade|body|birth|reset */
+    /** Shortcuts for testing: /cultivation set|fill|root|grade|body|birth|story|reset */
     @SubscribeEvent
     static void onCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("sect").then(Commands.literal("rename").then(Commands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
@@ -195,6 +195,11 @@ public final class CultivationEvents {
             Network.send(player, new Network.BirthPayload());
             return 1;
         }));
+        root.then(Commands.literal("story").executes(ctx -> { // what was going to happen later happens now
+            dev.endlessheavens.story.StoryLogic.hurry(ctx.getSource().getPlayerOrException());
+            return 1;
+        }).then(Commands.argument("scene", StringArgumentType.word()).suggests((ctx, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(dev.endlessheavens.story.Scenes.ids(), b))
+                .executes(ctx -> dev.endlessheavens.story.StoryLogic.play(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "scene")) ? 1 : 0)));
         root.then(Commands.literal("reset").executes(ctx -> {
             ServerPlayer player = ctx.getSource().getPlayerOrException();
             player.setData(EndlessHeavens.CULTIVATION, new Cultivation());

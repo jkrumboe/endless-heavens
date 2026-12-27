@@ -579,7 +579,7 @@ public class ModTests {
             for (String key : town.key().split("\\|")) h.assertTrue(texts.has(key), "missing name " + key);
             h.assertTrue(texts.has(((net.minecraft.network.chat.contents.TranslatableContents) town.kindName().getContents()).getKey()), "missing kind");
         }
-        h.assertTrue(texts.has("guide.endlessheavens.25.text") && !texts.has("guide.endlessheavens.26.text"), "the guide has another number of pages than its screen");
+        h.assertTrue(texts.has("guide.endlessheavens.27.text") && !texts.has("guide.endlessheavens.28.text"), "the guide has another number of pages than its screen");
         h.assertTrue(names.size() > 230, "only " + names.size() + " different names");
         h.succeed();
     }
@@ -594,7 +594,7 @@ public class ModTests {
             h.assertTrue(c.isUnborn(), "new characters should be asked");
             dev.endlessheavens.cultivation.Births.begin(p, b.ordinal());
             h.assertTrue(c.birth() == b && c.realm() == b.realm && c.stage() == b.stage, b + " has the wrong realm " + c.realm());
-            h.assertTrue(p.getInventory().countItem(ModItems.SPIRIT_STONE.get()) == b.stones, b + " has the wrong purse");
+            h.assertTrue(p.getInventory().countItem(ModItems.SPIRIT_STONE.get()) >= (int) (b.stones * 0.6) && p.getInventory().countItem(ModItems.SPIRIT_STONE.get()) <= Math.ceil(b.stones * 1.4), b + " has the wrong purse");
             for (ItemStack s : b.goods()) h.assertTrue(p.getInventory().countItem(s.getItem()) == s.getCount(), b + " lacks " + s);
             dev.endlessheavens.cultivation.Births.begin(p, 0);
             h.assertTrue(c.birth() == b, "nobody is born twice");
