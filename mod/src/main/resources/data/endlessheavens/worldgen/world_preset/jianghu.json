@@ -1,0 +1,199 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "minecraft:noise",
+        "settings": "endlessheavens:jianghu",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "biomes": [
+            {
+              "biome": "endlessheavens:ashen_wasteland",
+              "parameters": {
+                "temperature": [
+                  -2,
+                  -0.22
+                ],
+                "humidity": [
+                  -2,
+                  0.0
+                ],
+                "continentalness": [
+                  -2,
+                  2
+                ],
+                "erosion": [
+                  -2,
+                  2
+                ],
+                "weirdness": [
+                  -2,
+                  2
+                ],
+                "depth": 0.0,
+                "offset": 0.0
+              }
+            },
+            {
+              "biome": "endlessheavens:cloud_pillars",
+              "parameters": {
+                "temperature": [
+                  -2,
+                  -0.22
+                ],
+                "humidity": [
+                  0.0,
+                  2
+                ],
+                "continentalness": [
+                  -2,
+                  2
+                ],
+                "erosion": [
+                  -2,
+                  2
+                ],
+                "weirdness": [
+                  -2,
+                  2
+                ],
+                "depth": 0.0,
+                "offset": 0.0
+              }
+            },
+            {
+              "biome": "endlessheavens:jade_lakes",
+              "parameters": {
+                "temperature": [
+                  -0.22,
+                  0.24
+                ],
+                "humidity": [
+                  -2,
+                  0.0
+                ],
+                "continentalness": [
+                  -2,
+                  2
+                ],
+                "erosion": [
+                  -2,
+                  2
+                ],
+                "weirdness": [
+                  -2,
+                  2
+                ],
+                "depth": 0.0,
+                "offset": 0.0
+              }
+            },
+            {
+              "biome": "endlessheavens:plum_valley",
+              "parameters": {
+                "temperature": [
+                  -0.22,
+                  0.24
+                ],
+                "humidity": [
+                  0.0,
+                  2
+                ],
+                "continentalness": [
+                  -2,
+                  2
+                ],
+                "erosion": [
+                  -2,
+                  2
+                ],
+                "weirdness": [
+                  -2,
+                  2
+                ],
+                "depth": 0.0,
+                "offset": 0.0
+              }
+            },
+            {
+              "biome": "endlessheavens:blood_marsh",
+              "parameters": {
+                "temperature": [
+                  0.24,
+                  2
+                ],
+                "humidity": [
+                  -2,
+                  0.0
+                ],
+                "continentalness": [
+                  -2,
+                  2
+                ],
+                "erosion": [
+                  -2,
+                  2
+                ],
+                "weirdness": [
+                  -2,
+                  2
+                ],
+                "depth": 0.0,
+                "offset": 0.0
+              }
+            },
+            {
+              "biome": "endlessheavens:bamboo_sea",
+              "parameters": {
+                "temperature": [
+                  0.24,
+                  2
+                ],
+                "humidity": [
+                  0.0,
+                  2
+                ],
+                "continentalness": [
+                  -2,
+                  2
+                ],
+                "erosion": [
+                  -2,
+                  2
+                ],
+                "weirdness": [
+                  -2,
+                  2
+                ],
+                "depth": 0.0,
+                "offset": 0.0
+              }
+            }
+          ]
+        }
+      }
+    },
+    "minecraft:the_end": {
+      "type": "minecraft:the_end",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:the_end"
+        },
+        "settings": "minecraft:end"
+      }
+    },
+    "minecraft:the_nether": {
+      "type": "minecraft:the_nether",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "preset": "minecraft:nether"
+        },
+        "settings": "minecraft:nether"
+      }
+    }
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:spirit_stone",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 4,
+                "max": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 3,
+                "max": 9
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "needle_rain"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "dragon_uppercut"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "petal_blades"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:cultivation_manual",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:manual": "blazing_sun"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:cultivation_manual",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:manual": "stone_body"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -2,16 +2,8 @@
 import json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import lang
-
-A = "src/main/resources/assets/endlessheavens/"
-D = "src/main/resources/data/endlessheavens/"
-
-def write_json(path, obj):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf8", newline="\n") as f:
-        json.dump(obj, f, ensure_ascii=False, indent=2)
-        f.write("\n")
+import beasts, lang, structures, worldgen
+from common import A, D, MC, write_json
 
 def shade(c, f):
     return tuple(max(0, min(255, int(v * f))) for v in c[:3]) + (255,)
@@ -85,11 +77,90 @@ def icons():
                     ("dragon_uppercut", (120, 40, 30), dragon), ("needle_rain", (36, 70, 60), needles), ("petal_blades", (104, 44, 78), petals), ("lions_roar", (116, 70, 24), roar)):
         icon(n, b, f)
 
+def block_texture(name, img): save(img, f"textures/block/{name}.png")
+
+def loot_self(name): write_json(D + f"loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "endlessheavens:" + name}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+
+def herbs():
+    """Every herb is drawn pixel by pixel: stem, leaves and a flower."""
+    def grass(d):
+        for x, top, lean in ((3, 7, -1), (5, 4, 0), (8, 2, 0), (10, 5, 1), (12, 8, 1)):
+            d.line((x, 15, x + lean, top), fill=(56, 170, 140, 255)); d.point((x + lean, top), fill=(190, 255, 240, 255)); d.point((x + lean, top + 1), fill=(120, 236, 214, 255))
+    def orchid(d):
+        d.line((8, 15, 8, 6), fill=(74, 128, 92, 255)); d.line((8, 12, 4, 9), fill=(96, 158, 112, 255)); d.line((8, 13, 12, 10), fill=(96, 158, 112, 255))
+        for x, y in ((8, 3), (5, 5), (11, 6)): d.ellipse((x - 2, y - 2, x + 1, y + 1), fill=(214, 214, 255, 255)); d.point((x - 1, y - 1), fill=(120, 110, 220, 255)); d.point((x, y - 1), fill=(255, 250, 200, 255))
+    def shoot(d):
+        for x, top in ((5, 7), (8, 2), (11, 6)):
+            d.polygon(((x - 1, 15), (x + 1, 15), (x, top)), fill=(98, 200, 110, 255)); d.line((x, 15, x, top), fill=(190, 246, 170, 255)); d.point((x - 1, 12), fill=(50, 130, 80, 255)); d.point((x + 1, 10), fill=(50, 130, 80, 255))
+    def ginseng(d):
+        d.line((8, 15, 8, 5), fill=(120, 96, 60, 255))
+        for x, y in ((4, 9), (12, 9), (5, 6), (11, 6)): d.line((8, y + 2, x, y), fill=(90, 160, 80, 255), width=2)
+        for x, y in ((7, 2), (9, 2), (8, 3), (6, 4), (10, 4), (8, 1)): d.rectangle((x, y, x, y + 1), fill=(236, 80, 70, 255))
+        d.line((6, 14, 10, 14), fill=(230, 208, 160, 255)); d.point((5, 15), fill=(230, 208, 160, 255)); d.point((11, 15), fill=(230, 208, 160, 255))
+    def lotus(d):
+        d.line((8, 15, 8, 9), fill=(96, 50, 44, 255)); d.line((3, 14, 13, 14), fill=(84, 96, 56, 255))
+        for dx, top, c in ((-5, 7, (120, 14, 30)), (5, 7, (120, 14, 30)), (-3, 5, (176, 26, 44)), (3, 5, (176, 26, 44)), (0, 3, (226, 60, 74))): d.polygon(((8 + dx, top), (8 + dx // 2 - 1, 11), (8 + dx // 2 + 1, 11)), fill=c + (255,))
+        d.point((8, 9), fill=(255, 214, 120, 255))
+    def lily(d):
+        d.line((8, 15, 8, 7), fill=(92, 80, 60, 255)); d.line((8, 13, 5, 11), fill=(120, 110, 70, 255)); d.line((8, 12, 11, 10), fill=(120, 110, 70, 255))
+        d.polygon(((3, 3), (8, 9), (13, 3), (10, 5), (8, 1), (6, 5)), fill=(238, 106, 34, 255)); d.polygon(((6, 5), (8, 8), (10, 5), (8, 3)), fill=(255, 206, 80, 255))
+    for name, draw in (("spirit_grass", grass), ("moon_orchid", orchid), ("jade_shoot", shoot), ("cloud_ginseng", ginseng), ("blood_lotus", lotus), ("fire_lily", lily)):
+        img, d = canvas(); draw(d); block_texture(name, img)
+        write_json(A + f"models/block/{name}.json", {"parent": "minecraft:block/cross", "render_type": "minecraft:cutout", "textures": {"cross": "endlessheavens:block/" + name}})
+        write_json(A + f"blockstates/{name}.json", {"variants": {"": {"model": "endlessheavens:block/" + name}}})
+        write_json(A + f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "endlessheavens:block/" + name}})
+        loot_self(name)
+    names = ["endlessheavens:" + n for n in worldgen.HERBS]
+    write_json(D + "tags/item/herbs.json", {"values": names})
+
+def ores():
+    rng = random.Random(5)
+    for name, base, dark in (("spirit_stone_ore", (126, 126, 126), (104, 104, 104)), ("deepslate_spirit_stone_ore", (80, 80, 86), (60, 60, 66))):
+        img, d = canvas()
+        for x in range(16):
+            for y in range(16): d.point((x, y), fill=shade(base if rng.random() < .65 else dark, rng.uniform(.93, 1.07)))
+        for x, y in ((3, 3), (10, 2), (6, 8), (12, 9), (3, 12), (9, 13)):
+            d.polygon(((x, y - 2), (x + 2, y), (x, y + 2), (x - 2, y)), fill=(38, 150, 170, 255)); d.line((x, y - 1, x + 1, y), fill=(190, 255, 250, 255)); d.point((x - 1, y), fill=(98, 224, 230, 255)); d.point((x, y), fill=(98, 224, 230, 255))
+        block_texture(name, img)
+        write_json(A + f"models/block/{name}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": "endlessheavens:block/" + name}})
+        write_json(A + f"blockstates/{name}.json", {"variants": {"": {"model": "endlessheavens:block/" + name}}})
+        write_json(A + f"models/item/{name}.json", {"parent": "endlessheavens:block/" + name})
+        silk = {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}
+        write_json(D + f"loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:alternatives", "children": [
+            {"type": "minecraft:item", "name": "endlessheavens:" + name, "conditions": [silk]},
+            {"type": "minecraft:item", "name": "endlessheavens:spirit_stone", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}},
+                {"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"}, {"function": "minecraft:explosion_decay"}]}]}]}]})
+    both = ["endlessheavens:spirit_stone_ore", "endlessheavens:deepslate_spirit_stone_ore"]
+    write_json(MC + "tags/block/mineable/pickaxe.json", {"values": both})
+    write_json(MC + "tags/block/needs_iron_tool.json", {"values": both})
+
+def egg(name): write_json(A + f"models/item/{name}_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
+
+def spirit_stone():
+    img, d = canvas()
+    d.polygon(((7, 1), (12, 5), (11, 12), (7, 15), (3, 11), (3, 5)), fill=(44, 160, 180, 255))
+    d.polygon(((7, 1), (12, 5), (8, 7)), fill=(150, 244, 246, 255)); d.polygon(((7, 1), (3, 5), (8, 7)), fill=(210, 255, 252, 255)); d.polygon(((8, 7), (12, 5), (11, 12), (7, 15)), fill=(74, 204, 214, 255))
+    d.line((8, 7, 7, 14), fill=(30, 120, 146, 255))
+    return img
+
+def beast_core():
+    img, d = canvas()
+    d.ellipse((2, 2, 13, 13), fill=(110, 24, 34, 255)); d.ellipse((3, 3, 12, 12), fill=(190, 52, 44, 255)); d.ellipse((4, 4, 9, 9), fill=(240, 128, 60, 255)); d.ellipse((5, 5, 7, 7), fill=(255, 232, 170, 255))
+    d.arc((4, 5, 12, 13), 20, 160, fill=(94, 18, 40, 255))
+    return img
+
 def items():
+    item("spirit_stone", spirit_stone())
+    item("beast_core", beast_core())
+    for n in ("rogue_cultivator", "spirit_fox", "mist_tiger", "ironback_boar", "qilin"): egg(n)
     item("technique_scroll", scroll((168, 40, 48, 255)))
     item("cultivation_manual", book((58, 84, 122, 255), (214, 178, 88, 255)))
 
 def data():
+    def meat(name, *entries):
+        write_json(D + f"loot_table/entities/{name}.json", {"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": i, "functions": [
+            {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}}] + ([{"function": "minecraft:furnace_smelt", "conditions": [{"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"flags": {"is_on_fire": True}}}]}] if "pork" in i else [])}]} for i, lo, hi in entries]})
+    meat("ironback_boar", ("minecraft:porkchop", 2, 4), ("minecraft:iron_nugget", 2, 7)); meat("mist_tiger", ("minecraft:leather", 1, 3)); meat("spirit_fox", ("minecraft:string", 0, 2)); meat("qilin", ("minecraft:amethyst_shard", 1, 3))
     write_json(D + "loot_table/entities/rogue_cultivator.json", {"type": "minecraft:entity", "pools": [
         {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:emerald", "functions": [
             {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 0, "max": 2}},
@@ -109,5 +180,10 @@ if __name__ == "__main__":
         write_json(A + f"lang/{code}.json", {k: v[i] for k, v in texts.items()})
     items()
     icons()
+    herbs()
+    ores()
     data()
+    beasts.run()
+    worldgen.run()
+    structures.run()
     print(len(texts), "texts")

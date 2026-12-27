@@ -1,0 +1,18 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1136785444,
+    "spacing": 24,
+    "separation": 9,
+    "exclusion_zone": {
+      "other_set": "endlessheavens:town",
+      "chunk_count": 6
+    }
+  },
+  "structures": [
+    {
+      "structure": "endlessheavens:bandit_fort",
+      "weight": 1
+    }
+  ]
+}

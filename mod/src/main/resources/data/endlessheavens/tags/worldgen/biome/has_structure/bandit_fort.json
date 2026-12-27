@@ -1,0 +1,11 @@
+{
+  "values": [
+    "endlessheavens:bamboo_sea",
+    "endlessheavens:ashen_wasteland",
+    "endlessheavens:blood_marsh",
+    "endlessheavens:plum_valley",
+    "#minecraft:is_taiga",
+    "minecraft:plains",
+    "#minecraft:is_savanna"
+  ]
+}

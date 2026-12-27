@@ -10,6 +10,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
@@ -29,6 +30,8 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = EndlessHeavens.MODID, value = Dist.CLIENT)
 public class ScreenshotRun {
     private static final boolean ACTIVE = Boolean.getBoolean("endlessheavens.screenshots");
+    /** Tours the Jianghu instead of playing through the mechanics. */
+    private static final boolean TOUR = Boolean.getBoolean("endlessheavens.tour");
     private static boolean started;
     private static final List<Step> steps = new ArrayList<>();
     private static int next, wait = 60;
@@ -47,12 +50,15 @@ public class ScreenshotRun {
             rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
             rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
             mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.SURVIVAL, false,
-                            Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT), new WorldOptions(1L, false, false),
-                    r -> r.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(), mc.screen);
+                            Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT), new WorldOptions(Long.getLong("endlessheavens.seed", 1L), TOUR, false),
+                    r -> r.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(TOUR ? ResourceKey.create(Registries.WORLD_PRESET, EndlessHeavens.id("jianghu")) : WorldPresets.FLAT).createWorldDimensions(), mc.screen);
             return;
         }
         if (mc.player == null || mc.level == null) return;
-        if (steps.isEmpty()) Walkthrough.plan(mc);
+        if (steps.isEmpty()) {
+            if (TOUR) WorldTour.plan(mc);
+            else Walkthrough.plan(mc);
+        }
         if (--wait > 0) return;
         if (next >= steps.size()) {
             EndlessHeavens.LOGGER.info("SHOTRUN finished {} steps", next);

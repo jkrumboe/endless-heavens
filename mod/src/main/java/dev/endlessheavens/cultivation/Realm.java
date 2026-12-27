@@ -2,10 +2,12 @@ package dev.endlessheavens.cultivation;
 
 import dev.endlessheavens.Config;
 import dev.endlessheavens.EndlessHeavens;
-import dev.endlessheavens.entity.RogueCultivator;
+import dev.endlessheavens.entity.CultivatorMob;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ServerLevelAccessor;
 
 /** The major realms, weakest first. Add new ones at the end so old saves stay valid. */
 public enum Realm {
@@ -36,12 +38,19 @@ public enum Realm {
         return Component.translatable("realm.endlessheavens." + key).withColor(color);
     }
 
+    /** A random realm for something that lives here. The farther from the world's centre, the stronger. */
+    public static Realm inTheWild(ServerLevelAccessor level, BlockPos pos) {
+        double distance = Math.sqrt(pos.distSqr(level.getLevel().getSharedSpawnPos().atY(pos.getY())));
+        double luck = level.getRandom().nextDouble() - Math.min(distance / 12000, 0.45);
+        return luck < 0.02 ? QI_TRANSFORMATION : luck < 0.32 ? QI_AWAKENING : BODY_TEMPERING;
+    }
+
     /** The realm any living thing counts as. Ordinary creatures are on the lowest one. */
     public static Realm of(LivingEntity entity) {
         if (entity instanceof Player player) {
             return player.getData(EndlessHeavens.CULTIVATION).realm();
         }
-        if (entity instanceof RogueCultivator cultivator) {
+        if (entity instanceof CultivatorMob cultivator) {
             return cultivator.getRealm();
         }
         if (Config.POWERFUL_MOBS_HAVE_REALMS.get()) {

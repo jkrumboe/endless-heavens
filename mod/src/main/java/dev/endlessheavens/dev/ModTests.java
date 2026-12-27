@@ -11,7 +11,10 @@ import dev.endlessheavens.cultivation.QiDensity;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.cultivation.SpiritRoot;
 import dev.endlessheavens.cultivation.Stat;
+import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.entity.RogueCultivator;
+import dev.endlessheavens.entity.SpiritBeast;
+import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.technique.Combat;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.technique.Techniques;
@@ -19,7 +22,19 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -421,5 +436,136 @@ public class ModTests {
         p.causeFallDamage(30, 1, h.getLevel().damageSources().fall());
         near(h, p.getHealth(), p.getMaxHealth(), "light body takes none");
         done(h, p);
+    }
+
+    // --- 0.4: the Jianghu ---
+
+    @GameTest(template = ARENA)
+    public static void buildingsUseRealBlocks(GameTestHelper h) throws Exception {
+        var resources = h.getLevel().getServer().getResourceManager().listResources("structure", id -> id.getNamespace().equals(EndlessHeavens.MODID) && id.getPath().endsWith(".nbt"));
+        h.assertTrue(resources.size() >= 6, "buildings missing, found " + resources.size());
+        for (var entry : resources.entrySet()) {
+            CompoundTag tag;
+            try (var in = entry.getValue().open()) { tag = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap()); }
+            for (var t : tag.getList("palette", 10)) {
+                CompoundTag state = (CompoundTag) t;
+                ResourceLocation id = ResourceLocation.parse(state.getString("Name"));
+                h.assertTrue(BuiltInRegistries.BLOCK.containsKey(id), entry.getKey() + " uses the unknown block " + id);
+                var definition = BuiltInRegistries.BLOCK.get(id).getStateDefinition();
+                CompoundTag props = state.getCompound("Properties");
+                for (String key : props.getAllKeys()) {
+                    var property = definition.getProperty(key);
+                    h.assertTrue(property != null && property.getValue(props.getString(key)).isPresent(), entry.getKey() + ": " + id + " has no " + key + "=" + props.getString(key));
+                }
+            }
+            for (var t : tag.getList("entities", 10)) {
+                String id = ((CompoundTag) t).getCompound("nbt").getString("id");
+                h.assertTrue(EntityType.byString(id).isPresent(), entry.getKey() + " uses the unknown creature " + id);
+            }
+            for (var t : tag.getList("blocks", 10)) {
+                String loot = ((CompoundTag) t).getCompound("nbt").getString("LootTable");
+                if (!loot.isEmpty()) h.assertTrue(lootTable(h, loot) != LootTable.EMPTY, entry.getKey() + " uses the unknown loot " + loot);
+            }
+        }
+        h.succeed();
+    }
+
+    private static LootTable lootTable(GameTestHelper h, String id) {
+        return h.getLevel().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(id)));
+    }
+
+    @GameTest(template = ARENA)
+    public static void chestsHoldLoot(GameTestHelper h) {
+        boolean scroll = false;
+        for (String name : new String[] {"shrine", "town", "smith", "herbalist", "auction", "bandit", "tomb", "battlefield"}) {
+            LootTable table = lootTable(h, "endlessheavens:chests/" + name);
+            int items = 0;
+            for (int i = 0; i < 60; i++) {
+                var params = new LootParams.Builder(h.getLevel()).withParameter(LootContextParams.ORIGIN, h.absoluteVec(Vec3.ZERO)).create(LootContextParamSets.CHEST);
+                for (ItemStack stack : table.getRandomItems(params)) {
+                    items++;
+                    if (stack.is(ModItems.TECHNIQUE_SCROLL.get())) {
+                        h.assertTrue(stack.has(ModItems.TECHNIQUE.get()), name + ": a scroll without a technique");
+                        scroll = true;
+                    }
+                    if (stack.is(ModItems.CULTIVATION_MANUAL.get())) h.assertTrue(stack.has(ModItems.MANUAL.get()), name + ": an empty manual");
+                }
+            }
+            h.assertTrue(items >= 60, name + " is nearly empty: " + items);
+        }
+        h.assertTrue(scroll, "no scroll in any chest");
+        h.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void worldTypeIsComplete(GameTestHelper h) {
+        var access = h.getLevel().registryAccess();
+        var preset = access.registryOrThrow(Registries.WORLD_PRESET).get(EndlessHeavens.id("jianghu"));
+        h.assertTrue(preset != null, "world type missing");
+        var biomes = preset.createWorldDimensions().overworld().getBiomeSource().possibleBiomes();
+        h.assertTrue(biomes.size() == 6, "expected 6 regions, found " + biomes.size());
+        for (var biome : biomes) h.assertTrue(biome.is(BiomeTags.IS_OVERWORLD), biome.getRegisteredName() + " should count as overworld");
+        h.assertTrue(access.registryOrThrow(Registries.STRUCTURE).holders().filter(s -> s.key().location().getNamespace().equals(EndlessHeavens.MODID)).count() >= 5, "buildings missing");
+        h.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void beastsGrowWithTheirRealm(GameTestHelper h) {
+        for (SpiritBeast.Kind kind : SpiritBeast.Kind.values()) {
+            SpiritBeast beast = h.spawnWithNoFreeWill(EndlessHeavens.BEASTS.get(kind).get(), new BlockPos(4, 2, 4));
+            h.assertTrue(beast.kind() == kind, "wrong kind");
+            beast.setRealm(Realm.BODY_TEMPERING);
+            float weak = beast.getMaxHealth();
+            beast.setRealm(Realm.QI_TRANSFORMATION);
+            h.assertTrue(beast.getMaxHealth() > weak * 4 && beast.getHealth() == beast.getMaxHealth(), kind + " should grow stronger");
+            h.assertTrue(Realm.of(beast) == Realm.QI_TRANSFORMATION, "realm not seen");
+            beast.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void qilinBlessesOnce(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        SpiritBeast qilin = h.spawnWithNoFreeWill(EndlessHeavens.BEASTS.get(SpiritBeast.Kind.QILIN).get(), new BlockPos(4, 2, 4));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.HERBS.getFirst().get(), 3));
+        Cultivation c = CultivationLogic.get(p);
+        c.setDeviation(50);
+        qilin.interact(p, InteractionHand.MAIN_HAND);
+        float insight = c.insight();
+        h.assertTrue(insight >= 30 && c.deviation() == 0, "blessing missing, insight " + insight);
+        qilin.interact(p, InteractionHand.MAIN_HAND);
+        near(h, c.insight(), insight, "second blessing");
+        near(h, p.getMainHandItem().getCount(), 1, "herbs left");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void spiritStonesGiveQi(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        Cultivation c = CultivationLogic.get(p);
+        c.setQi(0);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SPIRIT_STONE.get(), 2));
+        p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        near(h, c.qi(), 80, "qi");
+        near(h, p.getMainHandItem().getCount(), 1, "stones left");
+        c.setQi(c.maxQi());
+        p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        near(h, p.getMainHandItem().getCount(), 1, "a full player should not waste stones");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void boarChargesAndHits(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 1.5);
+        for (int i = 0; i < 70; i++) p.tick(); // wear off spawn protection
+        SpiritBeast boar = h.spawn(EndlessHeavens.BEASTS.get(SpiritBeast.Kind.IRONBACK_BOAR).get(), new BlockPos(4, 2, 7));
+        boar.setRealm(Realm.BODY_TEMPERING);
+        boar.setTarget(p);
+        float before = p.getHealth();
+        h.succeedWhen(() -> {
+            h.assertTrue(p.getHealth() < before, "not hit yet");
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
     }
 }

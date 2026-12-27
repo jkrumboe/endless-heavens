@@ -1,0 +1,18 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1484465501,
+    "spacing": 13,
+    "separation": 5,
+    "exclusion_zone": {
+      "other_set": "endlessheavens:town",
+      "chunk_count": 6
+    }
+  },
+  "structures": [
+    {
+      "structure": "endlessheavens:shrine",
+      "weight": 1
+    }
+  ]
+}

@@ -83,6 +83,17 @@ neoForge {
             jvmArgument '-Xmx2560m'
         }
 
+        // Visits every region and building of the Jianghu world type.
+        clientTour {
+            client()
+            gameDirectory = project.file((project.findProperty('shotsDir') ?: 'run-shots') + '-tour')
+            systemProperty 'endlessheavens.screenshots', 'true'
+            systemProperty 'endlessheavens.tour', 'true'
+            systemProperty 'endlessheavens.seed', project.findProperty('seed') ?: '1'
+            systemProperty 'endlessheavens.only', project.findProperty('only') ?: ''
+            jvmArgument '-Xmx3g'
+        }
+
         data {
             data()
             // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it

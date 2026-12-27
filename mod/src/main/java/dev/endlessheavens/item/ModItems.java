@@ -2,10 +2,12 @@ package dev.endlessheavens.item;
 
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Manual;
+import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.technique.Technique;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -39,7 +41,16 @@ public final class ModItems {
     public static final DeferredItem<Item> ROGUE_CULTIVATOR_EGG = ITEMS.register("rogue_cultivator_spawn_egg",
             () -> new DeferredSpawnEggItem(EndlessHeavens.ROGUE_CULTIVATOR, 0x2B2B3A, 0x4FD8E8, new Item.Properties()));
 
+    public static final DeferredItem<QiItem> SPIRIT_STONE = ITEMS.registerItem("spirit_stone", p -> new QiItem(p, 80, 0, 0));
+    public static final DeferredItem<QiItem> BEAST_CORE = ITEMS.registerItem("beast_core", p -> new QiItem(p, 60, 15, 12));
+    public static final TagKey<Item> HERBS = TagKey.create(Registries.ITEM, EndlessHeavens.id("herbs"));
+
     static {
+        int[][] eggs = {{0xF4EFE6, 0xE8743A}, {0xDDE4E8, 0x3A4654}, {0x6B5140, 0x9AA3AD}, {0x3F9C8C, 0xE8C860}};
+        for (SpiritBeast.Kind kind : SpiritBeast.Kind.values()) {
+            int[] colors = eggs[kind.ordinal()];
+            ITEMS.register(kind.id() + "_spawn_egg", () -> new DeferredSpawnEggItem(EndlessHeavens.BEASTS.get(kind), colors[0], colors[1], new Item.Properties()));
+        }
         TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.endlessheavens"))
                 .icon(() -> manual(Manual.HEAVEN_SWALLOWING)).displayItems((params, out) -> {
                     for (Manual m : Manual.values()) if (m != Manual.BREATHING_BASICS) out.accept(manual(m));

@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#endlessheavens:vanilla_is_mountain",
+  "features": [
+    "endlessheavens:cloud_ginseng"
+  ],
+  "step": "vegetal_decoration"
+}

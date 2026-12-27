@@ -1,17 +1,25 @@
 package dev.endlessheavens.cultivation;
 
+import dev.endlessheavens.EndlessHeavens;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.Biome;
 
 /** How rich the Qi is somewhere. Worked out from the world seed, so nothing has to be stored. */
 public final class QiDensity {
     /** The world is split into squares of this many chunks, and each one hides a spirit vein. */
     private static final int CELL = 14;
     private static final int VEIN_RADIUS = 36;
+
+    private static final TagKey<Biome> THIN = TagKey.create(Registries.BIOME, EndlessHeavens.id("thin_qi"));
+    /** Plenty of Qi, but meditating here disturbs the mind. */
+    public static final TagKey<Biome> CORRUPTED = TagKey.create(Registries.BIOME, EndlessHeavens.id("corrupted_qi"));
 
     private QiDensity() {}
 
@@ -22,6 +30,8 @@ public final class QiDensity {
         float density = 1;
         if (biome.is(BiomeTags.IS_MOUNTAIN)) density += 0.4F;
         else if (biome.is(BiomeTags.IS_FOREST) || biome.is(BiomeTags.IS_JUNGLE)) density += 0.2F;
+        else if (biome.is(THIN)) density -= 0.3F;
+        else if (biome.is(CORRUPTED)) density += 0.5F;
         else if (biome.is(BiomeTags.IS_NETHER)) density -= 0.4F;
         else if (biome.is(BiomeTags.IS_END)) density += 0.3F;
         density += Mth.clamp((pos.getY() - 80) / 200F, -0.2F, 0.4F);

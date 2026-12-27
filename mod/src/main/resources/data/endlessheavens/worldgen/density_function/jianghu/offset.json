@@ -1,0 +1,348 @@
+{
+  "type": "minecraft:flat_cache",
+  "argument": {
+    "type": "minecraft:cache_2d",
+    "argument": {
+      "type": "minecraft:min",
+      "argument1": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": "endlessheavens:jianghu/heat",
+          "points": [
+            {
+              "location": -0.265,
+              "value": {
+                "coordinate": "endlessheavens:jianghu/wet",
+                "points": [
+                  {
+                    "location": -0.045,
+                    "value": {
+                      "coordinate": "endlessheavens:jianghu/hills",
+                      "points": [
+                        {
+                          "location": -0.6,
+                          "value": -0.9688,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.0,
+                          "value": -0.875,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.3,
+                          "value": -0.7188,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.42,
+                          "value": -0.375,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.7,
+                          "value": -0.25,
+                          "derivative": 0.0
+                        }
+                      ]
+                    },
+                    "derivative": 0.0
+                  },
+                  {
+                    "location": 0.045,
+                    "value": {
+                      "coordinate": "endlessheavens:jianghu/pillars",
+                      "points": [
+                        {
+                          "location": -0.4,
+                          "value": -0.9688,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.02,
+                          "value": -0.8125,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.11,
+                          "value": 0.2812,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.28,
+                          "value": 0.8438,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.6,
+                          "value": 1.4688,
+                          "derivative": 0.0
+                        }
+                      ]
+                    },
+                    "derivative": 0.0
+                  }
+                ]
+              },
+              "derivative": 0.0
+            },
+            {
+              "location": -0.175,
+              "value": {
+                "coordinate": "endlessheavens:jianghu/wet",
+                "points": [
+                  {
+                    "location": -0.045,
+                    "value": {
+                      "coordinate": "endlessheavens:jianghu/hills",
+                      "points": [
+                        {
+                          "location": -0.5,
+                          "value": -1.0938,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": -0.14,
+                          "value": -1.0625,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": -0.08,
+                          "value": -0.9688,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.1,
+                          "value": -0.9531,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.14,
+                          "value": -0.8594,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.3,
+                          "value": -0.8438,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.34,
+                          "value": -0.7344,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.6,
+                          "value": -0.7188,
+                          "derivative": 0.0
+                        }
+                      ]
+                    },
+                    "derivative": 0.0
+                  },
+                  {
+                    "location": 0.045,
+                    "value": {
+                      "coordinate": "endlessheavens:jianghu/hills",
+                      "points": [
+                        {
+                          "location": -0.6,
+                          "value": -0.9844,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.0,
+                          "value": -0.8906,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.6,
+                          "value": -0.4688,
+                          "derivative": 0.0
+                        }
+                      ]
+                    },
+                    "derivative": 0.0
+                  }
+                ]
+              },
+              "derivative": 0.0
+            },
+            {
+              "location": 0.195,
+              "value": {
+                "coordinate": "endlessheavens:jianghu/wet",
+                "points": [
+                  {
+                    "location": -0.045,
+                    "value": {
+                      "coordinate": "endlessheavens:jianghu/hills",
+                      "points": [
+                        {
+                          "location": -0.5,
+                          "value": -1.0938,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": -0.14,
+                          "value": -1.0625,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": -0.08,
+                          "value": -0.9688,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.1,
+                          "value": -0.9531,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.14,
+                          "value": -0.8594,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.3,
+                          "value": -0.8438,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.34,
+                          "value": -0.7344,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.6,
+                          "value": -0.7188,
+                          "derivative": 0.0
+                        }
+                      ]
+                    },
+                    "derivative": 0.0
+                  },
+                  {
+                    "location": 0.045,
+                    "value": {
+                      "coordinate": "endlessheavens:jianghu/hills",
+                      "points": [
+                        {
+                          "location": -0.6,
+                          "value": -0.9844,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.0,
+                          "value": -0.8906,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.6,
+                          "value": -0.4688,
+                          "derivative": 0.0
+                        }
+                      ]
+                    },
+                    "derivative": 0.0
+                  }
+                ]
+              },
+              "derivative": 0.0
+            },
+            {
+              "location": 0.285,
+              "value": {
+                "coordinate": "endlessheavens:jianghu/wet",
+                "points": [
+                  {
+                    "location": -0.045,
+                    "value": {
+                      "coordinate": "endlessheavens:jianghu/hills",
+                      "points": [
+                        {
+                          "location": -0.6,
+                          "value": -1.0547,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.0,
+                          "value": -1.0094,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.6,
+                          "value": -0.9531,
+                          "derivative": 0.0
+                        }
+                      ]
+                    },
+                    "derivative": 0.0
+                  },
+                  {
+                    "location": 0.045,
+                    "value": {
+                      "coordinate": "endlessheavens:jianghu/hills",
+                      "points": [
+                        {
+                          "location": -0.6,
+                          "value": -0.9688,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.1,
+                          "value": -0.8125,
+                          "derivative": 0.0
+                        },
+                        {
+                          "location": 0.6,
+                          "value": -0.5625,
+                          "derivative": 0.0
+                        }
+                      ]
+                    },
+                    "derivative": 0.0
+                  }
+                ]
+              },
+              "derivative": 0.0
+            }
+          ]
+        }
+      },
+      "argument2": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": "endlessheavens:jianghu/river",
+          "points": [
+            {
+              "location": 0.0,
+              "value": -1.1562,
+              "derivative": 0.0
+            },
+            {
+              "location": 0.022,
+              "value": -1.0938,
+              "derivative": 0.0
+            },
+            {
+              "location": 0.045,
+              "value": -0.9688,
+              "derivative": 0.0
+            },
+            {
+              "location": 0.075,
+              "value": -0.2812,
+              "derivative": 0.0
+            },
+            {
+              "location": 0.12,
+              "value": 4.25,
+              "derivative": 0.0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

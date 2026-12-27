@@ -1,0 +1,18 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1004784785,
+    "spacing": 9,
+    "separation": 4,
+    "exclusion_zone": {
+      "other_set": "endlessheavens:town",
+      "chunk_count": 6
+    }
+  },
+  "structures": [
+    {
+      "structure": "endlessheavens:giant_sword",
+      "weight": 1
+    }
+  ]
+}

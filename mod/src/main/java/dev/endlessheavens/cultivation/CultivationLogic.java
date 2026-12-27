@@ -9,7 +9,15 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -29,6 +37,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class CultivationLogic {
     private static final int STRIKE_INTERVAL = 40;
     public static final float DANGEROUS_DEVIATION = 60;
+
+    private static final TagKey<Structure> PLACES = TagKey.create(Registries.STRUCTURE, EndlessHeavens.id("places"));
 
     private CultivationLogic() {}
 
@@ -53,14 +63,22 @@ public final class CultivationLogic {
             c.setQi(c.qi() + c.maxQi() * 0.05F * density * regen);
             addProgress(player, (float) (density * Math.max(0.1, 1 + c.stat(Stat.CULTIVATION))));
             addInsight(player, 0.05F);
-            c.setDeviation(c.deviation() - 0.4F);
+            if (player.serverLevel().getBiome(player.blockPosition()).is(QiDensity.CORRUPTED)) {
+                addDeviation(player, 0.8F);
+                if (player.tickCount % 200 == 0) hint(player, "corrupted");
+            } else {
+                c.setDeviation(c.deviation() - 0.4F);
+            }
             player.serverLevel().sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.6, player.getZ(),
                     Math.round(10 * density), 0.4, 0.3, 0.4, 0.6);
         } else {
             c.setQi(c.qi() + (1 + c.maxQi() * 0.004F) * regen);
         }
         tickDeviation(player, c);
-        if (player.tickCount % 100 == 0) discoverBiome(player, c);
+        if (player.tickCount % 100 == 0) {
+            discoverBiome(player, c);
+            discoverPlace(player, c);
+        }
         if (c.realm() != Realm.BODY_TEMPERING) showNearbyVein(player);
     }
 
@@ -69,8 +87,25 @@ public final class CultivationLogic {
             if (c.discover("biome/" + key.location())) {
                 addInsight(player, 5);
                 player.displayClientMessage(Component.translatable("message.endlessheavens.discovery"), true);
+                if (key.location().getNamespace().equals(EndlessHeavens.MODID)) title(player, Component.translatable(key.location().toLanguageKey("biome")), "new_region");
             }
         });
+    }
+
+    /** Finding towns, tombs and other places gives insight. The first of each kind counts most. */
+    private static void discoverPlace(ServerPlayer player, Cultivation c) {
+        StructureStart start = player.serverLevel().structureManager().getStructureWithPieceAt(player.blockPosition(), PLACES);
+        if (!start.isValid()) return;
+        ResourceLocation id = player.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(start.getStructure());
+        if (id == null || !c.discover("place/" + id.getPath() + "/" + start.getChunkPos().x + "/" + start.getChunkPos().z)) return;
+        addInsight(player, c.discover("place/" + id.getPath()) ? 15 : 5);
+        title(player, Component.translatable(id.toLanguageKey("place")), "new_place");
+    }
+
+    private static void title(ServerPlayer player, Component title, String subtitle) {
+        player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("message.endlessheavens." + subtitle).withStyle(ChatFormatting.GRAY)));
+        player.connection.send(new ClientboundSetTitleTextPacket(title.copy().withStyle(ChatFormatting.GOLD)));
     }
 
     /** Qi Sight: cultivators of the second realm see a pillar of light over spirit veins. */

@@ -1,0 +1,10 @@
+{
+  "values": [
+    "endlessheavens:plum_valley",
+    "endlessheavens:bamboo_sea",
+    "endlessheavens:jade_lakes",
+    "endlessheavens:cloud_pillars",
+    "#minecraft:is_forest",
+    "#minecraft:is_mountain"
+  ]
+}

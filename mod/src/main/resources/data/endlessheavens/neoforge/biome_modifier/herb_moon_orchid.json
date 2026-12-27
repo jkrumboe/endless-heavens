@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#endlessheavens:vanilla_is_forest",
+  "features": [
+    "endlessheavens:moon_orchid"
+  ],
+  "step": "vegetal_decoration"
+}

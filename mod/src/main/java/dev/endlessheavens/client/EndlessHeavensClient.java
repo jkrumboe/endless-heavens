@@ -3,12 +3,16 @@ package dev.endlessheavens.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Realm;
-import dev.endlessheavens.entity.RogueCultivator;
+import dev.endlessheavens.client.model.BeastModel;
+import dev.endlessheavens.entity.CultivatorMob;
+import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.client.screen.CultivationScreen;
 import dev.endlessheavens.network.Network;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
@@ -37,6 +41,7 @@ public class EndlessHeavensClient {
     private static boolean guarding;
     private static final KeyMapping BREAKTHROUGH = key("breakthrough", GLFW.GLFW_KEY_B);
     private static final KeyMapping SCREEN = key("screen", GLFW.GLFW_KEY_K);
+    private static CreateWorldScreen lastCreateScreen;
     private static final double NAME_TAG_RANGE = 16;
 
     public EndlessHeavensClient(ModContainer container) {
@@ -61,6 +66,22 @@ public class EndlessHeavensClient {
         event.registerEntityRenderer(EndlessHeavens.MEDITATION_SEAT.get(), NoopRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.QI_PROJECTILE.get(), NoopRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.ROGUE_CULTIVATOR.get(), RogueCultivatorRenderer::new);
+        EndlessHeavens.BEASTS.forEach((kind, type) -> event.registerEntityRenderer(type.get(), c -> new BeastRenderer(c, kind)));
+    }
+
+    @SubscribeEvent
+    static void registerModels(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        for (SpiritBeast.Kind kind : SpiritBeast.Kind.values()) event.registerLayerDefinition(BeastModel.layer(kind), () -> BeastModel.create(kind));
+    }
+
+    /** New worlds start on the Jianghu world type. It can still be changed on the World tab. */
+    @SubscribeEvent
+    static void onCreateWorldScreen(ScreenEvent.Init.Post event) {
+        if (!(event.getScreen() instanceof CreateWorldScreen screen) || screen == lastCreateScreen) return;
+        lastCreateScreen = screen;
+        for (var type : screen.getUiState().getNormalPresetList()) {
+            if (type.preset() != null && type.preset().is(EndlessHeavens.id("jianghu"))) screen.getUiState().setWorldType(type);
+        }
     }
 
     @SubscribeEvent
@@ -103,7 +124,7 @@ public class EndlessHeavensClient {
     @SubscribeEvent
     static void onNameTag(RenderNameTagEvent event) {
         var player = Minecraft.getInstance().player;
-        if (player == null || !(event.getEntity() instanceof RogueCultivator enemy)) return;
+        if (player == null || !(event.getEntity() instanceof CultivatorMob enemy)) return;
         if (enemy.isInvisible() || enemy.distanceToSqr(player) > NAME_TAG_RANGE * NAME_TAG_RANGE) return;
         boolean hidden = enemy.getRealm().ordinal() > Realm.of(player).ordinal();
         Component realm = hidden ? Component.literal("???").withStyle(ChatFormatting.RED) : enemy.getRealm().displayName();

@@ -1,0 +1,213 @@
+package dev.endlessheavens.entity;
+
+import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.cultivation.SpiritRoot;
+import dev.endlessheavens.technique.Technique;
+import dev.endlessheavens.technique.Techniques;
+import java.util.EnumSet;
+import javax.annotation.Nullable;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+
+/** Anything besides players that has a realm: people and spirit beasts. */
+public abstract class CultivatorMob extends PathfinderMob {
+    private static final EntityDataAccessor<Integer> REALM = SynchedEntityData.defineId(CultivatorMob.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> CHARGING = SynchedEntityData.defineId(CultivatorMob.class, EntityDataSerializers.BOOLEAN);
+
+    // One entry per realm. Subclasses scale them.
+    private static final double[] HEALTH = {24, 50, 110, 220, 420, 800};
+    private static final double[] DAMAGE = {4, 7, 12, 18, 27, 40};
+    private static final float[] TECHNIQUE_DAMAGE = {5, 9, 15, 22, 32, 46};
+    private static final int[] XP = {8, 20, 50, 120, 250, 500};
+    private static final double AURA_RANGE = 8;
+
+    private int nextDodge;
+
+    protected CultivatorMob(EntityType<? extends CultivatorMob> type, Level level) {
+        super(type, level);
+        applyRealm(0);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return createMobAttributes().add(Attributes.MAX_HEALTH, HEALTH[0]).add(Attributes.ATTACK_DAMAGE, DAMAGE[0])
+                .add(Attributes.MOVEMENT_SPEED, 0.28).add(Attributes.FOLLOW_RANGE, 24);
+    }
+
+    // --- What subclasses decide ---
+
+    protected double healthFactor() { return 1; }
+    protected double damageFactor() { return 1; }
+    protected SpiritRoot element() { return SpiritRoot.NONE; }
+    protected boolean dodges() { return true; }
+    /** Slows weaker players who come close. */
+    protected boolean hasAura() { return true; }
+
+    // --- Realm ---
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(REALM, 0);
+        builder.define(CHARGING, false);
+    }
+
+    public Realm getRealm() { return Realm.byIndex(entityData.get(REALM)); }
+    public boolean isCharging() { return entityData.get(CHARGING); }
+    protected void setCharging(boolean charging) { entityData.set(CHARGING, charging); }
+    public float techniqueDamage() { return (float) (TECHNIQUE_DAMAGE[getRealm().ordinal()] * damageFactor()); }
+
+    public void setRealm(Realm realm) {
+        entityData.set(REALM, realm.ordinal());
+        applyRealm(realm.ordinal());
+    }
+
+    private void applyRealm(int i) {
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH[i] * healthFactor());
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(DAMAGE[i] * damageFactor());
+        xpReward = XP[i];
+        setHealth(getMaxHealth());
+    }
+
+    protected Realm randomRealm(ServerLevelAccessor level) { return Realm.inTheWild(level, blockPosition()); }
+
+    @Override
+    @Nullable
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType type, @Nullable SpawnGroupData data) {
+        if (type != MobSpawnType.STRUCTURE) setRealm(randomRealm(level)); // buildings decide who guards them
+        return super.finalizeSpawn(level, difficulty, type, data);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Realm", getRealm().ordinal());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("Realm")) {
+            float health = getHealth();
+            setRealm(Realm.byIndex(tag.getInt("Realm")));
+            if (tag.contains("Health")) setHealth(health);
+        }
+    }
+
+    // --- Behaviour ---
+
+    @Override
+    public void aiStep() {
+        updateSwingTime();
+        super.aiStep();
+        if (!(level() instanceof ServerLevel level) || !isAlive()) return;
+        int realm = getRealm().ordinal();
+        if (realm > 0 && tickCount % 5 == 0 && !isInvisible()) {
+            level.sendParticles(Techniques.aura(element()), getX(), getY() + 0.2, getZ(), realm, getBbWidth() * 0.6, 0.1, getBbWidth() * 0.6, 0.01);
+        }
+        if (hasAura() && tickCount % 20 == 0) {
+            for (Player player : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(AURA_RANGE))) {
+                int above = realm - Realm.of(player).ordinal();
+                if (above > 0 && !player.isCreative() && !player.isSpectator()) {
+                    player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, Math.min(above - 1, 3), true, false, true), this);
+                }
+            }
+        }
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        // Trained cultivators sometimes slip out of the way of an attack.
+        if (dodges() && getRealm().ordinal() > 0 && !isNoAi() && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker && !isCharging()
+                && tickCount > nextDodge && random.nextInt(3) == 0) {
+            nextDodge = tickCount + 100;
+            setDeltaMovement(attacker.getLookAngle().yRot(random.nextBoolean() ? 1.5F : -1.5F).multiply(1, 0, 1).normalize().scale(0.9).add(0, 0.2, 0));
+            Techniques.cast(new Techniques.Cast(this, Technique.FLASH_STEP, 0, element(), 0));
+            return false;
+        }
+        return super.hurt(source, amount);
+    }
+
+    /** Stands still for a moment, then casts. The pause is the player's chance to step away. */
+    protected class CastGoal extends Goal {
+        private final Technique technique;
+        private final int minRealm, windup, pause;
+        private final double minRange, maxRange;
+        private int timer, readyAt;
+
+        public CastGoal(Technique technique, int minRealm, double minRange, double maxRange, int windup, int pause) {
+            this.technique = technique;
+            this.minRealm = minRealm;
+            this.minRange = minRange;
+            this.maxRange = maxRange;
+            this.windup = windup;
+            this.pause = pause;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity target = getTarget();
+            return target != null && target.isAlive() && tickCount >= readyAt && getRealm().ordinal() >= minRealm
+                    && distanceTo(target) >= minRange && distanceTo(target) < maxRange && hasLineOfSight(target);
+        }
+
+        @Override
+        public boolean canContinueToUse() { return timer > 0 && getTarget() != null && getTarget().isAlive(); }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void start() {
+            timer = windup;
+            getNavigation().stop();
+            setCharging(true);
+            playSound(SoundEvents.BEACON_POWER_SELECT, 0.8F, 1.8F);
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = getTarget();
+            if (target == null) return;
+            getLookControl().setLookAt(target, 30F, 30F);
+            ((ServerLevel) level()).sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                    getX() + getLookAngle().x * 0.7, getEyeY() - 0.4, getZ() + getLookAngle().z * 0.7, 2, 0.1, 0.1, 0.1, 0.01);
+            if (--timer == 0) {
+                lookAt(target, 360F, 360F);
+                float factor = switch (technique) {
+                    case NEEDLE_RAIN -> 0.3F;
+                    case PETAL_BLADES -> 0.35F;
+                    case LIONS_ROAR -> 0.7F;
+                    default -> 1;
+                };
+                Techniques.cast(new Techniques.Cast(CultivatorMob.this, technique, techniqueDamage() * factor, element(), 0));
+            }
+        }
+
+        @Override
+        public void stop() {
+            setCharging(false);
+            readyAt = tickCount + pause;
+        }
+    }
+}

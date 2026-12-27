@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#endlessheavens:vanilla_is_jungle",
+  "features": [
+    "endlessheavens:jade_shoot"
+  ],
+  "step": "vegetal_decoration"
+}

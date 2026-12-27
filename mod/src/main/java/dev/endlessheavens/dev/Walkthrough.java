@@ -10,7 +10,9 @@ import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.Manual;
 import dev.endlessheavens.cultivation.Meridian;
 import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.entity.RogueCultivator;
+import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.technique.Technique;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -66,6 +68,26 @@ final class Walkthrough {
         step(44, () -> press(GLFW.GLFW_KEY_B));
         step(150, () -> shot(mc, "06_tribulation"));
         step(5, () -> { log(mc); shot(mc, "07_after_breakthrough"); });
+        step(30, () -> server(mc, p -> {
+            p.serverLevel().getEntitiesOfClass(RogueCultivator.class, p.getBoundingBox().inflate(30)).forEach(RogueCultivator::discard);
+            int i = 0;
+            for (SpiritBeast.Kind kind : SpiritBeast.Kind.values()) {
+                SpiritBeast beast = EndlessHeavens.BEASTS.get(kind).get().create(p.serverLevel());
+                beast.moveTo(p.getX() - 4.5 + 3 * i, p.getY(), p.getZ() + 6);
+                beast.setYRot(145);
+                beast.setYBodyRot(145);
+                beast.setYHeadRot(145);
+                beast.setNoAi(true);
+                beast.setRealm(Realm.byIndex(i % 3));
+                p.serverLevel().addFreshEntity(beast);
+                i++;
+            }
+            for (int h = 0; h < 6; h++) p.serverLevel().setBlockAndUpdate(p.blockPosition().offset(h - 3, 0, 3), ModBlocks.HERBS.get(h).get().defaultBlockState());
+            p.serverLevel().setBlockAndUpdate(p.blockPosition().offset(-5, 0, 4), ModBlocks.SPIRIT_STONE_ORE.get().defaultBlockState());
+            p.serverLevel().setBlockAndUpdate(p.blockPosition().offset(5, 0, 4), ModBlocks.DEEPSLATE_SPIRIT_STONE_ORE.get().defaultBlockState());
+            p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 0, 8);
+        }));
+        step(5, () -> shot(mc, "08_beasts"));
     }
 
     static void spawnRogue(ServerPlayer p, Realm realm) {

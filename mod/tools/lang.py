@@ -102,6 +102,23 @@ add("message." + M, {"technique_realm": ("Your realm is too low for this techniq
     "technique_learned": ("You have learned %s!", "Du hast %s erlernt!"), "mastery": ("%s: you are now %s.", "%s: Du bist jetzt %s."), "guard_broken": ("Your guard breaks! Not enough Qi", "Deine Deckung bricht! Nicht genug Qi")})
 add("screen." + M, {"tab.techniques": ("Techniques", "Techniken"), "technique_cost": ("%s Qi, every %s s", "%s Qi, alle %s s"), "technique_damage": ("Damage: %s", "Schaden: %s"),
     "technique_unknown": ("You have not learned this. Look for scrolls. Requires %s.", "Noch nicht erlernt. Suche nach Rollen. Benötigt %s."), "assign": ("Put on key:", "Auf Taste legen:")})
+add("generator." + M, {"jianghu": ("Jianghu", "Jianghu")})
+add("biome." + M, {"cloud_pillars": ("Cloud Pillar Mountains", "Wolkensäulenberge"), "bamboo_sea": ("Bamboo Sea", "Bambusmeer"), "plum_valley": ("Plum Blossom Valley", "Pflaumenblütental"),
+    "jade_lakes": ("Jade Lakes", "Jadeseen"), "ashen_wasteland": ("Ashen Wasteland", "Aschenödland"), "blood_marsh": ("Blood Marsh", "Blutsumpf")})
+add("place." + M, {"shrine": ("Forgotten Shrine", "Vergessener Schrein"), "tomb": ("Tomb of a Fallen Master", "Grab eines gefallenen Meisters"), "bandit_fort": ("Bandit Fort", "Banditenfestung"),
+    "town": ("Jianghu Town", "Stadt im Jianghu"), "giant_sword": ("Sword of an Unknown Giant", "Schwert eines unbekannten Riesen")})
+HERB_NAMES = {"spirit_grass": ("Spirit Grass", "Geistgras"), "moon_orchid": ("Moon Orchid", "Mondorchidee"), "jade_shoot": ("Jade Shoot", "Jadespross"), "cloud_ginseng": ("Cloud Ginseng", "Wolkenginseng"),
+    "blood_lotus": ("Blood Lotus", "Blutlotus"), "fire_lily": ("Fire Lily", "Feuerlilie")}
+add("block." + M, {**HERB_NAMES, "spirit_stone_ore": ("Spirit Stone Ore", "Geiststeinerz"), "deepslate_spirit_stone_ore": ("Deepslate Spirit Stone Ore", "Tiefenschiefer-Geiststeinerz")})
+BEASTS = {"spirit_fox": ("Spirit Fox", "Geistfuchs"), "mist_tiger": ("Mist Tiger", "Nebeltiger"), "ironback_boar": ("Ironback Boar", "Eisenrücken-Eber"), "qilin": ("Qilin", "Qilin")}
+add("entity." + M, BEASTS)
+add("item." + M, {k + "_spawn_egg": (en + " Spawn Egg", de + "-Spawn-Ei") for k, (en, de) in BEASTS.items()})
+add("item." + M, {"spirit_stone": ("Spirit Stone", "Geiststein"), "beast_core": ("Beast Core", "Bestienkern")})
+add("tooltip." + M, {"qi": ("Restores %s Qi", "Stellt %s Qi wieder her"), "progress": ("+%s Progress", "+%s Fortschritt"), "deviation": ("+%s Deviation", "+%s Abweichung")})
+add("message." + M, {"qi_full": ("Your Qi is already full", "Dein Qi ist bereits voll"), "corrupted": ("Blood Qi seeps into your mind. Do not stay long", "Blut-Qi sickert in deinen Geist. Bleib nicht lange"),
+    "new_region": ("A new land broadens your mind", "Ein neues Land erweitert deinen Geist"), "new_place": ("You have discovered this place", "Du hast diesen Ort entdeckt"),
+    "qilin_blessing": ("The qilin lowers its head. For a moment you understand the world a little better.", "Das Qilin senkt den Kopf. Für einen Moment verstehst du die Welt ein wenig besser."),
+    "qilin_again": ("The qilin enjoys the herb", "Das Qilin genießt das Kraut"), "qilin_killed": ("You have killed a sacred beast. Your heart is in turmoil", "Du hast ein heiliges Wesen getötet. Dein Herz ist in Aufruhr")})
 GUIDE = [
     (("The Path", "Der Weg"), ("Every realm has three stages. Fill your progress to move up.\nMeditate where the Qi is dense, or fight: strong enemies teach you more than patience does.",
         "Jede Stufe hat drei Abschnitte. Fülle deinen Fortschritt, um aufzusteigen.\nMeditiere, wo das Qi dicht ist, oder kämpfe: Starke Gegner lehren dich mehr als Geduld.")),
@@ -115,6 +132,10 @@ GUIDE = [
         "Im Qi-Erwachen zeigt deine Geistwurzel ihr Element, und du kannst zwölf Meridiane öffnen. Bei jedem wählst du eine von zwei Wirkungen.\nAußerdem siehst du Lichtsäulen: Geistadern, die besten Orte zum Meditieren.")),
     (("Fighting", "Kämpfen"), ("Learn techniques from scrolls and put them on your keys in the Techniques tab. Using them well raises your mastery, and the last level changes the technique.\nRaise your guard just before a hit to parry it completely. Flash Step avoids any blow. From Qi Transformation on, sprint to run up walls and across water.",
         "Lerne Techniken aus Rollen und lege sie im Reiter Techniken auf deine Tasten. Übung erhöht deine Meisterschaft, und die letzte Stufe verändert die Technik.\nHebe die Deckung kurz vor einem Treffer, um ihn ganz zu parieren. Der Blitzschritt weicht jedem Schlag aus. Ab Qi-Wandlung läufst du sprintend Wände hoch und über Wasser.")),
+    (("The Jianghu", "Das Jianghu"), ("The Jianghu world type holds six regions. Mountains and forests are rich in Qi, the Ashen Wasteland is thin, and the Blood Marsh is dense but poisons the mind.\nTowns, shrines, tombs and bandit forts hide manuals, scrolls and spirit stones. The farther you travel, the stronger those you meet.",
+        "Der Welttyp Jianghu hat sechs Regionen. Berge und Wälder sind reich an Qi, das Aschenödland ist karg, und der Blutsumpf ist dicht, vergiftet aber den Geist.\nStädte, Schreine, Gräber und Festungen bergen Schriften, Rollen und Geiststeine. Je weiter du reist, desto stärker sind alle, die du triffst.")),
+    (("Spirit Beasts", "Geistbestien"), ("Foxes and boars leave you alone until you strike. Mist tigers hunt you. Their cores hold Qi, but raw power brings deviation.\nShould you ever meet a qilin, offer it a spirit herb.",
+        "Füchse und Eber lassen dich in Ruhe, bis du zuschlägst. Nebeltiger jagen dich. Ihre Kerne enthalten Qi, doch rohe Kraft bringt Abweichung.\nTriffst du je ein Qilin, biete ihm ein Geistkraut an.")),
     (("Those Above You", "Die über dir"), ("A higher realm shrugs off your blows. If an enemy's realm shows ???, run.\nRogue cultivators sometimes carry manuals. A better art changes everything.",
         "Eine höhere Stufe spürt deine Schläge kaum. Zeigt ein Gegner ??? als Stufe, dann lauf.\nAbtrünnige Kultivatoren tragen manchmal Schriften bei sich. Eine bessere Kunst ändert alles.")),
 ]

@@ -1,14 +1,20 @@
 package dev.endlessheavens;
 
 import com.mojang.logging.LogUtils;
+import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.entity.MeditationSeat;
 import dev.endlessheavens.entity.QiProjectile;
 import dev.endlessheavens.entity.RogueCultivator;
+import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.item.ModItems;
+import java.util.EnumMap;
+import java.util.Map;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.monster.Monster;
@@ -55,9 +61,24 @@ public class EndlessHeavens {
                     .sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8)
                     .build("rogue_cultivator"));
 
+    public static final Map<SpiritBeast.Kind, DeferredHolder<EntityType<?>, EntityType<SpiritBeast>>> BEASTS = new EnumMap<>(SpiritBeast.Kind.class);
+
+    static {
+        beast(SpiritBeast.Kind.SPIRIT_FOX, MobCategory.CREATURE, 0.7F, 0.8F);
+        beast(SpiritBeast.Kind.MIST_TIGER, MobCategory.MONSTER, 1.2F, 1.3F);
+        beast(SpiritBeast.Kind.IRONBACK_BOAR, MobCategory.CREATURE, 1.2F, 1.3F);
+        beast(SpiritBeast.Kind.QILIN, MobCategory.CREATURE, 1.1F, 1.8F);
+    }
+
+    private static void beast(SpiritBeast.Kind kind, MobCategory category, float width, float height) {
+        BEASTS.put(kind, ENTITIES.register(kind.id(), () -> EntityType.Builder.of(SpiritBeast::new, category).sized(width, height)
+                .clientTrackingRange(8).build(kind.id())));
+    }
+
     public EndlessHeavens(IEventBus modBus, ModContainer container) {
         ATTACHMENTS.register(modBus);
         ENTITIES.register(modBus);
+        ModBlocks.BLOCKS.register(modBus);
         ModItems.register(modBus);
         modBus.addListener(EndlessHeavens::registerAttributes);
         modBus.addListener(EndlessHeavens::registerSpawns);
@@ -70,10 +91,14 @@ public class EndlessHeavens {
 
     private static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(ROGUE_CULTIVATOR.get(), RogueCultivator.createAttributes().build());
+        BEASTS.values().forEach(type -> event.put(type.get(), SpiritBeast.createAttributes().build()));
     }
 
     private static void registerSpawns(RegisterSpawnPlacementsEvent event) {
         event.register(ROGUE_CULTIVATOR.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+                (type, level, reason, pos, random) -> level.getDifficulty() != Difficulty.PEACEFUL && Monster.isDarkEnoughToSpawn(level, pos, random)
+                        && Mob.checkMobSpawnRules(type, level, reason, pos, random), RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        BEASTS.values().forEach(type -> event.register(type.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                SpiritBeast::canSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE));
     }
 }

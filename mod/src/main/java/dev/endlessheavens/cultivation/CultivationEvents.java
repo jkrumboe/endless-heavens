@@ -2,6 +2,7 @@ package dev.endlessheavens.cultivation;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.entity.CultivatorMob;
 import dev.endlessheavens.network.Network;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -91,17 +92,19 @@ public final class CultivationEvents {
         if (event.getEntity() instanceof ServerPlayer player && event.getSource().getEntity() != player) {
             CultivationLogic.addBody(player, event.getNewDamage() * 0.5F);
         }
-        if (event.getSource().getEntity() instanceof ServerPlayer player && event.getEntity() != player && event.getEntity() instanceof Enemy) {
+        if (event.getSource().getEntity() instanceof ServerPlayer player && event.getEntity() != player && isWorthyOpponent(event.getEntity())) {
             CultivationLogic.addBody(player, Math.min(event.getNewDamage(), 40) * 0.2F);
         }
     }
+
+    private static boolean isWorthyOpponent(LivingEntity e) { return e instanceof Enemy || e instanceof CultivatorMob; }
 
     @SubscribeEvent
     static void onDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim instanceof ServerPlayer player) {
             CultivationLogic.failTribulation(player);
-        } else if (victim instanceof Enemy && event.getSource().getEntity() instanceof ServerPlayer killer) {
+        } else if (isWorthyOpponent(victim) && event.getSource().getEntity() instanceof ServerPlayer killer) {
             // Fighting teaches you something, unless the enemy was beneath you.
             int above = Realm.of(victim).ordinal() - Realm.of(killer).ordinal();
             float factor = above < 0 ? 0.1F : 1 + above;
