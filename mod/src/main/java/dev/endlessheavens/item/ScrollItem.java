@@ -1,5 +1,6 @@
 package dev.endlessheavens.item;
 
+import dev.endlessheavens.client.EndlessHeavensClient;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.technique.Techniques;
 import java.util.List;
@@ -14,11 +15,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** Right-click to learn the technique written on it. */
+/** Right-click to unroll it. The technique on it is learned from the open scroll. */
 public class ScrollItem extends Item {
     public ScrollItem(Properties properties) { super(properties); }
 
-    private static Technique technique(ItemStack stack) { return stack.getOrDefault(ModItems.TECHNIQUE.get(), Technique.QI_PALM); }
+    public static Technique technique(ItemStack stack) { return stack.getOrDefault(ModItems.TECHNIQUE.get(), Technique.QI_PALM); }
 
     @Override
     public Component getName(ItemStack stack) {
@@ -28,14 +29,25 @@ public class ScrollItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer sp && Techniques.learn(sp, technique(stack))) stack.consume(1, player);
+        if (level.isClientSide) EndlessHeavensClient.openScroll(technique(stack), hand);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    /** Someone has read the scroll in this hand to the end. */
+    public static void study(ServerPlayer player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!(stack.getItem() instanceof ScrollItem) || !player.isAlive() || player.isSpectator()) return;
+        Technique t = technique(stack);
+        if (!Techniques.learn(player, t)) return;
+        stack.consume(1, player);
+        Techniques.showLearned(player, t);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         Technique t = technique(stack);
         lines.add(t.description().copy().withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.endlessheavens.scroll").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.translatable("tooltip.endlessheavens.requires", t.realm().displayName()).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

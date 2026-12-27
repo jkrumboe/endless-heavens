@@ -35,6 +35,12 @@ public final class Ui {
         g.blit(SPRITES.computeIfAbsent("textures/gui/" + name + ".png", EndlessHeavens::id), x, y, 0, 0, w, h, w, h);
     }
 
+    /** The picture of a technique, 16 pixels wide. */
+    public static void icon(GuiGraphics g, dev.endlessheavens.technique.Technique t, int x, int y) {
+        RenderSystem.enableBlend();
+        g.blit(t.icon(), x, y, 0, 0, 16, 16, 16, 16);
+    }
+
     public static void panel(GuiGraphics g, int x, int y, int w, int h) { sprite(g, "panel", x, y, w, h); }
     public static void inset(GuiGraphics g, int x, int y, int w, int h) { sprite(g, "inset", x, y, w, h); }
 

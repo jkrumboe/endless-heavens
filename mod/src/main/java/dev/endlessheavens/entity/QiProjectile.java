@@ -80,6 +80,12 @@ public class QiProjectile extends Projectile {
 
     @Override
     protected void onHitBlock(BlockHitResult result) {
+        if (level() instanceof net.minecraft.server.level.ServerLevel level) { // a blade of light breaks on the wall
+            Vec3 at = result.getLocation();
+            Qi.send(level, Qi.of(Qi.Look.FLARE, color(), isNeedle() ? 0.5F : 1.1F), at.x, at.y + 0.1, at.z, 1, 0, 0, 0, 0);
+            Qi.send(level, Qi.of(Qi.Look.MOTE, color(), 0.8F), at.x, at.y + 0.1, at.z, isNeedle() ? 2 : 8, 0.1, 0.1, 0.1, 0.06);
+            if (result.getDirection() == net.minecraft.core.Direction.UP) Qi.send(level, Qi.of(Qi.Look.RING, color(), isNeedle() ? 0.7F : 1.4F, 10), at.x, at.y + 0.05, at.z, 1, 0, 0, 0, 0);
+        }
         discard();
     }
 

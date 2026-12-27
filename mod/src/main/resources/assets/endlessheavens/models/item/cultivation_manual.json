@@ -1,6 +1,86 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endlessheavens:item/cultivation_manual"
-  }
+    "layer0": "endlessheavens:item/manual_breathing_basics"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.0
+      },
+      "model": "endlessheavens:item/manual_breathing_basics"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.01
+      },
+      "model": "endlessheavens:item/manual_flowing_river"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.02
+      },
+      "model": "endlessheavens:item/manual_blazing_sun"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.03
+      },
+      "model": "endlessheavens:item/manual_crimson_battle"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.04
+      },
+      "model": "endlessheavens:item/manual_stone_body"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.05
+      },
+      "model": "endlessheavens:item/manual_heaven_swallowing"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.06
+      },
+      "model": "endlessheavens:item/manual_nine_phoenix"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.07
+      },
+      "model": "endlessheavens:item/manual_cloud_sword"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.08
+      },
+      "model": "endlessheavens:item/manual_formless_shadow"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.09
+      },
+      "model": "endlessheavens:item/manual_crimson_moon"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.1
+      },
+      "model": "endlessheavens:item/manual_mountain_heart"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.11
+      },
+      "model": "endlessheavens:item/manual_hundred_herbs"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.12
+      },
+      "model": "endlessheavens:item/manual_nine_heavens"
+    }
+  ]
 }

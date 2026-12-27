@@ -2,7 +2,7 @@
 import math, json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import beasts, crafts, deco, gui, lang, own, particles, regalia, sites, skins, spirit, structures, worldgen
+import beasts, crafts, deco, gui, lang, own, particles, regalia, sigils, sites, skins, spirit, structures, worldgen
 from common import A, D, MC, write_json
 
 def shade(c, f):
@@ -32,87 +32,6 @@ def book(cover, trim):
     d.rectangle((7, 3, 10, 10), fill=(236, 226, 198, 255))    # title slip
     for x, y in ((8, 4), (9, 4), (8, 5), (9, 6), (8, 7), (9, 7), (8, 9), (9, 9)): d.point((x, y), fill=(40, 32, 40, 255))
     return img
-
-def scroll(ribbon):
-    img, d = canvas()
-    paper, edge, wood = (236, 224, 190, 255), (196, 178, 136, 255), (94, 56, 34, 255)
-    d.rectangle((3, 4, 12, 11), fill=paper)
-    d.line((3, 11, 12, 11), fill=edge)
-    for x in (2, 12): d.rectangle((x, 2, x + 1, 13), fill=wood); d.point((x, 1), fill=(200, 160, 80, 255)); d.point((x, 14), fill=(200, 160, 80, 255))
-    d.rectangle((7, 4, 8, 11), fill=ribbon)
-    for x, y in ((5, 6), (5, 8), (10, 6), (10, 8), (5, 9), (10, 5)): d.point((x, y), fill=(60, 48, 56, 255))
-    return img
-
-def icon(name, back, draw):
-    """Technique icons: a coloured square with a bright symbol."""
-    img, d = canvas()
-    for y in range(16):
-        d.line((0, y, 15, y), fill=shade(back, 1.15 - y * .045))
-    draw(d)
-    save(img, f"textures/gui/technique/{name}.png")
-
-def icons():
-    W, C, Y = (250, 250, 245, 255), (120, 232, 245, 255), (255, 214, 92, 255)
-    def palm(d):
-        d.rectangle((5, 7, 10, 12), fill=C)
-        for i, h in enumerate((5, 3, 3, 4)): d.line((4 + i * 2 + (i > 0), h, 4 + i * 2 + (i > 0), 7), fill=W)
-        d.line((11, 9, 13, 7), fill=W); d.point((7, 9), fill=W); d.point((8, 10), fill=W)
-    def step(d):
-        for i in range(3): d.line((2 + i * 4, 12 - i, 6 + i * 4, 4 - i + 1), fill=(C, C, W)[i], width=2)
-    def wave(d):
-        d.arc((1, 1, 14, 14), 200, 70, fill=W, width=2); d.arc((-2, 4, 10, 15), 220, 60, fill=C)
-    def iron(d):
-        d.polygon(((8, 2), (13, 4), (12, 10), (8, 14), (3, 10), (3, 4)), fill=(170, 176, 186, 255)); d.polygon(((8, 4), (11, 5), (10, 9), (8, 12)), fill=W)
-    def dragon(d):
-        d.line((4, 13, 6, 9, 10, 8, 10, 4), fill=Y, width=2); d.polygon(((7, 5), (10, 1), (13, 5)), fill=W); d.point((11, 6), fill=(180, 30, 30, 255))
-    def needles(d):
-        for x, y in ((2, 3), (6, 1), (10, 3), (4, 8), (8, 7), (12, 8)): d.line((x, y, x + 1, y + 5), fill=W); d.point((x + 1, y + 6), fill=C)
-    def petals(d):
-        for x, y in ((8, 3), (12, 7), (8, 11), (4, 7)): d.ellipse((x - 2, y - 2, x + 1, y + 1), fill=(255, 176, 206, 255)); d.point((x, y), fill=W)
-        d.rectangle((7, 6, 8, 7), fill=Y)
-    def roar(d):
-        for r in (3, 6, 9): d.arc((-r + 4, 8 - r, r + 4, 8 + r), -55, 55, fill=(Y, W, Y)[r // 3 - 1])
-        d.ellipse((1, 6, 5, 10), fill=W)
-    def rain(d):
-        for x, y in ((3, 1), (8, 3), (12, 0), (5, 8), (11, 8)): d.line((x, y, x, y + 5), fill=W); d.line((x - 1, y + 1, x + 1, y + 1), fill=Y); d.point((x, y + 6), fill=C)
-    def shadow(d):
-        d.ellipse((6, 2, 9, 5), fill=(190, 160, 240, 255)); d.polygon(((8, 5), (12, 13), (4, 13)), fill=(150, 116, 214, 255))
-        for x, y in ((3, 4), (2, 8), (13, 5), (13, 10), (4, 11)): d.point((x, y), fill=(210, 190, 255, 255)); d.point((x + 1, y + 1), fill=(110, 84, 160, 255))
-    def blood(d):
-        d.rectangle((5, 7, 10, 12), fill=(230, 60, 60, 255))
-        for i, h in enumerate((5, 3, 3, 4)): d.line((4 + i * 2 + (i > 0), h, 4 + i * 2 + (i > 0), 7), fill=(255, 150, 140, 255))
-        d.line((11, 9, 13, 7), fill=(255, 150, 140, 255)); d.point((7, 14), fill=(230, 60, 60, 255)); d.point((9, 13), fill=(230, 60, 60, 255))
-    def crush(d):
-        d.rectangle((5, 2, 10, 7), fill=(176, 160, 140, 255)); d.line((5, 2, 10, 2), fill=W)
-        for x1, y1, x2, y2 in ((7, 9, 2, 13), (8, 9, 13, 13), (7, 9, 7, 14), (4, 11, 1, 10), (11, 11, 14, 10)): d.line((x1, y1, x2, y2), fill=Y)
-    def spring(d):
-        for x, y in ((3, 2), (11, 1), (13, 7), (2, 9), (7, 4)): d.line((x, y, x, y + 2), fill=C)
-        d.line((8, 14, 8, 8), fill=(110, 210, 110, 255)); d.ellipse((3, 7, 7, 10), fill=(130, 226, 120, 255)); d.ellipse((9, 6, 13, 9), fill=(130, 226, 120, 255))
-    def array(d):
-        for i in range(8):
-            a = math.pi * i / 4; x, y = 7.5 + math.cos(a) * 3, 7.5 + math.sin(a) * 3; d.line((x, y, 7.5 + math.cos(a) * 7, 7.5 + math.sin(a) * 7), fill=W if i % 2 else Y)
-        d.ellipse((6, 6, 9, 9), fill=C)
-    def star(d):
-        d.line((13, 0, 8, 7), fill=Y, width=2); d.line((15, 3, 9, 8), fill=(255, 150, 60, 255)); d.ellipse((3, 6, 9, 12), fill=Y); d.ellipse((4, 7, 8, 11), fill=W); d.line((1, 14, 14, 14), fill=(255, 150, 60, 255))
-    def domain(d):
-        d.arc((1, 3, 14, 17), 180, 360, fill=W); d.arc((3, 5, 12, 15), 180, 360, fill=C); d.line((0, 12, 15, 12), fill=Y); d.ellipse((6, 7, 9, 10), fill=Y)
-    F, O, L = (255, 140, 50, 255), (255, 214, 92, 255), (120, 214, 110, 255)
-    def wildfire(d):
-        for x, h in ((3, 8), (7, 3), (11, 7)): d.polygon(((x - 2, 14), (x, h), (x + 2, 14)), fill=F); d.line((x, h + 4, x, 13), fill=O)
-        d.line((1, 14, 14, 14), fill=L); d.point((5, 4), fill=O); d.point((12, 3), fill=O)
-    def magma(d):
-        d.polygon(((2, 14), (6, 8), (9, 8), (13, 14)), fill=(120, 84, 66, 255)); d.line((7, 8, 7, 2), fill=F, width=2); d.line((5, 9, 3, 4), fill=O); d.line((10, 9, 12, 4), fill=O); d.line((7, 9, 6, 14), fill=F)
-    def bell(d):
-        d.polygon(((5, 4), (10, 4), (12, 12), (3, 12)), fill=O); d.line((3, 12, 12, 12), fill=W); d.rectangle((7, 2, 8, 3), fill=O); d.line((6, 5, 5, 11), fill=W); d.rectangle((7, 13, 8, 14), fill=F)
-    def mirror(d):
-        for i, a in enumerate((-60, -30, 0, 30, 60)): t = math.radians(a - 90); d.line((8, 14, 8 + 12 * math.cos(t), 14 + 12 * math.sin(t)), fill=W if i % 2 else C, width=1)
-        d.arc((2, 2, 14, 14), 200, 340, fill=C)
-    def tide(d):
-        d.arc((0, 6, 8, 14), 180, 340, fill=C, width=2); d.arc((7, 6, 15, 14), 180, 340, fill=C, width=2); d.line((8, 8, 8, 2), fill=L); d.ellipse((4, 2, 7, 4), fill=L); d.ellipse((9, 1, 12, 3), fill=L); d.line((1, 14, 14, 14), fill=L)
-    for n, b, f in (("wildfire", (96, 38, 20), wildfire), ("magma_burst", (70, 34, 30), magma), ("golden_bell", (96, 74, 24), bell), ("mirror_blades", (32, 58, 88), mirror), ("verdant_tide", (24, 74, 66), tide)): icon(n, b, f)
-    for n, b, f in (("star_fall", (70, 28, 40), star), ("domain", (54, 34, 96), domain), ("mountain_crush", (92, 70, 50), crush), ("spring_rain", (34, 84, 66), spring), ("sword_array", (92, 66, 24), array), ("sword_rain", (36, 60, 120), rain), ("shadow_step", (44, 34, 66), shadow), ("blood_palm", (76, 12, 22), blood), ("qi_palm", (28, 74, 104), palm), ("flash_step", (40, 60, 90), step), ("sword_wave", (50, 52, 96), wave), ("iron_body", (74, 70, 66), iron),
-                    ("dragon_uppercut", (120, 40, 30), dragon), ("needle_rain", (36, 70, 60), needles), ("petal_blades", (104, 44, 78), petals), ("lions_roar", (116, 70, 24), roar)):
-        icon(n, b, f)
 
 def block_texture(name, img): save(img, f"textures/block/{name}.png")
 
@@ -197,8 +116,6 @@ def items():
     item("spirit_stone", spirit_stone())
     item("beast_core", beast_core())
     for n in ("rogue_cultivator", "spirit_fox", "mist_tiger", "ironback_boar", "qilin"): egg(n)
-    item("technique_scroll", scroll((168, 40, 48, 255)))
-    item("cultivation_manual", book((58, 84, 122, 255), (214, 178, 88, 255)))
 
 def data():
     def meat(name, *entries):
@@ -244,12 +161,11 @@ if __name__ == "__main__":
     for i, code in enumerate(("en_us", "de_de")):
         write_json(A + f"lang/{code}.json", {k: v[i] for k, v in texts.items()})
     items()
-    icons()
     herbs()
     ores()
     data()
     crafts.run(item, canvas, shade, save, loot_self)
-    beasts.run(); particles.run(); gui.run(); regalia.run()
+    beasts.run(); particles.run(); sigils.run(); gui.run(); regalia.run()
     skins.run()
     worldgen.run()
     structures.run()

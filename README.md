@@ -24,7 +24,7 @@ All keys can be changed in the controls menu.
 - **Six realms** with three stages each, heavenly tribulations, foundations, 12 meridians, Qi deviation
 - **Spirit roots** with grade and elements, shown by the testing stones of towns, cities and sects. Sects run after a Heaven root and laugh at a Waste root, until it wins
 - **Constitutions:** eleven kinds of body, from mortal to primal chaos, that wake as you train
-- **Techniques** with mastery, parrying, sword flight, soul travel and domains
+- **Techniques** learned from scrolls, each with its own seal, with mastery, parrying, sword flight, soul travel and domains
 - **The Jianghu:** six regions, spirit veins, shrines, tombs, bandit forts, spirit beasts
 - **Villages, towns and great cities** with citizens, guards, inns, shops, a palace and auction houses
 - **Treasure halls** in cities and sects, throne halls and living quarters for those who rule them

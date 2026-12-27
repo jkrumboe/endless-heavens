@@ -79,6 +79,7 @@ neoForge {
             client()
             // Override with -PshotsDir=C:/short/path if the graphics driver crashes in a deeply nested folder.
             gameDirectory = project.file(project.findProperty('shotsDir') ?: 'run-shots')
+            systemProperty 'endlessheavens.only', project.findProperty('only') ?: ''
             systemProperty 'endlessheavens.screenshots', 'true'
             jvmArgument '-Xmx2560m'
         }

@@ -64,7 +64,7 @@ final class CultivationHud {
             Ui.sprite(g, i == Technique.MOVEMENT_SLOT ? "card_off" : "card", x, y, 18, 18);
             Technique t = c.slot(i);
             if (t == null) continue;
-            g.blit(t.icon(), x + 1, y + 1, 0, 0, 16, 16, 16, 16);
+            Ui.icon(g, t, x + 1, y + 1);
             int left = c.cooldown(t);
             if (left > 0) {
                 g.fill(x + 1, y + 1 + 16 - Math.min(16, 16 * left / t.cooldown), x + 17, y + 17, 0xB0101018);

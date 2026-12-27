@@ -1,6 +1,134 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endlessheavens:item/technique_scroll"
-  }
+    "layer0": "endlessheavens:item/scroll_qi_palm"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.0
+      },
+      "model": "endlessheavens:item/scroll_qi_palm"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.01
+      },
+      "model": "endlessheavens:item/scroll_flash_step"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.02
+      },
+      "model": "endlessheavens:item/scroll_sword_wave"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.03
+      },
+      "model": "endlessheavens:item/scroll_iron_body"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.04
+      },
+      "model": "endlessheavens:item/scroll_dragon_uppercut"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.05
+      },
+      "model": "endlessheavens:item/scroll_needle_rain"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.06
+      },
+      "model": "endlessheavens:item/scroll_petal_blades"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.07
+      },
+      "model": "endlessheavens:item/scroll_lions_roar"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.08
+      },
+      "model": "endlessheavens:item/scroll_sword_rain"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.09
+      },
+      "model": "endlessheavens:item/scroll_shadow_step"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.1
+      },
+      "model": "endlessheavens:item/scroll_blood_palm"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.11
+      },
+      "model": "endlessheavens:item/scroll_mountain_crush"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.12
+      },
+      "model": "endlessheavens:item/scroll_spring_rain"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.13
+      },
+      "model": "endlessheavens:item/scroll_sword_array"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.14
+      },
+      "model": "endlessheavens:item/scroll_star_fall"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.15
+      },
+      "model": "endlessheavens:item/scroll_domain"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.16
+      },
+      "model": "endlessheavens:item/scroll_wildfire"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.17
+      },
+      "model": "endlessheavens:item/scroll_magma_burst"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.18
+      },
+      "model": "endlessheavens:item/scroll_golden_bell"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.19
+      },
+      "model": "endlessheavens:item/scroll_mirror_blades"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.2
+      },
+      "model": "endlessheavens:item/scroll_verdant_tide"
+    }
+  ]
 }

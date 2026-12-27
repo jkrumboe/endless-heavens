@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 public class ManualItem extends Item {
     public ManualItem(Properties properties) { super(properties); }
 
-    private static Manual manual(ItemStack stack) {
+    public static Manual manual(ItemStack stack) {
         return stack.getOrDefault(ModItems.MANUAL.get(), Manual.BREATHING_BASICS);
     }
 

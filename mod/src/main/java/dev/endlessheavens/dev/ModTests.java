@@ -466,6 +466,31 @@ public class ModTests {
     }
 
     @GameTest(template = ARENA)
+    public static void scrollsAreStudied(GameTestHelper h) throws java.io.IOException {
+        ServerPlayer p = player(h, 4.5, 3.5);
+        Cultivation c = CultivationLogic.get(p);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        p.setItemInHand(hand, new ItemStack(net.minecraft.world.item.Items.STICK));
+        dev.endlessheavens.item.ScrollItem.study(p, hand);
+        h.assertTrue(p.getItemInHand(hand).getCount() == 1, "a stick teaches nothing");
+        p.setItemInHand(hand, ModItems.scroll(Technique.LIONS_ROAR));
+        dev.endlessheavens.item.ScrollItem.study(p, hand);
+        h.assertTrue(!c.knows(Technique.LIONS_ROAR) && p.getItemInHand(hand).getCount() == 1, "the scroll must stay when the realm is too low");
+        p.setItemInHand(hand, ModItems.scroll(Technique.SWORD_WAVE));
+        dev.endlessheavens.item.ScrollItem.study(p, hand);
+        h.assertTrue(c.knows(Technique.SWORD_WAVE) && p.getItemInHand(hand).isEmpty(), "the scroll should teach and be used up");
+        // The pictures are chosen by number, so tools/sigils.py has to know the same order.
+        String[] items = {"technique_scroll", "cultivation_manual"}, kinds = {"scroll_", "manual_"};
+        net.minecraft.util.StringRepresentable[][] all = {Technique.values(), Manual.values()};
+        for (int i = 0; i < 2; i++) try (var in = new java.io.InputStreamReader(ModTests.class.getResourceAsStream("/assets/endlessheavens/models/item/" + items[i] + ".json"))) {
+            var list = com.google.gson.JsonParser.parseReader(in).getAsJsonObject().getAsJsonArray("overrides");
+            h.assertTrue(list.size() == all[i].length, items[i] + " has " + list.size() + " pictures");
+            for (int k = 0; k < all[i].length; k++) h.assertTrue(list.get(k).getAsJsonObject().get("model").getAsString().endsWith(kinds[i] + all[i][k].getSerializedName()), "wrong picture for " + all[i][k]);
+        }
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
     public static void lightBodyIgnoresFalls(GameTestHelper h) {
         ServerPlayer p = player(h, 4.5, 3.5);
         for (int i = 0; i < 70; i++) p.tick();
@@ -1199,7 +1224,7 @@ public class ModTests {
             });
         }
         h.runAfterDelay(368, () -> {
-            Techniques.clearOngoing();
+            Techniques.clearOngoing(p);
             zombie.setHealth(1024);
             c.setQi(c.maxQi());
             Techniques.use(p, 1);
@@ -1472,7 +1497,7 @@ public class ModTests {
                 h.assertTrue(c.cooldown(t) > 0, t + " was not used");
             });
             h.runAfterDelay(22 + i * 24, () -> {
-                Techniques.clearOngoing();
+                Techniques.clearOngoing(p);
                 h.assertTrue(t == Technique.GOLDEN_BELL ? p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE) : zombie[0].getHealth() < 79, t + " did nothing");
                 zombie[0].discard();
             });

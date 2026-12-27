@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.cultivation.SpiritRoot;
+import dev.endlessheavens.effect.Qi;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
@@ -67,6 +68,30 @@ public enum Technique implements StringRepresentable {
     public Component displayName() { return Component.translatable("technique.endlessheavens." + getSerializedName()); }
     public Component description() { return Component.translatable("technique.endlessheavens." + getSerializedName() + ".text"); }
     public ResourceLocation icon() { return EndlessHeavens.id("textures/gui/technique/" + getSerializedName() + ".png"); }
+
+    /** Its own formation circle, white. */
+    public ResourceLocation seal() { return EndlessHeavens.id("textures/particle/sigil_" + ordinal() + ".png"); }
+
+    /** The colour of its light, or that of the user's element if it has none of its own. */
+    public int light(SpiritRoot element) {
+        return switch (this) {
+            case IRON_BODY -> 0xF0DEB0;
+            case DRAGON_UPPERCUT, LIONS_ROAR, GOLDEN_BELL -> Qi.GOLD;
+            case PETAL_BLADES -> 0xFFA8CC;
+            case SHADOW_STEP -> 0xB48CFF;
+            case BLOOD_PALM -> 0xFF3444;
+            case MOUNTAIN_CRUSH -> 0xE8B468;
+            case SPRING_RAIN -> 0x9BE28A;
+            case STAR_FALL -> 0xFF9A4A;
+            case WILDFIRE -> 0xFF8A3D;
+            case MAGMA_BURST -> 0xFF6A2A;
+            case MIRROR_BLADES -> 0x8FD0FF;
+            case VERDANT_TIDE -> 0x7FE8B4;
+            default -> Qi.color(element);
+        };
+    }
+
+    public int light() { return light(SpiritRoot.NONE); }
 
     @Nullable
     public static Technique byName(String name) {

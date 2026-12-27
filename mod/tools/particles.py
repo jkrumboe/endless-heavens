@@ -40,14 +40,14 @@ def mote(n=32):
     x, y = field(n); r = np.hypot(x, y)
     return picture(np.clip(1.25 * np.exp(-r * r * 9) + .35 * np.exp(-r * r * 2.6), 0, 1) * np.clip((1 - r) * 3, 0, 1))
 
-def ember(i, n=16):
+def ember(i, n=32):
     x, y = field(n); r = np.hypot(x * (1.2 + .3 * (i % 2)), y + .12 * x * (i - 1)); return picture(np.exp(-r ** 2.2 * 4.5) * 1.3 * np.clip((1 - r) * 3, 0, 1))
 
-def drop(n=16):
+def drop(n=32):
     x, y = field(n); r = np.hypot(x / np.clip(.62 * np.clip((y + .95) / 1.2, .02, 1), .02, 1), np.clip(y - .15, 0, 9) / .62)
     return picture(np.clip((1 - r) * 4, 0, 1) * np.clip((y + .95) * 5, 0, 1), .72 + .5 * np.exp(-((x + .2) ** 2 + (y - .1) ** 2) * 14))
 
-def leaf(i, n=32):
+def leaf(i, n=64):
     def f(d, P):
         k = (.44, .34, .52)[i]
         pts = [P(k * math.sin(t * math.pi) * (1 - .25 * t) + .1 * math.sin(t * 3), -.86 + 1.6 * t) for t in np.linspace(0, 1, 30)] + [P(-k * math.sin(t * math.pi) * (1 - .25 * t) + .1 * math.sin(t * 3), -.86 + 1.6 * t) for t in np.linspace(1, 0, 30)]
@@ -56,7 +56,7 @@ def leaf(i, n=32):
     vein = np.maximum(np.exp(-((x - .1 * np.sin((y + .86) / 1.6 * 3)) / .06) ** 2), .6 * np.exp(-(((y * 5 - np.abs(x) * 4) % 1.6 - .8) / .16) ** 2))
     return picture(a, .72 + .28 * vein + .1 * (x > 0))
 
-def petal(i, n=32):
+def petal(i, n=64):
     def f(d, P):
         k = (.62, .5, .7)[i]
         pts = []
@@ -65,16 +65,16 @@ def petal(i, n=32):
     img = drawn(n, f); a = np.asarray(img, float)[..., 3] / 255; x, y = field(n)
     return picture(a, .80 + .22 * (1 - y) / 2 - .14 * np.exp(-(x / .07) ** 2) * (y > -.3))
 
-def metal(n=16):
+def metal(n=32):
     x, y = field(n); s = np.exp(-(np.abs(x) * 7) ** 1.1) * np.exp(-(y * 1.3) ** 2) + np.exp(-(np.abs(y) * 9) ** 1.1) * np.exp(-(x * 2.2) ** 2)
     return picture(s * 1.2 * np.clip((1 - np.hypot(x, y)) * 4, 0, 1))
 
-def pebble(i, n=16):
+def pebble(i, n=32):
     r = random.Random(i); pts = [(math.cos(a) * (.55 + .32 * r.random()), math.sin(a) * (.5 + .32 * r.random())) for a in np.linspace(0, 2 * math.pi, 8)[:-1]]
     img = drawn(n, lambda d, P: d.polygon([P(*p) for p in pts], fill=255)); a = np.asarray(img, float)[..., 3] / 255; x, y = field(n)
     return picture(a, .78 - .28 * (x * .5 + y * .8))
 
-def spark(i, n=32):
+def spark(i, n=64):
     r = random.Random(40 + i)
     def f(d, P):
         def bolt(x, y, a, length, w):
@@ -85,7 +85,7 @@ def spark(i, n=32):
         for q in (p[3], p[5]): bolt(*q, a + r.choice((-1.1, 1.1)), 3, 12)
     return drawn(n, f, .1)
 
-def frost(n=32):
+def frost(n=64):
     def f(d, P):
         for k in range(6):
             a = k * math.pi / 3; c, s = math.cos(a), math.sin(a); d.line([P(0, 0), P(c * .85, s * .85)], fill=255, width=26)
@@ -93,14 +93,14 @@ def frost(n=32):
                 for e in (-.9, .9): d.line([P(c * t, s * t), P(c * t + math.cos(a + e) * .24, s * t + math.sin(a + e) * .24)], fill=255, width=18)
     return drawn(n, f, .08)
 
-def ink(i, n=32):
+def ink(i, n=64):
     x, y = field(n); r = np.hypot(x, y); k = noise(n, 70 + i)
     return picture(np.clip((1 - r) * 1.7, 0, 1) * np.clip((k - .28) * 3.2, 0, 1), .75 + .5 * (k - .3))
 
-def mist(i, n=32):
+def mist(i, n=64):
     x, y = field(n); r = np.hypot(x, y); return picture(np.clip(1 - r, 0, 1) ** 1.2 * np.clip(noise(n, 90 + i) * 1.7 - .1, 0, 1))
 
-def ring(n=128):
+def ring(n=256):
     x, y = field(n); r = np.hypot(x, y); a = np.arctan2(y, x)
     return picture((np.exp(-((r - .88) / .045) ** 2) + .5 * np.exp(-((r - .74) / .1) ** 2) * (.6 + .4 * np.sin(a * 9 + np.sin(a * 4) * 2)) + .16 * np.clip(r, 0, 1) ** 3) * (r < .985))
 
@@ -124,7 +124,7 @@ def strokes(d, P, cx, cy, s, turn, seed):
     if low == 2: line((-.6, .4), (-.6, .9), (.6, .9), (.6, .4)); line((0, .4), (0, .9))
     if low == 3: line((-.75, .45), (.75, .45)); [line((x, .65), (x * 1.25, .93)) for x in (-.55, -.18, .18, .55)]
 
-def rune(i, n=32): return drawn(n, lambda d, P: strokes(d, P, 0, 0, .82, 0, 7 + i), .09)
+def rune(i, n=64): return drawn(n, lambda d, P: strokes(d, P, 0, 0, .82, 0, 7 + i), .09)
 
 TRIGRAMS = [(1, 1, 1), (1, 1, 0), (1, 0, 1), (1, 0, 0), (0, 0, 0), (0, 0, 1), (0, 1, 0), (0, 1, 1)]
 
@@ -143,18 +143,17 @@ def seal(n=256):
         d.ellipse([*P(-.13, -.26), *P(.13, 0)], fill=255); d.ellipse([*P(-.13, 0), *P(.13, .26)], fill=0); d.ellipse([*P(-.04, -.17), *P(.04, -.09)], fill=0); d.ellipse([*P(-.04, .09), *P(.04, .17)], fill=255)
     return drawn(n, f, .02, .5)
 
-def slash(n=64):
-    x, y = field(n); r = np.hypot(x, y - .1); inner = np.hypot(x / 1.04, y - .52)
-    a = np.clip((.95 - r) * 14, 0, 1) * np.clip((inner - .98) * 6, 0, 1)
-    return picture(np.clip(a * (.4 + 1.1 * np.exp(-((.93 - r) / .09) ** 2)), 0, 1))
+def slash(n=128):
+    """A crescent with a bright edge and torn streaks behind it, like one stroke of a wide brush."""
+    x, y = field(n); r = np.hypot(x, y - .1); inner = np.hypot(x / 1.04, y - .62); body = np.clip((.95 - r) * 24, 0, 1) * np.clip((inner - .98) * 5, 0, 1)
+    torn = np.interp(r.ravel(), np.linspace(0, 1.5, 64), np.random.default_rng(8).random(64)).reshape(r.shape); edge = np.exp(-((.925 - r) / .035) ** 2); fine = sum(np.exp(-((r - q) / .008) ** 2) * w for q, w in ((.86, .5), (.8, .35), (.73, .25)))
+    return picture(np.clip(body * (.16 + .55 * torn * np.clip((r - .5) * 2, 0, 1) + 1.1 * edge + fine), 0, 1))
 
-def sword(n=64):
-    def f(d, P):
-        d.polygon([P(0, -.98), P(.13, -.72), P(.11, .46), P(-.11, .46), P(-.13, -.72)], fill=235); d.line([P(0, -.8), P(0, .44)], fill=255, width=14)
-        d.polygon([P(-.34, .42), P(.34, .42), P(.2, .56), P(-.2, .56)], fill=255); d.rectangle([*P(-.05, .54), *P(.05, .86)], fill=255); d.ellipse([*P(-.09, .82), *P(.09, .98)], fill=255)
-    return drawn(n, f, .05)
+def sword(n=128):
+    import sigils
+    e = sigils.E(.97); sigils.sword(e, 0, .02, 0, 1, 150); e.line([(0, -.7), (0, .3)], .03); return sigils.light(e.img, n, .035, 1)
 
-def lotus(n=128):
+def lotus(n=256):
     def f(d, P):
         for ring_, (count, inner, outer, wide, tone) in enumerate(((12, .5, .98, .17, 110), (9, .3, .76, .17, 165), (6, .12, .5, .15, 225))):
             for k in range(count):
@@ -168,7 +167,7 @@ def lotus(n=128):
 def beam(n=64):
     x, y = field(n); return picture((np.exp(-(x * 2.4) ** 2) * .55 + np.exp(-(x * 7) ** 2) * .6) * np.clip((y + 1) * .8, 0, 1) * np.clip((1.02 - y) * 14, 0, 1) * (.8 + .4 * noise(n, 5)))
 
-def flare(n=64):
+def flare(n=128):
     x, y = field(n); r = np.hypot(x, y); a = np.arctan2(y, x)
     return picture((np.exp(-r * r * 14) * 1.2 + np.exp(-(np.abs(x) * 26)) * np.exp(-(y * 1.8) ** 2) * .8 + np.exp(-(np.abs(y) * 26)) * np.exp(-(x * 1.8) ** 2) * .8 + .22 * np.exp(-r * 3) * (1 + np.sin(a * 12))) * np.clip((1 - r) * 3, 0, 1))
 
@@ -185,7 +184,7 @@ def run():
             p.save(A + f"textures/particle/{name}_{i}.png"); used.append(f"endlessheavens:{name}_{i}")
         write_json(A + f"particles/{name}.json", {"textures": used})
     os.makedirs(A + "textures/entity", exist_ok=True)
-    slash(128).save(A + "textures/entity/qi_wave.png"); sword(64).save(A + "textures/entity/qi_sword.png")
+    slash(256).save(A + "textures/entity/qi_wave.png"); sword(128).save(A + "textures/entity/qi_sword.png")
 
 if __name__ == "__main__":   # an overview for checking
     import sys; run(); flat = [p for v in ALL.values() for p in v if not isinstance(p, str)]

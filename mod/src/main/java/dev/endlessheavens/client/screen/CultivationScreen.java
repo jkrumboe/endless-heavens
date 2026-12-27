@@ -354,13 +354,17 @@ public class CultivationScreen extends Screen implements Ui.Framed {
             Ui.sprite(g, t == technique ? "card_selected" : "card", x - 1, y - 2, 126, ROW - 1);
             boolean known = c.knows(t);
             if (!known) g.setColor(0.25F, 0.25F, 0.3F, 1);
-            g.blit(t.icon(), x + 1, y, 0, 0, 16, 16, 16, 16);
+            Ui.icon(g, t, x + 1, y);
             g.setColor(1, 1, 1, 1);
             g.drawString(font, t.displayName(), x + 20, y + 4, known ? Ui.TEXT : 0xFF6A6470);
         }
         int total = Technique.values().length, track = H - 20;
         if (total > ROWS) g.fill(left + 139, top + 10 + track * scroll / total, left + 141, top + 10 + track * (scroll + ROWS) / total, Ui.DIM_GOLD);
-        int x = left + 150, y = top + 12;
+        int x = left + 150, y = top + 12, light = technique.light(c.root());
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.setColor((light >> 16 & 255) / 255F, (light >> 8 & 255) / 255F, (light & 255) / 255F, 0.2F); // its seal, faint behind the text
+        g.blit(technique.seal(), x + 4, top + (H - 148) / 2, 0, 0, 148, 148, 148, 148);
+        g.setColor(1, 1, 1, 1);
         g.drawString(font, technique.displayName(), x, y, Ui.GOLD);
         y = Ui.paragraph(g, technique.description(), x, y + 13, 156, Ui.TEXT) + 4;
         g.drawString(font, Component.translatable("screen.endlessheavens.technique_cost", (int) technique.cost,

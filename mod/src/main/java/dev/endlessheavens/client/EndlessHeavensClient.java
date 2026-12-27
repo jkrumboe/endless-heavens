@@ -137,6 +137,18 @@ public class EndlessHeavensClient {
 
     public static void ceremony(Network.CeremonyPayload news) { CeremonyHud.show(news); }
 
+    public static void openScroll(dev.endlessheavens.technique.Technique t, net.minecraft.world.InteractionHand hand) { Minecraft.getInstance().setScreen(new dev.endlessheavens.client.screen.ScrollScreen(t, hand)); }
+
+    /** Which picture a scroll or manual has. The order is the one in tools/sigils.py. */
+    @SubscribeEvent
+    static void onSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        var kind = EndlessHeavens.id("kind");
+        event.enqueueWork(() -> {
+            net.minecraft.client.renderer.item.ItemProperties.register(ModItems.TECHNIQUE_SCROLL.get(), kind, (stack, level, user, seed) -> dev.endlessheavens.item.ScrollItem.technique(stack).ordinal() / 100F);
+            net.minecraft.client.renderer.item.ItemProperties.register(ModItems.CULTIVATION_MANUAL.get(), kind, (stack, level, user, seed) -> dev.endlessheavens.item.ManualItem.manual(stack).ordinal() / 100F);
+        });
+    }
+
     public static void openGuide() { Minecraft.getInstance().setScreen(CultivationScreen.open(4)); }
 
     @SubscribeEvent

@@ -12,7 +12,9 @@ import dev.endlessheavens.client.EndlessHeavensClient;
 import dev.endlessheavens.craft.Minigame;
 import dev.endlessheavens.cultivation.Flight;
 import dev.endlessheavens.cultivation.Soul;
+import dev.endlessheavens.item.ScrollItem;
 import dev.endlessheavens.sect.Dialogue;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
@@ -43,7 +45,7 @@ public final class Network {
     }
 
     /** What a key press or button asks for. The server decides whether it is allowed. */
-    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL, BUY, SELL, LEAVE_SHOP }
+    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL, BUY, SELL, LEAVE_SHOP, STUDY }
 
     public record ActionPayload(int action, int a, int b) implements CustomPacketPayload {
         public static final Type<ActionPayload> TYPE = new Type<>(EndlessHeavens.id("action"));
@@ -129,7 +131,7 @@ public final class Network {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("9");
+        var registrar = event.registrar("10");
         registrar.playToClient(ShopPayload.TYPE, ShopPayload.CODEC, (payload, context) -> EndlessHeavensClient.openShop(payload));
         registrar.playToClient(CeremonyPayload.TYPE, CeremonyPayload.CODEC, (payload, context) -> EndlessHeavensClient.ceremony(payload));
         registrar.playToClient(RealmPayload.TYPE, RealmPayload.CODEC, (payload, context) -> EndlessHeavensClient.setRealm(payload));
@@ -162,6 +164,7 @@ public final class Network {
             case BUY -> Shop.buy(player, a, b);
             case SELL -> Shop.sell(player, a, b);
             case LEAVE_SHOP -> Shop.leave(player, a == 1);
+            case STUDY -> ScrollItem.study(player, a == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
             case DIALOGUE -> Dialogue.choose(player, a);
             case BREAKTHROUGH -> CultivationLogic.tryBreakthrough(player);
             case OPEN_MERIDIAN -> {

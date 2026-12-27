@@ -69,6 +69,7 @@ public class ScreenshotRun {
             if (TOUR) WorldTour.plan(mc);
             else if (MULTI.equals("host")) MultiRun.host(mc);
             else if (MULTI.equals("guest")) MultiRun.guest(mc);
+            else if (System.getProperty("endlessheavens.only", "").equals("techniques")) TechniqueGallery.plan(mc);
             else Walkthrough.plan(mc);
         }
         if (--wait > 0) return;

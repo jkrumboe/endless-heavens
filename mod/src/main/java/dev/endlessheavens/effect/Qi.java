@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.cultivation.SpiritRoot;
+import dev.endlessheavens.technique.Technique;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
@@ -40,7 +41,10 @@ public final class Qi {
         /** A small sword of light, pointing where it flies, or down. */ SWORD,
         /** An opening lotus on the ground. */ LOTUS,
         /** A pillar of light. The size is its height. */ BEAM,
-        /** A short bright flash with rays. */ FLARE
+        /** A short bright flash with rays. */ FLARE,
+        /** The seal of a technique. Lies on the ground, or stands upright across its velocity. The highest byte of the colour says which technique. */ SIGIL,
+        /** The emblem of a technique, upright, large and moving. Without a sideways velocity it turns to the viewer. */ FIGURE,
+        /** The ground breaks open. */ CRACK
     }
 
     /** Life 0 means the usual one for this look. */
@@ -78,6 +82,9 @@ public final class Qi {
 
     public static Option of(Look look, int color, float size) { return new Option(look, color, size, 0); }
     public static Option of(Look look, int color, float size, int life) { return new Option(look, color, size, life); }
+
+    /** The seal or figure of one technique. */
+    public static Option of(Look look, Technique t, int color, float size, int life) { return new Option(look, color & 0xFFFFFF | t.ordinal() << 24, size, life); }
 
     public static int color(SpiritRoot element) { return element == SpiritRoot.NONE ? JADE : element.color; }
 

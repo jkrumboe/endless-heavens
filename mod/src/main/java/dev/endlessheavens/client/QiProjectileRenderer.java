@@ -27,7 +27,7 @@ class QiProjectileRenderer extends EntityRenderer<QiProjectile> {
         var way = p.getDeltaMovement();
         double flat = way.horizontalDistance();
         if (flat + Math.abs(way.y) < 1e-4) return;
-        VertexConsumer buffer = buffers.getBuffer(RenderType.eyes(getTextureLocation(p)));
+        VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucentEmissive(getTextureLocation(p)));
         int color = p.color(), red = color >> 16 & 255, green = color >> 8 & 255, blue = color & 255;
         float grow = Math.min(1, (p.tickCount + partial) / 4F), size = p.isNeedle() ? 0.55F : 0.7F + 1.1F * grow;
         pose.pushPose();
@@ -52,7 +52,7 @@ class QiProjectileRenderer extends EntityRenderer<QiProjectile> {
         float[][] corners = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
         for (int side = 0; side < 2; side++) for (int i = 0; i < 4; i++) {
             float[] c = corners[side == 0 ? i : 3 - i];
-            b.addVertex(pose.last(), c[0] * s, c[1] * s, 0).setColor(red, green, blue, 255).setUv((c[0] + 1) / 2, (1 - c[1]) / 2).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(pose.last(), 0, 1, 0);
+            b.addVertex(pose.last(), c[0] * s, c[1] * s, 0).setColor(red, green, blue, 255).setUv((c[0] + 1) / 2, (1 - c[1]) / 2).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, 1, 0);
         }
     }
 

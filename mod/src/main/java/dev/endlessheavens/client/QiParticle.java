@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.effect.Qi.Look;
+import dev.endlessheavens.technique.Technique;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
@@ -28,27 +29,29 @@ import org.joml.Quaternionf;
 
 /** Draws and moves everything from {@link Qi}. */
 public class QiParticle extends TextureSheetParticle {
-    /** Light adds up instead of covering what is behind it. */
-    private static final ParticleRenderType GLOW = new ParticleRenderType() {
+    /** GLOW adds up to white, which suits small sparks. COLOR covers what is behind it, so drawings keep their colour in front of a bright sky. */
+    private static final ParticleRenderType GLOW = new Light(GlStateManager.DestFactor.ONE), COLOR = new Light(GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+
+    private record Light(GlStateManager.DestFactor behind) implements ParticleRenderType {
         @Override
         public BufferBuilder begin(Tesselator t, TextureManager textures) {
             RenderSystem.depthMask(false);
             RenderSystem.setShader(GameRenderer::getParticleShader);
             RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
             RenderSystem.enableBlend();
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, behind);
             return t.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
         }
 
         @Override
         public boolean isTranslucent() { return true; }
-        @Override
-        public String toString() { return "ENDLESSHEAVENS_GLOW"; }
-    };
+    }
 
     private final Look look;
     private final float size;
     private final float spin, phase;
+    /** Stands instead of lying on the ground; turns towards the viewer. */
+    private final boolean upright, turns;
     private final double tx, ty, tz, ox, oy, oz;
     private final Quaternionf facing = new Quaternionf();
 
@@ -60,7 +63,11 @@ public class QiParticle extends TextureSheetParticle {
         zd = vz;
         hasPhysics = false;
         phase = random.nextFloat() * Mth.TWO_PI;
-        pickSprite(sprites);
+        // A sprite set can only be asked for a picture by its age, so that is what the number of the technique pretends to be
+        if (look == Look.SIGIL || look == Look.FIGURE) setSprite(sprites.get(o.color() >>> 24, Technique.values().length - 1));
+        else pickSprite(sprites);
+        upright = look == Look.FIGURE || look == Look.SIGIL && vx * vx + vz * vz > 1e-6;
+        turns = look == Look.FIGURE && vx * vx + vz * vz < 1e-6;
         float light = look.ordinal() >= Look.RING.ordinal() ? 1 : 0.86F + random.nextFloat() * 0.2F;
         rCol = Math.min(1, (o.color() >> 16 & 255) / 255F * light);
         gCol = Math.min(1, (o.color() >> 8 & 255) / 255F * light);
@@ -88,6 +95,8 @@ public class QiParticle extends TextureSheetParticle {
             case SWORD -> { base = 0.4F; life = 12; friction = 1; }
             case BEAM -> { life = 40; still(); }
             case FLARE -> { life = 9; still(); }
+            case SIGIL, CRACK -> { life = 40; still(); }
+            case FIGURE -> { life = 20; friction = 0.96F; }
         }
         lifetime = o.life() > 0 ? o.life() : life;
         size = o.size() * base * (look.ordinal() >= Look.RING.ordinal() ? 1 : 0.8F + 0.4F * random.nextFloat());
@@ -107,13 +116,14 @@ public class QiParticle extends TextureSheetParticle {
             zo = this.z;
         }
         if (look == Look.SLASH || look == Look.SWORD) aim(vx, vy, vz);
+        else if (upright && !turns) facing.rotationYXZ((float) Math.atan2(-vx, -vz), (float) Math.atan2(vy, Math.sqrt(vx * vx + vz * vz)), 0); // the caster sees it the right way round
         else if (isFlat()) facing.rotationX(-Mth.HALF_PI);
         alpha = 0;
         fade(0);
     }
 
     private void still() { xd = yd = zd = 0; }
-    private boolean isFlat() { return look == Look.RING || look == Look.SEAL || look == Look.LOTUS; }
+    private boolean isFlat() { return look == Look.RING || look == Look.SEAL || look == Look.LOTUS || look == Look.CRACK || look == Look.SIGIL; }
 
     /** The pictures of blades point upwards. */
     private void aim(double vx, double vy, double vz) {
@@ -171,6 +181,9 @@ public class QiParticle extends TextureSheetParticle {
             case SLASH -> alpha = 1 - t * t;
             case FLARE -> { quadSize = size * (0.4F + 0.8F * smooth); alpha = 1 - t; }
             case BEAM -> alpha = in * out;
+            case SIGIL -> { quadSize = size * Math.min(1, 0.55F + 0.45F * Math.min(1, (age + partial) / 5)); alpha = 0.95F * in * out; }
+            case FIGURE -> { quadSize = size * (0.55F + 0.45F * smooth); alpha = Math.min(1, t * 8) * out; }
+            case CRACK -> { quadSize = size * Math.min(1, 0.3F + (age + partial) / 6); alpha = Math.min(1, (1 - t) * 1.8F); }
             default -> { }
         }
     }
@@ -183,10 +196,15 @@ public class QiParticle extends TextureSheetParticle {
             beam(buffer, camera, partial);
             return;
         }
-        if (isFlat() || look == Look.SLASH || look == Look.SWORD) {
+        if (isFlat() || upright || look == Look.SLASH || look == Look.SWORD) {
             Quaternionf q = new Quaternionf(facing);
+            if (turns) {
+                double dx = camera.getPosition().x - x, dz = camera.getPosition().z - z;
+                if (dx * dx + dz * dz < 0.8) return; // the viewer stands in it
+                q.rotationY((float) Math.atan2(dx, dz));
+            }
             // By the clock and not by its age: a seal that follows another on the same spot covers it exactly
-            if (look == Look.SEAL) q.rotateZ((float) ((level.getGameTime() % 100000 + partial) * Math.PI / 250));
+            if (look == Look.SEAL || look == Look.SIGIL && !upright) q.rotateZ((float) ((level.getGameTime() % 100000 + partial) * Math.PI / 250));
             renderRotatedQuad(buffer, camera, q, partial);
             renderRotatedQuad(buffer, camera, new Quaternionf(q).rotateY(Mth.PI), partial); // the other side
             if (look == Look.SWORD) {
@@ -235,6 +253,7 @@ public class QiParticle extends TextureSheetParticle {
         return look == Look.BEAM ? box.expandTowards(0, size, 0) : box;
     }
 
+    private boolean isGlow() { return look == Look.MOTE || look == Look.GATHER || look == Look.METAL || look == Look.SPARK || look == Look.FROST || look == Look.FLARE; }
     private boolean isSolid() { return look == Look.INK || look == Look.MIST || look == Look.LEAF || look == Look.PETAL || look == Look.PEBBLE; }
 
     @Override
@@ -245,7 +264,7 @@ public class QiParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() { return isSolid() ? ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT : GLOW; }
+    public ParticleRenderType getRenderType() { return look == Look.LEAF || look == Look.PETAL || look == Look.PEBBLE ? ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT : isGlow() ? GLOW : COLOR; }
 
     @EventBusSubscriber(modid = EndlessHeavens.MODID, value = Dist.CLIENT)
     static class Registration {
