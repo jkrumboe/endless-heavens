@@ -1,0 +1,124 @@
+package dev.endlessheavens.cultivation;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.network.Network;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+@EventBusSubscriber(modid = EndlessHeavens.MODID)
+public final class CultivationEvents {
+    private CultivationEvents() {}
+
+    @SubscribeEvent
+    static void onTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        CultivationLogic.tick(player);
+        Cultivation c = CultivationLogic.get(player);
+        if (c.changed && player.tickCount % 5 == 0) {
+            c.changed = false;
+            Network.sync(player, c);
+        }
+    }
+
+    @SubscribeEvent
+    static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        boolean firstTime = !player.hasData(EndlessHeavens.CULTIVATION);
+        CultivationLogic.applyBonuses(player);
+        Network.sync(player, CultivationLogic.get(player));
+        if (firstTime) {
+            player.sendSystemMessage(Component.translatable("message.endlessheavens.welcome",
+                    Component.keybind("key.endlessheavens.meditate"),
+                    Component.keybind("key.endlessheavens.qi_palm"),
+                    Component.keybind("key.endlessheavens.breakthrough")));
+        }
+    }
+
+    @SubscribeEvent
+    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        // Stand up first, so the seat is not saved as the player's vehicle.
+        if (event.getEntity() instanceof ServerPlayer player && CultivationLogic.isMeditating(player)) {
+            player.stopRiding();
+        }
+    }
+
+    @SubscribeEvent
+    static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        CultivationLogic.applyBonuses(player);
+        if (!event.isEndConquered()) player.setHealth(player.getMaxHealth());
+        Network.sync(player, CultivationLogic.get(player));
+    }
+
+    @SubscribeEvent
+    static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        // The client builds a new player object here, so send the data again.
+        if (event.getEntity() instanceof ServerPlayer player) Network.sync(player, CultivationLogic.get(player));
+    }
+
+    @SubscribeEvent
+    static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        LivingEntity target = event.getEntity();
+        if (target.level().isClientSide || !(event.getSource().getEntity() instanceof LivingEntity attacker) || attacker == target) return;
+        Realm attackerRealm = Realm.of(attacker);
+        Realm targetRealm = Realm.of(target);
+        event.setAmount(CultivationLogic.suppressedDamage(attackerRealm, targetRealm, event.getAmount()));
+        if (attacker instanceof ServerPlayer player && targetRealm.ordinal() > attackerRealm.ordinal()) {
+            player.displayClientMessage(Component.translatable("message.endlessheavens.suppressed"), true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onDamaged(LivingDamageEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0 && CultivationLogic.isMeditating(player)) {
+            player.stopRiding();
+            player.displayClientMessage(Component.translatable("message.endlessheavens.meditation_broken"), true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onDeath(LivingDeathEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (victim instanceof ServerPlayer player) {
+            CultivationLogic.failTribulation(player);
+        } else if (victim instanceof Enemy && event.getSource().getEntity() instanceof ServerPlayer killer) {
+            // Fighting teaches you something, unless the enemy was beneath you.
+            int above = Realm.of(victim).ordinal() - Realm.of(killer).ordinal();
+            float factor = above < 0 ? 0.1F : 1 + above;
+            CultivationLogic.addProgress(killer, Math.min(victim.getMaxHealth() / 4, 40) * factor);
+        }
+    }
+
+    /** Testing shortcuts: /cultivation set &lt;realm&gt; &lt;stage&gt; and /cultivation fill. */
+    @SubscribeEvent
+    static void onCommands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("cultivation").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("set")
+                        .then(Commands.argument("realm", IntegerArgumentType.integer(1, Realm.values().length))
+                                .then(Commands.argument("stage", IntegerArgumentType.integer(1, Realm.STAGES))
+                                        .executes(ctx -> {
+                                            CultivationLogic.advance(ctx.getSource().getPlayerOrException(),
+                                                    Realm.byIndex(IntegerArgumentType.getInteger(ctx, "realm") - 1),
+                                                    IntegerArgumentType.getInteger(ctx, "stage") - 1);
+                                            return 1;
+                                        }))))
+                .then(Commands.literal("fill").executes(ctx -> {
+                    Cultivation c = CultivationLogic.get(ctx.getSource().getPlayerOrException());
+                    c.setQi(c.maxQi());
+                    c.setProgress(c.requiredProgress() - 1); // the next second of meditation completes it
+                    return 1;
+                })));
+    }
+}

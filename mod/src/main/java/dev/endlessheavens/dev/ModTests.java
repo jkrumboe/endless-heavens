@@ -1,0 +1,216 @@
+package dev.endlessheavens.dev;
+
+import com.mojang.authlib.GameProfile;
+import com.mojang.serialization.JsonOps;
+import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.cultivation.Cultivation;
+import dev.endlessheavens.cultivation.CultivationLogic;
+import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.entity.RogueCultivator;
+import dev.endlessheavens.technique.QiPalm;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Run with: gradlew runGameTestServer */
+@GameTestHolder(EndlessHeavens.MODID)
+@PrefixGameTestTemplate(false)
+public class ModTests {
+    private static final String ARENA = "arena";
+
+    /** Like GameTestHelper's mock player, except that one always claims to be in creative mode. */
+    private static ServerPlayer player(GameTestHelper h, double x, double z) {
+        var server = h.getLevel().getServer();
+        var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "test-player"), false);
+        ServerPlayer p = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, p, cookie);
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 pos = h.absoluteVec(new Vec3(x, 2, z));
+        p.moveTo(pos.x, pos.y, pos.z, 0, 0); // yaw 0 looks towards +z
+        p.setYHeadRot(0);
+        p.setOnGround(true);
+        return p;
+    }
+
+    private static void done(GameTestHelper h, ServerPlayer p) {
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    private static void near(GameTestHelper h, double actual, double expected, String what) {
+        h.assertTrue(Math.abs(actual - expected) < 0.05, what + ": expected " + expected + " but was " + actual);
+    }
+
+    @GameTest(template = ARENA)
+    public static void dataSurvivesSaving(GameTestHelper h) {
+        var json = Cultivation.CODEC.encodeStart(JsonOps.INSTANCE, new Cultivation(1, 2, 77, 33)).getOrThrow();
+        Cultivation c = Cultivation.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        h.assertTrue(c.realm() == Realm.QI_AWAKENING && c.stage() == 2, "realm or stage lost");
+        near(h, c.qi(), 77, "qi");
+        near(h, c.progress(), 33, "progress");
+
+        RogueCultivator mob = h.spawnWithNoFreeWill(EndlessHeavens.ROGUE_CULTIVATOR.get(), new BlockPos(4, 2, 4));
+        mob.setRealm(Realm.QI_TRANSFORMATION);
+        mob.setHealth(60);
+        CompoundTag tag = mob.saveWithoutId(new CompoundTag());
+        RogueCultivator copy = new RogueCultivator(EndlessHeavens.ROGUE_CULTIVATOR.get(), h.getLevel());
+        copy.load(tag);
+        h.assertTrue(copy.getRealm() == Realm.QI_TRANSFORMATION, "enemy realm lost");
+        near(h, copy.getHealth(), 60, "enemy health");
+        h.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void higherRealmSuppressesDamage(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        RogueCultivator mob = h.spawnWithNoFreeWill(EndlessHeavens.ROGUE_CULTIVATOR.get(), new BlockPos(4, 2, 4));
+        mob.setRealm(Realm.QI_TRANSFORMATION);
+        mob.hurt(h.getLevel().damageSources().playerAttack(p), 16);
+        near(h, mob.getHealth(), 110 - 1, "two realms above takes 1/16 damage");
+
+        CultivationLogic.advance(p, Realm.QI_TRANSFORMATION, 0);
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(6, 2, 4));
+        float before = p.getHealth();
+        p.invulnerableTime = 0;
+        for (int i = 0; i < 70; i++) p.tick(); // wear off spawn protection
+        p.hurt(h.getLevel().damageSources().mobAttack(zombie), 16);
+        h.assertTrue(p.getHealth() < before && before - p.getHealth() <= 1.05, "player above should barely be hurt, lost " + (before - p.getHealth()));
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void meditationGivesQiAndBreaksOnDamage(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        Cultivation c = CultivationLogic.get(p);
+        c.setQi(0);
+        CultivationLogic.toggleMeditation(p);
+        h.assertTrue(CultivationLogic.isMeditating(p), "should be sitting");
+        h.onEachTick(() -> CultivationLogic.tick(p));
+        h.runAfterDelay(105, () -> {
+            h.assertTrue(CultivationLogic.isMeditating(p), "should still be sitting");
+            h.assertTrue(c.qi() >= 24, "qi should rise, was " + c.qi());
+            h.assertTrue(c.progress() >= 4.9, "progress should rise, was " + c.progress());
+            p.hurt(h.getLevel().damageSources().generic(), 1);
+            h.assertTrue(!CultivationLogic.isMeditating(p), "damage should end meditation");
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA)
+    public static void stagesAdvanceButRealmsNeedBreakthrough(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        Cultivation c = CultivationLogic.get(p);
+        CultivationLogic.addProgress(p, 1000);
+        h.assertTrue(c.stage() == 1 && c.progress() == 0, "should reach stage II");
+        CultivationLogic.addProgress(p, 1000);
+        CultivationLogic.addProgress(p, 1000);
+        h.assertTrue(c.realm() == Realm.BODY_TEMPERING && c.stage() == 2 && c.isProgressFull(), "should wait at the bottleneck");
+        c.setQi(10);
+        CultivationLogic.tryBreakthrough(p);
+        h.assertTrue(!c.inTribulation(), "needs full qi");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void survivingTribulationAdvancesRealm(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        Cultivation c = atBottleneck(p);
+        h.onEachTick(() -> CultivationLogic.tick(p));
+        h.runAfterDelay(65, () -> { // after spawn protection
+            CultivationLogic.tryBreakthrough(p);
+            h.assertTrue(c.inTribulation(), "tribulation should start");
+        });
+        h.runAfterDelay(65 + 90, () -> h.assertTrue(p.getHealth() < p.getMaxHealth(), "lightning should hurt"));
+        h.runAfterDelay(65 + 130, () -> {
+            h.assertTrue(p.isAlive(), "should survive at full health");
+            h.assertTrue(c.realm() == Realm.QI_AWAKENING && c.stage() == 0, "should enter Qi Awakening");
+            near(h, p.getMaxHealth(), 30, "max health");
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void dyingInTribulationCostsProgress(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        Cultivation c = atBottleneck(p);
+        h.onEachTick(() -> CultivationLogic.tick(p));
+        h.runAfterDelay(65, () -> {
+            CultivationLogic.tryBreakthrough(p);
+            p.setHealth(1);
+        });
+        h.runAfterDelay(65 + 60, () -> {
+            h.assertTrue(!p.isAlive(), "should die");
+            h.assertTrue(!c.inTribulation() && c.realm() == Realm.BODY_TEMPERING, "should stay in the first realm");
+            near(h, c.progress(), c.requiredProgress() / 2, "progress");
+            done(h, p);
+        });
+    }
+
+    private static Cultivation atBottleneck(ServerPlayer p) {
+        CultivationLogic.advance(p, Realm.BODY_TEMPERING, 2);
+        Cultivation c = CultivationLogic.get(p);
+        c.setProgress(c.requiredProgress());
+        return c;
+    }
+
+    @GameTest(template = ARENA)
+    public static void qiPalmHitsInFrontOnly(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 3.5);
+        Cultivation c = CultivationLogic.get(p);
+        c.setQi(QiPalm.COST + 10);
+        Zombie front = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 6));
+        Zombie behind = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 1));
+        QiPalm.tryUse(p);
+        h.assertTrue(front.getHealth() < front.getMaxHealth(), "zombie in front should be hit");
+        h.assertTrue(behind.getHealth() == behind.getMaxHealth(), "zombie behind should not be hit");
+        near(h, c.qi(), 10, "qi after use");
+        c.techniqueCooldown = 0;
+        QiPalm.tryUse(p);
+        near(h, c.qi(), 10, "qi must not go below the cost");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void enemyAttacksAndItsAuraSlows(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 6.5);
+        RogueCultivator mob = h.spawn(EndlessHeavens.ROGUE_CULTIVATOR.get(), new BlockPos(4, 2, 3));
+        mob.setRealm(Realm.QI_AWAKENING);
+        boolean[] charged = {false};
+        h.onEachTick(() -> {
+            if (p.isAlive()) mob.setTarget(p);
+            charged[0] |= mob.isCharging();
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(charged[0], "enemy should charge its palm");
+            h.assertTrue(p.getHealth() < p.getMaxHealth(), "enemy should hurt the player");
+            h.assertTrue(p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "aura should slow the player");
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+
+    @GameTest(template = ARENA)
+    public static void enemySpawnsInOverworldBiomes(GameTestHelper h) {
+        var plains = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS);
+        h.assertTrue(plains.getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream()
+                .anyMatch(s -> s.type == EndlessHeavens.ROGUE_CULTIVATOR.get()), "missing from plains spawns");
+        h.succeed();
+    }
+}
