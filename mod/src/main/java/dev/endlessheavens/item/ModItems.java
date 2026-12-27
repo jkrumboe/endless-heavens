@@ -2,6 +2,7 @@ package dev.endlessheavens.item;
 
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Manual;
+import dev.endlessheavens.technique.Technique;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -26,6 +27,13 @@ public final class ModItems {
             COMPONENTS.registerComponentType("manual", b -> b.persistent(Manual.CODEC)
                     .networkSynchronized(ByteBufCodecs.fromCodec(Manual.CODEC)));
 
+    /** Which technique a scroll teaches. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Technique>> TECHNIQUE =
+            COMPONENTS.registerComponentType("technique", b -> b.persistent(Technique.CODEC)
+                    .networkSynchronized(ByteBufCodecs.fromCodec(Technique.CODEC)));
+
+    public static final DeferredItem<ScrollItem> TECHNIQUE_SCROLL = ITEMS.registerItem("technique_scroll", ScrollItem::new,
+            new Item.Properties().stacksTo(1));
     public static final DeferredItem<ManualItem> CULTIVATION_MANUAL = ITEMS.registerItem("cultivation_manual", ManualItem::new,
             new Item.Properties().stacksTo(1));
     public static final DeferredItem<Item> ROGUE_CULTIVATOR_EGG = ITEMS.register("rogue_cultivator_spawn_egg",
@@ -35,7 +43,8 @@ public final class ModItems {
         TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.endlessheavens"))
                 .icon(() -> manual(Manual.HEAVEN_SWALLOWING)).displayItems((params, out) -> {
                     for (Manual m : Manual.values()) if (m != Manual.BREATHING_BASICS) out.accept(manual(m));
-                    ITEMS.getEntries().forEach(e -> { if (e.get() != CULTIVATION_MANUAL.get()) out.accept(e.get()); });
+                    for (Technique t : Technique.values()) if (t != Technique.QI_PALM) out.accept(scroll(t));
+                    ITEMS.getEntries().forEach(e -> { if (e.get() != CULTIVATION_MANUAL.get() && e.get() != TECHNIQUE_SCROLL.get()) out.accept(e.get()); });
                 }).build());
     }
 
@@ -44,6 +53,12 @@ public final class ModItems {
     public static ItemStack manual(Manual manual) {
         ItemStack stack = new ItemStack(CULTIVATION_MANUAL.get());
         stack.set(MANUAL.get(), manual);
+        return stack;
+    }
+
+    public static ItemStack scroll(Technique technique) {
+        ItemStack stack = new ItemStack(TECHNIQUE_SCROLL.get());
+        stack.set(TECHNIQUE.get(), technique);
         return stack;
     }
 

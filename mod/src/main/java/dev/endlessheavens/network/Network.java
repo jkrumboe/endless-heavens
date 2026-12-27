@@ -4,7 +4,9 @@ import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.Meridian;
-import dev.endlessheavens.technique.QiPalm;
+import dev.endlessheavens.technique.Combat;
+import dev.endlessheavens.technique.Technique;
+import dev.endlessheavens.technique.Techniques;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -30,7 +32,7 @@ public final class Network {
     }
 
     /** What a key press or button asks for. The server decides whether it is allowed. */
-    public enum Action { MEDITATE, TECHNIQUE, BREAKTHROUGH, OPEN_MERIDIAN }
+    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN }
 
     public record ActionPayload(int action, int a, int b) implements CustomPacketPayload {
         public static final Type<ActionPayload> TYPE = new Type<>(EndlessHeavens.id("action"));
@@ -43,9 +45,12 @@ public final class Network {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("2");
-        registrar.playToClient(SyncPayload.TYPE, SyncPayload.CODEC, (payload, context) ->
-                context.player().setData(EndlessHeavens.CULTIVATION, Cultivation.load(payload.data)));
+        var registrar = event.registrar("3");
+        registrar.playToClient(SyncPayload.TYPE, SyncPayload.CODEC, (payload, context) -> {
+            Cultivation received = Cultivation.load(payload.data);
+            received.wallRunTicks = context.player().getData(EndlessHeavens.CULTIVATION).wallRunTicks; // counted by the client itself
+            context.player().setData(EndlessHeavens.CULTIVATION, received);
+        });
         registrar.playToServer(ActionPayload.TYPE, ActionPayload.CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && payload.action >= 0 && payload.action < Action.values().length) {
                 handle(player, Action.values()[payload.action], payload.a, payload.b);
@@ -56,7 +61,11 @@ public final class Network {
     private static void handle(ServerPlayer player, Action action, int a, int b) {
         switch (action) {
             case MEDITATE -> CultivationLogic.toggleMeditation(player);
-            case TECHNIQUE -> QiPalm.tryUse(player);
+            case TECHNIQUE -> Techniques.use(player, a);
+            case GUARD -> Combat.setGuard(player, a == 1);
+            case ASSIGN -> {
+                if (b >= 0 && b < Technique.values().length) CultivationLogic.get(player).assign(a, Technique.values()[b]);
+            }
             case BREAKTHROUGH -> CultivationLogic.tryBreakthrough(player);
             case OPEN_MERIDIAN -> {
                 if (a >= 0 && a < Meridian.ALL.length) CultivationLogic.openMeridian(player, Meridian.ALL[a], b);

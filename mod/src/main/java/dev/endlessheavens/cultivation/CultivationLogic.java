@@ -3,6 +3,8 @@ package dev.endlessheavens.cultivation;
 import dev.endlessheavens.Config;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.entity.MeditationSeat;
+import dev.endlessheavens.technique.Technique;
+import dev.endlessheavens.technique.Techniques;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -36,7 +38,7 @@ public final class CultivationLogic {
 
     public static void tick(ServerPlayer player) {
         Cultivation c = get(player);
-        if (c.techniqueCooldown > 0) c.techniqueCooldown--;
+        c.tickCooldowns();
         if (!player.isAlive()) return;
         if (c.inTribulation()) tickTribulation(player, c);
         if (player.tickCount % 20 != 0) return;
@@ -206,6 +208,7 @@ public final class CultivationLogic {
             c.setRoot(SpiritRoot.random(player.getRandom()));
             player.sendSystemMessage(Component.translatable("message.endlessheavens.root", c.root().displayName()));
         }
+        if (c.level() >= 1 && !c.knows(Technique.FLASH_STEP)) Techniques.learn(player, Technique.FLASH_STEP);
         while (c.foundations().size() < realm.ordinal()) c.foundations().add(Foundation.SOLID); // only commands skip breakthroughs
         c.setQi(c.maxQi());
         applyBonuses(player);

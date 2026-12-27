@@ -11,7 +11,8 @@ add("item." + M, {"rogue_cultivator_spawn_egg": ("Rogue Cultivator Spawn Egg", "
     "cultivation_manual": ("Cultivation Manual", "Kultivierungsschrift")})
 T["itemGroup.endlessheavens"] = ("Endless Heavens",) * 2
 T["key.categories.endlessheavens"] = ("Endless Heavens",) * 2
-add("key." + M, {"meditate": ("Meditate", "Meditieren"), "qi_palm": ("Technique: Qi Palm", "Technik: Qi-Handfläche"),
+add("key." + M, {"meditate": ("Meditate", "Meditieren"), "technique1": ("Technique 1", "Technik 1"), "technique2": ("Technique 2", "Technik 2"),
+    "technique3": ("Technique 3", "Technik 3"), "technique4": ("Technique 4", "Technik 4"), "movement": ("Movement Skill", "Bewegungstechnik"), "guard": ("Guard / Parry", "Blocken / Parieren"),
     "breakthrough": ("Attempt Breakthrough", "Durchbruch versuchen"), "screen": ("Cultivation Screen", "Kultivierungsmenü")})
 add("realm." + M, {"body_tempering": ("Body Tempering", "Körperstählung"), "qi_awakening": ("Qi Awakening", "Qi-Erwachen"),
     "qi_transformation": ("Qi Transformation", "Qi-Wandlung")})
@@ -84,6 +85,23 @@ add("screen." + M, {"title": ("Cultivation", "Kultivierung"), "tab.overview": ("
     "help.body": ("Grows when you take and deal blows. Adds health.", "Wächst, wenn du Schläge einsteckst und austeilst. Gibt Leben."),
     "help.insight": ("Grows by discovering new lands and defeating enemies of your realm or above.", "Wächst durch neue Länder und Gegner deiner Stufe oder höher."),
     "help.deviation": ("Turmoil in your Qi. Broken meditation raises it, calm meditation lowers it. Above 60 it becomes dangerous.", "Aufruhr in deinem Qi. Unterbrochene Meditation erhöht sie, ruhige senkt sie. Ab 60 wird es gefährlich.")})
+add("technique." + M, {
+    "qi_palm": ("Qi Palm", "Qi-Handfläche"), "qi_palm.text": ("A blast of Qi that throws back everything in front of you.", "Ein Qi-Stoß, der alles vor dir zurückwirft."),
+    "flash_step": ("Flash Step", "Blitzschritt"), "flash_step.text": ("Dash in the direction you move. Nothing can hit you for a moment.", "Ein Sprint in deine Laufrichtung. Für einen Moment trifft dich nichts."),
+    "sword_wave": ("Sword Wave", "Schwertwelle"), "sword_wave.text": ("A flying crescent that cuts through several enemies.", "Eine fliegende Sichel, die durch mehrere Gegner schneidet."),
+    "iron_body": ("Iron Body", "Eisenkörper"), "iron_body.text": ("Qi hardens your skin. You take much less damage for a while.", "Qi härtet deine Haut. Du nimmst eine Zeit lang viel weniger Schaden."),
+    "dragon_uppercut": ("Dragon Uppercut", "Drachenaufwärtshaken"), "dragon_uppercut.text": ("A rising blow that launches you and your enemies into the air.", "Ein aufsteigender Schlag, der dich und deine Gegner in die Luft wirft."),
+    "needle_rain": ("Needle Rain", "Nadelregen"), "needle_rain.text": ("A storm of hidden needles. Deadly up close.", "Ein Sturm verborgener Nadeln. Aus der Nähe tödlich."),
+    "petal_blades": ("Falling Petal Blades", "Fallende Blütenklingen"), "petal_blades.text": ("Petals circle you and cut everything that comes near.", "Blüten kreisen um dich und schneiden alles, was dir nahe kommt."),
+    "lions_roar": ("Lion's Roar", "Löwengebrüll"), "lions_roar.text": ("A shout filled with Qi that hurts, slows and weakens all around you.", "Ein Schrei voller Qi, der alle um dich verletzt, verlangsamt und schwächt.")})
+add("mastery." + M, {"0": ("Beginner", "Anfänger"), "1": ("Skilled", "Geübt"), "2": ("Perfected", "Vollendet"), "3": ("One With It", "Eins damit")})
+add("item." + M, {"technique_scroll": ("Technique Scroll", "Technikrolle"), "technique_scroll.of": ("Scroll: %s", "Rolle: %s")})
+add("tooltip." + M, {"requires": ("Requires %s", "Benötigt %s")})
+add("hud." + M, {"guard": ("Guard", "Deckung")})
+add("message." + M, {"technique_realm": ("Your realm is too low for this technique", "Deine Stufe ist zu niedrig für diese Technik"), "technique_known": ("You already know this technique", "Du kennst diese Technik bereits"),
+    "technique_learned": ("You have learned %s!", "Du hast %s erlernt!"), "mastery": ("%s: you are now %s.", "%s: Du bist jetzt %s."), "guard_broken": ("Your guard breaks! Not enough Qi", "Deine Deckung bricht! Nicht genug Qi")})
+add("screen." + M, {"tab.techniques": ("Techniques", "Techniken"), "technique_cost": ("%s Qi, every %s s", "%s Qi, alle %s s"), "technique_damage": ("Damage: %s", "Schaden: %s"),
+    "technique_unknown": ("You have not learned this. Look for scrolls. Requires %s.", "Noch nicht erlernt. Suche nach Rollen. Benötigt %s."), "assign": ("Put on key:", "Auf Taste legen:")})
 GUIDE = [
     (("The Path", "Der Weg"), ("Every realm has three stages. Fill your progress to move up.\nMeditate where the Qi is dense, or fight: strong enemies teach you more than patience does.",
         "Jede Stufe hat drei Abschnitte. Fülle deinen Fortschritt, um aufzusteigen.\nMeditiere, wo das Qi dicht ist, oder kämpfe: Starke Gegner lehren dich mehr als Geduld.")),
@@ -95,6 +113,8 @@ GUIDE = [
         "Wie du durchbrichst, bleibt für immer. Trainiere Körper und Einsicht über das Minimum hinaus, verliere wenig Leben und halte die Abweichung niedrig, um ein perfektes oder himmlisches Fundament zu erhalten.")),
     (("Meridians and Roots", "Meridiane und Wurzeln"), ("In Qi Awakening your spirit root shows its element, and you can open twelve meridians. Each asks you to choose one of two effects.\nYou also begin to see pillars of light: spirit veins, the best places to meditate.",
         "Im Qi-Erwachen zeigt deine Geistwurzel ihr Element, und du kannst zwölf Meridiane öffnen. Bei jedem wählst du eine von zwei Wirkungen.\nAußerdem siehst du Lichtsäulen: Geistadern, die besten Orte zum Meditieren.")),
+    (("Fighting", "Kämpfen"), ("Learn techniques from scrolls and put them on your keys in the Techniques tab. Using them well raises your mastery, and the last level changes the technique.\nRaise your guard just before a hit to parry it completely. Flash Step avoids any blow. From Qi Transformation on, sprint to run up walls and across water.",
+        "Lerne Techniken aus Rollen und lege sie im Reiter Techniken auf deine Tasten. Übung erhöht deine Meisterschaft, und die letzte Stufe verändert die Technik.\nHebe die Deckung kurz vor einem Treffer, um ihn ganz zu parieren. Der Blitzschritt weicht jedem Schlag aus. Ab Qi-Wandlung läufst du sprintend Wände hoch und über Wasser.")),
     (("Those Above You", "Die über dir"), ("A higher realm shrugs off your blows. If an enemy's realm shows ???, run.\nRogue cultivators sometimes carry manuals. A better art changes everything.",
         "Eine höhere Stufe spürt deine Schläge kaum. Zeigt ein Gegner ??? als Stufe, dann lauf.\nAbtrünnige Kultivatoren tragen manchmal Schriften bei sich. Eine bessere Kunst ändert alles.")),
 ]

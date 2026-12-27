@@ -1,0 +1,101 @@
+package dev.endlessheavens.entity;
+
+import dev.endlessheavens.cultivation.SpiritRoot;
+import dev.endlessheavens.technique.Techniques;
+import java.util.HashSet;
+import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** A flying technique, drawn only with particles. */
+public class QiProjectile extends Projectile {
+    public static final int WAVE = 0, NEEDLE = 1;
+    private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(QiProjectile.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> ELEMENT = SynchedEntityData.defineId(QiProjectile.class, EntityDataSerializers.INT);
+
+    @Nullable private Techniques.Cast cast;
+    private int pierce;
+    private final Set<Integer> alreadyHit = new HashSet<>();
+
+    public QiProjectile(EntityType<? extends QiProjectile> type, Level level) {
+        super(type, level);
+        setNoGravity(true);
+    }
+
+    public void setup(Techniques.Cast cast, int kind, int pierce) {
+        this.cast = cast;
+        this.pierce = pierce;
+        setOwner(cast.user());
+        entityData.set(KIND, kind);
+        entityData.set(ELEMENT, cast.element().ordinal());
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(KIND, WAVE);
+        builder.define(ELEMENT, 0);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        Vec3 motion = getDeltaMovement();
+        if (level().isClientSide) {
+            trail(motion);
+        } else {
+            if (cast == null || tickCount > 30) { // unloaded and reloaded, or out of range
+                discard();
+                return;
+            }
+            HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+            if (hit.getType() != HitResult.Type.MISS) onHit(hit);
+        }
+        setPos(position().add(motion));
+    }
+
+    @Override
+    protected boolean canHitEntity(Entity target) {
+        return target instanceof LivingEntity living && cast != null && !alreadyHit.contains(target.getId()) && Techniques.canHit(cast.user(), living);
+    }
+
+    @Override
+    protected void onHitEntity(EntityHitResult result) {
+        alreadyHit.add(result.getEntity().getId());
+        Techniques.hit(cast, (LivingEntity) result.getEntity());
+        if (--pierce <= 0) discard();
+    }
+
+    @Override
+    protected void onHitBlock(BlockHitResult result) {
+        discard();
+    }
+
+    private void trail(Vec3 motion) {
+        var particle = Techniques.aura(SpiritRoot.values()[entityData.get(ELEMENT)]);
+        if (entityData.get(KIND) == NEEDLE) {
+            level().addParticle(ParticleTypes.CRIT, getX(), getY(), getZ(), 0, 0, 0);
+            level().addParticle(particle, getX(), getY(), getZ(), 0, 0, 0);
+            return;
+        }
+        Vec3 side = motion.cross(new Vec3(0, 1, 0)).normalize();
+        Vec3 back = motion.normalize();
+        for (double s = -1.6; s <= 1.6; s += 0.25) { // a crescent
+            Vec3 p = position().add(side.scale(s)).subtract(back.scale(s * s * 0.45));
+            level().addParticle(particle, p.x, p.y, p.z, motion.x * 0.2, 0, motion.z * 0.2);
+        }
+        if (tickCount % 2 == 0) level().addParticle(ParticleTypes.SWEEP_ATTACK, getX(), getY(), getZ(), 0, 0, 0);
+    }
+}

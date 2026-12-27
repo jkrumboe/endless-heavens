@@ -12,7 +12,9 @@ import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.cultivation.SpiritRoot;
 import dev.endlessheavens.cultivation.Stat;
 import dev.endlessheavens.entity.RogueCultivator;
-import dev.endlessheavens.technique.QiPalm;
+import dev.endlessheavens.technique.Combat;
+import dev.endlessheavens.technique.Technique;
+import dev.endlessheavens.technique.Techniques;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.UUID;
@@ -202,15 +204,15 @@ public class ModTests {
     public static void qiPalmHitsInFrontOnly(GameTestHelper h) {
         ServerPlayer p = player(h, 4.5, 3.5);
         Cultivation c = CultivationLogic.get(p);
-        c.setQi(QiPalm.COST + 10);
+        c.setQi(Technique.QI_PALM.cost + 10);
         Zombie front = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 6));
         Zombie behind = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 1));
-        QiPalm.tryUse(p);
+        Techniques.use(p, 0);
         h.assertTrue(front.getHealth() < front.getMaxHealth(), "zombie in front should be hit");
         h.assertTrue(behind.getHealth() == behind.getMaxHealth(), "zombie behind should not be hit");
         near(h, c.qi(), 10, "qi after use");
-        c.techniqueCooldown = 0;
-        QiPalm.tryUse(p);
+        c.setCooldown(Technique.QI_PALM, 0);
+        Techniques.use(p, 0);
         near(h, c.qi(), 10, "qi must not go below the cost");
         done(h, p);
     }
@@ -308,7 +310,8 @@ public class ModTests {
         var origin = h.absolutePos(BlockPos.ZERO);
         var vein = QiDensity.nearestVein(h.getLevel(), origin);
         float at = QiDensity.at(h.getLevel(), new BlockPos(vein.x(), 64, vein.z()));
-        float away = QiDensity.at(h.getLevel(), new BlockPos(vein.x() + 60, 64, vein.z()));
+        float away = Float.MAX_VALUE; // the poorest spot nearby, because veins can lie close together
+        for (int d = 40; d <= 200; d += 20) away = Math.min(away, QiDensity.at(h.getLevel(), new BlockPos(vein.x() + d, 64, vein.z())));
         h.assertTrue(at > away + 1, "vein " + at + " should beat " + away);
         h.succeed();
     }
@@ -322,6 +325,101 @@ public class ModTests {
         c.setProgress(40);
         CultivationLogic.learnManual(p, Manual.BLAZING_SUN);
         near(h, c.progress(), 20, "switching costs progress");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 160)
+    public static void everyAttackTechniqueHurts(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        CultivationLogic.advance(p, Realm.QI_AWAKENING, 0);
+        Cultivation c = CultivationLogic.get(p);
+        c.setRoot(SpiritRoot.METAL);
+        Technique[] attacks = {Technique.QI_PALM, Technique.SWORD_WAVE, Technique.DRAGON_UPPERCUT, Technique.NEEDLE_RAIN, Technique.PETAL_BLADES, Technique.LIONS_ROAR};
+        Zombie[] zombie = new Zombie[1];
+        for (int i = 0; i < attacks.length; i++) {
+            Technique t = attacks[i];
+            h.runAfterDelay(1 + i * 22, () -> {
+                Vec3 pos = h.absoluteVec(new Vec3(4.5, 2, 2.5));
+                p.moveTo(pos.x, pos.y, pos.z, 0, 0);
+                p.setYHeadRot(0);
+                zombie[0] = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 5));
+                zombie[0].getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(79); // below the limit for a higher realm
+                zombie[0].setHealth(79);
+                c.learn(t);
+                if (c.slot(0) != t) c.assign(0, t);
+                c.setQi(c.maxQi());
+                c.setCooldown(t, 0);
+                Techniques.use(p, 0);
+                h.assertTrue(c.cooldown(t) > 0 && c.qi() < c.maxQi(), t + " should cost qi and time");
+            });
+            h.runAfterDelay(20 + i * 22, () -> {
+                h.assertTrue(zombie[0].getHealth() < 79, t + " should hurt");
+                h.assertTrue(c.mastery(t) > 0, t + " should gain mastery");
+                zombie[0].discard();
+            });
+        }
+        h.runAfterDelay(140, () -> done(h, p));
+    }
+
+    @GameTest(template = ARENA)
+    public static void parryGuardAndDodge(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 3.5);
+        for (int i = 0; i < 70; i++) p.tick();
+        Cultivation c = CultivationLogic.get(p);
+        c.setQi(100);
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 5));
+        var hit = h.getLevel().damageSources().mobAttack(zombie);
+        Combat.setGuard(p, true);
+        p.hurt(hit, 6);
+        near(h, p.getHealth(), 20, "a perfect parry takes no damage");
+        h.runAfterDelay(15, () -> {
+            p.setHealth(20);
+            p.invulnerableTime = 0;
+            c.setQi(100);
+            p.hurt(hit, 6);
+            h.assertTrue(p.getHealth() < 20 && p.getHealth() > 16 && c.qi() < 100, "a late guard takes part of it, health " + p.getHealth());
+            Combat.setGuard(p, false);
+            p.setHealth(20);
+            p.invulnerableTime = 0;
+            c.learn(Technique.FLASH_STEP);
+            Techniques.use(p, Technique.MOVEMENT_SLOT);
+            p.hurt(hit, 6);
+            near(h, p.getHealth(), 20, "flash step avoids the hit");
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA)
+    public static void techniquesAreLearnedAndAssigned(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 3.5);
+        Cultivation c = CultivationLogic.get(p);
+        h.assertTrue(!Techniques.learn(p, Technique.LIONS_ROAR), "needs the second realm");
+        CultivationLogic.advance(p, Realm.BODY_TEMPERING, 1);
+        h.assertTrue(c.slot(Technique.MOVEMENT_SLOT) == Technique.FLASH_STEP, "stage II teaches flash step");
+        h.assertTrue(Techniques.learn(p, Technique.SWORD_WAVE) && !Techniques.learn(p, Technique.SWORD_WAVE), "learn once");
+        c.learn(Technique.QI_PALM);
+        h.assertTrue(c.slot(2) == null, "a known technique must not fill a second slot");
+        c.assign(0, Technique.SWORD_WAVE);
+        h.assertTrue(c.slot(0) == Technique.SWORD_WAVE && c.slot(1) == Technique.QI_PALM, "slots should trade places");
+        c.assign(0, Technique.FLASH_STEP);
+        h.assertTrue(c.slot(0) == Technique.SWORD_WAVE, "movement skills have their own slot");
+        c.addMastery(Technique.SWORD_WAVE, 321);
+        Cultivation copy = Cultivation.load(c.save());
+        h.assertTrue(copy.slot(1) == Technique.QI_PALM && Technique.masteryLevel(copy.mastery(Technique.SWORD_WAVE)) == 3, "techniques must survive saving");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void lightBodyIgnoresFalls(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 3.5);
+        for (int i = 0; i < 70; i++) p.tick();
+        p.setHealth(20);
+        p.causeFallDamage(8, 1, h.getLevel().damageSources().fall());
+        h.assertTrue(p.getHealth() < 20, "beginners take fall damage");
+        CultivationLogic.advance(p, Realm.QI_TRANSFORMATION, 0);
+        p.invulnerableTime = 0;
+        p.causeFallDamage(30, 1, h.getLevel().damageSources().fall());
+        near(h, p.getHealth(), p.getMaxHealth(), "light body takes none");
         done(h, p);
     }
 }

@@ -1,7 +1,9 @@
 package dev.endlessheavens.entity;
 
 import dev.endlessheavens.cultivation.Realm;
-import dev.endlessheavens.technique.QiPalm;
+import dev.endlessheavens.cultivation.SpiritRoot;
+import dev.endlessheavens.technique.Technique;
+import dev.endlessheavens.technique.Techniques;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
@@ -49,6 +51,8 @@ public class RogueCultivator extends Monster {
     private static final int[] XP = {8, 20, 50};
     private static final double AURA_RANGE = 8;
 
+    private int nextDodge;
+
     public RogueCultivator(EntityType<? extends RogueCultivator> type, Level level) {
         super(type, level);
         xpReward = XP[0];
@@ -65,7 +69,8 @@ public class RogueCultivator extends Monster {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new PalmGoal());
+        goalSelector.addGoal(1, new CastGoal(Technique.QI_PALM, 0, 4, 80));
+        goalSelector.addGoal(1, new CastGoal(Technique.SWORD_WAVE, 5, 14, 120));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8F));
@@ -151,21 +156,41 @@ public class RogueCultivator extends Monster {
         return SoundEvents.PLAYER_DEATH;
     }
 
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        // Trained cultivators sometimes slip out of the way of an attack.
+        if (getRealm().ordinal() > 0 && !isNoAi() && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker && !isCharging()
+                && tickCount > nextDodge && random.nextInt(3) == 0) {
+            nextDodge = tickCount + 100;
+            setDeltaMovement(attacker.getLookAngle().yRot(random.nextBoolean() ? 1.5F : -1.5F).multiply(1, 0, 1).normalize().scale(0.9).add(0, 0.2, 0));
+            Techniques.cast(new Techniques.Cast(this, Technique.FLASH_STEP, 0, SpiritRoot.NONE, 0));
+            return false;
+        }
+        return super.hurt(source, amount);
+    }
+
     /** Stands still for a second with a raised palm, then strikes. The pause is the player's chance to step away. */
-    private class PalmGoal extends Goal {
+    private class CastGoal extends Goal {
         private static final int WINDUP = 20;
+        private final Technique technique;
+        private final double minRange, maxRange;
+        private final int pause;
         private int timer;
         private int readyAt;
 
-        PalmGoal() {
+        CastGoal(Technique technique, double minRange, double maxRange, int pause) {
+            this.technique = technique;
+            this.minRange = minRange;
+            this.maxRange = maxRange;
+            this.pause = pause;
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
         public boolean canUse() {
             LivingEntity target = getTarget();
-            return target != null && target.isAlive() && tickCount >= readyAt
-                    && distanceTo(target) < QiPalm.RANGE - 1 && hasLineOfSight(target);
+            return target != null && target.isAlive() && tickCount >= readyAt && getRealm().ordinal() >= (technique == Technique.QI_PALM ? 0 : 1)
+                    && distanceTo(target) >= minRange && distanceTo(target) < maxRange && hasLineOfSight(target);
         }
 
         @Override
@@ -194,14 +219,15 @@ public class RogueCultivator extends Monster {
             ((ServerLevel) level()).sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
                     getX() + getLookAngle().x * 0.7, getY() + 1.3, getZ() + getLookAngle().z * 0.7, 2, 0.1, 0.1, 0.1, 0.01);
             if (--timer == 0) {
-                QiPalm.strike(RogueCultivator.this, PALM_DAMAGE[getRealm().ordinal()]);
+                lookAt(target, 360F, 360F);
+                Techniques.cast(new Techniques.Cast(RogueCultivator.this, technique, PALM_DAMAGE[getRealm().ordinal()], SpiritRoot.NONE, 0));
             }
         }
 
         @Override
         public void stop() {
             entityData.set(CHARGING, false);
-            readyAt = tickCount + 80;
+            readyAt = tickCount + pause;
         }
     }
 }

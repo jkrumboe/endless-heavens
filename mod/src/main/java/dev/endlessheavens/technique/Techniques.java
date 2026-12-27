@@ -1,0 +1,303 @@
+package dev.endlessheavens.technique;
+
+import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.cultivation.Cultivation;
+import dev.endlessheavens.cultivation.CultivationLogic;
+import dev.endlessheavens.cultivation.SpiritRoot;
+import dev.endlessheavens.cultivation.Stat;
+import dev.endlessheavens.entity.QiProjectile;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.function.Predicate;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.phys.Vec3;
+
+/** Casting techniques. Players and enemies share the same effects. */
+public final class Techniques {
+    private static final double CONE_COS = Math.cos(Math.toRadians(35));
+    /** Techniques that go on for a while. Only touched on the server thread. */
+    private static final List<Ongoing> ONGOING = new ArrayList<>();
+
+    private Techniques() {}
+
+    /** Everything an effect needs to know about who is casting it. */
+    public record Cast(LivingEntity user, Technique technique, float damage, SpiritRoot element, int mastery) {
+        ServerLevel level() { return (ServerLevel) user.level(); }
+    }
+
+    private static class Ongoing {
+        final Cast cast;
+        int ticks;
+        Ongoing(Cast cast, int ticks) { this.cast = cast; this.ticks = ticks; }
+    }
+
+    // --- Players ---
+
+    public static void use(ServerPlayer player, int slot) {
+        if (slot < 0 || slot >= Technique.SLOTS) return;
+        Cultivation c = CultivationLogic.get(player);
+        Technique t = c.slot(slot);
+        if (t == null || !player.isAlive() || player.isSpectator() || CultivationLogic.isMeditating(player) || c.cooldown(t) > 0) return;
+        if (c.realm().ordinal() < t.realm().ordinal()) {
+            CultivationLogic.hint(player, "technique_realm");
+            return;
+        }
+        if (c.qi() < t.cost) {
+            CultivationLogic.hint(player, "not_enough_qi");
+            return;
+        }
+        c.setQi(c.qi() - t.cost);
+        c.setCooldown(t, (int) (t.cooldown * (1 - Math.min(0.6, c.stat(Stat.COOLDOWN)))));
+        int hits = cast(new Cast(player, t, playerDamage(c, t), c.root(), Technique.masteryLevel(c.mastery(t))));
+        if (hits > 0 || t.damage == 0) gainMastery(player, t, t.damage == 0 ? 0.7F : 1);
+    }
+
+    public static float playerDamage(Cultivation c, Technique t) {
+        double mastery = 1 + 0.2 * Technique.masteryLevel(c.mastery(t));
+        return (float) (t.damage * (1 + 0.28 * c.level()) * mastery * (1 + c.stat(Stat.TECHNIQUE_DAMAGE) + c.foundationBonus()));
+    }
+
+    static void gainMastery(ServerPlayer player, Technique t, float amount) {
+        Cultivation c = CultivationLogic.get(player);
+        int before = Technique.masteryLevel(c.mastery(t));
+        c.addMastery(t, amount * (float) (1 + c.stat(Stat.INSIGHT_GAIN)));
+        int after = Technique.masteryLevel(c.mastery(t));
+        if (after > before) {
+            player.sendSystemMessage(Component.translatable("message.endlessheavens.mastery", t.displayName(),
+                    Component.translatable("mastery.endlessheavens." + after)));
+            CultivationLogic.addInsight(player, 5 * after);
+        }
+    }
+
+    /** Learns a technique and puts it into a free slot. */
+    public static boolean learn(ServerPlayer player, Technique t) {
+        Cultivation c = CultivationLogic.get(player);
+        if (c.knows(t)) {
+            CultivationLogic.hint(player, "technique_known");
+            return false;
+        }
+        if (c.realm().ordinal() < t.realm().ordinal()) {
+            CultivationLogic.hint(player, "technique_realm");
+            return false;
+        }
+        c.learn(t);
+        player.sendSystemMessage(Component.translatable("message.endlessheavens.technique_learned", t.displayName()));
+        return true;
+    }
+
+    // --- Effects ---
+
+    /** Returns how many targets were hit at once. Projectiles count when they are thrown. */
+    public static int cast(Cast cast) {
+        LivingEntity user = cast.user;
+        ServerLevel level = cast.level();
+        Vec3 look = user.getLookAngle();
+        boolean master = cast.mastery == Technique.MAX_MASTERY;
+        user.swing(InteractionHand.MAIN_HAND, true);
+        switch (cast.technique) {
+            case QI_PALM -> {
+                double range = master ? 8 : 5;
+                Vec3 origin = user.getEyePosition().subtract(0, 0.3, 0);
+                sound(user, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F);
+                for (double d = 1; d <= range; d += 0.5) {
+                    Vec3 p = origin.add(look.scale(d));
+                    level.sendParticles(aura(cast.element), p.x, p.y, p.z, 5, d * 0.15, d * 0.15, d * 0.15, 0.01);
+                }
+                return strike(cast, range, t -> inCone(user, t, look), 1.2, 0);
+            }
+            case FLASH_STEP -> {
+                Vec3 direction = user.getDeltaMovement().multiply(1, 0, 1);
+                if (user instanceof ServerPlayer p) direction = p.getKnownMovement().multiply(1, 0, 1); // where they are walking
+                direction = direction.lengthSqr() < 0.002 ? look.multiply(1, 0, 1) : direction;
+                direction = direction.normalize();
+                level.sendParticles(ParticleTypes.CLOUD, user.getX(), user.getY() + 0.8, user.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
+                user.setDeltaMovement(direction.scale(master ? 2.1 : 1.6).add(0, user.onGround() ? 0.22 : 0.1, 0));
+                user.hurtMarked = true;
+                sound(user, SoundEvents.ENDER_DRAGON_FLAP, 1.7F);
+                Combat.startDodge(user, 6 + 2 * cast.mastery);
+                return 0;
+            }
+            case SWORD_WAVE -> {
+                sound(user, SoundEvents.TRIDENT_THROW.value(), 1.3F);
+                int waves = master ? 3 : 1;
+                for (int i = 0; i < waves; i++) shoot(cast, look.yRot((float) Math.toRadians((i - waves / 2) * 14)), 1.5, QiProjectile.WAVE, 4);
+                return waves;
+            }
+            case IRON_BODY -> {
+                int seconds = 8 + 2 * cast.mastery;
+                user.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, seconds * 20, master ? 2 : 1, false, false, true));
+                user.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, seconds * 20, cast.mastery, false, false, true));
+                sound(user, SoundEvents.ANVIL_LAND, 0.6F);
+                level.sendParticles(ParticleTypes.WAX_ON, user.getX(), user.getY() + 1, user.getZ(), 30, 0.4, 0.7, 0.4, 0.1);
+                return 0;
+            }
+            case DRAGON_UPPERCUT -> {
+                sound(user, SoundEvents.ENDER_DRAGON_GROWL, 1.8F);
+                for (int i = 0; i < 40; i++) {
+                    double angle = i * 0.5, r = 0.4 + i * 0.03;
+                    level.sendParticles(aura(cast.element), user.getX() + look.x + Math.cos(angle) * r, user.getY() + i * 0.1,
+                            user.getZ() + look.z + Math.sin(angle) * r, 1, 0, 0, 0, 0);
+                }
+                int hits = strike(cast, 3.5, t -> inCone(user, t, look) || user.distanceTo(t) < 1.8, 0.2, master ? 1.2 : 0.85);
+                if (user instanceof ServerPlayer) {
+                    user.setDeltaMovement(user.getDeltaMovement().add(look.x * 0.2, 0.7, look.z * 0.2));
+                    user.hurtMarked = true;
+                    user.resetFallDistance();
+                    user.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 25, 0, false, false, false));
+                }
+                return hits;
+            }
+            case NEEDLE_RAIN -> {
+                sound(user, SoundEvents.TRIDENT_RIPTIDE_1.value(), 1.8F);
+                int needles = 8 + 2 * cast.mastery + (master ? 6 : 0);
+                for (int i = 0; i < needles; i++) {
+                    Vec3 dir = look.add(user.getRandom().nextGaussian() * 0.09, user.getRandom().nextGaussian() * 0.06, user.getRandom().nextGaussian() * 0.09);
+                    shoot(cast, dir.normalize(), 1.9 + user.getRandom().nextDouble() * 0.5, QiProjectile.NEEDLE, 1);
+                }
+                return 1;
+            }
+            case PETAL_BLADES -> {
+                sound(user, SoundEvents.CHERRY_LEAVES_BREAK, 0.8F);
+                ONGOING.add(new Ongoing(cast, master ? 160 : 100));
+                return 1;
+            }
+            case LIONS_ROAR -> {
+                sound(user, SoundEvents.RAVAGER_ROAR, 1.1F);
+                double range = 7 + cast.mastery;
+                level.sendParticles(ParticleTypes.SONIC_BOOM, user.getX() + look.x, user.getEyeY(), user.getZ() + look.z, 1, 0, 0, 0, 0);
+                for (int i = 0; i < 48; i++) {
+                    double a = i * Math.PI / 24;
+                    level.sendParticles(ParticleTypes.CLOUD, user.getX(), user.getY() + 0.3, user.getZ(), 0, Math.cos(a), 0.05, Math.sin(a), 0.6);
+                }
+                for (LivingEntity t : targets(user, range)) {
+                    t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60 + 20 * cast.mastery, 3), user);
+                    t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0), user);
+                }
+                return strike(cast, range, t -> true, 1.0, 0.1);
+            }
+        }
+        return 0;
+    }
+
+    /** Called every server tick. */
+    static void tickOngoing() {
+        for (Iterator<Ongoing> it = ONGOING.iterator(); it.hasNext(); ) {
+            Ongoing o = it.next();
+            LivingEntity user = o.cast.user;
+            if (o.ticks-- <= 0 || !user.isAlive() || user.isRemoved()) {
+                it.remove();
+                continue;
+            }
+            for (int i = 0; i < 4; i++) {
+                double a = o.ticks * 0.35 + i * Math.PI / 2, r = 1.5 + i % 2;
+                o.cast.level().sendParticles(ParticleTypes.CHERRY_LEAVES, user.getX() + Math.cos(a) * r, user.getY() + 1 + 0.4 * i % 1.3,
+                        user.getZ() + Math.sin(a) * r, 2, 0.1, 0.1, 0.1, 0.02);
+            }
+            if (o.ticks % 10 == 0) {
+                if (strike(o.cast, 3.5, t -> true, 0.15, 0) > 0) sound(user, SoundEvents.PLAYER_ATTACK_SWEEP, 1.6F);
+            }
+        }
+    }
+
+    static void clearOngoing() { ONGOING.clear(); }
+
+    private static void shoot(Cast cast, Vec3 direction, double speed, int kind, int pierce) {
+        QiProjectile p = new QiProjectile(EndlessHeavens.QI_PROJECTILE.get(), cast.level());
+        p.setup(cast, kind, pierce);
+        p.setPos(cast.user.getEyePosition().subtract(0, 0.25, 0).add(direction.scale(0.6)));
+        p.setDeltaMovement(direction.scale(speed));
+        cast.level().addFreshEntity(p);
+    }
+
+    private static int strike(Cast cast, double range, Predicate<LivingEntity> where, double knockback, double lift) {
+        int hits = 0;
+        for (LivingEntity target : targets(cast.user, range)) {
+            if (where.test(target) && hit(cast, target)) {
+                Vec3 away = target.position().subtract(cast.user.position());
+                target.knockback(knockback, -away.x, -away.z);
+                if (lift > 0) {
+                    target.setDeltaMovement(target.getDeltaMovement().add(0, lift, 0));
+                    target.hurtMarked = true;
+                }
+                hits++;
+            }
+        }
+        return hits;
+    }
+
+    /** Deals the technique's damage and adds the element's effect. */
+    public static boolean hit(Cast cast, LivingEntity target) {
+        ServerLevel level = cast.level();
+        LivingEntity user = cast.user;
+        if (target == user || !canHit(user, target)) return false;
+        float damage = cast.damage;
+        if (cast.element == SpiritRoot.SHADOW && inCone(target, user, target.getLookAngle()) == false) damage *= 1.25F; // from behind
+        // Fast techniques would otherwise be swallowed by the short protection after each hit.
+        target.invulnerableTime = 0;
+        boolean hurt = target.hurt(user instanceof ServerPlayer p ? level.damageSources().playerAttack(p) : level.damageSources().mobAttack(user), damage);
+        if (!hurt) return false;
+        switch (cast.element) {
+            case FIRE -> target.igniteForSeconds(3);
+            case ICE -> target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1), user);
+            case WOOD -> user.heal(damage * 0.08F);
+            case WATER -> { if (user instanceof ServerPlayer p) CultivationLogic.get(p).setQi(CultivationLogic.get(p).qi() + 3); }
+            case EARTH -> user.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 0, false, false, true));
+            case METAL -> target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0), user);
+            case LIGHTNING -> {
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), target.getY(0.5), target.getZ(), 12, 0.3, 0.5, 0.3, 0.3);
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 5), user);
+            }
+            default -> { }
+        }
+        return true;
+    }
+
+    private static List<LivingEntity> targets(LivingEntity user, double range) {
+        return user.level().getEntitiesOfClass(LivingEntity.class, user.getBoundingBox().inflate(range),
+                t -> canHit(user, t) && user.distanceTo(t) <= range + t.getBbWidth() / 2 && user.hasLineOfSight(t));
+    }
+
+    private static boolean inCone(LivingEntity user, LivingEntity target, Vec3 look) {
+        Vec3 to = target.getBoundingBox().getCenter().subtract(user.getEyePosition().subtract(0, 0.3, 0));
+        return to.lengthSqr() < 1.5 || to.normalize().dot(look) >= CONE_COS;
+    }
+
+    public static boolean canHit(LivingEntity user, LivingEntity target) {
+        if (target == user || !target.isAlive() || target.isSpectator() || target instanceof ArmorStand) return false;
+        if (user instanceof Mob mob) return target == mob.getTarget();
+        if (target instanceof OwnableEntity pet && user.getUUID().equals(pet.getOwnerUUID())) return false;
+        return !user.isAlliedTo(target);
+    }
+
+    public static ParticleOptions aura(SpiritRoot element) {
+        return switch (element) {
+            case FIRE -> ParticleTypes.FLAME;
+            case WATER -> ParticleTypes.SPLASH;
+            case WOOD -> ParticleTypes.HAPPY_VILLAGER;
+            case METAL -> ParticleTypes.CRIT;
+            case EARTH -> ParticleTypes.WAX_ON;
+            case LIGHTNING -> ParticleTypes.ELECTRIC_SPARK;
+            case ICE -> ParticleTypes.SNOWFLAKE;
+            case SHADOW -> ParticleTypes.WITCH;
+            default -> ParticleTypes.SOUL_FIRE_FLAME;
+        };
+    }
+
+    private static void sound(LivingEntity user, SoundEvent sound, float pitch) {
+        user.level().playSound(null, user.blockPosition(), sound, user.getSoundSource(), 1F, pitch);
+    }
+}

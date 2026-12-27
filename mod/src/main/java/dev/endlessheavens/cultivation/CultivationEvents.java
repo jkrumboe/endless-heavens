@@ -41,7 +41,7 @@ public final class CultivationEvents {
         if (firstTime) {
             player.sendSystemMessage(Component.translatable("message.endlessheavens.welcome",
                     Component.keybind("key.endlessheavens.meditate"),
-                    Component.keybind("key.endlessheavens.qi_palm"),
+                    Component.keybind("key.endlessheavens.technique1"),
                     Component.keybind("key.endlessheavens.screen")));
         }
     }

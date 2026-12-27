@@ -120,7 +120,7 @@ Each version is playable, and is tested by you before the next one starts.
 |---|---|---|
 | **0.1** | Qi, meditation, 3 realms, Qi Palm, Rogue Cultivator | Done |
 | **0.2 The Path** | Three pillars, meridian screen, spirit roots, foundation grades, Qi density, deviation, first 3 manuals | Done |
-| **0.3 The Fist and the Sword** | Technique screen and slots, 6 more techniques, mastery, parry and dodge, light-body skill | A fight against an equal is fun without better gear |
+| **0.3 The Fist and the Sword** | Technique screen and slots, 6 more techniques, mastery, parry and dodge, light-body skill | Done |
 | **0.4 The Jianghu** | World type, 6 regions, spirit veins, towns, shrines, tombs, 4 spirit beasts | Exploring is worth it without a goal |
 | **0.5 The Sects** | 3 sects first, trials, ranks, missions, library, reputation, tournament | You can rise from servant to core disciple |
 | **0.6 Pills and Steel** | Alchemy, forging, talismans, formations, auction house | Crafting is a real second path to power |

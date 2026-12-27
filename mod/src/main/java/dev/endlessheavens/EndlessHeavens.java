@@ -3,6 +3,7 @@ package dev.endlessheavens;
 import com.mojang.logging.LogUtils;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.entity.MeditationSeat;
+import dev.endlessheavens.entity.QiProjectile;
 import dev.endlessheavens.entity.RogueCultivator;
 import dev.endlessheavens.item.ModItems;
 import net.minecraft.core.registries.Registries;
@@ -43,6 +44,11 @@ public class EndlessHeavens {
             ENTITIES.register("meditation_seat", () -> EntityType.Builder.<MeditationSeat>of(MeditationSeat::new, MobCategory.MISC)
                     .sized(0.1F, 0.1F).passengerAttachments(Vec3.ZERO).noSave().noSummon().fireImmune()
                     .build("meditation_seat"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<QiProjectile>> QI_PROJECTILE =
+            ENTITIES.register("qi_projectile", () -> EntityType.Builder.<QiProjectile>of(QiProjectile::new, MobCategory.MISC)
+                    .sized(0.9F, 0.5F).noSave().noSummon().clientTrackingRange(6).updateInterval(2)
+                    .build("qi_projectile"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<RogueCultivator>> ROGUE_CULTIVATOR =
             ENTITIES.register("rogue_cultivator", () -> EntityType.Builder.of(RogueCultivator::new, MobCategory.MONSTER)

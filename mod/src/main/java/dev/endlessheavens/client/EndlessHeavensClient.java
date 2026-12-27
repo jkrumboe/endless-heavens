@@ -30,7 +30,11 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = EndlessHeavens.MODID, value = Dist.CLIENT)
 public class EndlessHeavensClient {
     private static final KeyMapping MEDITATE = key("meditate", GLFW.GLFW_KEY_V);
-    private static final KeyMapping QI_PALM = key("qi_palm", GLFW.GLFW_KEY_R);
+    /** Four technique slots, then the movement skill. */
+    public static final KeyMapping[] TECHNIQUES = {key("technique1", GLFW.GLFW_KEY_R), key("technique2", GLFW.GLFW_KEY_G),
+            key("technique3", GLFW.GLFW_KEY_X), key("technique4", GLFW.GLFW_KEY_Z), key("movement", GLFW.GLFW_KEY_LEFT_ALT)};
+    private static final KeyMapping GUARD = key("guard", GLFW.GLFW_KEY_C);
+    private static boolean guarding;
     private static final KeyMapping BREAKTHROUGH = key("breakthrough", GLFW.GLFW_KEY_B);
     private static final KeyMapping SCREEN = key("screen", GLFW.GLFW_KEY_K);
     private static final double NAME_TAG_RANGE = 16;
@@ -46,7 +50,8 @@ public class EndlessHeavensClient {
     @SubscribeEvent
     static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(MEDITATE);
-        event.register(QI_PALM);
+        for (KeyMapping key : TECHNIQUES) event.register(key);
+        event.register(GUARD);
         event.register(BREAKTHROUGH);
         event.register(SCREEN);
     }
@@ -54,6 +59,7 @@ public class EndlessHeavensClient {
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(EndlessHeavens.MEDITATION_SEAT.get(), NoopRenderer::new);
+        event.registerEntityRenderer(EndlessHeavens.QI_PROJECTILE.get(), NoopRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.ROGUE_CULTIVATOR.get(), RogueCultivatorRenderer::new);
     }
 
@@ -66,7 +72,12 @@ public class EndlessHeavensClient {
     static void onClientTick(ClientTickEvent.Post event) {
         if (Minecraft.getInstance().player == null) return;
         if (pressed(MEDITATE)) Network.send(Network.Action.MEDITATE, 0, 0);
-        if (pressed(QI_PALM)) Network.send(Network.Action.TECHNIQUE, 0, 0);
+        for (int i = 0; i < TECHNIQUES.length; i++) if (pressed(TECHNIQUES[i])) Network.send(Network.Action.TECHNIQUE, i, 0);
+        if (GUARD.isDown() != guarding) {
+            guarding = GUARD.isDown();
+            Network.send(Network.Action.GUARD, guarding ? 1 : 0, 0);
+        }
+        Minecraft.getInstance().player.getData(EndlessHeavens.CULTIVATION).tickCooldowns();
         if (pressed(BREAKTHROUGH)) Network.send(Network.Action.BREAKTHROUGH, 0, 0);
         if (pressed(SCREEN)) Minecraft.getInstance().setScreen(new CultivationScreen());
     }
@@ -76,6 +87,14 @@ public class EndlessHeavensClient {
         while (key.consumeClick()) pressed = true;
         return pressed;
     }
+
+    /** The key's name, cut down to fit small labels: "Left Alt" becomes "Alt". */
+    public static String shortKey(int slot) {
+        String name = TECHNIQUES[slot].getTranslatedKeyMessage().getString();
+        return name.length() > 4 ? name.substring(name.lastIndexOf(' ') + 1) : name;
+    }
+
+    public static boolean isGuarding() { return guarding; }
 
     /** Lets the screen close with the key that opened it. */
     public static boolean isScreenKey(int key, int scan) { return SCREEN.matches(key, scan); }

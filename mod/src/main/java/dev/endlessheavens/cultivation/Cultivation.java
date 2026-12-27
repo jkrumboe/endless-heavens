@@ -1,9 +1,13 @@
 package dev.endlessheavens.cultivation;
 
+import dev.endlessheavens.technique.Technique;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -37,6 +41,11 @@ public class Cultivation {
     private final List<Foundation> foundations = new ArrayList<>();
     private final Set<String> discoveries = new HashSet<>();
 
+    /** Known techniques and how practised each one is. */
+    private final Map<Technique, Float> techniques = new EnumMap<>(Technique.class);
+    private final Technique[] slots = new Technique[Technique.SLOTS];
+    private final int[] cooldowns = new int[Technique.values().length];
+
     /** Qi density where the player stands. Kept here so the screen can show it. */
     public float density = 1;
 
@@ -45,11 +54,14 @@ public class Cultivation {
     int strikeTimer;
     float tribulationDamage;
     boolean changed = true;
-    public int techniqueCooldown;
+    public boolean guarding;
+    public long guardStarted, guardEnded;
+    public int wallRunTicks;
 
-    public Cultivation() {}
+    public Cultivation() { learn(Technique.QI_PALM); }
 
     public Cultivation(int realm, int stage, float qi, float progress) {
+        this();
         set(Realm.byIndex(realm), stage);
         setQi(qi);
         setProgress(progress);
@@ -75,6 +87,13 @@ public class Cultivation {
         discoveries.forEach(d -> seen.add(StringTag.valueOf(d)));
         tag.put("discoveries", seen);
         tag.putFloat("density", density);
+        CompoundTag known = new CompoundTag();
+        techniques.forEach((t, uses) -> known.putFloat(t.getSerializedName(), uses));
+        tag.put("techniques", known);
+        ListTag chosen = new ListTag();
+        for (Technique t : slots) chosen.add(StringTag.valueOf(t == null ? "" : t.getSerializedName()));
+        tag.put("slots", chosen);
+        tag.putIntArray("cooldowns", cooldowns.clone());
         return tag;
     }
 
@@ -91,6 +110,15 @@ public class Cultivation {
         for (int i = 0; i < Math.min(opened.length, c.meridians.length); i++) c.meridians[i] = Mth.clamp(opened[i], 0, 2);
         for (int f : tag.getIntArray("foundations")) c.foundations.add(Foundation.values()[Mth.clamp(f, 0, 3)]);
         tag.getList("discoveries", Tag.TAG_STRING).forEach(d -> c.discoveries.add(d.getAsString()));
+        if (tag.contains("techniques")) {
+            c.techniques.clear();
+            CompoundTag known = tag.getCompound("techniques");
+            for (Technique t : Technique.values()) if (known.contains(t.getSerializedName())) c.techniques.put(t, known.getFloat(t.getSerializedName()));
+            ListTag chosen = tag.getList("slots", Tag.TAG_STRING);
+            for (int i = 0; i < c.slots.length; i++) c.slots[i] = Technique.byName(chosen.getString(i));
+            int[] waiting = tag.getIntArray("cooldowns");
+            System.arraycopy(waiting, 0, c.cooldowns, 0, Math.min(waiting.length, c.cooldowns.length));
+        }
         if (tag.getInt("version") < 2) c.upgradeFromFirstVersion();
         c.density = tag.contains("density") ? tag.getFloat("density") : 1;
         c.qi = Mth.clamp(tag.getFloat("qi"), 0, c.maxQi());
@@ -156,6 +184,35 @@ public class Cultivation {
 
     public float qiCostOfNextMeridian() { return Math.min(maxQi(), 60 + 12 * openMeridians()); }
     public float insightForNextMeridian() { return 100 + 8 * openMeridians(); }
+
+    // --- Techniques ---
+
+    public boolean knows(Technique t) { return techniques.containsKey(t); }
+    public float mastery(Technique t) { return techniques.getOrDefault(t, 0F); }
+    @Nullable public Technique slot(int i) { return slots[i]; }
+    public int cooldown(Technique t) { return cooldowns[t.ordinal()]; }
+    public void setCooldown(Technique t, int ticks) { cooldowns[t.ordinal()] = ticks; changed = true; }
+    /** Runs on both sides, so the client can show the time left. */
+    public void tickCooldowns() { for (int i = 0; i < cooldowns.length; i++) if (cooldowns[i] > 0) cooldowns[i]--; }
+    public void addMastery(Technique t, float amount) { techniques.merge(t, amount, Float::sum); changed = true; }
+
+    public void learn(Technique t) {
+        if (techniques.putIfAbsent(t, 0F) != null) return;
+        changed = true;
+        if (t.isMovement()) {
+            if (slots[Technique.MOVEMENT_SLOT] == null) slots[Technique.MOVEMENT_SLOT] = t;
+            return;
+        }
+        for (int i = 0; i < Technique.MOVEMENT_SLOT; i++) if (slots[i] == null) { slots[i] = t; return; }
+    }
+
+    /** Puts a known technique into a slot. If it was in another one, they trade places. */
+    public void assign(int slot, Technique t) {
+        if (slot < 0 || slot >= slots.length || !knows(t) || t.isMovement() != (slot == Technique.MOVEMENT_SLOT)) return;
+        for (int i = 0; i < slots.length; i++) if (slots[i] == t) slots[i] = slots[slot];
+        slots[slot] = t;
+        changed = true;
+    }
 
     // --- Changing ---
 

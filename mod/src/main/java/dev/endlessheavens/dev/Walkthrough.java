@@ -11,6 +11,7 @@ import dev.endlessheavens.cultivation.Manual;
 import dev.endlessheavens.cultivation.Meridian;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.entity.RogueCultivator;
+import dev.endlessheavens.technique.Technique;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,9 +44,25 @@ final class Walkthrough {
             mc.setScreen(screen);
         });
         step(5, () -> shot(mc, "04_meridians"));
-        step(8, () -> mc.setScreen(CultivationScreen.open(2)));
+        step(8, () -> mc.setScreen(CultivationScreen.open(3)));
         step(5, () -> shot(mc, "05_guide"));
-        step(20, () -> { mc.setScreen(null); server(mc, CultivationEvents::fill); });
+        step(10, () -> server(mc, p -> {
+            for (Technique t : Technique.values()) CultivationLogic.get(p).learn(t);
+            CultivationLogic.get(p).addMastery(Technique.SWORD_WAVE, 200);
+            CultivationLogic.get(p).setQi(9999);
+        }));
+        step(8, () -> {
+            CultivationScreen screen = CultivationScreen.open(2);
+            screen.select(Technique.SWORD_WAVE);
+            mc.setScreen(screen);
+        });
+        step(5, () -> shot(mc, "05_techniques"));
+        step(5, () -> { mc.setScreen(null); press(GLFW.GLFW_KEY_G); });
+        step(5, () -> shot(mc, "05b_sword_wave"));
+        step(4, () -> server(mc, p -> CultivationLogic.get(p).assign(2, Technique.PETAL_BLADES)));
+        step(12, () -> press(GLFW.GLFW_KEY_X));
+        step(5, () -> shot(mc, "05c_petals"));
+        step(20, () -> server(mc, CultivationEvents::fill));
         step(44, () -> press(GLFW.GLFW_KEY_B));
         step(150, () -> shot(mc, "06_tribulation"));
         step(5, () -> { log(mc); shot(mc, "07_after_breakthrough"); });
