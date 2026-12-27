@@ -1,8 +1,6 @@
 package dev.endlessheavens.client;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.math.Axis;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.client.screen.Ui;
 import dev.endlessheavens.cultivation.Constitution;
@@ -17,13 +15,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /** What the player sees while the testing stone looks into them: five runes, then the root, then the body. */
 final class CeremonyHud {
-    private static final int RUNES = 5, BAR = 26;
-    private static final ResourceLocation SEAL = EndlessHeavens.id("textures/particle/seal_0.png");
+    private static final int RUNES = 5, BAR = 26, MEDAL = 36;
     private static final long[] litAt = new long[RUNES];
     @Nullable private static Stage stage;
     @Nullable private static CeremonyPayload news, body;
@@ -114,6 +110,7 @@ final class CeremonyHud {
         }
 
         int gap = Math.min(44, w / 7), y = BAR + 26;
+        for (int i = 0; i < RUNES; i++) glow(g, w / 2 + (i - RUNES / 2) * gap, y, i, color, shown);
         for (int i = 0; i < RUNES; i++) rune(g, w / 2 + (i - RUNES / 2) * gap, y, i, color, shown);
 
         if (revealed == 0 || news.grade() < 0) return;
@@ -161,35 +158,39 @@ final class CeremonyHud {
         g.pose().popPose();
     }
 
-    /** An empty ring that fills with a turning seal and a character. */
-    private static void rune(GuiGraphics g, int x, int y, int i, int color, float shown) {
-        boolean lit = litAt[i] != 0;
-        float pop = lit ? ease(litAt[i], 450) : 0, size = 15 + (lit ? 5 * (1 - pop) : 0);
-        RenderSystem.enableBlend();
-        g.setColor(1, 1, 1, shown * (lit ? 0.5F : 0.22F));
-        picture(g, SEAL, x, y, 15, Util.getMillis() / 40F * (i % 2 == 0 ? 1 : -1));
-        if (lit) {
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-            float r = (color >> 16 & 255) / 255F, gr = (color >> 8 & 255) / 255F, b = (color & 255) / 255F;
-            float pulse = 0.85F + 0.15F * Mth.sin(Util.getMillis() / 260F + i);
-            g.setColor(r, gr, b, shown * pulse);
-            picture(g, SEAL, x, y, size, Util.getMillis() / 40F * (i % 2 == 0 ? 1 : -1));
-            g.setColor(r, gr, b, shown);
-            picture(g, EndlessHeavens.id("textures/particle/mote_0.png"), x, y, 13 + 16 * (1 - pop), 0);
-            RenderSystem.defaultBlendFunc();
-            g.setColor(1, 1, 1, shown * pop);
-            picture(g, EndlessHeavens.id("textures/particle/rune_" + i * 2 + ".png"), x, y, 7.5F + 5 * (1 - pop), 0);
-        }
-        g.setColor(1, 1, 1, 1);
-        RenderSystem.defaultBlendFunc();
+    /** The light behind a lit rune. Drawn before all medals, so that it never lies on top of one. */
+    private static void glow(GuiGraphics g, int x, int y, int i, int color, float shown) {
+        if (litAt[i] == 0) return;
+        float pop = ease(litAt[i], 450), pulse = 0.85F + 0.15F * Mth.sin(Util.getMillis() / 260F + i);
+        tint(g, color, shown * pulse * 0.8F);
+        picture(g, "rune_glow", x, y, 1.25F + 0.5F * (1 - pop));
     }
 
-    private static void picture(GuiGraphics g, ResourceLocation what, float x, float y, float half, float turn) {
+    /** A dark medal with one character of the stone. It waits faintly until its rune is lit. */
+    private static void rune(GuiGraphics g, int x, int y, int i, int color, float shown) {
+        boolean lit = litAt[i] != 0;
+        float scale = lit ? 1.3F - 0.3F * ease(litAt[i], 450) : 1;
+        tint(g, 0xFFFFFF, shown);
+        picture(g, "rune_medal", x, y, scale);
+        tint(g, lit ? color : 0x8A8494, shown * (lit ? 1 : 0.5F));
+        picture(g, "rune_ring", x, y, scale);
+        tint(g, lit ? Ui.blend(color, 0xFFFFFF, 0.45F) : 0x8A8494, shown * (lit ? 1 : 0.35F));
+        picture(g, "rune_" + i, x, y, scale);
+        g.setColor(1, 1, 1, 1);
+    }
+
+    private static void tint(GuiGraphics g, int color, float alpha) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.setColor((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, alpha);
+    }
+
+    /** At a scale of 1 every pixel of the picture is one of the screen's grid. */
+    private static void picture(GuiGraphics g, String what, int x, int y, float scale) {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
-        g.pose().mulPose(Axis.ZP.rotationDegrees(turn));
-        g.pose().scale(half / 32, half / 32, 1);
-        g.blit(what, -32, -32, 0, 0, 64, 64, 64, 64);
+        g.pose().scale(scale, scale, 1);
+        g.blit(EndlessHeavens.id("textures/gui/" + what + ".png"), -MEDAL / 2, -MEDAL / 2, 0, 0, MEDAL, MEDAL, MEDAL, MEDAL);
         g.pose().popPose();
     }
 }

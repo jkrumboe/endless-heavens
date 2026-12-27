@@ -185,7 +185,8 @@ public class QiParticle extends TextureSheetParticle {
         }
         if (isFlat() || look == Look.SLASH || look == Look.SWORD) {
             Quaternionf q = new Quaternionf(facing);
-            if (look == Look.SEAL) q.rotateZ((age + partial) * 0.012F + phase);
+            // By the clock and not by its age: a seal that follows another on the same spot covers it exactly
+            if (look == Look.SEAL) q.rotateZ((float) ((level.getGameTime() % 100000 + partial) * Math.PI / 250));
             renderRotatedQuad(buffer, camera, q, partial);
             renderRotatedQuad(buffer, camera, new Quaternionf(q).rotateY(Mth.PI), partial); // the other side
             if (look == Look.SWORD) {

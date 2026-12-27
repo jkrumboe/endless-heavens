@@ -112,7 +112,7 @@ public final class RootTest {
         light(p.serverLevel(), stone, c.root(), 1);
         p.serverLevel().scheduleTick(stone, state.getBlock(), GLOW);
         chime(p, stone, 0);
-        circle(p.serverLevel(), stone, c.root(), 0);
+        circle(p.serverLevel(), stone, c.root(), 0, c.grade.ordinal() * BEAT);
         tell(p, Network.CeremonyPayload.Stage.START, 1);
         CultivationLogic.hint(p, "stone_touched");
         for (Citizen onlooker : p.level().getEntitiesOfClass(Citizen.class, p.getBoundingBox().inflate(16, 5, 16), e -> e.getTarget() == null)) {
@@ -142,7 +142,7 @@ public final class RootTest {
                 if (t % BEAT != 0) return;
                 light(level, stone, c.root(), t / BEAT + 1);
                 chime(p, stone, t / BEAT);
-                circle(level, stone, c.root(), t / BEAT);
+                circle(level, stone, c.root(), t / BEAT, last);
                 tell(p, Network.CeremonyPayload.Stage.RUNE, t / BEAT + 1);
             } else if (t == last + 4) {
                 level.playSound(null, stone, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2, 0.8F);
@@ -184,9 +184,9 @@ public final class RootTest {
         Qi.far(level, Qi.of(Qi.Look.BEAM, color, new float[] {2.5F, 7, 16, 36, 120}[rank], 60 + 30 * rank), x, y - 0.3, z, 1, 0, 0, 0, 0);
         Qi.burst(level, x, y - 1, z, color, 12 + 22 * rank, 0.05 + 0.09 * rank);
         for (int i = 0; i <= rank; i++) Qi.send(level, Qi.of(Qi.Look.RING, color, 2.5F + 2.2F * i, 14 + 7 * i), x, stone.getY() + 0.1, z, 1, 0, 0, 0, 0);
-        if (rank >= RootGrade.EARTH.ordinal()) Qi.far(level, Qi.of(Qi.Look.LOTUS, color, 4.5F, 150), x, stone.getY() + 0.12, z, 1, 0, 0, 0, 0);
-        if (c.grade == RootGrade.HEAVEN) for (int i = 0; i < 3; i++) // three seals open in the sky
-            Qi.far(level, Qi.of(Qi.Look.SEAL, i == 1 ? Qi.GOLD : color, 7 + 5 * i, 180), x, y + 12 + 9 * i, z, 1, 0, 0, 0, 0);
+        if (rank >= RootGrade.EARTH.ordinal()) Qi.far(level, Qi.of(Qi.Look.LOTUS, color, 4.5F, BODY + 10), x, stone.getY() + 0.12, z, 1, 0, 0, 0, 0);
+        if (c.grade == RootGrade.HEAVEN) // a seal opens in the sky
+            Qi.far(level, Qi.of(Qi.Look.SEAL, Qi.GOLD, 10, 180), x, y + 14, z, 1, 0, 0, 0, 0);
         SoundEvent sound = switch (c.grade) {
             case WASTE -> SoundEvents.FIRE_EXTINGUISH;
             case YELLOW, BLACK -> SoundEvents.AMETHYST_BLOCK_RESONATE;
@@ -222,14 +222,14 @@ public final class RootTest {
         Qi.send(level, Qi.of(Qi.Look.GATHER, c.root().color, 1.2F), middle.x, middle.y + 1.2, middle.z, 2, 0.1, 0.4, 0.1, 3);
     }
 
-    /** Another circle on the ground for every rune, and the rune itself steps out of the stone. */
-    private static void circle(ServerLevel level, BlockPos stone, SpiritRoot root, int rune) {
+    /** A wave over the ground for every rune, and the rune itself steps out of the stone. The seal below is drawn once: several on one spot only blur. */
+    private static void circle(ServerLevel level, BlockPos stone, SpiritRoot root, int rune, int last) {
         double x = stone.getX() + 0.5, y = stone.getY(), z = stone.getZ() + 0.5;
-        Qi.send(level, Qi.of(Qi.Look.SEAL, root.color, 1.6F + 0.9F * rune, 120), x, y + 0.05 + 0.02 * rune, z, 1, 0, 0, 0, 0);
+        if (rune == 0) Qi.send(level, Qi.of(Qi.Look.SEAL, root.color, 4, last + BREATH + 6), x, y + 0.05, z, 1, 0, 0, 0, 0);
         Qi.send(level, Qi.of(Qi.Look.RING, root.color, 2.2F + 0.9F * rune), x, y + 0.15, z, 1, 0, 0, 0, 0);
         Qi.send(level, Qi.of(Qi.Look.FLARE, root.color, 0.9F + 0.2F * rune), x, y + 0.4 + 0.35 * rune, z, 1, 0, 0, 0, 0);
-        for (int i = 0; i < 4 + 2 * rune; i++) {
-            double a = Math.PI * 2 * i / (4 + 2 * rune) + rune;
+        for (int i = 0; i < 5; i++) {
+            double a = Math.PI * 2 * i / 5 + rune;
             Qi.fly(level, Qi.of(Qi.Look.RUNE, root.color, 1.2F, 44), x + Math.cos(a) * 0.7, y + 0.5 + 0.35 * rune, z + Math.sin(a) * 0.7, Math.cos(a) * 0.05, 0.01, Math.sin(a) * 0.05);
         }
     }

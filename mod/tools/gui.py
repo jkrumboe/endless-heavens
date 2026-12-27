@@ -77,7 +77,26 @@ def pictures():
     edge = np.clip(a - soft, 0, 1); rgb = np.stack([28 + 46 * edge * 2 + 10 * deep, 34 + 120 * edge * 2 + 16 * deep, 52 + 130 * edge * 2 + 22 * deep], -1); out = np.clip(a * 1.0, 0, 1); glow = np.clip(soft * .5, 0, 1) * (1 - a)
     al = np.clip(out * 235 + glow * 200, 0, 255); col = rgb * a[..., None] + np.array([50, 150, 180]) * (1 - a[..., None]); Image.fromarray(np.dstack([np.clip(col, 0, 255), al]).astype("uint8"), "RGBA").resize((w * 4, h * 4), Image.LANCZOS).save(P + "body.png")
 
-def run(): panels(); pictures()
+def ceremony():
+    """The five runes of the testing stone, one pixel here is one pixel of the screen's own grid: nothing is shrunk or turned, so nothing blurs."""
+    from crafts import RUNES
+    n, m = 36, 17.5; medal, ring, glow = (Image.new("RGBA", (n, n)) for _ in range(3))
+    for x in range(n):
+        for y in range(n):
+            r = math.hypot(x - m, y - m)
+            if r < 17.6: medal.putpixel((x, y), (*mix((34, 27, 40), (13, 10, 18), r / 17.6), 240))
+            if 15.6 <= r < 16.7: ring.putpixel((x, y), (255, 255, 255, 255))
+            elif 13.6 <= r < 14.4: ring.putpixel((x, y), (255, 255, 255, 80))
+            glow.putpixel((x, y), (255, 255, 255, int(190 * max(0, 1 - r / 17.5) ** .8)))
+    medal.save(P + "rune_medal.png"); ring.save(P + "rune_ring.png"); glow.save(P + "rune_glow.png")
+    for i, rows in enumerate(RUNES):
+        img = Image.new("RGBA", (n, n))
+        for y, row in enumerate(rows):
+            for x, q in enumerate(row):
+                if q == "#": img.paste((255, 255, 255, 255), (9 + x * 3, 9 + y * 3, 12 + x * 3, 12 + y * 3))
+        img.save(P + f"rune_{i}.png")
+
+def run(): panels(); pictures(); ceremony()
 
 if __name__ == "__main__":
     import sys; run(); out = Image.new("RGBA", (1100, 860), (92, 98, 112, 255)); x = y = 6; tall = 0
