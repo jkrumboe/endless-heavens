@@ -200,7 +200,7 @@ def palace(s, cx, z1, z2, half, st, y=0, realm=0):
         s.fill(cx - 6, y + 3 + i * 2, gz + gd + k, cx + 6, y + 3 + i * 2, gz + gd + k, "air")
     s.fill(cx - 7, y + 3, gz + gd + 1, cx + 7, y + 7, gz + gd + 9, "air"); 
     for i in range(3): k = 8 - i * 3; s.fill(cx - 7, y + 1, gz + gd, cx + 7, y + 2 + i * 2, gz + gd + k - 1, E + "white_marble") if i else s.fill(cx - 7, y + 1, gz + gd, cx + 7, y + 2, gz + gd + 8, E + "white_marble")
-    stairs_up(s, cx - 6, cx + 6, gz + gd + 3, y, 6, HEAVEN)
+    stairs_up(s, cx - 6, cx + 6, gz + gd + 3, y, 6, HEAVEN); s.fill(cx - 6, y + 2, gz + gd + 8, cx + 6, y + 2, gz + gd + 8, "air"); s.fill(cx - 7, y + 5, gz + gd + 2, cx + 7, y + 6, gz + gd + 2, E + "white_marble")   # closes the gap between the stairs and the hall
     s.paste(great, cx - gw // 2, y + 6, gz)
     for x, t in ((cx - half + 2, 3), (cx + half - 2, 1)):
         for z in range(gz + 2, z2 - 22, 21):
@@ -304,9 +304,8 @@ def sect(name, W, style, levels, tree, centre, realm=0, wall=None, seed=3, extra
     n2, n3, n4 = (0, 6, 16) if mountains else (0, 4, 10)
     terrace(in_, z3, W - 1 - in_, z4, a); terrace(in_ + n2, z2, W - 1 - in_ - n2, z3 - 1, b); terrace(in_ + n3, z1, W - 1 - in_ - n3, z2 - 1, h3); terrace(in_ + n4, in_, W - 1 - in_ - n4, z1 - 1, h4)
     path = 5
-    for zz, lo, hi in ((z3, a, b), (z2, b, h3), (z1, h3, h4)):
+    for zz, lo, hi in ((z3, a, b), (z2, b, h3)):
         if hi > lo: stairs_up(s, c - path, c + path, zz, lo, hi - lo, style)
-    clear = lambda x, z: abs(x - c) <= path + 1 and any(abs(z - q) <= 1 for q in (z1 - 1, z2 - 1, z3 - 1, z4))
     s.paved = flat.copy()
     if mountains: mountains(s, flat, dict(c=c, z1=z1, z2=z2, z3=z3, z4=z4, a=a, b=b, h3=h3, h4=h4, in_=in_))
     if a and mountains: stairs_up(s, c - path, c + path, z4 + 1, 0, a, style); s.h[z4 + 1:z4 + 1 + a + 4, c - path - 1:c + path + 2] = 0; s.m[z4 + 1:, c - path - 1:c + path + 2] = s.mat(pave[0])
@@ -339,6 +338,10 @@ def sect(name, W, style, levels, tree, centre, realm=0, wall=None, seed=3, extra
         if abs(x - c) > hall_.size[0] // 2 + 7: pagoda(s, x, h3, hz + hall_.size[2] // 2, 4, 5 if big else 4, style)
     # the master's tower
     zt = (in_ + z1) // 2; pagoda(s, c, h4, zt, 6 if big else 5, 7 if big else 5, style, high=6)
+    # the way up to it: behind the hall if there is room to walk, otherwise one flight on each side of the hall
+    flights = [(c, path)] if hz - z1 >= h4 - h3 + 2 else [(c + k * (hall_.size[0] // 2 + 6), 3) for k in (-1, 1)]
+    for x, half in flights: stairs_up(s, x - half, x + half, z1, h3, h4 - h3, style); s.used[z1 - 3:z1 + h4 - h3 + 3, x - half - 1:x + half + 2] = True
+    clear = lambda x, z: abs(x - c) <= path + 1 and any(abs(z - q) <= 1 for q in (z2 - 1, z3 - 1, z4)) or abs(z - z1 + 1) <= 1 and any(abs(x - q) <= half + 1 for q, half in flights)
     faces(s, style, (clear,))
     if extra: extra(s, dict(c=c, z1=z1, z2=z2, z3=z3, z4=z4, a=a, b=b, h3=h3, h4=h4, in_=in_, zc=zc, zi=zi))
     # trees where nothing stands
@@ -356,7 +359,7 @@ def sect(name, W, style, levels, tree, centre, realm=0, wall=None, seed=3, extra
 
 def azure_cloud():
     def peaks(s, flat, p):
-        W, D_ = s.size[0], s.size[2]; yy, xx = np.mgrid[0:D_, 0:W]; pillars = [(12, p["zc" if "zc" in p else "z4"] - 20, 10, p["a"]), (W - 13, p["z3"] + 14, 10, p["a"]), (13, p["z2"] + 8, 11, p["b"]), (W - 14, p["z2"] + 4, 11, p["b"]), (W - 15, 16, 12, p["h3"])]
+        W, D_ = s.size[0], s.size[2]; yy, xx = np.mgrid[0:D_, 0:W]; pillars = [(12, p["zc" if "zc" in p else "z4"] - 20, 10, p["a"]), (W - 13, p["z3"] + 14, 10, p["a"]), (13, p["z2"] + 8, 11, p["b"]), (W - 14, p["z2"] + 4, 11, p["b"]), (W - 15, p["z1"] + 7, 12, p["h3"])]
         near = flat.copy(); mountain(s, near, 2.6, 5)
         for x, z, r, h in pillars:                                   # needles of rock with a building on each
             q = np.hypot(xx - x, zz_ := yy - z); m = (q < r + .8 * np.sin(np.arctan2(zz_, xx - x) * 5)) & ~flat; s.h[m] = h; s.m[m] = s.mat("grass_block")
@@ -459,7 +462,7 @@ def fallen_palace():
     """The home of a sect that somebody ended long ago."""
     s = sect("nine_heavens", 129, HEAVEN, (0, 6, 14, 22), "pine", lambda s, c, y, z, st: sword(s, c + 2, y - 4, z, 26, "polished_blackstone", "gold_block"), floating=True, seed=13, people=0)
     s.entities = []; W, Z = s.size[0], s.size[2]; r = np.random.default_rng(3); n = [ndimage.zoom(r.random((Z // 9 + 3, W // 9 + 3)), 9, order=1)[:Z, :W] for _ in range(2)]
-    gone = ("tile_", "lattice", "bracket", "painted", "lantern", "planks", "bed", "bookshelf", "chest", "barrel", "plaque", "railing", "door", "lightning", "carpet", "candle", "lectern", "table", "stairs_x")
+    gone = ("tile_", "lattice", "bracket", "painted", "lantern", "planks", "bed", "bookshelf", "chest", "barrel", "plaque", "railing", "door", "lightning", "carpet", "candle", "lectern", "table", "ladder")
     for (x, y, z), (name, props) in list(s.blocks.items()):
         above = y - int(s.h[z, x])
         if (x, y, z) in s.nbt or any(g in name for g in gone) or above > 1 and "blackstone" not in name and "gold_block" not in name and "leaves" not in name and "log" not in name and n[0][z, x] * 1.15 + (.25 if "pillar" in name else 0) < .30 + above * .035 + s.rng.random() * .07: s.blocks.pop((x, y, z)); s.nbt.pop((x, y, z), None)

@@ -1,5 +1,6 @@
 # Changes
 
+- **1.1.1** Ladders in towers, inns and auction houses lead somewhere; the stairs to the master's tower are no longer inside the great hall; city walls, gatehouses and the great city's palace can be climbed. Only in a new world, or land nobody has visited yet
 - **1.1.0** Villages, towns and walled great cities with citizens and guards; auction houses in three grades; all sects rebuilt much larger; the City of Ten Thousand Clouds; over 60 new building blocks with curved tile roofs. Needs a new world, or land nobody has visited yet
 - **1.0.2** Pines and blood trees have full tops again
 - **1.0.1** Towns, sects and all other buildings appear in the released file, where 1.0.0 had left them out

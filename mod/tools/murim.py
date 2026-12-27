@@ -16,10 +16,12 @@ def pagoda(b, cx, y, cz, r, floors, style, shrink=1, high=5, spire=True):
     b.fill(cx - r - 2, y + 1, cz - r - 2, cx + r + 2, y + 1, cz + r + 2, full(style.base))
     for x in range(cx - 1, cx + 2):
         for z, f in ((cz + r + 3, "north"), (cz - r - 3, "south")): b.stairs(x, y + 1, z, style.base + "_stairs", f)
-    y += 1
+    y += 1; hole = None
     for f in range(floors):
         a, c, e, g = cx - r, cx + r, cz - r, cz + r
-        b.fill(a, y, e, c, y, g, style.floor); b.fill(a + 1, y + 1, e + 1, c - 1, y + high - 1, g - 1, "air")
+        b.fill(a, y, e, c, y, g, style.floor)
+        if hole: b.set(hole[0], y, hole[1], "ladder", facing=hole[2], waterlogged="false")
+        b.fill(a + 1, y + 1, e + 1, c - 1, y + high - 1, g - 1, "air")
         b.ring(a, y + 1, e, c, g, style.wall, high - 1); b.ring(a, y + high - 1, e, c, g, style.beam)
         for t in range(-r, r + 1):
             edge = abs(t) == r or r > 4 and abs(t) == 2
@@ -32,8 +34,13 @@ def pagoda(b, cx, y, cz, r, floors, style, shrink=1, high=5, spire=True):
         for t in {-r, 0, r} | ({-2, 2} if r > 4 else set()):
             for x, z, k in ((cx + t, e - 1, "north"), (cx + t, g + 1, "south"), (a - 1, cz + t, "west"), (c + 1, cz + t, "east")): b.set(x, y + high - 1, z, E + "bracket_set", facing=k)
         b.lantern(cx, y + high - 1, cz, style.lamp)
-        # a ladder in the corner leads up
-        b.fill(a + 1, y + 1, e + 1, a + 1, y + high, e + 1, "ladder", facing="south", waterlogged="false") if f < floors - 1 else None
+        # A ladder leads up, on the left and on the right in turn. It stands on a post where the wall of the smaller storey above will be,
+        # so it comes out inside that room. The storeys at the very top are too small for anyone.
+        came, hole = hole, None
+        if f < floors - 1 and r - shrink >= 2:
+            west = f % 2 == 0; x, z = a + shrink + 1 if west else c - shrink - 1, e + shrink + 1; hole = (x, z, "east" if west else "west")
+            b.fill(x - 1 if west else x + 1, y + 1, z, x - 1 if west else x + 1, y + high - 1, z, style.pillar, axis="y"); b.fill(x, y + 1, z, x, y + high - 1, z, "ladder", facing=hole[2], waterlogged="false")
+        elif came: barrel(b, a + 1, y + 1, g - 1); b.set(c - 1, y + 1, g - 1, E + "incense_burner", facing="north")
         top = y + high; last = f == floors - 1
         if last: b.fill(a, top, e, c, top, g, "dark_oak_planks")
         b.roof(a - 2, top, e - 2, c + 2, g + 2, style.roof, layers=99 if last else 2 + shrink, lamps=style.lamp if f % 2 == 0 else False, gable=False)
@@ -85,6 +92,12 @@ def city_wall(b, x1, z1, x2, z2, y, style, high=9, thick=4, towers=True):
     if towers:
         for x, z in ((x1 + 3, z1 + 3), (x2 - 3, z1 + 3), (x1 + 3, z2 - 3), (x2 - 3, z2 - 3)):
             b.fill(x - 5, y - 2, z - 5, x + 5, y + high + 2, z + 5, brick); b.ring(x - 5, y + high + 3, z - 5, x + 5, z + 5, crown); pagoda(b, x, y + high + 2, z, 3, 2, style, high=5)
+            k = 1 if x == x1 + 3 else -1; b.fill(x + 6 * k, y + 1, z, x + 6 * k, y + high + 3, z, "ladder", facing="east" if k > 0 else "west", waterlogged="false")   # the guards' way up
+            n = 1 if z == z1 + 3 else -1
+            for i in range(3):                                      # steps from the platform down to both walkways
+                for j in (1, 2):
+                    for px, pz, f in ((x + (6 + i) * k, z - j * n, "west" if k > 0 else "east"), (x - j * k, z + (6 + i) * n, "north" if n > 0 else "south")):
+                        b.fill(px, y + high + 1, pz, px, y + high + 3 - i, pz, brick); b.stairs(px, y + high + 3 - i, pz, style.base + "_stairs", f)
 
 def gatehouse(b, cx, z, y, style, high=9, thick=4, opening=5):
     """The great gate in the southern wall. Turn it with paste for the other sides."""
@@ -97,6 +110,7 @@ def gatehouse(b, cx, z, y, style, high=9, thick=4, opening=5):
     b.set(cx, y + 9, z + 3, E + "hall_plaque", facing="south")
     b.ring(cx - w, y + high + 3, z - thick - 1, cx + w, z + 2, rail(style))
     t = hall(2 * w - 7, thick + 1, style, 4, upper=(1, 3)); b.paste(t, cx - t.size[0] // 2, y + high + 1, z - thick // 2 - t.size[2] // 2)
+    b.fill(cx - w + 1, y + 1, z - thick - 2, cx - w + 1, y + high + 2, z - thick - 2, "ladder", facing="north", waterlogged="false"); b.set(cx - w + 1, y + high + 3, z - thick - 1, "air")
 
 def bridge(b, cx, z1, z2, y, half, style, arch=2):
     """Over water between z1 and z2, half blocks wide to each side."""
@@ -224,7 +238,7 @@ def auction_house(grade, style, small=False):
             for z in range(z1 + 6, z2 - 4, 5):
                 for k in range(4): h.fill(x0 + side * k, y + 3, z, x0 + side * k, y + 3, z + 4, "dark_oak_planks")
                 h.fill(x0 + side * 3, y + 4, z, x0 + side * 3, y + 4, z + 4, E + "vermilion_railing"); h.fill(x0 + side * 3, y, z, x0 + side * 3, y + 2, z, style.pillar, axis="y")
-                h.fill(x0, y + 4, z, x0 + side * 2, y + 5, z, style.accent); h.set(x0 + side, y + 4, z + 2, "dark_oak_slab", type="top", waterlogged="false"); h.lantern(x0 + side * 2, y + 2, z + 2, style.lamp)
+                h.fill(x0 + side, y + 4, z, x0 + side * 2, y + 5, z, style.accent); h.set(x0 + side, y + 4, z + 2, "dark_oak_slab", type="top", waterlogged="false"); h.lantern(x0 + side * 2, y + 2, z + 2, style.lamp)
                 h.set(x0 + side * 2, y + 4, z + 3, "red_carpet"); citizen(h, x0 + side, y + 4, z + 3, 0, 1 + grade * 2)
             h.fill(x0, y, z1 + 5, x0, y + 3, z1 + 5, "ladder", facing="east" if side > 0 else "west", waterlogged="false")
         for x in (x1, x2): h.chest(x, y, z1, "auction")
@@ -243,6 +257,7 @@ def inn(w, d, floors, style):
     for x in range(m - 1, m + 2): b.stairs(x, 1, d + 7, style.base + "_stairs", "north")
     for f in range(floors):
         b.fill(x1, y, z1, x2, y, z2, style.floor) if f == 0 else b.fill(x1 - 2, y, z1 - 2, x2 + 2, y, z2 + 2, "dark_oak_planks")
+        if f: b.set(x2 - 1, y, z1 + 3, "ladder", facing="west", waterlogged="false")   # the way up from below
         b.fill(x1, y + 1, z1, x2, y + 4, z2, "air"); b.ring(x1, y + 1, z1, x2, z2, style.wall, 4); b.ring(x1, y + 5, z1, x2, z2, style.beam)
         for x in range(x1, x2 + 1):
             for z in (z1, z2):
@@ -260,7 +275,7 @@ def inn(w, d, floors, style):
         for x in range(x1 - 2, x2 + 3, 4): b.lantern(x + 2, y + 4, z2 + 2, style.lamp) if x + 2 < x2 + 2 and abs(x + 2 - m) > 0 else None
         (tavern if f == 0 else home)(b, x1 + 1, y + 1, z1 + 1, x2 - 1, z2 - 1)
         if f < floors - 1:                                          # a small roof edge between the storeys, a ladder inside
-            b.roof(x1 - 4, y + 6, z1 - 4, x2 + 4, z2 + 4, style.roof, layers=2, lamps=False); b.fill(x2 - 1, y + 1, z1 + 3, x2 - 1, y + 6, z1 + 3, "ladder", facing="west", waterlogged="false")
+            b.roof(x1 - 4, y + 6, z1 - 4, x2 + 4, z2 + 4, style.roof, layers=2, lamps=False); b.fill(x2 - 1, y + 1, z1 + 3, x2 - 1, y + 5, z1 + 3, "ladder", facing="west", waterlogged="false")
         y += 6
     b.fill(x1 - 2, y, z1 - 2, x2 + 2, y, z2 + 2, "dark_oak_planks"); b.roof(x1 - 4, y, z1 - 4, x2 + 4, z2 + 4, style.roof, lamps=style.lamp)
     b.set(m, 6, z2 + 3, E + "hall_plaque", facing="south")
