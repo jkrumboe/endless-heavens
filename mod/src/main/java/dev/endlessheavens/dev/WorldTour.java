@@ -98,9 +98,37 @@ final class WorldTour {
             for (var chunk : net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(target), 11).toList())
                 for (var e : p.serverLevel().getChunk(chunk.x, chunk.z).getBlockEntities().values()) if (e instanceof dev.endlessheavens.array.ArrayEntity a && a.isPublicProperty()) found = e.getBlockPos();
             if (found == null) EndlessHeavens.LOGGER.error("SHOTRUN PROBLEM: no teleportation array in {}", place);
-            else look(p, found.getCenter().add(6, 4, 8), found.getCenter());
+            else look(p, found.getCenter().add(1.5, 6.5, 3.5), found.getCenter());
         }));
         step(5, () -> shot(mc, "p_" + place + "_portal"));
+    }
+
+    private static BlockPos gate = BlockPos.ZERO;
+
+    /** From here to a city where nobody has been, with the people that stand on the array. */
+    private static void journey(Minecraft mc, String place) {
+        step(10, () -> server(mc, p -> {
+            for (var chunk : net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(target), 11).toList())
+                for (var e : p.serverLevel().getChunk(chunk.x, chunk.z).getBlockEntities().values()) if (e instanceof dev.endlessheavens.array.ArrayEntity a && a.isPublicProperty()) gate = e.getBlockPos();
+            long start = System.nanoTime();
+            var ways = dev.endlessheavens.array.Portals.connected(p.serverLevel(), gate);
+            EndlessHeavens.LOGGER.info("SHOTRUN ways from {}: {} | {} ms", place, ways.stream().map(w -> w.pos().toShortString() + " " + (int) Math.sqrt(w.pos().distSqr(gate))).toList(), (System.nanoTime() - start) / 1000000);
+            p.setGameMode(GameType.CREATIVE);
+            p.teleportTo(gate.getX() + 0.5, gate.getY() + 0.2, gate.getZ() + 0.5);
+            p.serverLevel().getBlockState(gate).useWithoutItem(p.serverLevel(), p, new net.minecraft.world.phys.BlockHitResult(gate.getCenter(), net.minecraft.core.Direction.UP, gate, false));
+        }));
+        step(5, () -> { mc.options.hideGui = false; });
+        step(5, () -> shot(mc, "p_" + place + "_ways"));
+        step(5, () -> server(mc, p -> { dev.endlessheavens.sect.Dialogue.choose(p, 0); }));
+        step(300, () -> mc.setScreen(null));
+        step(5, () -> server(mc, p -> {
+            boolean there = p.serverLevel().getBlockState(p.blockPosition()).getBlock() instanceof dev.endlessheavens.array.ArrayBlock && !p.blockPosition().closerThan(gate, 50);
+            EndlessHeavens.LOGGER.info("SHOTRUN {}journey from {} ended at {}", there ? "" : "PROBLEM: ", place, p.blockPosition().toShortString());
+            p.setGameMode(GameType.SPECTATOR);
+            look(p, p.position().add(6, 4, 8), p.position());
+        }));
+        step(60, () -> mc.options.hideGui = true);
+        step(5, () -> shot(mc, "p_" + place + "_arrived"));
     }
 
     private static void regions(Minecraft mc, String only, String[] regions) {
@@ -282,7 +310,8 @@ final class WorldTour {
                         .ifPresent(m -> look(p, m.getEyePosition().add(4, 2, 9), m.getEyePosition()))));
                 step(5, () -> shot(mc, "p_" + place + "_yard"));
             }
-            if (place.matches(".*city.*|.*capital.*|azure_cloud|crimson_moon|iron_mountain|nine_heavens")) portal(mc, place);
+            if (place.matches("town.*|sky_market.*|.*city.*|.*capital.*|azure_cloud|crimson_moon|iron_mountain|nine_heavens")) portal(mc, place);
+            if (place.matches("town|great_city|sky_city")) journey(mc, place);
         }
     }
 

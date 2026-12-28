@@ -21,15 +21,45 @@ class ArrayRenderer implements BlockEntityRenderer<ArrayEntity> {
     static void figure(PoseStack pose, MultiBufferSource buffers, int[] path, float radius, float width, float z, int color) {
         VertexConsumer out = buffers.getBuffer(SealPainter.type("line"));
         PoseStack.Pose p = pose.last();
-        for (int i = 1; i < path.length; i++) {
-            float x0 = Inscribing.nodeX(path[i - 1]) * radius, y0 = -Inscribing.nodeY(path[i - 1]) * radius, x1 = Inscribing.nodeX(path[i]) * radius, y1 = -Inscribing.nodeY(path[i]) * radius;
-            float dx = x1 - x0, dy = y1 - y0, length = Mth.sqrt(dx * dx + dy * dy), sx = -dy / length * width, sy = dx / length * width;
-            SealPainter.vertex(out, p, x0 - sx, y0 - sy, z, 0, 1, color);
-            SealPainter.vertex(out, p, x1 - sx, y1 - sy, z, 1, 1, color);
-            SealPainter.vertex(out, p, x1 + sx, y1 + sy, z, 1, 0, color);
-            SealPainter.vertex(out, p, x0 + sx, y0 + sy, z, 0, 0, color);
+        int n = path.length;
+        boolean closed = path[0] == path[n - 1];
+        float[] x = new float[n], y = new float[n], sx = new float[n], sy = new float[n];
+        for (int i = 0; i < n; i++) {
+            x[i] = Inscribing.nodeX(path[i]) * radius;
+            y[i] = -Inscribing.nodeY(path[i]) * radius;
+        }
+        for (int i = 0; i < n; i++) { // at every corner both lines end on the same slanted edge, so nothing overlaps and nothing gapes
+            int from = i > 0 ? i - 1 : closed ? n - 2 : -1, to = i < n - 1 ? i + 1 : closed ? 1 : -1;
+            float ax = 0, ay = 0, bx = 0, by = 0;
+            if (from >= 0) {
+                float l = Mth.sqrt(Mth.square(x[i] - x[from]) + Mth.square(y[i] - y[from]));
+                ax = -(y[i] - y[from]) / l;
+                ay = (x[i] - x[from]) / l;
+            }
+            if (to >= 0) {
+                float l = Mth.sqrt(Mth.square(x[to] - x[i]) + Mth.square(y[to] - y[i]));
+                bx = -(y[to] - y[i]) / l;
+                by = (x[to] - x[i]) / l;
+            }
+            if (from < 0) { ax = bx; ay = by; }
+            if (to < 0) { bx = ax; by = ay; }
+            float mx = ax + bx, my = ay + by, l = Mth.sqrt(mx * mx + my * my);
+            if (l < 0.01F) { mx = ax; my = ay; l = 1; }
+            float reach = width / Math.max(0.36F, (mx * ax + my * ay) / l);
+            sx[i] = mx / l * reach;
+            sy[i] = my / l * reach;
+        }
+        for (int i = 1; i < n; i++) {
+            float u0 = i == 1 && !closed ? 0 : 0.4F, u1 = i == n - 1 && !closed ? 1 : 0.6F; // loose ends fade away
+            SealPainter.vertex(out, p, x[i - 1] - sx[i - 1], y[i - 1] - sy[i - 1], z, u0, 1, color);
+            SealPainter.vertex(out, p, x[i] - sx[i], y[i] - sy[i], z, u1, 1, color);
+            SealPainter.vertex(out, p, x[i] + sx[i], y[i] + sy[i], z, u1, 0, color);
+            SealPainter.vertex(out, p, x[i - 1] + sx[i - 1], y[i - 1] + sy[i - 1], z, u0, 0, color);
         }
     }
+
+    /** Two squares that share one middle: what the figure of the teleportation array becomes when it runs. */
+    private static final int[][] SQUARES = {{1, 3, 5, 7, 1}, {2, 4, 6, 8, 2}};
 
     private static int[] path(ArrayKind kind) {
         for (Glyph g : Glyph.values()) if (g.array == kind) return g.figure;
@@ -53,7 +83,8 @@ class ArrayRenderer implements BlockEntityRenderer<ArrayEntity> {
         if (gate) SealPainter.layer(pose, buffers, "veil", inner * 0.8F, 0, spin * 0.6F, SealPainter.color(kind.color, (0.35F + 0.6F * leaving) * glow));
         SealPainter.layer(pose, buffers, "ring_0", inner, 0.004F, spin, SealPainter.color(kind.color, glow));
         SealPainter.layer(pose, buffers, "ring_1", inner, 0.008F, -spin * 1.4F, SealPainter.color(kind.color, 0.8F * glow));
-        figure(pose, buffers, path(kind), inner * 0.72F, 0.07F * inner / 1.9F, 0.012F, SealPainter.color(pale, glow));
+        if (kind == ArrayKind.TELEPORT) for (int[] square : SQUARES) figure(pose, buffers, square, inner * 0.72F, 0.05F * inner / 1.9F, 0.012F, SealPainter.color(pale, glow));
+        else figure(pose, buffers, path(kind), inner * 0.72F, 0.07F * inner / 1.9F, 0.012F, SealPainter.color(pale, glow));
         // While people wait for the journey, rings rise around them
         if (leaving > 0) for (int i = 0; i < 4; i++) {
             float up = (leaving * 3 + i / 4F) % 1;

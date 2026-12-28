@@ -98,7 +98,9 @@ class Site(Build):
         s = lambda q: struct.pack(">H", len(q.encode())) + q.encode()
         top = max(max(p[1] for p in self.blocks), int(h.max())) + 2
         data = struct.pack(">iii?i", W, Z, top, True, len(self.palette)) + b"".join(s(p) for p in self.palette) + struct.pack(">i", len(info)) + b"".join(s(i[0]) + struct.pack(">6i", *i[1:]) for i in info)
-        data += h.astype(">i2").tobytes() + m.tobytes() + blend.astype(np.uint8).tobytes() + t.astype(np.uint8).tobytes()
+        gate = next((p for p, b in self.blocks.items() if b[0].endswith(":array") and dict(b[1]).get("kind") == "teleport"), None)
+        end = struct.pack(">?3i", True, gate[0] + M_, gate[1], gate[2] + M_) if gate else struct.pack(">?", False)
+        data += h.astype(">i2").tobytes() + m.tobytes() + blend.astype(np.uint8).tobytes() + t.astype(np.uint8).tobytes() + end
         os.makedirs(D + "site", exist_ok=True); open(D + f"site/{name}.bin", "wb").write(gzip.compress(data, mtime=0))
         return f"{name}: {w}x{d}, {len(self.blocks)} blocks, {len(self.entities)} people, {len(info)} tiles"
 
@@ -219,7 +221,7 @@ def town(heaven=False, look=None, seed=8):
     s.set(px, 1, 97, E + "incense_burner", facing="south"); citizen(s, px - 2, 1, 96, 2, 1 + realm); citizen(s, px + 2, 1, 96, 2, realm)
     for i, (x, z) in enumerate(((37, 51), (43, 51), (58, 51), (64, 51), (37, 71), (43, 71), (58, 71), (64, 71))): stall(s, x, 0, z, CLOTH[i % 7], i); s.used[z:z + 3, x:x + 4] = True; (merchant if i % 3 == 0 else citizen)(s, x + 1, 1, z + 1)
     s.set(c, 1, 63, E + "incense_burner", facing="south")
-    testing_stone(s, c, 0, 55); chronicle(s, c + 7, 74); board(s, c - 7, 57)
+    testing_stone(s, c, 0, 55); chronicle(s, c + 7, 74); board(s, c - 7, 57); portal(s, c - 11, 0, 63)
     s.place(estate(0, mix[1]), 2, 42)
     if not heaven: s.place(estate(1, st), 5, 67, 2)
     row(s, c + 5, 3, 25, "west", mix); row(s, c - 5, 3, 25, "east", mix); row(s, c + 5, 77, W - 4, "west", mix); row(s, c - 5, 77, W - 4, "east", mix)
@@ -258,7 +260,7 @@ def portal(s, x, y, z):
     for a in range(-3, 4):
         for b in range(-3, 4):
             q = math.hypot(a, b)
-            if q < 3.7: s.set(x + a, y, z + b, E + ("heaven_ring_rune" if 2.6 < q else "carved_flagstones")); s.used[z + b, x + a] = True
+            if q < 3.7: s.set(x + a, y, z + b, E + "white_marble" if 2.7 < q else "polished_deepslate"); s.used[z + b, x + a] = True
     s.set(x, y + 1, z, E + "array", {"id": E + "array", "Public": Byte(1), "Quality": "fine"}, kind="teleport", lit="true")
 
 def city(heaven=False, look=None, seed=12, realm=None):

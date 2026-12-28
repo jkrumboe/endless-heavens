@@ -200,7 +200,7 @@ public abstract class CultivatorMob extends PathfinderMob {
             getLookControl().setLookAt(target, 30F, 30F);
             ServerLevel level = (ServerLevel) level();
             Qi.send(level, Qi.of(Qi.Look.GATHER, Qi.color(element()), 1), getX() + getLookAngle().x * 0.7, getEyeY() - 0.4, getZ() + getLookAngle().z * 0.7, 3, 0, 0, 0, 0.9);
-            if (timer == windup) Qi.send(level, Qi.of(Qi.Look.SEAL, Qi.color(element()), 1.4F, windup), getX(), getY() + 0.06, getZ(), 1, 0, 0, 0, 0);
+            if (timer == windup) Qi.send(level, Qi.of(Qi.trace(dev.endlessheavens.cultivation.Realm.of(CultivatorMob.this)) == null ? Qi.Look.CIRCLE : Qi.trace(dev.endlessheavens.cultivation.Realm.of(CultivatorMob.this)), Qi.color(element()), 1.4F, windup), getX(), getY() + 0.06, getZ(), 1, 0, 0, 0, 0);
             if (--timer == 0) {
                 lookAt(target, 360F, 360F);
                 float factor = switch (technique) {

@@ -54,7 +54,7 @@ def great_bed(h, x, y, z, color="red"):
 def tea(h, x, y, z, color="red", sides="we", what="tea_table"):
     """A low table with cushions around it."""
     if what == "go_table" and h.rng.random() < .5: what = "chess_table"
-    if not put(h, x, y, z, what): return
+    if not put(h, x, y, z, what, "east" if "w" in sides or "e" in sides else "south"): return   # whoever plays sits at the ends of the board
     for s, dx, dz, f in (("w", -1, 0, "east"), ("e", 1, 0, "west"), ("n", 0, -1, "south"), ("s", 0, 1, "north")):
         if s in sides: put(h, x + dx, y, z + dz, color + "_cushion", f)
 def dine(h, x, y, z, n=1, laid=True):

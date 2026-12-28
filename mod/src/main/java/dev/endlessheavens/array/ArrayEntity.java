@@ -29,6 +29,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -42,6 +43,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -66,12 +68,12 @@ public class ArrayEntity extends BlockEntity {
     /** Everybody may travel from here and to here. */
     boolean open;
     private long worked;
-    private boolean known;
+    private boolean known, connected;
     // A journey that is about to begin
     public int leaving;
     @Nullable private Portals.Place target;
     @Nullable private UUID payer;
-    private int paid;
+    private int paid, waited;
     private long restUntil;
     /** Only on the client: how far it has unfolded. */
     public float glow, lastGlow;
@@ -107,6 +109,14 @@ public class ArrayEntity extends BlockEntity {
             var artisan = CultivationLogic.get(s).artisan;
             reach = 0.05F * artisan.skill(Craft.ARRAYS).rank + (artisan.knows(Secret.DRAGON_VEIN) ? 0.12F : 0);
         }
+        changed();
+    }
+
+    /** A city has it built. */
+    void belongToAll() {
+        quality = Quality.FINE;
+        open = true;
+        known = false;
         changed();
     }
 
@@ -224,7 +234,11 @@ public class ArrayEntity extends BlockEntity {
                 e.known = true;
                 Portals.remember(level, e);
             }
-            if (e.leaving > 0 && --e.leaving == 0) e.leave(level);
+            if (!e.connected && e.isPublicProperty() && level.getGameTime() % 2 == 0) e.connected = Portals.search(level, pos);
+            if (e.leaving > 0 && --e.leaving == 0) {
+                if (e.isReady()) e.leave(level);
+                else e.leaving = 1;
+            }
             return;
         }
         if (!kind.burnsStones()) return;
@@ -328,14 +342,36 @@ public class ArrayEntity extends BlockEntity {
 
     // --- Journeys ---
 
-    void depart(ServerPlayer p, Portals.Place to, int price) {
+    public void depart(ServerPlayer p, Portals.Place to, int price) {
         if (leaving > 0) return;
         target = to;
         payer = p.getUUID();
         paid = price;
         leaving = LEAVING;
+        waited = 0;
+        prepare();
         sound(SoundEvents.PORTAL_TRIGGER, 1.6F);
         changed();
+    }
+
+    /** The land at the other end is made while the rings still rise. Nobody has to have been there before. */
+    private void prepare() {
+        ServerLevel there = target == null ? null : ((ServerLevel) level).getServer().getLevel(target.dimension());
+        if (there != null) there.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(target.pos()), 3, target.pos());
+    }
+
+    private boolean isReady() {
+        ServerLevel there = target == null ? null : ((ServerLevel) level).getServer().getLevel(target.dimension());
+        if (there == null || waited > 900 || there.getChunkSource().getChunkNow(target.pos().getX() >> 4, target.pos().getZ() >> 4) != null && there.areEntitiesLoaded(ChunkPos.asLong(target.pos()))) return true;
+        if (waited++ % 100 == 0) {
+            prepare();
+            for (LivingEntity e : inside(radius() + 0.4)) if (e instanceof ServerPlayer p) CultivationLogic.hint(p, "array_waits");
+        }
+        if (waited % 20 == 0) {
+            leaving = 6; // so everybody sees that it still works
+            changed();
+        }
+        return false;
     }
 
     private void leave(ServerLevel from) {
@@ -345,6 +381,7 @@ public class ArrayEntity extends BlockEntity {
         List<LivingEntity> all = inside(radius() + 0.4).stream().filter(e -> !(e instanceof Enemy) && (e instanceof Player || e instanceof TamableAnimal t && t.isTame() || e instanceof dev.endlessheavens.entity.Disciple)).toList();
         ServerPlayer payedBy = payer == null ? null : from.getServer().getPlayerList().getPlayer(payer);
         ServerLevel level = to == null ? null : from.getServer().getLevel(to.dimension());
+        if (level != null && to.owner() == null && !(level.getBlockEntity(to.pos()) instanceof ArrayEntity)) Portals.raise(level, to.pos());
         ArrayEntity there = level != null && level.getBlockEntity(to.pos()) instanceof ArrayEntity e && e.kind() == ArrayKind.TELEPORT ? e : null; // loads the place if it has to
         if (there == null || all.isEmpty()) {
             if (level != null && there == null) Portals.forget(level, to.pos());
@@ -372,6 +409,7 @@ public class ArrayEntity extends BlockEntity {
             if (e instanceof ServerPlayer p) {
                 p.teleportTo(level, at.x, at.y, at.z, p.getYRot(), p.getXRot());
                 CultivationLogic.get(p).discover("portal_used");
+                CultivationLogic.get(p).discover(to.key());
                 CultivationLogic.get(p).markChanged();
             } else e.teleportTo(level, at.x, at.y, at.z, java.util.Set.of(), e.getYRot(), e.getXRot());
             e.resetFallDistance();
@@ -397,7 +435,7 @@ public class ArrayEntity extends BlockEntity {
         double x = pos.getX() + 0.5, y = pos.getY() + 0.2, z = pos.getZ() + 0.5, a = random.nextDouble() * Math.PI * 2, r = e.radius();
         if (random.nextInt(3) == 0) level.addParticle(Qi.of(Qi.Look.MOTE, kind.color, 0.9F), x + Math.cos(a) * r, y + 0.2, z + Math.sin(a) * r, 0, 0.02, 0);
         if (kind == ArrayKind.GATHERING) level.addParticle(Qi.of(Qi.Look.GATHER, kind.color, 1), x, y + 0.5, z, Math.cos(a) * r * 0.6, 0.6, Math.sin(a) * r * 0.6);
-        else if (random.nextInt(12) == 0) level.addParticle(Qi.of(Qi.Look.RUNE, kind.color, 0.9F), x + Math.cos(a) * r * random.nextDouble(), y, z + Math.sin(a) * r * random.nextDouble(), 0, 0.02, 0);
+        else if (kind != ArrayKind.TELEPORT && random.nextInt(12) == 0) level.addParticle(Qi.of(Qi.Look.RUNE, kind.color, 0.9F), x + Math.cos(a) * r * random.nextDouble(), y, z + Math.sin(a) * r * random.nextDouble(), 0, 0.02, 0);
         if (e.leaving > 0) for (int i = 0; i < 4; i++) {
             double b = a + i * Math.PI / 2;
             level.addParticle(Qi.of(Qi.Look.WISP, kind.color, 1.3F), x + Math.cos(b) * 2.3, y, z + Math.sin(b) * 2.3, 0, 0.16, 0);

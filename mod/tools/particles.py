@@ -128,11 +128,13 @@ def rune(i, n=64): return drawn(n, lambda d, P: strokes(d, P, 0, 0, .82, 0, 7 + 
 
 TRIGRAMS = [(1, 1, 1), (1, 1, 0), (1, 0, 1), (1, 0, 0), (0, 0, 0), (0, 0, 1), (0, 1, 0), (0, 1, 1)]
 
-def seal(n=256):
+def seal(n=256, trigrams=True, written=True):
+    """What lies under those who move Qi: only circles, then the eight trigrams, then characters as well."""
     def f(d, P):
         def circle(r, w): d.ellipse([*P(-r, -r), *P(r, r)], outline=255, width=w)
-        for r, w in ((.97, 7), (.91, 3), (.68, 5), (.36, 5), (.32, 2)): circle(r, w)
-        for k in range(16): a = k * math.pi / 8 + .196; strokes(d, P, math.cos(a) * .795, math.sin(a) * .795, .075, a + math.pi / 2, 100 + k)
+        for r, w in ((.97, 7), (.91, 3), (.68, 5), (.36, 5), (.32, 2)) if written else ((.97, 7), (.91, 3), (.36, 5), (.32, 2)) if trigrams else ((.97, 6), (.9, 2)): circle(r, w)
+        if not trigrams: [d.ellipse([*P(math.cos(a) * .935 - .022, math.sin(a) * .935 - .022), *P(math.cos(a) * .935 + .022, math.sin(a) * .935 + .022)], fill=255) for a in (k * math.pi / 4 for k in range(8))]; return
+        for k in range(16 if written else 0): a = k * math.pi / 8 + .196; strokes(d, P, math.cos(a) * .795, math.sin(a) * .795, .075, a + math.pi / 2, 100 + k)
         for k, tri in enumerate(TRIGRAMS):
             a = k * math.pi / 4; c, s = math.cos(a), math.sin(a)
             for j, whole in enumerate(tri):
@@ -173,7 +175,7 @@ def flare(n=128):
 
 ALL = {"wisp": [wisp(i) for i in range(4)], "mote": [mote()], "gather": ["mote"], "rune": [rune(i) for i in range(10)], "ember": [ember(i) for i in range(3)], "drop": [drop()], "leaf": [leaf(i) for i in range(3)],
        "metal": [metal()], "pebble": [pebble(i) for i in range(3)], "spark": [spark(i) for i in range(5)], "frost": [frost()], "petal": [petal(i) for i in range(3)], "ink": [ink(i) for i in range(4)], "mist": [mist(i) for i in range(4)],
-       "ring": [ring()], "seal": [seal()], "slash": [slash()], "sword": [sword()], "lotus": [lotus()], "beam": [beam()], "flare": [flare()]}
+       "ring": [ring()], "seal": [seal()], "circle": [seal(trigrams=False, written=False)], "trigrams": [seal(written=False)], "slash": [slash()], "sword": [sword()], "lotus": [lotus()], "beam": [beam()], "flare": [flare()]}
 
 def run():
     os.makedirs(A + "textures/particle", exist_ok=True)

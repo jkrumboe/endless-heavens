@@ -49,7 +49,7 @@ public class BoardEntity extends BlockEntity {
     private final UUID[] seats = new UUID[2];
     private final String[] names = {"", ""};
     private int skill = -1, stake, lastMove;
-    private boolean running, waiting;
+    private boolean running, waiting, turned;
     @Nullable private UUID guest;
     private final List<Integer> played = new ArrayList<>();
     private Position position;
@@ -279,6 +279,11 @@ public class BoardEntity extends BlockEntity {
 
     void tick() {
         ServerLevel l = (ServerLevel) level;
+        if (!turned) { // tables of older worlds stand the wrong way round
+            turned = true;
+            BlockState right = BoardBlock.towardsSeats(getBlockState(), l, worldPosition);
+            if (right != getBlockState()) l.setBlockAndUpdate(worldPosition, right);
+        }
         if (waiting && l.getGameTime() % 40 == 0 && (l.getPlayerByUUID(seats[0]) == null || l.getPlayerByUUID(seats[0]).distanceToSqr(worldPosition.getCenter()) > 400)) {
             waiting = false;
             clear();

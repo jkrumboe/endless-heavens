@@ -314,7 +314,7 @@ def run(add):
     import furniture
     roofs(); others(); recipes(); furniture.run(); seals.run()
     add("block.endlessheavens.", NAMES); add("itemGroup.endlessheavens.", {"building": ("Endless Heavens: Building", "Endless Heavens: Bauen")})
-    write_json(MC + "tags/block/mineable/axe.json", {"values": AXE})
+    write_json(MC + "tags/block/mineable/axe.json", {"values": [*AXE, M + "notice_board"]})
     write_json(MC + "tags/block/walls.json", {"values": [M + "city_brick_wall", M + "marble_balustrade"]}); write_json(MC + "tags/block/wooden_fences.json", {"values": [M + "vermilion_railing"]}); write_json(MC + "tags/block/wooden_doors.json", {"values": [M + "palace_door"]})
     write_json(MC + "tags/block/stairs.json", {"values": [M + n for n in NAMES if n.endswith(("_stairs", "_eaves"))]}); write_json(MC + "tags/block/slabs.json", {"values": [M + n for n in NAMES if n.endswith("_slab")]})
     return PICK

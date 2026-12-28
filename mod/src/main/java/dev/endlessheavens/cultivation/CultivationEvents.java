@@ -113,9 +113,14 @@ public final class CultivationEvents {
         }
     }
 
+    /** The heavens test whether somebody stays calm. Everything else throws them out of it. */
+    private static boolean isTribulation(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source) {
+        return source.is(net.minecraft.world.damagesource.DamageTypes.LIGHTNING_BOLT) && CultivationLogic.get(player).inTribulation();
+    }
+
     @SubscribeEvent
     static void onDamaged(LivingDamageEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0 && CultivationLogic.isMeditating(player)) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0 && CultivationLogic.isMeditating(player) && !isTribulation(player, event.getSource())) {
             player.stopRiding();
             CultivationLogic.addDeviation(player, 5);
             CultivationLogic.hint(player, "meditation_broken");

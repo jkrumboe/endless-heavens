@@ -105,16 +105,34 @@ public final class CultivationLogic {
         if (c.realm() != Realm.BODY_TEMPERING) showNearbyVein(player);
     }
 
-    /** A formation circle below, and Qi from all around that flows into the body. */
+    /** The height of the ground below somebody. Who sits is lower than that. */
+    private static double groundOf(ServerPlayer player) { return isMeditating(player) ? player.getVehicle().getY() : player.getY(); }
+
+    /** Whether nothing is between a player and the sky, also when they sit. */
+    private static boolean isUnderSky(ServerPlayer player) { return player.serverLevel().canSeeSky(BlockPos.containing(player.getX(), groundOf(player) + 0.5, player.getZ())); }
+
+    /**
+     * Qi from all around flows into the body. What it writes on the ground grows with the realm: nothing at first, then a circle,
+     * the eight trigrams, characters, and at last a lotus. Every step is explained once.
+     */
     private static void showMeditation(ServerPlayer player, Cultivation c, float density) {
         ServerLevel level = player.serverLevel();
         int color = c.root() == SpiritRoot.NONE ? Qi.JADE : c.root().color, realm = c.realm().ordinal();
-        double x = player.getX(), y = player.getVehicle() == null ? player.getY() : player.getVehicle().getY(), z = player.getZ(); // who sits is lower than the ground
-        Qi.send(level, Qi.of(Qi.Look.SEAL, color, 1.3F + 0.25F * realm, 30), x, y + 0.09, z, 1, 0, 0, 0, 0);
+        double x = player.getX(), y = groundOf(player), z = player.getZ();
+        if (c.discover("breath/" + realm)) player.sendSystemMessage(Component.translatable("message.endlessheavens.breath." + realm).withStyle(ChatFormatting.ITALIC, ChatFormatting.AQUA));
+        if (c.isLastStage() && c.isProgressFull() && !c.inTribulation() && breakthroughBarrier(c) == null && player.tickCount % 160 == 0)
+            hint(player, "bottleneck_seated", Component.keybind("key.endlessheavens.breakthrough"));
+        Qi.Look trace = Qi.trace(c.realm());
+        if (trace == null) { // only the breath can be seen, and a little of what it draws in
+            Qi.send(level, Qi.of(Qi.Look.MIST, Qi.PALE, 0.5F), x, y + 0.95, z, 1, 0.12, 0.05, 0.12, 0.01);
+            Qi.send(level, Qi.of(Qi.Look.GATHER, color, 0.8F), x, y + 0.7, z, 2 + Math.round(2 * density) + c.stage(), 0.1, 0.2, 0.1, 1.5);
+            return;
+        }
+        Qi.send(level, Qi.of(trace, color, 1.1F + 0.25F * realm + 0.1F * c.stage(), 30), x, y + 0.09, z, 1, 0, 0, 0, 0);
         Qi.send(level, Qi.of(Qi.Look.GATHER, color, 1), x, y + 0.7, z, Math.round(8 * density) + 2 * realm, 0.1, 0.2, 0.1, 1.8);
         for (SpiritRoot minor : c.minorRoots()) Qi.send(level, Qi.of(Qi.Look.GATHER, minor.color, 0.8F), x, y + 0.7, z, 1, 0.1, 0.2, 0.1, 1.8);
-        if (player.tickCount % 60 == 0) Qi.send(level, Qi.of(Qi.Look.RUNE, color, 0.9F), x, y + 0.5, z, 1 + realm, 0.7, 0.3, 0.7, 0.01);
-        if (player.tickCount % 80 == 0) Qi.send(level, Qi.of(Qi.Look.LOTUS, color, 0.9F, 70), x, y + 0.12, z, 1, 0, 0, 0, 0);
+        if (realm >= Realm.GOLDEN_CORE.ordinal() && player.tickCount % 60 == 0) Qi.send(level, Qi.of(Qi.Look.RUNE, color, 0.9F), x, y + 0.5, z, 1 + realm, 0.7, 0.3, 0.7, 0.01);
+        if (realm >= Realm.NASCENT_SOUL.ordinal() && player.tickCount % 80 == 0) Qi.send(level, Qi.of(Qi.Look.LOTUS, color, 0.9F, 70), x, y + 0.12, z, 1, 0, 0, 0, 0);
     }
 
     private static void discoverBiome(ServerPlayer player, Cultivation c) {
@@ -133,6 +151,7 @@ public final class CultivationLogic {
         c.atHome = false;
         Settlement town = Settlement.of(player.serverLevel(), start);
         if (town != null) { // every one has a name of its own
+            dev.endlessheavens.array.Portals.raise(player.serverLevel(), start);
             boolean known = !c.discover("place/" + town.kind() + "/" + town.x() + "/" + town.z());
             if (!known) {
                 addInsight(player, c.discover("place/" + town.kind()) ? 15 : 5);
@@ -371,8 +390,9 @@ public final class CultivationLogic {
         Qi.burst(level, player.getX(), player.getY(), player.getZ(), c.realm().color, newRealm ? 110 : 30, newRealm ? 0.25 : 0.08);
         if (newRealm) {
             Qi.far(level, Qi.of(Qi.Look.BEAM, c.realm().color, 60, 90), player.getX(), player.getY(), player.getZ(), 1, 0, 0, 0, 0);
-            Qi.send(level, Qi.of(Qi.Look.SEAL, c.realm().color, 5, 100), player.getX(), player.getY() + 0.08, player.getZ(), 1, 0, 0, 0, 0);
-            Qi.send(level, Qi.of(Qi.Look.LOTUS, c.realm().color, 3, 100), player.getX(), player.getY() + 0.1, player.getZ(), 1, 0, 0, 0, 0);
+            double ground = groundOf(player);
+            if (Qi.trace(c.realm()) != null) Qi.send(level, Qi.of(Qi.trace(c.realm()), c.realm().color, 5, 100), player.getX(), ground + 0.08, player.getZ(), 1, 0, 0, 0, 0);
+            Qi.send(level, Qi.of(Qi.Look.LOTUS, c.realm().color, 3, 100), player.getX(), ground + 0.1, player.getZ(), 1, 0, 0, 0, 0);
             Qi.send(level, Qi.of(Qi.Look.RUNE, c.realm().color, 1.4F, 70), player.getX(), player.getY() + 1.2, player.getZ(), 16, 1.6, 0.8, 1.6, 0.01);
         }
         player.sendSystemMessage(Component.translatable("message.endlessheavens.advanced", c.title()));
@@ -429,7 +449,7 @@ public final class CultivationLogic {
         Cultivation c = get(player);
         if (!player.isAlive() || player.isSpectator() || c.inTribulation()) return;
         String problem = breakthroughBarrier(c);
-        if (problem == null && !player.serverLevel().canSeeSky(player.blockPosition())) problem = "need_sky";
+        if (problem == null && !isUnderSky(player)) problem = "need_sky";
         if (problem != null) {
             hint(player, problem);
             return;
@@ -445,9 +465,10 @@ public final class CultivationLogic {
         beginTribulation(player);
     }
 
+    /** Whoever sits may stay seated: a calm mind takes some of the force out of the lightning. */
     public static void beginTribulation(ServerPlayer player) {
         Cultivation c = get(player);
-        if (isMeditating(player)) player.stopRiding();
+        if (isMeditating(player)) hint(player, "tribulation_seated");
         c.breakRisk = breakthroughRisk(c);
         c.strikesLeft = 3 + c.realm().ordinal() + c.breakRisk / 20 + (c.deviation() >= DANGEROUS_DEVIATION ? 2 : 0);
         c.strikeTimer = STRIKE_INTERVAL;
@@ -456,6 +477,9 @@ public final class CultivationLogic {
                 .withStyle(ChatFormatting.RED));
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 2F, 0.5F);
     }
+
+    /** How much less the lightning hurts somebody who endures it in meditation. */
+    public static final float CALM_MIND = 0.15F;
 
     private static void tickTribulation(ServerPlayer player, Cultivation c) {
         if (c.foe != null) {
@@ -473,11 +497,14 @@ public final class CultivationLogic {
         }
         float before = player.getHealth();
         player.hurt(level.damageSources().lightningBolt(),
-                (Config.TRIBULATION_DAMAGE.get().floatValue() + 2 * c.realm().ordinal()) * (1 + 0.012F * c.breakRisk) * (1 - c.ward));
+                (Config.TRIBULATION_DAMAGE.get().floatValue() + 2 * c.realm().ordinal()) * (1 + 0.012F * c.breakRisk) * (1 - c.ward) * (isMeditating(player) ? 1 - CALM_MIND : 1));
         c.tribulationDamage += Math.max(0, before - player.getHealth());
         // Death is handled by failTribulation, which has already ended it.
         if (player.isAlive() && c.inTribulation() && --c.strikesLeft == 0) {
-            if (c.realm().ordinal() >= Realm.GOLDEN_CORE.ordinal()) Soul.summonFoe(player, c);
+            if (c.realm().ordinal() >= Realm.GOLDEN_CORE.ordinal()) {
+                if (isMeditating(player)) player.stopRiding(); // this one has to be fought
+                Soul.summonFoe(player, c);
+            }
             else completeBreakthrough(player, c);
         }
     }

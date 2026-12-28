@@ -411,11 +411,13 @@ public final class Techniques {
 
     /** The technique's own seal lies on the ground or hangs in the air. */
     private static void seal(Cast cast, Vec3 at, double up, float size, int life) {
+        if (Qi.trace(dev.endlessheavens.cultivation.Realm.of(cast.user)) == null) return; // it takes a real realm to write with Qi
         Qi.send(cast.level(), Qi.of(Qi.Look.SIGIL, cast.technique, cast.light(), size * size(cast), life), at.x, at.y + up, at.z, 1, 0, 0, 0, 0);
     }
 
     /** The seal stands upright in front of the hand. */
     private static void gate(Cast cast, Vec3 look, double ahead, float size, int life) {
+        if (Qi.trace(dev.endlessheavens.cultivation.Realm.of(cast.user)) == null) return;
         Vec3 at = cast.user.getEyePosition().subtract(0, 0.3, 0).add(look.scale(ahead));
         Qi.fly(cast.level(), Qi.of(Qi.Look.SIGIL, cast.technique, cast.light(), size * size(cast), life), at.x, at.y, at.z, look.x, look.y, look.z);
     }

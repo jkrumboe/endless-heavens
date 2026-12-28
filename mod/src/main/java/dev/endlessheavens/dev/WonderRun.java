@@ -115,6 +115,7 @@ final class WonderRun {
             }
             put(l, 36, 0, 0, "go_table");
             put(l, 39, 0, 0, "chess_table");
+            for (int x : new int[] {35, 37, 38, 40}) l.setBlockAndUpdate(o.offset(x, 0, 0), block("red_cushion").setValue(OrnamentBlock.FACING, x % 3 == 2 ? Direction.EAST : Direction.WEST));
             // People: twenty looks, then the families
             for (int n = 0; n < 10; n++) {
                 CompoundTag t = new CompoundTag();

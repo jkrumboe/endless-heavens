@@ -90,7 +90,7 @@ public class QiParticle extends TextureSheetParticle {
             case INK -> { base = 0.34F; life = 24 + random.nextInt(16); turn = 0.03F; friction = 0.9F; }
             case MIST -> { base = 0.42F; life = 26 + random.nextInt(18); turn = 0.015F; friction = 0.9F; }
             case RING -> { life = 14; still(); }
-            case SEAL, LOTUS -> { life = 60; still(); }
+            case SEAL, CIRCLE, TRIGRAMS, LOTUS -> { life = 60; still(); }
             case SLASH -> { base = 1; life = 6; friction = 1; }
             case SWORD -> { base = 0.4F; life = 12; friction = 1; }
             case BEAM -> { life = 40; still(); }
@@ -123,7 +123,7 @@ public class QiParticle extends TextureSheetParticle {
     }
 
     private void still() { xd = yd = zd = 0; }
-    private boolean isFlat() { return look == Look.RING || look == Look.SEAL || look == Look.LOTUS || look == Look.CRACK || look == Look.SIGIL; }
+    private boolean isFlat() { return look == Look.RING || look == Look.SEAL || look == Look.CIRCLE || look == Look.TRIGRAMS || look == Look.LOTUS || look == Look.CRACK || look == Look.SIGIL; }
 
     /** The pictures of blades point upwards. */
     private void aim(double vx, double vy, double vz) {
@@ -176,7 +176,7 @@ public class QiParticle extends TextureSheetParticle {
             case INK -> { quadSize = size * (0.5F + 1.1F * smooth); alpha = 0.7F * in * out; }
             case MIST -> { quadSize = size * (0.6F + 1.2F * smooth); alpha = 0.42F * in * out; }
             case RING -> { quadSize = size * smooth; alpha = 1 - t * t; }
-            case SEAL -> { quadSize = size * Math.min(1, 0.7F + t * 3); alpha = 0.85F * in * out; }
+            case SEAL, CIRCLE, TRIGRAMS -> { quadSize = size * Math.min(1, 0.7F + t * 3); alpha = 0.85F * in * out; }
             case LOTUS -> { quadSize = size * (0.35F + 0.65F * Math.min(1, smooth * 1.6F)); alpha = 0.8F * in * out; }
             case SLASH -> alpha = 1 - t * t;
             case FLARE -> { quadSize = size * (0.4F + 0.8F * smooth); alpha = 1 - t; }
@@ -204,7 +204,7 @@ public class QiParticle extends TextureSheetParticle {
                 q.rotationY((float) Math.atan2(dx, dz));
             }
             // By the clock and not by its age: a seal that follows another on the same spot covers it exactly
-            if (look == Look.SEAL || look == Look.SIGIL && !upright) q.rotateZ((float) ((level.getGameTime() % 100000 + partial) * Math.PI / 250));
+            if (look == Look.SEAL || look == Look.CIRCLE || look == Look.TRIGRAMS || look == Look.SIGIL && !upright) q.rotateZ((float) ((level.getGameTime() % 100000 + partial) * Math.PI / 250));
             renderRotatedQuad(buffer, camera, q, partial);
             renderRotatedQuad(buffer, camera, new Quaternionf(q).rotateY(Mth.PI), partial); // the other side
             if (look == Look.SWORD) {

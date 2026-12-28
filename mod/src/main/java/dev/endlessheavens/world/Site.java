@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.annotation.Nullable;
 import java.util.zip.GZIPInputStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -35,6 +36,8 @@ public final class Site {
     final byte[] blend;
     /** How many blocks of rock are below, for floating islands. */
     final byte[] thickness;
+    /** Where the teleportation array stands, counted from the middle of the plan. Null if there is none. */
+    @Nullable final BlockPos array;
     /** Brings its own island. */
     final boolean floating;
 
@@ -53,6 +56,7 @@ public final class Site {
         material = in.readNBytes(n);
         blend = in.readNBytes(n);
         thickness = in.readNBytes(n);
+        array = in.readBoolean() ? new BlockPos(in.readInt() - width / 2, in.readInt(), in.readInt() - depth / 2) : null;
         boolean island = false;
         for (byte b : thickness) island |= b != 0;
         floating = island;

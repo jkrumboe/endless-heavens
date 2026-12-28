@@ -44,7 +44,9 @@ public final class Qi {
         /** A short bright flash with rays. */ FLARE,
         /** The seal of a technique. Lies on the ground, or stands upright across its velocity. The highest byte of the colour says which technique. */ SIGIL,
         /** The emblem of a technique, upright, large and moving. Without a sideways velocity it turns to the viewer. */ FIGURE,
-        /** The ground breaks open. */ CRACK
+        /** The ground breaks open. */ CRACK,
+        /** Two plain circles, the first thing that Qi writes. */ CIRCLE,
+        /** The eight trigrams around yin and yang, still without any characters. */ TRIGRAMS
     }
 
     /** Life 0 means the usual one for this look. */
@@ -82,6 +84,17 @@ public final class Qi {
 
     public static Option of(Look look, int color, float size) { return new Option(look, color, size, 0); }
     public static Option of(Look look, int color, float size, int life) { return new Option(look, color, size, life); }
+
+    /** What lies under those who move Qi. Beginners leave no trace, and every realm writes more. Null for nothing. */
+    @javax.annotation.Nullable
+    public static Look trace(Realm realm) {
+        return switch (realm) {
+            case BODY_TEMPERING -> null;
+            case QI_AWAKENING -> Look.CIRCLE;
+            case QI_TRANSFORMATION -> Look.TRIGRAMS;
+            default -> Look.SEAL;
+        };
+    }
 
     /** The seal or figure of one technique. */
     public static Option of(Look look, Technique t, int color, float size, int life) { return new Option(look, color & 0xFFFFFF | t.ordinal() << 24, size, life); }

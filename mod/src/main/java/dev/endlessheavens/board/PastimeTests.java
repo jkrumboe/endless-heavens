@@ -22,6 +22,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
@@ -60,6 +61,20 @@ public class PastimeTests {
         p.getInventory().clearContent();
         CultivationLogic.get(p).setConstitution(null);
         return p;
+    }
+
+    /** Whoever sits down at a board has their pieces in front of them. */
+    @GameTest(template = ARENA)
+    public static void boardsFaceTheCushions(GameTestHelper h) {
+        BlockPos at = new BlockPos(6, 2, 4);
+        for (String name : new String[] {"chess_table", "go_table"}) for (Direction side : new Direction[] {Direction.WEST, Direction.NORTH}) {
+            h.setBlock(at, DecoBlocks.ALL.get(name).get());
+            for (Direction d : new Direction[] {side, side.getOpposite()}) h.setBlock(at.relative(d), DecoBlocks.ALL.get("red_cushion").get().defaultBlockState().setValue(dev.endlessheavens.block.OrnamentBlock.FACING, d.getOpposite()));
+            Direction board = h.getBlockState(at).getValue(dev.endlessheavens.block.OrnamentBlock.FACING);
+            h.assertTrue(board.getAxis() == side.getAxis(), name + " looks " + board + " and people sit " + side);
+            for (Direction d : new Direction[] {side, side.getOpposite()}) h.setBlock(at.relative(d), net.minecraft.world.level.block.Blocks.AIR);
+        }
+        h.succeed();
     }
 
     private static BoardEntity table(GameTestHelper h, String name) {

@@ -250,6 +250,30 @@ public class ModTests {
         });
     }
 
+    /** Sitting down must not be in the way of a breakthrough: neither the ground, nor the lightning, nor the end. */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void breakthroughWhileMeditating(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        Cultivation c = atBottleneck(p);
+        h.onEachTick(() -> CultivationLogic.tick(p));
+        h.runAfterDelay(65, () -> {
+            CultivationLogic.toggleMeditation(p);
+            p.rideTick(); // moves the player onto the seat, which is lower than the ground
+            CultivationLogic.tryBreakthrough(p);
+            h.assertTrue(c.inTribulation(), "it does not begin at " + h.relativeVec(p.position()));
+            h.assertTrue(CultivationLogic.isMeditating(p), "had to stand up");
+        });
+        h.runAfterDelay(65 + 90, () -> h.assertTrue(p.getHealth() < p.getMaxHealth() && CultivationLogic.isMeditating(p), "the lightning breaks the meditation"));
+        h.runAfterDelay(65 + 130, () -> {
+            h.assertTrue(c.realm() == Realm.QI_AWAKENING && CultivationLogic.isMeditating(p), "should sit in the next realm, is in " + c.realm());
+            for (int i = 0; i < 25; i++) p.tick(); // the blow before still protects
+            p.invulnerableTime = 0;
+            p.hurt(h.getLevel().damageSources().generic(), 1);
+            h.assertTrue(!CultivationLogic.isMeditating(p), "other harm still breaks it");
+            done(h, p);
+        });
+    }
+
     private static Cultivation atBottleneck(ServerPlayer p) {
         CultivationLogic.advance(p, Realm.BODY_TEMPERING, 2);
         Cultivation c = CultivationLogic.get(p);

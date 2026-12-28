@@ -149,6 +149,14 @@ final class ArrayRun {
         step(20, () -> server(mc, p -> look(p, 6.5, 0, -19.5, 6.5, 1.5, -25)));
         step(50, () -> server(mc, CultivationLogic::toggleMeditation));
         step(5, () -> shot(mc, "d02_meditation"));
+        for (dev.endlessheavens.cultivation.Realm r : dev.endlessheavens.cultivation.Realm.values()) { // what lies on the ground grows with the realm
+            step(75, () -> server(mc, p -> CultivationLogic.get(p).set(r, 1)));
+            step(5, () -> shot(mc, "d03_meditation_" + r.ordinal()));
+        }
+        step(70, () -> server(mc, p -> { CultivationLogic.get(p).set(dev.endlessheavens.cultivation.Realm.BODY_TEMPERING, 2); p.setHealth(p.getMaxHealth()); CultivationLogic.beginTribulation(p); }));
+        step(5, () -> shot(mc, "d04_tribulation"));
+        step(100, () -> { });
+        step(5, () -> { server(mc, p -> EndlessHeavens.LOGGER.info("SHOTRUN after the tribulation: {} sits {}", CultivationLogic.get(p).realm(), CultivationLogic.isMeditating(p))); shot(mc, "d05_through"); });
         step(10, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); server(mc, p -> { CultivationLogic.toggleMeditation(p); p.setGameMode(GameType.CREATIVE); p.getAbilities().flying = true; p.onUpdateAbilities(); }); });
 
     }

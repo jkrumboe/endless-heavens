@@ -145,7 +145,10 @@ public class SiteStructure extends Structure {
         builder.addPiece(new Land(site, centre, rotation, all));
         for (int i = 0; i < s.tiles.length; i++) {
             BoundingBox tile = s.tileBox(i, centre, rotation);
-            if (all.isInside(tile.getCenter().atY(all.minY()))) builder.addPiece(new Tile(site, i, centre, rotation, tile));
+            if (step == 0) builder.addPiece(new Tile(site, i, centre, rotation, tile));
+            // A giant place is built from nine starts in any order. Each keeps to its own part, or the ground of one would bury what another has built.
+            else if (all.intersects(tile.minX(), tile.minZ(), tile.maxX(), tile.maxZ())) builder.addPiece(new Tile(site, i, centre, rotation, new BoundingBox(
+                    Math.max(tile.minX(), all.minX()), tile.minY(), Math.max(tile.minZ(), all.minZ()), Math.min(tile.maxX(), all.maxX()), tile.maxY(), Math.min(tile.maxZ(), all.maxZ()))));
         }
     }
 
@@ -221,6 +224,12 @@ public class SiteStructure extends Structure {
         }
 
         public BlockPos centre() { return centre; }
+        /** Where the public teleportation array stands, or null. */
+        @javax.annotation.Nullable
+        public BlockPos array() {
+            BlockPos local = Site.get(site).array;
+            return local == null ? null : centre.offset(local.rotate(rotation));
+        }
         /** From the middle to the edge of what is built on. */
         public int reach() { return Site.get(site).width / 2 - 16; }
 
@@ -303,6 +312,9 @@ public class SiteStructure extends Structure {
             Site s = Site.get(site);
             if (index >= s.tiles.length) return;
             Site.TileInfo t = s.tiles[index];
+            BoundingBox mine = boundingBox;
+            box = new BoundingBox(Math.max(box.minX(), mine.minX()), box.minY(), Math.max(box.minZ(), mine.minZ()), Math.min(box.maxX(), mine.maxX()), box.maxY(), Math.min(box.maxZ(), mine.maxZ()));
+            if (box.minX() > box.maxX() || box.minZ() > box.maxZ()) return;
             StructureTemplate template = level.getLevel().getStructureManager().getOrCreate(EndlessHeavens.id("site/" + site + "/" + t.name()));
             BlockPos at = centre.offset(new BlockPos(t.x() - s.width / 2, t.y(), t.z() - s.depth / 2).rotate(rotation));
             StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation).setBoundingBox(box).setRandom(random).setFinalizeEntities(true);
