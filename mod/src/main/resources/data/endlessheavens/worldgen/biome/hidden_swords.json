@@ -1,0 +1,36 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.5,
+  "downfall": 0,
+  "effects": {
+    "sky_color": 8006696,
+    "fog_color": 11032632,
+    "water_color": 6040620,
+    "water_fog_color": 3020310,
+    "grass_color": 9202244,
+    "foliage_color": 9198140,
+    "ambient_sound": "minecraft:ambient.soul_sand_valley.loop",
+    "mood_sound": {
+      "block_search_extent": 8,
+      "offset": 2.0,
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000
+    },
+    "music": {
+      "max_delay": 3000,
+      "min_delay": 400,
+      "replace_current_music": true,
+      "sound": "minecraft:music.nether.soul_sand_valley"
+    },
+    "particle": {
+      "options": {
+        "type": "minecraft:ash"
+      },
+      "probability": 0.05
+    }
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [],
+  "spawners": {}
+}

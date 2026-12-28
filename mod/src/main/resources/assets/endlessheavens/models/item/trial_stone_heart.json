@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:block/trial_stone_heart",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -1.72,
+        0
+      ],
+      "scale": [
+        0.41,
+        0.41,
+        0.41
+      ]
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/city_job",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:clan_banner"
+    },
+    "title": {
+      "translate": "path.endlessheavens.heir_beaten"
+    },
+    "description": {
+      "translate": "path.endlessheavens.heir_beaten.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

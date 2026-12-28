@@ -68,6 +68,9 @@ public final class ModItems {
             DRAGON_BOAT = ITEMS.registerItem("dragon_boat", p -> new RiverBoatItem(p, EndlessHeavens.DRAGON_BOAT), new Item.Properties().stacksTo(1));
     public static final DeferredItem<QiItem> BEAST_CORE = ITEMS.registerItem("beast_core", p -> new QiItem(p, 60, 15, 12));
     public static final DeferredItem<SoulLotusItem> SOUL_LOTUS = ITEMS.registerItem("soul_lotus", SoulLotusItem::new, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
+    /** From the hearts of secret realms. */
+    public static final DeferredItem<dev.endlessheavens.hidden.RealmTreasure> MOON_DEW = ITEMS.registerItem("moon_dew", p -> new dev.endlessheavens.hidden.RealmTreasure(p, true), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)),
+            STAR_MARROW = ITEMS.registerItem("star_marrow", p -> new dev.endlessheavens.hidden.RealmTreasure(p, false), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
     public static final DeferredItem<SectLetterItem> SECT_LETTER = ITEMS.registerItem("sect_letter", SectLetterItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Quality>> QUALITY =
             COMPONENTS.registerComponentType("quality", b -> b.persistent(Quality.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(Quality.CODEC)));

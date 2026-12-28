@@ -1,0 +1,184 @@
+{
+  "variants": {
+    "facing=north,clan=0,top=true": {
+      "model": "endlessheavens:block/clan_banner_shen_top"
+    },
+    "facing=north,clan=0,top=false": {
+      "model": "endlessheavens:block/clan_banner_shen_low"
+    },
+    "facing=north,clan=1,top=true": {
+      "model": "endlessheavens:block/clan_banner_du_top"
+    },
+    "facing=north,clan=1,top=false": {
+      "model": "endlessheavens:block/clan_banner_du_low"
+    },
+    "facing=north,clan=2,top=true": {
+      "model": "endlessheavens:block/clan_banner_guan_top"
+    },
+    "facing=north,clan=2,top=false": {
+      "model": "endlessheavens:block/clan_banner_guan_low"
+    },
+    "facing=north,clan=3,top=true": {
+      "model": "endlessheavens:block/clan_banner_ye_top"
+    },
+    "facing=north,clan=3,top=false": {
+      "model": "endlessheavens:block/clan_banner_ye_low"
+    },
+    "facing=north,clan=4,top=true": {
+      "model": "endlessheavens:block/clan_banner_jin_top"
+    },
+    "facing=north,clan=4,top=false": {
+      "model": "endlessheavens:block/clan_banner_jin_low"
+    },
+    "facing=north,clan=5,top=true": {
+      "model": "endlessheavens:block/clan_banner_lu_top"
+    },
+    "facing=north,clan=5,top=false": {
+      "model": "endlessheavens:block/clan_banner_lu_low"
+    },
+    "facing=east,clan=0,top=true": {
+      "model": "endlessheavens:block/clan_banner_shen_top",
+      "y": 90
+    },
+    "facing=east,clan=0,top=false": {
+      "model": "endlessheavens:block/clan_banner_shen_low",
+      "y": 90
+    },
+    "facing=east,clan=1,top=true": {
+      "model": "endlessheavens:block/clan_banner_du_top",
+      "y": 90
+    },
+    "facing=east,clan=1,top=false": {
+      "model": "endlessheavens:block/clan_banner_du_low",
+      "y": 90
+    },
+    "facing=east,clan=2,top=true": {
+      "model": "endlessheavens:block/clan_banner_guan_top",
+      "y": 90
+    },
+    "facing=east,clan=2,top=false": {
+      "model": "endlessheavens:block/clan_banner_guan_low",
+      "y": 90
+    },
+    "facing=east,clan=3,top=true": {
+      "model": "endlessheavens:block/clan_banner_ye_top",
+      "y": 90
+    },
+    "facing=east,clan=3,top=false": {
+      "model": "endlessheavens:block/clan_banner_ye_low",
+      "y": 90
+    },
+    "facing=east,clan=4,top=true": {
+      "model": "endlessheavens:block/clan_banner_jin_top",
+      "y": 90
+    },
+    "facing=east,clan=4,top=false": {
+      "model": "endlessheavens:block/clan_banner_jin_low",
+      "y": 90
+    },
+    "facing=east,clan=5,top=true": {
+      "model": "endlessheavens:block/clan_banner_lu_top",
+      "y": 90
+    },
+    "facing=east,clan=5,top=false": {
+      "model": "endlessheavens:block/clan_banner_lu_low",
+      "y": 90
+    },
+    "facing=south,clan=0,top=true": {
+      "model": "endlessheavens:block/clan_banner_shen_top",
+      "y": 180
+    },
+    "facing=south,clan=0,top=false": {
+      "model": "endlessheavens:block/clan_banner_shen_low",
+      "y": 180
+    },
+    "facing=south,clan=1,top=true": {
+      "model": "endlessheavens:block/clan_banner_du_top",
+      "y": 180
+    },
+    "facing=south,clan=1,top=false": {
+      "model": "endlessheavens:block/clan_banner_du_low",
+      "y": 180
+    },
+    "facing=south,clan=2,top=true": {
+      "model": "endlessheavens:block/clan_banner_guan_top",
+      "y": 180
+    },
+    "facing=south,clan=2,top=false": {
+      "model": "endlessheavens:block/clan_banner_guan_low",
+      "y": 180
+    },
+    "facing=south,clan=3,top=true": {
+      "model": "endlessheavens:block/clan_banner_ye_top",
+      "y": 180
+    },
+    "facing=south,clan=3,top=false": {
+      "model": "endlessheavens:block/clan_banner_ye_low",
+      "y": 180
+    },
+    "facing=south,clan=4,top=true": {
+      "model": "endlessheavens:block/clan_banner_jin_top",
+      "y": 180
+    },
+    "facing=south,clan=4,top=false": {
+      "model": "endlessheavens:block/clan_banner_jin_low",
+      "y": 180
+    },
+    "facing=south,clan=5,top=true": {
+      "model": "endlessheavens:block/clan_banner_lu_top",
+      "y": 180
+    },
+    "facing=south,clan=5,top=false": {
+      "model": "endlessheavens:block/clan_banner_lu_low",
+      "y": 180
+    },
+    "facing=west,clan=0,top=true": {
+      "model": "endlessheavens:block/clan_banner_shen_top",
+      "y": 270
+    },
+    "facing=west,clan=0,top=false": {
+      "model": "endlessheavens:block/clan_banner_shen_low",
+      "y": 270
+    },
+    "facing=west,clan=1,top=true": {
+      "model": "endlessheavens:block/clan_banner_du_top",
+      "y": 270
+    },
+    "facing=west,clan=1,top=false": {
+      "model": "endlessheavens:block/clan_banner_du_low",
+      "y": 270
+    },
+    "facing=west,clan=2,top=true": {
+      "model": "endlessheavens:block/clan_banner_guan_top",
+      "y": 270
+    },
+    "facing=west,clan=2,top=false": {
+      "model": "endlessheavens:block/clan_banner_guan_low",
+      "y": 270
+    },
+    "facing=west,clan=3,top=true": {
+      "model": "endlessheavens:block/clan_banner_ye_top",
+      "y": 270
+    },
+    "facing=west,clan=3,top=false": {
+      "model": "endlessheavens:block/clan_banner_ye_low",
+      "y": 270
+    },
+    "facing=west,clan=4,top=true": {
+      "model": "endlessheavens:block/clan_banner_jin_top",
+      "y": 270
+    },
+    "facing=west,clan=4,top=false": {
+      "model": "endlessheavens:block/clan_banner_jin_low",
+      "y": 270
+    },
+    "facing=west,clan=5,top=true": {
+      "model": "endlessheavens:block/clan_banner_lu_top",
+      "y": 270
+    },
+    "facing=west,clan=5,top=false": {
+      "model": "endlessheavens:block/clan_banner_lu_low",
+      "y": 270
+    }
+  }
+}

@@ -1,5 +1,8 @@
 package dev.endlessheavens.client.screen;
 
+import dev.endlessheavens.clan.Clan;
+import dev.endlessheavens.clan.ClanLife;
+import dev.endlessheavens.clan.ClanLogic;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.city.CityLife;
 import dev.endlessheavens.city.CityLogic;
@@ -111,7 +114,11 @@ public class CultivationScreen extends Screen implements Ui.Framed {
             }
             case SECT, STORY -> { }
             case CITY -> {
-                for (int i = 0; i < data().city.jobs.size(); i++) {
+                addRenderableWidget(new InkButton(left + W - 112, top + 7, 100, 13, Component.translatable("screen.endlessheavens.city.page." + (1 - cityPage)), InkButton.Look.CHOICE, () -> {
+                    cityPage = 1 - cityPage;
+                    rebuildWidgets();
+                }));
+                if (cityPage == 0) for (int i = 0; i < data().city.jobs.size(); i++) {
                     int n = i;
                     addRenderableWidget(new InkButton(left + W - 74, top + 24 + i * 25, 62, 13, Component.translatable("screen.endlessheavens.city.abandon"), InkButton.Look.CHOICE, () -> {
                         Network.send(Network.Action.ABANDON, n, 0);
@@ -147,7 +154,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
             case TECHNIQUES -> techniques(g, c);
             case SECT -> sect(g, c);
             case STORY -> story(g, c.saga);
-            case CITY -> city(g, c.city);
+            case CITY -> { if (cityPage == 0) city(g, c.city); else clans(g, c.clans); }
             case GUIDE -> guide(g);
         }
         if (lines != null) g.renderTooltip(font, lines.stream().flatMap(l -> font.split(l, 200).stream()).toList(), mouseX, mouseY);
@@ -558,7 +565,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
             Saga.Line line = s.log.get(i);
             Component place = line.place().isEmpty() ? Component.translatable("saga.endlessheavens.somewhere") : Settlement.named(line.place());
             Ui.small(g, Component.translatable("screen.endlessheavens.story.day", line.day()).append(line.place().isEmpty() ? Component.empty() : Component.literal(" \u00b7 ").append(place)), x + 7, y, Ui.GOLD, false);
-            y = Ui.paragraph(g, Component.translatable(line.key(), minecraft.player.getDisplayName(), place), x + 7, y + 8, wide - 16, Ui.TEXT) + 5;
+            y = Ui.paragraph(g, line.clan() != null ? dev.endlessheavens.story.StoryLogic.affair(line.key(), minecraft.player.getDisplayName(), place, line.clan()) : Component.translatable(line.key(), minecraft.player.getDisplayName(), place), x + 7, y + 8, wide - 16, Ui.TEXT) + 5;
         }
         g.disableScissor();
         int all = y - from, room = H - 26;
@@ -576,12 +583,48 @@ public class CultivationScreen extends Screen implements Ui.Framed {
 
     // --- City ---
 
+    private static int cityPage;
+    /** The families are open. For pictures. */
+    public static CultivationScreen openClans() {
+        cityPage = 1;
+        return open(Tab.CITY.ordinal());
+    }
+
+    /** What the great families and their heirs think of the player. */
+    private void clans(GuiGraphics g, ClanLife life) {
+        int x = left + 12, y = top + 11, wide = W - 24;
+        Ui.heading(g, Component.translatable("screen.endlessheavens.city.page.1"), x, y, wide - 108);
+        y += 15;
+        var known = java.util.Arrays.stream(Clan.values()).filter(life.bonds::containsKey).filter(k -> !life.bonds.get(k).isNew()).toList();
+        if (known.isEmpty()) Ui.paragraph(g, Component.translatable("screen.endlessheavens.clans.none"), x, y, wide, Ui.MUTED);
+        for (Clan k : known) {
+            ClanLife.Bond b = life.bonds.get(k);
+            int tier = b.tier(), from = tier <= 0 ? 0 : ClanLife.STEPS[tier - 1], to = ClanLogic.next(b.face), color = TIER_COLORS[tier + 1];
+            pose(g, x, y, () -> g.blit(EndlessHeavens.id("textures/item/" + k.id() + "_emblem.png"), 0, 0, 0, 0, 128, 128, 128, 128));
+            Ui.line(g, k.displayName(), x + 28, y, 92, Ui.TEXT);
+            Ui.small(g, ClanLogic.tierName(tier), x + 28, y + 11, color, false);
+            Ui.bar(g, x + 122, y + 2, wide - 122, 4, b.face < 0 ? 1 : Math.clamp((float) (b.face - from) / Math.max(1, to - from), 0, 1), color, null);
+            Ui.small(g, tier == 4 ? Component.translatable("screen.endlessheavens.clans.most", b.face) : Component.translatable("screen.endlessheavens.clans.face", b.face, to), x + 122, y + 9, Ui.MUTED, false);
+            Component heir = Component.translatable("screen.endlessheavens.clans.heir", k.heir(), Component.translatable("clan.endlessheavens.mood." + b.mood.name().toLowerCase(java.util.Locale.ROOT)));
+            if (b.wins + b.losses > 0) heir = Component.empty().append(heir).append(". ").append(Component.translatable("screen.endlessheavens.clans.score", b.wins, b.losses));
+            Ui.small(g, heir, x + 122, y + 17, b.mood == ClanLife.Mood.ENEMY || b.mood == ClanLife.Mood.RIVAL ? Ui.BAD : b.mood == ClanLife.Mood.FRIEND ? Ui.GOOD : Ui.MUTED, false);
+            y += 29;
+        }
+    }
+    private static void pose(GuiGraphics g, int x, int y, Runnable draw) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(24 / 128F, 24 / 128F, 1);
+        draw.run();
+        g.pose().popPose();
+    }
+
     private static final int[] TIER_COLORS = {Ui.BAD, Ui.MUTED, Ui.TEXT, Ui.GOOD, Ui.GOLD, 0xFFF4C4FF};
 
     /** Work in hand, what towns think of the player, and houses. */
     private void city(GuiGraphics g, CityLife c) {
         int x = left + 12, y = top + 11, wide = W - 24;
-        Ui.heading(g, Component.translatable("screen.endlessheavens.city.work", c.jobs.size(), dev.endlessheavens.city.Jobs.MOST), x, y, wide);
+        Ui.heading(g, Component.translatable("screen.endlessheavens.city.work", c.jobs.size(), dev.endlessheavens.city.Jobs.MOST), x, y, wide - 108);
         y += 13;
         if (c.jobs.isEmpty()) Ui.paragraph(g, Component.translatable("screen.endlessheavens.city.no_work"), x, y, wide, Ui.MUTED);
         for (Job j : c.jobs) {
@@ -622,7 +665,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
 
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 42;
+    private static final int GUIDE_PAGES = 47;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);

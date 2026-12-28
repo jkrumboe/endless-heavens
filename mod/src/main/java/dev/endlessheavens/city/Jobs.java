@@ -130,7 +130,7 @@ public final class Jobs {
     }
 
     /** What was asked for in this town and is now in the player's bag. */
-    static void handIn(ServerPlayer p, Spot town, Page page) {
+    public static void handIn(ServerPlayer p, Spot town, Page page) {
         for (Job j : life(p).jobs) {
             if (!j.type.isGathering() || !CityLife.key(j.town).equals(CityLife.key(town))) continue;
             update(p, j);
@@ -432,6 +432,7 @@ public final class Jobs {
             SectLogic.give(p, gift);
         }
         CityLogic.addRepute(p, j.town, j.repute);
+        if (j.clan >= 0) dev.endlessheavens.clan.ClanLogic.commissionDone(p, dev.endlessheavens.clan.Clan.byIndex(j.clan));
         changed(p);
         return text;
     }

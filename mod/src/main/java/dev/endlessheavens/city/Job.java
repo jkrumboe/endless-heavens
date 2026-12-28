@@ -43,6 +43,8 @@ public final class Job {
     public final String item;
     public final int amount, reward, repute;
     public int progress;
+    /** The family that ordered it, or -1. */
+    public int clan = -1;
     /** Game time when it is too late, or 0. */
     public long deadline;
     /** Where the player has to go, and where it began. */
@@ -62,7 +64,7 @@ public final class Job {
     @Nullable UUID actor;
     List<UUID> foes = List.of();
 
-    Job(Type type, Spot town, String item, int amount, int reward, int repute) {
+    public Job(Type type, Spot town, String item, int amount, int reward, int repute) {
         this.type = type;
         this.town = town;
         this.item = item;
@@ -101,7 +103,7 @@ public final class Job {
         };
     }
 
-    CompoundTag save() {
+    public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("type", type.ordinal());
         tag.put("town", town.save());
@@ -117,11 +119,12 @@ public final class Job {
         if (person != null) tag.putUUID("person", person);
         tag.putLongArray("posts", posts.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putInt("trouble", trouble);
+        if (clan >= 0) tag.putInt("clan", clan);
         tag.putBoolean("found", found);
         return tag;
     }
 
-    static Job load(CompoundTag tag) {
+    public static Job load(CompoundTag tag) {
         Job j = new Job(Type.values()[Mth.clamp(tag.getInt("type"), 0, Type.values().length - 1)], Spot.load(tag.getCompound("town")), tag.getString("item"), Math.max(1, tag.getInt("amount")), tag.getInt("reward"), tag.getInt("repute"));
         j.progress = tag.getInt("progress");
         j.deadline = tag.getLong("deadline");
@@ -132,6 +135,7 @@ public final class Job {
         for (long l : tag.getLongArray("posts")) j.posts.add(BlockPos.of(l));
         j.trouble = tag.getInt("trouble");
         j.found = tag.getBoolean("found");
+        if (tag.contains("clan")) j.clan = tag.getInt("clan");
         return j;
     }
 }

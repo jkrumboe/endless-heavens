@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/qi_awakening",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:trial_stone_heart"
+    },
+    "title": {
+      "translate": "path.endlessheavens.hidden_entered"
+    },
+    "description": {
+      "translate": "path.endlessheavens.hidden_entered.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

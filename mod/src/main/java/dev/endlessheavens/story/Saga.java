@@ -1,5 +1,6 @@
 package dev.endlessheavens.story;
 
+import dev.endlessheavens.clan.Clan;
 import dev.endlessheavens.world.Settlement;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -59,10 +60,10 @@ public final class Saga {
     }
 
     /** A line in the chronicle of this life. */
-    public record Line(String key, String place, int day) {}
+    public record Line(String key, String place, int day, @Nullable Clan clan) {}
 
     /** Something that will happen: a scene, or one of its results. */
-    record Coming(String scene, String result, long due, Spot spot) {}
+    record Coming(String scene, String result, long due, Spot spot, @Nullable Clan clan) {}
 
     private static final int LINES = 80;
 
@@ -83,11 +84,14 @@ public final class Saga {
     /** What happens if the game is closed in the middle of a fight. */
     String unfinished = "";
     Spot unfinishedAt = Spot.NOWHERE;
+    @Nullable Clan unfinishedWith;
 
     // Not saved
     @Nullable public Fight fight;
     @Nullable public UUID actor;
     @Nullable Scene playing;
+    /** The family that the scene is about. */
+    @Nullable Clan with;
     Spot stage = Spot.NOWHERE;
     int patience;
 
@@ -95,6 +99,7 @@ public final class Saga {
     public static final class Fight {
         final Scene scene;
         final Spot spot;
+        @Nullable final Clan clan;
         final BlockPos centre;
         final String win, lose;
         /** Null for a duel. */
@@ -104,9 +109,10 @@ public final class Saga {
         int wave, wait = 4, time;
         public List<UUID> foes = List.of();
 
-        Fight(Scene scene, Spot spot, BlockPos centre, String win, String lose, @Nullable Task.Kind attackers, int waves, float strength) {
+        Fight(Scene scene, Spot spot, @Nullable Clan clan, BlockPos centre, String win, String lose, @Nullable Task.Kind attackers, int waves, float strength) {
             this.scene = scene;
             this.spot = spot;
+            this.clan = clan;
             this.centre = centre;
             this.win = win;
             this.lose = lose;
@@ -122,8 +128,8 @@ public final class Saga {
     public boolean has(String mark) { return marks.contains(mark); }
     public boolean isDone(String scene) { return marks.contains("done/" + scene); }
 
-    void write(String key, Spot spot, int day) {
-        log.add(new Line(key, spot.name(), day));
+    void write(String key, Spot spot, int day, @Nullable Clan clan) {
+        log.add(new Line(key, spot.name(), day, clan));
         while (log.size() > LINES) log.removeFirst();
     }
 
@@ -144,6 +150,7 @@ public final class Saga {
             t.putString("key", l.key);
             t.putString("place", l.place);
             t.putInt("day", l.day);
+            if (l.clan != null) t.putString("clan", l.clan.id());
             lines.add(t);
         }
         for (Task t : tasks) jobs.add(t.save());
@@ -153,6 +160,7 @@ public final class Saga {
             t.putString("result", c.result);
             t.putLong("due", c.due);
             t.put("spot", c.spot.save());
+            if (c.clan != null) t.putString("clan", c.clan.id());
             later.add(t);
         }
         tag.put("log", lines);
@@ -162,6 +170,8 @@ public final class Saga {
         if (!open.isEmpty()) {
             tag.putString("unfinished", open);
             tag.put("unfinishedAt", (fight == null ? unfinishedAt : fight.spot).save());
+            Clan clan = fight == null ? unfinishedWith : fight.clan;
+            if (clan != null) tag.putString("unfinishedWith", clan.id());
         }
         return tag;
     }
@@ -179,11 +189,12 @@ public final class Saga {
         s.goal = tag.getString("goal");
         tag.getList("marks", Tag.TAG_STRING).forEach(t -> s.marks.add(t.getAsString()));
         tag.getList("recent", Tag.TAG_STRING).forEach(t -> s.recent.add(t.getAsString()));
-        for (Tag t : tag.getList("log", Tag.TAG_COMPOUND)) if (t instanceof CompoundTag l) s.log.add(new Line(l.getString("key"), l.getString("place"), l.getInt("day")));
+        for (Tag t : tag.getList("log", Tag.TAG_COMPOUND)) if (t instanceof CompoundTag l) s.log.add(new Line(l.getString("key"), l.getString("place"), l.getInt("day"), Clan.byName(l.getString("clan"))));
         for (Tag t : tag.getList("tasks", Tag.TAG_COMPOUND)) if (t instanceof CompoundTag l) s.tasks.add(Task.load(l));
-        for (Tag t : tag.getList("coming", Tag.TAG_COMPOUND)) if (t instanceof CompoundTag l) s.coming.add(new Coming(l.getString("scene"), l.getString("result"), l.getLong("due"), Spot.load(l.getCompound("spot"))));
+        for (Tag t : tag.getList("coming", Tag.TAG_COMPOUND)) if (t instanceof CompoundTag l) s.coming.add(new Coming(l.getString("scene"), l.getString("result"), l.getLong("due"), Spot.load(l.getCompound("spot")), Clan.byName(l.getString("clan"))));
         s.unfinished = tag.getString("unfinished");
         if (!s.unfinished.isEmpty()) s.unfinishedAt = Spot.load(tag.getCompound("unfinishedAt"));
+        s.unfinishedWith = Clan.byName(tag.getString("unfinishedWith"));
         return s;
     }
 

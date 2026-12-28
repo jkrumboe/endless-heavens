@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/clan_friend",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:ancestor_tablets"
+    },
+    "title": {
+      "translate": "path.endlessheavens.clan_kin"
+    },
+    "description": {
+      "translate": "path.endlessheavens.clan_kin.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

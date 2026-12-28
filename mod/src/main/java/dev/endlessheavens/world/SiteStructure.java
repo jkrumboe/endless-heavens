@@ -158,6 +158,18 @@ public class SiteStructure extends Structure {
     /** How many chunks lie between the starts of a giant place, 0 for all others. */
     public int starts() { return grid.map(SpreadPlacement.Grid::step).orElse(0); }
 
+    /** Puts the part of a plan that lies in one chunk into a world that is already there. */
+    public static void build(net.minecraft.server.level.ServerLevel level, String site, BlockPos centre, BoundingBox box, ChunkPos chunk) {
+        Site s = Site.get(site);
+        level.getChunk(chunk.x, chunk.z);
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        new Land(site, centre, Rotation.NONE, s.box(centre, Rotation.NONE, 0, -24, 0, s.width, s.top + 24, s.depth)).postProcess(level, level.structureManager(), generator, level.random, box, chunk, centre);
+        for (int i = 0; i < s.tiles.length; i++) {
+            BoundingBox tile = s.tileBox(i, centre, Rotation.NONE);
+            if (tile.intersects(box)) new Tile(site, i, centre, Rotation.NONE, tile).postProcess(level, level.structureManager(), generator, level.random, box, chunk, centre);
+        }
+    }
+
     /** During world generation: whether a settlement will stand here. Ores and caves far below are not affected. */
     public static boolean isBuiltUp(WorldGenLevel level, BlockPos pos) {
         if (!(level instanceof net.minecraft.server.level.WorldGenRegion region)) return false;

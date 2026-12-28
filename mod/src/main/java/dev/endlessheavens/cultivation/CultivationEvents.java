@@ -205,6 +205,12 @@ public final class CultivationEvents {
             return 1;
         }).then(Commands.argument("scene", StringArgumentType.word()).suggests((ctx, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(dev.endlessheavens.story.Scenes.ids(), b))
                 .executes(ctx -> dev.endlessheavens.story.StoryLogic.play(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "scene")) ? 1 : 0)));
+        var hidden = Commands.literal("realm"); // a secret realm next to the player, open at once
+        for (var kind : dev.endlessheavens.hidden.HiddenKind.values()) hidden.then(Commands.literal(kind.id()).executes(ctx -> {
+            dev.endlessheavens.hidden.HiddenRealms.open(ctx.getSource().getPlayerOrException(), kind, true);
+            return 1;
+        }));
+        root.then(hidden);
         root.then(Commands.literal("reset").executes(ctx -> {
             ServerPlayer player = ctx.getSource().getPlayerOrException();
             player.setData(EndlessHeavens.CULTIVATION, new Cultivation());

@@ -5,7 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy import ndimage
 from murim import *
-from estates import board, estate
+from estates import board, estate, manor, great_manor
 from common import D, write_json
 from interiors import throne, library, dormitory, residence, treasury, tower, THRONE, SECT_COLOR, BLADE
 from structures import person, dummy
@@ -224,6 +224,7 @@ def town(heaven=False, look=None, seed=8):
     testing_stone(s, c, 0, 55); chronicle(s, c + 7, 74); board(s, c - 7, 57); portal(s, c - 11, 0, 63)
     s.place(estate(0, mix[1]), 2, 42)
     if not heaven: s.place(estate(1, st), 5, 67, 2)
+    s.place(manor(30, st), 17, 3, 3)
     row(s, c + 5, 3, 25, "west", mix); row(s, c - 5, 3, 25, "east", mix); row(s, c + 5, 77, W - 4, "west", mix); row(s, c - 5, 77, W - 4, "east", mix)
     quarter(s, 3, 3, c - 18, 25, mix, pitch=40); quarter(s, c + 18, 3, W - 4, 25, mix, pitch=40); quarter(s, 3, 67, c - 18, W - 4, mix, .3); quarter(s, 3, 36, 34, 59, mix, pitch=40)
     for z in (10, 20, 40, 48, 80, 90, 98): s.lamp(c - 4, z, st); s.lamp(c + 4, z, st)
@@ -311,6 +312,7 @@ def city(heaven=False, look=None, seed=12, realm=None):
             if abs(x + 1 - c) > 6: stall(s, x, 0, z, CLOTH[(i + z) % 7], i + z); (merchant if (i + z) % 5 == 0 else citizen)(s, x + 1, 1, z + 1, *(() if (i + z) % 5 == 0 else (0, realm)))
     row(s, c + 7, 98, 117, "west", mix); row(s, c - 7, 98, 117, "east", mix); row(s, c + 7, 165, W - 14, "west", mix); row(s, c - 7, 165, W - 14, "east", mix)
     s.place(estate(2, st), 33, 12, 1); s.place(estate(1, st), 33, 109)            # houses for sale, with their gates to the streets
+    s.place(great_manor(st), 33, 172, 1)
     for x, z, t in ((10, 100, 3), (181, 100, 1), (10, 150, 3)): s.place(estate(0, mix[-1]), x, z, t)
     for a, b_, p, q in ((10, 10, 27, 76), (33, 10, 61, 48), (181, 10, 198, 76), (10, 98, 27, 136), (33, 98, c - 8, 136), (c + 8, 98, 175, 119), (181, 98, 198, 136), (10, 146, 27, 198), (33, 146, c - 22, 198), (c + 22, 164, 143, 198), (146, 146, 175, 169), (181, 146, 198, 198)): 
         for x, z in ((a + 1, b_ + 1), (a + 1, b_ + 32)):
@@ -402,6 +404,7 @@ def metropolis(inner, W, look, seed, realm, gate_z=141, wall=12):
         temple(s, m, hi, 4, 6, st, realm); s.land(hi - 11, hi - 11, hi + 11, hi + 11, pave, use=True); arena(s, hi, 0, hi, 8, st); pond(s, hi - 11, lo + 1, hi + 11, k - 1, st); temple(s, m, m, 4, 6, st, realm)
     for v, f in ((c + 7, "west"), (c - 7, "east")):
         for z1, z2 in ((14, a - 8), (b + 8, far - 14)): row(s, v, z1, z2, f, mix, .8)
+    deep = min(31, rings[-1] - 10); s.place(manor(deep - 1, st, second=True), rings[-1] - deep, gz + 12, 3)       # the family that hates the one inside
     edges = [(10, rings[-1] - 1)] + ([(rings[1] + 5, rings[0] - 1)] if R > 80 else [])
     for u, v in edges:                                              # quarters on all four sides
         for z1, z2 in ((u, v), (far - v, far - u)):
@@ -685,7 +688,10 @@ GIANTS = {"imperial_capital": ((lambda: metropolis(city(seed=61), 305, "plain", 
 ALL = {**PLACES, **ABOVE, **{n: v[0] for n, v in GIANTS.items()}}
 
 def make(name):
-    Build.made = 0; return ALL[name][0]().save(name)
+    Build.made = 0
+    if name.startswith("hidden_"): import hidden; return hidden.PLANS[name]().save(name)
+    return ALL[name][0]().save(name)
+def hidden_names(): return ["hidden_" + n for n in ("garden", "swords", "moon", "star")]
 
 def data(salt):
     def structure(n, floating, grid=None):
@@ -706,8 +712,8 @@ def data(salt):
 
 def run(only=()):
     """Builds only what has changed since the last time."""
-    here = os.path.dirname(os.path.abspath(__file__)); key = hashlib.sha1(b"".join(open(os.path.join(here, f), "rb").read() for f in ("sites.py", "murim.py", "estates.py", "build.py", "structures.py", "interiors.py"))).hexdigest(); stamp = "build/sites.txt"
-    names = list(only) or [*ALL]
+    here = os.path.dirname(os.path.abspath(__file__)); key = hashlib.sha1(b"".join(open(os.path.join(here, f), "rb").read() for f in ("sites.py", "murim.py", "estates.py", "build.py", "structures.py", "interiors.py", "hidden.py"))).hexdigest(); stamp = "build/sites.txt"
+    names = list(only) or [*ALL, *hidden_names()]
     if not only and os.path.exists(stamp) and open(stamp).read() == key and all(os.path.exists(D + f"site/{n}.bin") for n in names): return
     with ProcessPoolExecutor(min(8, len(names))) as pool:
         for line in pool.map(make, names): print(line)

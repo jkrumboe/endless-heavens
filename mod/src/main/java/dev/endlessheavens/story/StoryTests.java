@@ -2,6 +2,9 @@ package dev.endlessheavens.story;
 
 import com.mojang.authlib.GameProfile;
 import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.clan.Clan;
+import dev.endlessheavens.clan.ClanLife.Mood;
+import dev.endlessheavens.clan.ClanLogic;
 import dev.endlessheavens.cultivation.Birth;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
@@ -13,8 +16,10 @@ import dev.endlessheavens.sect.Dialogue;
 import dev.endlessheavens.story.Saga.Power;
 import dev.endlessheavens.story.Saga.Spot;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -81,6 +86,7 @@ public class StoryTests {
             h.assertTrue(texts.has(s.key("who")), "nobody says " + s.id);
             h.assertTrue(s.variant != null || texts.has(s.key("text")), "no text for " + s.id);
             for (String c : s.choiceIds()) h.assertTrue(texts.has(s.key("opt." + c)), "no answer " + s.id + "." + c);
+            for (String c : s.choiceIds()) h.assertTrue(!texts.getOrDefault(s.key("opt." + c)).contains("%"), "a gap in the answer " + s.id + "." + c);
             for (String r : s.resultIds()) h.assertTrue(texts.has(s.key(r)), "no result " + s.id + "." + r);
             h.assertTrue(s.choices.size() <= 6, s.id + " has too many answers");
         }
@@ -93,7 +99,7 @@ public class StoryTests {
         ServerPlayer p = player(h);
         for (Scene s : Scenes.all()) for (boolean here : new boolean[] {true, false}) for (String r : s.resultIds()) {
             Saga saga = fresh(p, 0);
-            Act a = new Act(p, s, town(p, here));
+            Act a = new Act(p, s, town(p, here), s.clan == null ? null : dev.endlessheavens.clan.Clan.YE);
             StoryLogic.resolve(a, r);
             h.assertTrue(saga.isDone(s.id) || r.equals("lose") && s.id.equals("regent"), s.id + "." + r + " leaves no trace");
             h.assertTrue(!saga.log.isEmpty(), s.id + "." + r + " is not in the chronicle");
@@ -267,4 +273,65 @@ public class StoryTests {
     }
 
     private StoryTests() {}
+
+    /** Hundreds of quarrels with random answers. Friendship, peace and enmity must all be possible, and nothing may lead nowhere. */
+    @GameTest(template = ARENA, timeoutTicks = 1200)
+    public static void quarrelsFindAnEnd(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        var texts = Language.getInstance();
+        RandomSource r = RandomSource.create(11);
+        Map<Mood, Integer> ends = new HashMap<>();
+        Set<String> seen = new HashSet<>();
+        for (int life = 0; life < 300; life++) {
+            p.setData(EndlessHeavens.CULTIVATION, new Cultivation());
+            Cultivation c = CultivationLogic.get(p);
+            c.birth = "";
+            c.set(Realm.GOLDEN_CORE, 0);
+            c.setInsight(r.nextInt(120));
+            Clan clan = Clan.byIndex(life);
+            Spot here = town(p, true);
+            Scene scene = Scenes.get("heir_meet");
+            for (int step = 0; step < 60 && scene != null; step++) {
+                Saga s = c.saga;
+                s.fight = null;
+                s.tasks.clear();
+                s.coming.clear();
+                p.getInventory().clearContent();
+                p.setHealth(p.getMaxHealth());
+                if (r.nextBoolean()) dev.endlessheavens.item.Purse.give(p, 80);
+                if (r.nextInt(3) == 0) for (var pill : new dev.endlessheavens.craft.Pill[] {dev.endlessheavens.craft.Pill.HEALING, dev.endlessheavens.craft.Pill.CLEAR_MIND}) p.getInventory().add(pill.stack(dev.endlessheavens.craft.Quality.FINE, 1));
+                seen.add(scene.id);
+                Act a = new Act(p, scene, here, clan);
+                h.assertTrue(!StoryLogic.affair(scene.key("text"), p.getDisplayName(), here.displayName(), clan).getString().contains("%"), scene.id + " has a gap");
+                String result;
+                if (scene.choices.isEmpty()) result = r.nextBoolean() ? "win" : "lose";
+                else {
+                    List<Scene.Choice> open = scene.choices.stream().filter(o -> o.shown().test(a) && o.needs().stream().allMatch(n -> n.met().test(a))).toList();
+                    h.assertTrue(!open.isEmpty(), scene.id + " leaves no choice");
+                    result = open.get(r.nextInt(open.size())).id();
+                }
+                StoryLogic.resolve(a, result);
+                if (s.fight != null) {
+                    h.assertTrue(s.fight.clan == clan || s.fight.clan == clan.rival(), "a stranger fights");
+                    String then = r.nextBoolean() ? s.fight.win : s.fight.lose;
+                    for (UUID id : s.fight.foes) if (p.serverLevel().getEntity(id) != null) p.serverLevel().getEntity(id).discard();
+                    s.fight = null;
+                    StoryLogic.resolve(new Act(p, scene, here, clan), then);
+                }
+                Saga.Coming next = s.coming.stream().filter(x -> x.clan() == clan).findFirst().orElse(null);
+                scene = next == null ? null : Scenes.get(next.scene());
+                // What nobody has asked for comes again by itself
+                if (scene == null && ClanLogic.bond(p, clan).mood == Mood.RIVAL) scene = Scenes.get("heir_rematch");
+            }
+            ends.merge(ClanLogic.bond(p, clan).mood, 1, Integer::sum);
+        }
+        EndlessHeavens.LOGGER.info("300 quarrels end like this: {}", ends);
+        for (Mood m : new Mood[] {Mood.FRIEND, Mood.PEACE, Mood.ENEMY}) h.assertTrue(ends.getOrDefault(m, 0) >= 8, m + " is out of reach: " + ends);
+        h.assertTrue(ends.getOrDefault(Mood.RIVAL, 0) < 60 && !ends.containsKey(Mood.UNKNOWN), "quarrels without an end: " + ends);
+        for (String id : List.of("heir_meet", "heir_gloat", "heir_rematch", "heir_guards", "heir_father", "heir_pill", "heir_mercy", "heir_tea")) h.assertTrue(seen.contains(id), "never seen: " + id);
+        h.assertTrue(texts.has("saga.endlessheavens.realm_rival.text.friend"), "a friend says nothing");
+        clear(p);
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
 }

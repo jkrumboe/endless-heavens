@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/heir_beaten",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:tea_table"
+    },
+    "title": {
+      "translate": "path.endlessheavens.heir_friend"
+    },
+    "description": {
+      "translate": "path.endlessheavens.heir_friend.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

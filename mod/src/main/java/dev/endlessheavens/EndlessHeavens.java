@@ -99,6 +99,14 @@ public class EndlessHeavens {
             ENTITIES.register("sky_lantern", () -> EntityType.Builder.<dev.endlessheavens.city.SkyLantern>of(dev.endlessheavens.city.SkyLantern::new, MobCategory.MISC)
                     .sized(0.6F, 0.9F).noSave().clientTrackingRange(12).updateInterval(10).build("sky_lantern"));
 
+    /** People of the great families. */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.endlessheavens.clan.ClanMember>> CLAN_MEMBER =
+            ENTITIES.register("clan_member", () -> EntityType.Builder.of(dev.endlessheavens.clan.ClanMember::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).build("clan_member"));
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.endlessheavens.hidden.RealmGate>> REALM_GATE =
+            ENTITIES.register("realm_gate", () -> EntityType.Builder.<dev.endlessheavens.hidden.RealmGate>of(dev.endlessheavens.hidden.RealmGate::new, MobCategory.MISC)
+                    .sized(3.4F, 4.4F).fireImmune().clientTrackingRange(16).updateInterval(20).build("realm_gate"));
+
     private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
     private static final DeferredRegister<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<?>> PLACEMENTS = DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, MODID);
@@ -181,6 +189,7 @@ public class EndlessHeavens {
         event.put(MERCHANT.get(), Merchant.createAttributes().build());
         event.put(CITIZEN.get(), Citizen.createAttributes().build());
         event.put(DISCIPLE.get(), Disciple.createAttributes().build());
+        event.put(CLAN_MEMBER.get(), SectMember.createAttributes().build());
         event.put(SECT_MEMBER.get(), SectMember.createAttributes().build());
         BEASTS.values().forEach(type -> event.put(type.get(), SpiritBeast.createAttributes().build()));
     }

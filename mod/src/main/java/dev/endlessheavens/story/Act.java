@@ -1,6 +1,12 @@
 package dev.endlessheavens.story;
 
 import dev.endlessheavens.city.CityLogic;
+import dev.endlessheavens.clan.Clan;
+import dev.endlessheavens.clan.ClanLife.Bond;
+import dev.endlessheavens.clan.ClanLife.Mood;
+import dev.endlessheavens.clan.ClanLogic;
+import dev.endlessheavens.clan.ClanMember;
+import dev.endlessheavens.clan.ClanSeat;
 import dev.endlessheavens.craft.Cost;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
@@ -12,6 +18,7 @@ import dev.endlessheavens.world.SpiritWorld;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -25,14 +32,18 @@ final class Act {
     final Saga saga;
     final Scene scene;
     final Spot spot;
+    /** The family this is about, or null. */
+    @Nullable final Clan clan;
     /** Another result takes the place of this one. */
     @Nullable String instead;
 
-    Act(ServerPlayer p, Scene scene, Spot spot) {
+    Act(ServerPlayer p, Scene scene, Spot spot) { this(p, scene, spot, scene.clan == null ? null : scene.clan.apply(p, spot)); }
+    Act(ServerPlayer p, Scene scene, Spot spot, @Nullable Clan clan) {
         this.p = p;
         this.saga = CultivationLogic.get(p).saga;
         this.scene = scene;
         this.spot = spot;
+        this.clan = clan;
     }
 
     // --- Asking ---
@@ -88,7 +99,7 @@ final class Act {
 
     void later(String scene, double days) { later(scene, "", days); }
     /** One result of a scene, after some days. */
-    void later(String scene, String result, double days) { saga.coming.add(new Saga.Coming(scene, result, StoryLogic.now(p) + (long) (days * DAY), spot)); }
+    void later(String scene, String result, double days) { saga.coming.add(new Saga.Coming(scene, result, StoryLogic.now(p) + (long) (days * DAY), spot, clan)); }
     /** A result of this scene. */
     void strikes(double days) { later(scene.id, "strike", days); }
 
@@ -110,10 +121,31 @@ final class Act {
 
     /** Against one opponent who gives up before it is too late, and lets the player do the same. */
     void duel(String look, int stronger, String win, String lose) { duel(look, stronger, 1, win, lose, true); }
-    void duel(String look, int stronger, float health, String win, String lose, boolean yields) { StoryLogic.duel(this, look, stronger, health, win, lose, yields); }
+    void duel(String look, int stronger, float health, String win, String lose, boolean yields) { StoryLogic.duel(this, look, scene.look.equals(look) ? scene.speaker() : Component.translatable(scene.key("foe")), stronger, health, win, lose, yields); }
+    /** Against somebody of a great family. The heir is never weaker than the player. */
+    void clash(Clan who, ClanMember.Role role, int stronger, float health, String win, String lose) {
+        if (role == ClanMember.Role.HEIR) stronger = ClanLogic.heirRealm(p, who, stronger).ordinal() - realm();
+        StoryLogic.duel(this, ClanMember.skin(who, role, 0), ClanMember.title(who, role), stronger, health, win, lose, true);
+        if (p.serverLevel().getEntity(saga.fight.foes.getFirst()) instanceof net.minecraft.world.entity.Mob foe) foe.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, who.arms(role));
+    }
     /** Several waves come for the city. Strength 1 is what happens if nobody prepared. */
     void assault(Task.Kind who, int waves, float strength, String win, String lose) { StoryLogic.assault(this, who, waves, strength, win, lose); }
     boolean isHere() { return spot.contains(p.blockPosition(), p.level().dimension().location().toString(), 24); }
+
+    // --- The great families ---
+
+    Bond bond() { return ClanLogic.bond(p, clan); }
+    Mood mood() { return clan == null ? Mood.UNKNOWN : bond().mood; }
+    void mood(Mood mood) { bond().mood = mood; }
+    /** Shows the way to the manor, if there is one here. */
+    void guide() {
+        ClanSeat seat = ClanSeat.near(p.serverLevel(), p.blockPosition(), 260, clan);
+        if (seat != null) SectLogic.track(p, seat.getBlockPos(), "clan.endlessheavens.manor." + clan.id());
+    }
+    void respect(int amount) { bond().respect += amount; }
+    void face(int amount) { ClanLogic.addFace(p, clan, amount); }
+    /** What the family thinks that hates this one. */
+    void feud(int amount) { ClanLogic.addFace(p, clan.rival(), amount); }
 
     // --- What a city remembers ---
 

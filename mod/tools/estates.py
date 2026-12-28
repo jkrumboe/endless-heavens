@@ -40,3 +40,74 @@ def board(s, x, z, facing="south", reach=9):
             for i in (-1, 0, 1): s.set(a + (i if dx == 0 else 0), y, b + (i if dz == 0 else 0), E + "carved_flagstones")
             s.set(a, y + 1, b, E + "notice_board", facing=facing); s.used[b, a] = True; return
     raise ValueError(f"no room for a notice board near {x}, {z}")
+
+# --- Seats of the great families ----------------------------------------------------------------
+# Signs and banners are those of House Shen here. In the world the altar gives them the colours of whoever lives there (clan/ClanSeat.java).
+def _banner(b, x, y, z, facing="south"):
+    for k, top in ((0, "true"), (-1, "false")): b.set(x, y + k, z, E + "clan_banner", facing=facing, clan="0", top=top)
+
+def _altar(e, x, y, z, size, places, second):
+    """The tablets of the ancestors know the size of the manor and where everybody belongs. x, y, z: where they stand, facing south."""
+    w, d = size; local = lambda a, b_, c: IntArray([x - a, b_ - y, c - z])
+    e.set(x, y, z, E + "ancestor_tablets", {"id": E + "ancestor_tablets", "Second": Byte(1 if second else 0), "Bounds": IntArray([x - (w - 1), x, -y, 26 - y, -z, d - z]), "Places": {k: local(*v) for k, v in places.items()}}, facing="south")
+
+def _front(b, w, d, style):
+    """The gate with its banners and lions outside. The last row belongs to the street."""
+    c = w // 2; b.fill(c - 1, 1, d - 1, c + 1, 5, d - 1, "air"); door_roof(b, c, d - 1, style)
+    b.set(c, 5, d, E + "hall_plaque", facing="south")
+    for k in (-4, 4): _banner(b, c + k, 3, d, "south")
+
+def _seat(sign, high, shrine):
+    """Where the head of the family receives. In a small manor the ancestors listen, in a great one they have a hall of their own."""
+    def f(h, x1, y, z1, x2, z2):
+        m = (x1 + x2) // 2; w = x2 - x1 + 1; k = min(4, w // 2 - 2)
+        h.fill(m - k, y, z1, m + k, y, z1 + 2, E + "carved_marble"); [h.stairs(x, y, z1 + 3, MARBLE + "_stairs", "north") for x in range(m - k, m + k + 1)]
+        interiors.sign(h, m, y + (5 if high > 6 else 4), z1, sign, 2)
+        if not shrine: h.set(m, y + 1, z1 + 1, E + "official_chair", facing="south")
+        for s in (-1, 1):
+            put_ = interiors.put; put_(h, m + s * 2, y + 1, z1 + (0 if shrine else 1), "candle_stand"); put_(h, m + s * 3, y + 1, z1, "vase_stand"); put_(h, m + s * k, y + 1, z1 + 1, "incense_burner")
+            if m + s * (k + 1) in (x1, x2) or w > 11: _banner(h, m + s * (k + 1), y + 3, z1)
+            q = "east" if s < 0 else "west"; x = x1 if s < 0 else x2
+            put_(h, x, y, z1 + 2, "weapon_rack", q); put_(h, x, y, z1 + 3, "curio_shelf", q); put_(h, x, y + 1, z1 + 3, "curio_shelf", q); put_(h, x, y, z2, "bronze_brazier")
+        interiors.reception(h, x1, y, z1 + 4, x2, z2, "jade", None)
+    return f
+
+def _yard(b, x1, z1, x2, z2, c, style, seed):
+    """Where the young ones train: straw men, racks, a stone that is lifted every morning."""
+    for i, x in enumerate((x1 + 1, x1 + 3, x2 - 3, x2 - 1)):
+        z = z1 + 2; b.set(x, 1, z, "dark_oak_fence"); b.set(x, 2, z, "hay_block", axis="y"); b.set(x, 3, z, "carved_pumpkin", facing="south")
+    for x, q in ((x1, "east"), (x2, "west")): b.set(x, 1, z1 + 5, E + "weapon_rack", facing=q); b.set(x, 1, z1 + 6, E + "war_drum" if q == "east" else E + "bronze_gong", facing=q)
+    for x, z in ((c - 3, z2 - 1), (c + 3, z2 - 1)): lamp_post(b, x, z, style.lamp)
+
+def manor(d, style, second=False):
+    """23 wide. One hall for the living and the dead, a yard, a gate."""
+    w, c = 23, 11; b = Build(w, 34, d + 1, clear=False); b.fill(1, 0, 1, w - 2, 0, d - 2, style.pave); low_wall(b, 0, 0, w - 1, d - 1, 0, style)
+    deep = 7 if d < 26 else 9; h = hall(15, deep, style, 6, upper=(2, 2) if d > 26 else None, furnish=_seat("shen", 6, True), plaque=True, emblem="shen"); b.paste(h, 2, 0, 1); z0 = 1 + h.size[2]
+    _front(b, w, d, style); _yard(b, 3, z0 - 1, w - 4, d - 3, c, style, d)
+    if d > 26:
+        for x in (4, w - 5): b.set(x, 0, d - 6, "grass_block", snowy="false"); blossom(b, x, 0, d - 6)
+    b.set(c, 1, z0 + 3, E + "incense_burner", facing="south")
+    # in the hall: x 5 to 17, the floor is at 1, the platform ends at z 7
+    people = {"PATRIARCH": (c, 3, 6), "STEWARD": (c + 4, 2, 8), "HEIR": (c - 2, 1, z0 + 2), "DISCIPLE0": (c - 2, 1, d - 3), "DISCIPLE1": (c + 2, 1, d - 3), "DISCIPLE2": (4, 1, z0 + 3), **({"DISCIPLE3": (w - 5, 1, z0 + 3)} if d > 26 else {})}
+    _altar(b, c, 3, 4, (w, d + 1), people, second)
+    for x, y, z in people.values(): assert not any(b.blocks.get((x, y + k, z), ("air",))[0] != "air" for k in (0, 1)), (x, y, z, b.blocks.get((x, y, z)), d)
+    return b
+
+def great_manor(style, second=False):
+    """27 wide and 46 deep: a yard, the great hall, and behind it the hall of the ancestors."""
+    w, d, c = 27, 46, 13; b = Build(w, 40, d + 1, clear=False); b.fill(1, 0, 1, w - 2, 0, d - 2, style.pave); low_wall(b, 0, 0, w - 1, d - 1, 0, style, 4)
+    def shrine(h, x1, y, z1, x2, z2):
+        m = (x1 + x2) // 2; h.fill(m - 3, y, z1, m + 3, y, z1 + 1, E + "carved_marble"); interiors.sign(h, m, y + 4, z1, "shen", 2)
+        for s in (-1, 1): h.set(m + s, y + 1, z1, E + "candle_stand", facing="south"); h.set(m + s * 3, y + 1, z1, E + "vase_stand", facing="south"); _banner(h, m + s * 4, y + 3, z1); interiors.put(h, m + s * 2, y, z2 - 1, "jade_cushion"); interiors.put(h, m + s * 5, y, z2, "bronze_brazier")
+        interiors.put(h, m, y, z2 - 1, "jade_cushion")
+    b.paste(hall(13, 6, style, 6, furnish=shrine, plaque=True), 5, 0, 1)                      # z 1 to 11
+    b.paste(hall(19, 11, style, 7, upper=(3, 3), furnish=_seat("shen", 7, False), plaque=True, back=False, emblem="shen"), 2, 0, 15)       # z 15 to 30
+    _front(b, w, d, style); _yard(b, 3, 31, w - 4, d - 3, c, style, 2)
+    for x in (3, w - 4):
+        b.set(x, 0, 13, "grass_block", snowy="false"); blossom(b, x, 0, 13)
+        b.set(x, 0, 40, "grass_block", snowy="false"); blossom(b, x, 0, 40)
+    b.set(c, 1, 13, E + "incense_burner", facing="south"); b.set(c, 1, 35, E + "incense_burner", facing="south"); lions(b, c - 4, c + 4, 0, 32) if False else None
+    people = {"PATRIARCH": (c, 3, 20), "STEWARD": (c + 5, 2, 24), "HEIR": (c - 3, 1, 37), "DISCIPLE0": (c - 2, 1, d - 3), "DISCIPLE1": (c + 2, 1, d - 3), "DISCIPLE2": (5, 1, 36), "DISCIPLE3": (w - 6, 1, 36), "DISCIPLE4": (w - 6, 1, 38), "DISCIPLE5": (c - 2, 1, 13)}
+    _altar(b, c, 3, 5, (w, d + 1), people, second)
+    for x, y, z in people.values(): assert not any(b.blocks.get((x, y + k, z), ("air",))[0] != "air" for k in (0, 1)), (x, y, z, b.blocks.get((x, y, z)))
+    return b

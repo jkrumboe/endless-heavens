@@ -80,10 +80,13 @@ public final class FurnitureBlocks {
         for (TrapBlock.Kind k : TrapBlock.Kind.values()) DecoBlocks.add(k.name().toLowerCase(java.util.Locale.ROOT) + "_trap", () -> new TrapBlock(stone.get().noLootTable(), k));
         PEDESTAL = DecoBlocks.add("treasure_pedestal", () -> new PedestalBlock(metal.get().strength(3F, 1200F).lightLevel(s -> 8)));
 
-        for (String s : new String[] {"azure_cloud", "thousand_shadows", "crimson_moon", "iron_mountain", "hundred_herbs", "nine_heavens", "city", "treasure"})
+        for (String s : new String[] {"azure_cloud", "thousand_shadows", "crimson_moon", "iron_mountain", "hundred_herbs", "nine_heavens", "city", "treasure", "shen", "du", "guan", "ye", "jin", "lu"})
             monument(s + "_emblem", MonumentBlock.Shape.SIGN, s.equals("crimson_moon") || s.equals("nine_heavens") ? 15 : 10);
         monument("floating_crimson_moon", MonumentBlock.Shape.FLOATING, 15);
         for (String s : new String[] {"great_cloud_sword", "great_shadow_fang", "great_moon_saber", "great_dawn_sword", "great_iron_sword"}) monument(s, MonumentBlock.Shape.PLANTED, 9);
+        DecoBlocks.add("clan_banner", () -> new dev.endlessheavens.clan.ClanBanner(Properties.of().mapColor(MapColor.WOOL).strength(0.8F).sound(SoundType.WOOL).noOcclusion().noCollission()));
+        for (dev.endlessheavens.hidden.Trials.Kind k : dev.endlessheavens.hidden.Trials.Kind.values()) DecoBlocks.add("trial_stone_" + k.id(), () -> new dev.endlessheavens.hidden.TrialBlock(stone.get().strength(-1F, 3600000F).noLootTable().lightLevel(s -> 12), k));
+        DecoBlocks.add("realm_heart", () -> new dev.endlessheavens.hidden.TrialBlock(stone.get().strength(-1F, 3600000F).noLootTable().lightLevel(s -> 15), null));
         monument("great_mountain_hammer", MonumentBlock.Shape.STANDING, 9);
     }
 

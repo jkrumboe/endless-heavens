@@ -110,6 +110,8 @@ public class EndlessHeavensClient {
         event.registerBlockEntityRenderer(FurnitureBlocks.BOARD_ENTITY.get(), BoardRenderer::new);
         event.registerBlockEntityRenderer(dev.endlessheavens.block.ModBlocks.ARRAY_ENTITY.get(), ArrayRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.SPACE_CRACK.get(), CrackRenderer::new);
+        event.registerEntityRenderer(EndlessHeavens.REALM_GATE.get(), RealmGateRenderer::new);
+        event.registerEntityRenderer(EndlessHeavens.CLAN_MEMBER.get(), c -> new CultivatorRenderer<>(c, dev.endlessheavens.clan.ClanMember::skin));
         event.registerEntityRenderer(EndlessHeavens.SKY_LANTERN.get(), SkyLanternRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.SAMPAN.get(), Shapes.Boats::new);
         event.registerEntityRenderer(EndlessHeavens.DRAGON_BOAT.get(), Shapes.Boats::new);
@@ -233,6 +235,7 @@ public class EndlessHeavensClient {
             @Override
             public float getCloudHeight() { return 34; }
         });
+        event.register(EndlessHeavens.id("secret_realm"), new HiddenSky());
         // Between the worlds there is no sun, no horizon and no end
         event.register(EndlessHeavens.id("void_rift"), new DimensionSpecialEffects(Float.NaN, false, DimensionSpecialEffects.SkyType.END, true, false) {
             @Override

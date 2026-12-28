@@ -231,5 +231,5 @@ def recipes():
     for n, c in (("great_cloud_sword", "lapis_block"), ("great_shadow_fang", "amethyst_block"), ("great_moon_saber", "redstone_block"), ("great_mountain_hammer", "copper_block"), ("great_dawn_sword", "gold_block"), ("great_iron_sword", "iron_ingot")): r(n, ["III", "ICI", "DID"], I="iron_block", C=c, D="polished_deepslate")
 
 def run():
-    import wonders
-    textures(); seats(); tables(); storage(); decor(); wonders.run(); monuments(); recipes()
+    import clans, wonders
+    SIGN_NAMES.update(clans.NAMES); textures(); seats(); tables(); storage(); decor(); clans.blocks(); wonders.run(); monuments(); recipes()

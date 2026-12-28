@@ -1,0 +1,38 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.5,
+  "downfall": 0,
+  "effects": {
+    "sky_color": 4199456,
+    "fog_color": 8007704,
+    "water_color": 7088668,
+    "water_fog_color": 3544334,
+    "grass_color": 8149568,
+    "foliage_color": 10246712,
+    "ambient_sound": "minecraft:ambient.basalt_deltas.loop",
+    "mood_sound": {
+      "block_search_extent": 8,
+      "offset": 2.0,
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000
+    },
+    "music": {
+      "max_delay": 3000,
+      "min_delay": 400,
+      "replace_current_music": true,
+      "sound": "minecraft:music.nether.basalt_deltas"
+    },
+    "particle": {
+      "options": {
+        "type": "endlessheavens:mote",
+        "color": 16752704,
+        "size": 1.2
+      },
+      "probability": 0.02
+    }
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [],
+  "spawners": {}
+}

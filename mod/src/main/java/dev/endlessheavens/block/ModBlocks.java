@@ -81,6 +81,12 @@ public final class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.endlessheavens.city.HouseEntity>> HOUSE_ENTITY = EndlessHeavens.BLOCK_ENTITIES.register("house_plaque",
             () -> BlockEntityType.Builder.of(dev.endlessheavens.city.HouseEntity::new, HOUSE_PLAQUE.get()).build(null));
 
+    /** The altar of a great family. As long as it stands, somebody comes home. */
+    public static final DeferredBlock<dev.endlessheavens.clan.ClanTablet> CLAN_TABLET = block("ancestor_tablets", () -> new dev.endlessheavens.clan.ClanTablet(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.WOOD).strength(-1F, 3600000F).noLootTable().sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 7).pushReaction(PushReaction.BLOCK)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.endlessheavens.clan.ClanSeat>> CLAN_SEAT = EndlessHeavens.BLOCK_ENTITIES.register("ancestor_tablets",
+            () -> BlockEntityType.Builder.of(dev.endlessheavens.clan.ClanSeat::new, CLAN_TABLET.get()).build(null));
+
     /** Cannot be broken by hand: a sect ends through its own pages. */
     public static final DeferredBlock<SectBannerBlock> SECT_BANNER = block("sect_banner", () -> new SectBannerBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_RED).strength(-1F, 3600000F).noLootTable().sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 9).pushReaction(PushReaction.BLOCK)));

@@ -26,6 +26,10 @@ public final class Config {
             .comment("How often space tears open near cultivators from Qi Transformation on. 2.0 is twice as often, 0 never.")
             .defineInRange("spaceCracks", 1.0, 0.0, 100.0);
 
+    public static final ModConfigSpec.DoubleValue SECRET_REALMS = BUILDER
+            .comment("Days between two secret realms, on average. 0: none will ever open.")
+            .defineInRange("secretRealms", 3.0, 0.0, 1000.0);
+
     public enum BirthMode { CHOOSE, RANDOM, OFF }
     public static final ModConfigSpec.EnumValue<BirthMode> BIRTH = BUILDER
             .comment("How new characters are born. RANDOM: heaven decides, CHOOSE: the player picks a life, OFF: everybody begins at the world's spawn with nothing.")

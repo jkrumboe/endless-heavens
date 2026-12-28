@@ -168,7 +168,7 @@ Each version is playable, and is tested by you before the next one starts.
 | **1.4 Paths and Pastimes** | New alchemy and smithing with ranks and secrets, Go and chess, graded spirit stones, tombs with traps, boats, bells, women among the people | Built, balance needs real play |
 | **1.5 Arrays and Broken Space** | Seals to solve, meridian rituals, breakthrough risk, arrays as a third craft, teleportation, cracks in space, visible quality | Built, balance needs real play |
 | **1.6 City Life** | Jobs and requests from citizens, city reputation, bidding rivals who come after you, property in a city, festivals | Built, balance needs real play |
-| **1.7 Clans and Secret Realms** | Family clans in cities, secret realms that open for a short time, young masters as rivals | |
+| **1.7 Clans and Secret Realms** | Family clans in cities, secret realms that open for a short time, young masters as rivals | Built, balance needs real play |
 | **Later** | Star Sea, Open Heaven, realms 7 and 8 | |
 
 ### Notes for 1.2: spirit roots
@@ -177,7 +177,7 @@ Each version is playable, and is tested by you before the next one starts.
 - **Mixed roots:** two elements that fit each other open a technique of their own.
 - **Mutant roots:** lightning, ice, shadow. Space and time are still to come. The testing stone cracks.
 - **People react:** a sect elder greets a Heaven root and ignores a Waste root, until you beat their best disciple.
-- **Raising a root** is rare and dangerous: marrow cleansing, a lotus from tombs, ruins and the sky dragon (later also secret realms), or an auction that everyone wants to win.
+- **Raising a root** is rare and dangerous: marrow cleansing, a lotus from tombs, ruins, the sky dragon and secret realms, or an auction that everyone wants to win.
 
 ## Who does what
 **Claude:** code, world generation, simple textures, first versions of buildings, automated tests.

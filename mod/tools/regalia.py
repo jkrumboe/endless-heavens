@@ -3,13 +3,15 @@ import math, random
 from PIL import Image, ImageDraw
 from common import A
 from weapons import mul, mix
-import emblems
+import clans, emblems
 K, W, H = 4, 128, 128       # pixels for one unit of the model, size of the sheet in units
 # cloth, second cloth, metal, jewel
 LOOKS = {"azure_cloud": ((44, 98, 172), (232, 240, 250), (222, 182, 90), (120, 214, 250)), "thousand_shadows": ((46, 34, 74), (112, 82, 170), (186, 178, 206), (196, 110, 255)),
          "crimson_moon": ((96, 14, 26), (28, 18, 24), (206, 60, 62), (255, 80, 70)), "iron_mountain": ((62, 68, 82), (152, 104, 56), (214, 158, 82), (255, 160, 60)),
          "hundred_herbs": ((66, 124, 72), (238, 240, 216), (212, 176, 92), (240, 130, 170)), "nine_heavens": ((248, 240, 220), (222, 176, 76), (240, 200, 92), (255, 232, 140)),
          "city": ((168, 34, 34), (238, 190, 78), (240, 196, 84), (110, 220, 170)), "own": ((88, 96, 120), (230, 230, 234), (214, 176, 90), (120, 220, 200))}
+
+LOOKS.update(clans.LOOKS)
 
 def sheet(sign):
     cloth, second, metal, jewel = LOOKS[sign]; img = Image.new("RGBA", (W * K, H * K)); px, r = img.load(), random.Random(3)

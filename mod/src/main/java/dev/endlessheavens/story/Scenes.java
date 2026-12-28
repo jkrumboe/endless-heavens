@@ -1,15 +1,23 @@
 package dev.endlessheavens.story;
 
+import static dev.endlessheavens.clan.ClanMember.Role.DISCIPLE;
+import static dev.endlessheavens.clan.ClanMember.Role.HEIR;
+import static dev.endlessheavens.clan.ClanMember.Role.PATRIARCH;
+import static dev.endlessheavens.clan.ClanMember.Role.STEWARD;
 import static dev.endlessheavens.story.Saga.Power.COURT;
 import static dev.endlessheavens.story.Saga.Power.HOUSE;
 import static dev.endlessheavens.story.Saga.Power.LAW;
 
 import dev.endlessheavens.block.ModBlocks;
+import dev.endlessheavens.clan.Clan;
+import dev.endlessheavens.clan.ClanLife.Mood;
+import dev.endlessheavens.clan.ClanLogic;
 import dev.endlessheavens.craft.Pill;
 import dev.endlessheavens.craft.WeaponItem;
 import dev.endlessheavens.cultivation.Birth;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.cultivation.RootGrade;
+import dev.endlessheavens.hidden.HiddenRealms;
 import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.technique.Technique;
 import java.util.ArrayList;
@@ -19,6 +27,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -87,6 +96,7 @@ public final class Scenes {
         city();
         consequences();
         rivals();
+        heirs();
     }
 
     // --- The main story, first part ---
@@ -421,6 +431,135 @@ public final class Scenes {
                 .result("win", a -> { a.grudge(LAW, 5); a.renown(-4); })
                 .result("lose", a -> { a.grudge(LAW, -45); a.stones(-Math.min(20, dev.endlessheavens.item.Purse.count(a.p))); });
     }
+
+    // --- The heirs of the great families ---
+
+    @Nullable private static Clan local(ServerPlayer p, Saga.Spot spot) { return Clan.of(spot); }
+    /** Somebody who feels that way about the player. If there are several, they take turns. */
+    private static java.util.function.BiFunction<ServerPlayer, Saga.Spot, Clan> who(Mood mood) {
+        return (p, spot) -> {
+            List<Clan> all = ClanLogic.life(p).bonds.entrySet().stream().filter(e -> e.getValue().mood == mood).map(Map.Entry::getKey).toList();
+            return all.isEmpty() ? null : all.get((int) (StoryLogic.now(p) / 12000 % all.size()));
+        };
+    }
+    private static boolean feels(Act a, Mood mood) { return a.clan != null && a.mood() == mood; }
+    /** An heir has one quarrel after the other, but never two at once. */
+    private static boolean quarrels(Act a) { return feels(a, Mood.RIVAL) && !StoryLogic.awaits(a.p, "heir"); }
+
+    private static void won(Act a, int renown) {
+        a.bond().wins++;
+        a.renown(renown);
+        a.cultivation().discover("heir_beaten");
+    }
+    private static void lost(Act a) {
+        a.bond().losses++;
+        a.body(8);
+        a.insight(3);
+    }
+    /** After a victory the family gets involved, sooner or later. */
+    private static void next(Act a) {
+        int wins = a.bond().wins;
+        if (wins >= 3) a.later("heir_pill", 1.5);
+        else if (wins == 2) a.later("heir_father", 1);
+        else a.later(a.chance(0.5) ? "heir_guards" : "heir_rematch", 1.2);
+    }
+
+    /**
+     * One young master or mistress after the other finds the player unbearable. It always begins in the street and usually ends with a pill that nobody should swallow,
+     * and with the question what kind of person the player is.
+     */
+    private static void heirs() {
+        city("clan_invite", "").clan(STEWARD, Scenes::local).weight(9).repeats().when(a -> a.clan != null && a.bond().best == 0 && a.bond().face == 0)
+                .choice("accept", a -> { a.face(8); a.insight(2); a.guide(); })
+                .choice("why", a -> { a.insight(5); a.face(3); a.guide(); })
+                .choice("decline", a -> a.face(-2));
+        city("heir_meet", "").clan(HEIR, Scenes::local).weight(9).repeats().when(a -> feels(a, Mood.UNKNOWN) && !ClanLogic.life(a.p).hasRival())
+                .choice("bow", a -> { a.mood(Mood.PEACE); a.respect(1); a.renown(-2); a.face(3); })
+                .choice("praise", a -> { a.mood(Mood.PEACE); a.respect(2); a.face(4); a.later("heir_tea", 1.5); }, insight(20))
+                .choice("mock", a -> { a.mood(Mood.RIVAL); a.renown(4); a.respect(-1); a.later("heir_guards", 0.8); })
+                .choice("duel", a -> { a.mood(Mood.RIVAL); a.clash(a.clan, HEIR, 0, 1, "win", "lose"); })
+                .result("ignored", a -> { a.mood(Mood.RIVAL); a.later("heir_rematch", 1); })
+                .result("win", a -> { won(a, 8); a.earn(6); next(a); })
+                .result("lose", a -> { lost(a); a.later("heir_gloat", 0.8); });
+        city("heir_gloat", "").clan(HEIR, who(Mood.RIVAL)).called().repeats().when(a -> feels(a, Mood.RIVAL))
+                .choice("swallow", a -> { a.insight(8); a.body(4); a.later("heir_rematch", 1.5); })
+                .choice("laugh", a -> { a.respect(1); a.renown(3); a.later("heir_rematch", 1.5); }, insight(25))
+                .choice("again", a -> a.clash(a.clan, HEIR, 0, 1, "win", "lose"))
+                .result("ignored", a -> { a.renown(-2); a.later("heir_rematch", 1); })
+                .result("win", a -> { won(a, 10); next(a); })
+                .result("lose", a -> { lost(a); a.later("heir_rematch", 2); });
+        city("heir_rematch", "").clan(HEIR, who(Mood.RIVAL)).weight(12).repeats().when(Scenes::quarrels)
+                .choice("stake", a -> { a.stones(-15); a.mark("stake"); a.clash(a.clan, HEIR, 0, 1.15F, "win", "lose"); }, stones(15))
+                .choice("plain", a -> a.clash(a.clan, HEIR, 0, 1.15F, "win", "lose"))
+                .choice("tea", a -> a.bond().respect > 0, a -> { a.respect(1); a.mood(Mood.PEACE); a.insight(6); a.later("heir_tea", 1); })
+                .choice("refuse", a -> { a.renown(-3); a.later("heir_guards", 0.8); })
+                .result("ignored", a -> a.later("heir_guards", 0.8))
+                .result("win", a -> { won(a, 8); if (a.has("stake")) a.stones(40); a.unmark("stake"); next(a); })
+                .result("lose", a -> { lost(a); a.unmark("stake"); a.later("heir_gloat", 1); });
+        city("heir_guards", "").clan(DISCIPLE, who(Mood.RIVAL)).called().repeats().when(a -> feels(a, Mood.RIVAL)).sudden(a -> a.assault(Task.Kind.BANDITS, 1, 0.7F, "win", "lose"))
+                .result("win", a -> { a.renown(5); a.earn(8); a.bond().wins++; next(a); })
+                .result("lose", a -> { a.stones(-10); a.body(6); a.later("heir_gloat", 0.8); });
+        city("heir_father", "").clan(PATRIARCH, who(Mood.RIVAL)).called().repeats().when(a -> feels(a, Mood.RIVAL))
+                .choice("truth", a -> { a.face(10); a.respect(1); a.later("heir_pill", 2); }, insight(35))
+                .choice("sorry", a -> { a.stones(-20); a.face(5); a.mood(Mood.PEACE); a.renown(-2); }, stones(20))
+                .choice("test", a -> a.clash(a.clan, PATRIARCH, 1, 0.8F, "win", "lose"))
+                .choice("insult", a -> { a.face(-20); a.renown(4); a.later("heir_pill", 1); })
+                .result("ignored", a -> { a.face(-10); a.later("heir_pill", 1); })
+                .result("win", a -> { a.face(15); a.renown(15); a.insight(15); a.later("heir_pill", 2); })
+                .result("lose", a -> { a.face(8); a.body(12); a.insight(8); a.later("heir_pill", 2); });
+        city("heir_pill", "").clan(HEIR, who(Mood.RIVAL)).called().repeats().when(a -> feels(a, Mood.RIVAL))
+                .choice("fight", a -> a.clash(a.clan, HEIR, 1, 1, "win", "lose"))
+                .choice("needle", a -> { a.mood(Mood.FRIEND); a.respect(3); a.face(25); a.renown(6); friend(a); }, pill(Pill.CLEAR_MIND, 1))
+                .choice("talk", a -> a.bond().respect >= 1, a -> { a.mood(Mood.FRIEND); a.respect(2); a.face(15); a.insight(12); friend(a); }, insight(50))
+                .choice("run", a -> { a.renown(-6); a.later("heir_gloat", 1); })
+                .result("ignored", a -> { a.renown(-4); a.later("heir_gloat", 1); })
+                .result("win", a -> { won(a, 12); a.earn(12); a.later("heir_mercy", 0.02); })
+                .result("lose", a -> { lost(a); a.later("heir_gloat", 1); });
+        city("heir_mercy", "").clan(HEIR, who(Mood.RIVAL)).called().repeats().when(a -> feels(a, Mood.RIVAL))
+                .choice("heal", a -> { a.mood(Mood.FRIEND); a.respect(3); a.face(20); a.renown(6); friend(a); }, pill(Pill.HEALING, 1))
+                .choice("hand", a -> { a.mood(Mood.PEACE); a.respect(2); a.face(8); a.renown(4); a.later("heir_tea", 2); })
+                .choice("ransom", a -> { a.mood(Mood.PEACE); a.earn(35); a.face(-10); })
+                .choice("shame", a -> { a.mood(Mood.ENEMY); a.renown(5); a.face(-30); a.feud(10); a.insight(3); })
+                .result("ignored", a -> { a.mood(Mood.PEACE); a.face(-3); });
+        city("heir_tea", "").clan(HEIR, who(Mood.PEACE)).called().repeats().when(a -> feels(a, Mood.PEACE))
+                .choice("drink", a -> { a.respect(1); a.face(6); a.p.heal(20); a.insight(6); if (a.bond().respect >= 3) { a.mood(Mood.FRIEND); friend(a); } else a.later("heir_tea", 3); })
+                .choice("spar", a -> a.clash(a.clan, HEIR, 0, 1, "win", "lose"))
+                .choice("decline", a -> a.respect(-1))
+                .result("win", a -> { won(a, 5); a.respect(2); a.mood(Mood.FRIEND); a.face(6); friend(a); })
+                .result("lose", a -> { lost(a); a.respect(2); a.mood(Mood.FRIEND); a.face(8); friend(a); });
+        city("heir_friend", "").clan(HEIR, who(Mood.FRIEND)).weight(4).repeats().when(a -> feels(a, Mood.FRIEND))
+                .choice("train", a -> { a.body(12); a.progress(12); java.util.Arrays.stream(dev.endlessheavens.technique.Technique.values()).filter(t -> a.cultivation().knows(t)).filter(t -> a.cultivation().mastery(t) > 0).findFirst().ifPresent(t -> a.cultivation().addMastery(t, 12)); })
+                .choice("gift", a -> { a.give(a.chance(0.5) ? pills(Pill.HEAVEN_WARD, 1) : pills(Pill.SPIRIT_ASCENT, 1)); a.earn(5); })
+                .choice("help", a -> { a.stones(-12); a.face(10); a.renown(3); }, stones(12))
+                .result("ignored", a -> a.respect(-1));
+        city("heir_enemy", "").clan(DISCIPLE, who(Mood.ENEMY)).weight(5).repeats().when(a -> feels(a, Mood.ENEMY)).sudden(a -> a.assault(Task.Kind.BANDITS, 2, 0.7F, "win", "lose"))
+                .result("win", a -> { a.renown(6); a.earn(14); a.insight(4); })
+                .result("lose", a -> { a.stones(-20); a.body(6); });
+        city("clan_feud", "").clan(DISCIPLE, Scenes::local).weight(4).repeats().when(a -> a.clan != null && a.bond().tier() >= 0)
+                .choice("side", a -> a.clash(a.clan.rival(), DISCIPLE, 0, 1.2F, "win", "lose"))
+                .choice("other", a -> { a.feud(10); a.face(-10); a.insight(3); })
+                .choice("mediate", a -> { a.face(5); a.feud(5); a.renown(8); a.insight(8); }, insight(40))
+                .choice("walk", a -> a.renown(-2))
+                .result("win", a -> { a.face(12); a.feud(-10); a.renown(4); a.earn(8); })
+                .result("lose", a -> { a.face(6); a.feud(-4); a.body(8); });
+        city("clan_spar", "").clan(DISCIPLE, Scenes::local).called().repeats()
+                .choice("friendly", a -> a.clash(a.clan, DISCIPLE, 0, 0.8F, "win", "lose"))
+                .choice("best", a -> a.clash(a.clan, HEIR, 0, 1.1F, "win_best", "lose_best"))
+                .choice("later", a -> { })
+                .result("win", a -> { a.face(6); a.body(5); })
+                .result("lose", a -> { a.face(2); a.body(8); })
+                .result("win_best", a -> { a.face(12); a.renown(4); a.body(8); a.respect(1); })
+                .result("lose_best", a -> { a.face(4); a.body(12); a.insight(4); });
+        // In a secret realm, see HiddenRealms
+        city("realm_rival", "").clan(HEIR, Scenes::local).called().repeats().variant(a -> a.mood() == Mood.FRIEND ? "friend" : "")
+                .choice("share", a -> a.mood() == Mood.FRIEND, a -> { HiddenRealms.rivalKey(a.p); a.respect(1); })
+                .choice("fight", a -> a.mood() != Mood.FRIEND, a -> a.clash(a.clan, HEIR, 0, 1, "win", "lose"))
+                .choice("trade", a -> a.mood() != Mood.FRIEND, a -> { a.stones(-25); HiddenRealms.rivalKey(a.p); a.respect(1); }, stones(25))
+                .choice("part", a -> { a.insight(3); })
+                .result("win", a -> { won(a, 6); HiddenRealms.rivalKey(a.p); if (a.mood() == Mood.UNKNOWN && !ClanLogic.life(a.p).hasRival()) { a.mood(Mood.RIVAL); a.later("heir_rematch", 2); } })
+                .result("lose", a -> { lost(a); a.stones(-10); });
+    }
+    private static void friend(Act a) { a.cultivation().discover("heir_friend"); }
 
     private static boolean hunted(Act a) { return a.grudge(HOUSE) >= 45 || a.grudge(COURT) >= 40; }
     private static void calmDown(Act a, int by) { a.grudge(a.grudge(HOUSE) >= 45 ? HOUSE : COURT, -by); }

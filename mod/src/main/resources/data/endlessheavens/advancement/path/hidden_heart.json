@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/hidden_entered",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:realm_heart"
+    },
+    "title": {
+      "translate": "path.endlessheavens.hidden_heart"
+    },
+    "description": {
+      "translate": "path.endlessheavens.hidden_heart.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

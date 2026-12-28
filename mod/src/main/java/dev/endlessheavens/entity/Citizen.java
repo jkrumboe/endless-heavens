@@ -385,6 +385,7 @@ public class Citizen extends CultivatorMob {
         Page page = Page.of("citizen.ask");
         if (here != null) page.option("option.ask_history", q -> history(here, 0));
         if (CityLogic.here(p) != dev.endlessheavens.story.Saga.Spot.NOWHERE) page.option("option.ask_festival", q -> CityLogic.nextFestival(q, CityLogic.here(q)).leave());
+        if (CityLogic.here(p).radius() >= 50) page.option("option.ask_clans", q -> dev.endlessheavens.clan.ClanLogic.gossip(q, CityLogic.here(q)));
         page.option("option.ask_sect", q -> {
             Sect[] sects = Sect.values();
             int first = random.nextInt(sects.length);

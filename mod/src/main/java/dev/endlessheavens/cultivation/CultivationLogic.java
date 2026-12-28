@@ -140,7 +140,7 @@ public final class CultivationLogic {
             if (c.discover("biome/" + key.location())) {
                 addInsight(player, 5);
                 player.displayClientMessage(Component.translatable("message.endlessheavens.discovery"), true);
-                if (key.location().getNamespace().equals(EndlessHeavens.MODID)) title(player, Component.translatable(key.location().toLanguageKey("biome")), "new_region");
+                if (key.location().getNamespace().equals(EndlessHeavens.MODID) && !dev.endlessheavens.hidden.HiddenRealms.is(player.level())) title(player, Component.translatable(key.location().toLanguageKey("biome")), "new_region");
             }
         });
     }

@@ -121,6 +121,13 @@ def milestones(add):
         ("festival", "city_job", M + "sky_lantern", "task", ("Too Much Soup", "Win a prize at a festival"), ("Zu viel Suppe", "Gewinne einen Preis auf einem Fest"), None),
         ("own_house", "city_job", M + "house_plaque", "goal", ("A Gate to Shut", "Buy a house in a city"), ("Ein Tor zum Zumachen", "Kaufe ein Haus in einer Stadt"), None),
         ("honoured", "own_house", M + "notice_board", "challenge", ("Carved into the Gate", "Become an honorary citizen"), ("Ins Tor gemeißelt", "Erlange die Ehrenbürgerschaft"), None),
+        ("clan_friend", "city_job", M + "shen_emblem", "task", ("A Bowl Is Set for You", "Become a friend of a great family"), ("Ein Platz am Tisch", "Befreunde dich mit einem der großen Häuser"), None),
+        ("clan_kin", "clan_friend", M + "ancestor_tablets", "challenge", ("Written into the Book", "Be counted among the kin of a great family"), ("Im Familienbuch", "Werde in einem der großen Häuser zur Familie gezählt"), None),
+        ("heir_beaten", "city_job", M + "clan_banner", "task", ("Do You Know Who My Father Is?", "Defeat the heir of a great family"), ("Weißt du, wer mein Vater ist?", "Besiege jemanden, der ein großes Haus erben wird"), None),
+        ("heir_friend", "heir_beaten", M + "tea_table", "goal", ("This Is Not an Apology", "Turn a rival into a friend"), ("Das ist keine Entschuldigung", "Mach aus einem Streit eine Freundschaft"), None),
+        ("hidden_entered", "qi_awakening", M + "trial_stone_heart", "task", ("Not Your Sky", "Enter a secret realm"), ("Nicht dein Himmel", "Betritt ein geheimes Reich"), None),
+        ("hidden_heart", "hidden_entered", M + "realm_heart", "goal", ("Only One Thing", "Take a treasure from the heart of a secret realm"), ("Nur eines", "Nimm einen Schatz aus dem Herzen eines geheimen Reiches"), None),
+        ("hidden_all", "hidden_heart", M + "star_marrow", "challenge", ("Four Other Skies", "Open the hearts of all four secret realms"), ("Vier andere Himmel", "Öffne die Herzen aller vier geheimen Reiche"), None),
         ("rift", "qi_transformation", M + "void_shard", "challenge", ("Between the Worlds", "Find your way out of broken space"), ("Zwischen den Welten", "Finde den Weg aus dem zerbrochenen Raum"), None),
         ("manual", "first_breath", M + "cultivation_manual", "task", ("A Better Path", "Find a cultivation manual"), ("Ein besserer Weg", "Finde eine Kultivierungsschrift"), have(M + "cultivation_manual")),
     ]

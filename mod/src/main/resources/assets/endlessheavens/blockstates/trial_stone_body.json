@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/trial_stone_body"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/trial_stone_body",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/trial_stone_body",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/trial_stone_body",
+      "y": 270
+    }
+  }
+}

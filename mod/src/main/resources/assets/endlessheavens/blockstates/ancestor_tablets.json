@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/ancestor_tablets"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/ancestor_tablets",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/ancestor_tablets",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/ancestor_tablets",
+      "y": 270
+    }
+  }
+}

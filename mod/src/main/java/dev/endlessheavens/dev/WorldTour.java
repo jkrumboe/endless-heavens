@@ -103,6 +103,44 @@ final class WorldTour {
         step(5, () -> shot(mc, "p_" + place + "_portal"));
     }
 
+    /** The seats of the families: the gate, the yard, the hall, and whoever lives there. */
+    private static void manors(Minecraft mc, String place) {
+        java.util.List<dev.endlessheavens.clan.ClanSeat> seats = new java.util.ArrayList<>();
+        for (int i = 0; i < (place.endsWith("capital") ? 2 : 1); i++) {
+            int n = i;
+            step(130, () -> server(mc, p -> {
+                if (n == 0) for (var chunk : net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(target), 13).toList())
+                    for (var e : p.serverLevel().getChunk(chunk.x, chunk.z).getBlockEntities().values()) if (e instanceof dev.endlessheavens.clan.ClanSeat c) seats.add(c);
+                if (n == 0) EndlessHeavens.LOGGER.info("SHOTRUN {}manors in {}: {}", seats.isEmpty() ? "PROBLEM: " : "", place, seats.stream().map(s -> s.getBlockPos().toShortString()).toList());
+                if (seats.size() <= n) return;
+                p.setGameMode(GameType.CREATIVE);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                look(p, seats.get(n).at(0, 2, 5).getCenter(), seats.get(n).getBlockPos().getCenter());
+            }));
+            step(5, () -> server(mc, p -> {
+                if (seats.size() <= n) return;
+                p.setGameMode(GameType.SPECTATOR);
+                var seat = seats.get(n);
+                int[] b = seat.bounds();
+                var home = p.serverLevel().getEntitiesOfClass(dev.endlessheavens.clan.ClanMember.class, net.minecraft.world.phys.AABB.encapsulatingFullBlocks(seat.at(b[0], b[2], b[4]), seat.at(b[1], b[3], b[5])));
+                EndlessHeavens.LOGGER.info("SHOTRUN manor of {} in {}: {} people {}", seat.clan(), place, home.size(), home.stream().map(m -> m.role() + "@" + m.blockPosition().toShortString()).toList());
+            }));
+            int[][] views = {{0, 5, 999, 0, 4, 0}, {-998, 17, 998, 0, 0, 5}, {0, 2, 7, 0, 1, 0}, {3, 2, 3, -5, 1, 12}};
+            for (int v = 0; v < views.length; v++) {
+                int[] w = views[v];
+                int m = v;
+                step(20, () -> server(mc, p -> {
+                    if (seats.size() <= n) return;
+                    var seat = seats.get(n);
+                    int[] b = seat.bounds();
+                    look(p, seat.at(w[0] == -998 ? b[0] + 3 : w[0], w[1], w[2] == 999 ? b[5] + 12 : w[2] == 998 ? b[5] + 4 : w[2] == 997 ? b[5] - 6 : w[2]).getCenter(), seat.at(w[3], w[4], w[5]).getCenter());
+                }));
+                step(5, () -> { if (seats.size() > n) shot(mc, "p_" + place + "_manor" + n + m); });
+            }
+        }
+    }
+
     private static BlockPos gate = BlockPos.ZERO;
 
     /** From here to a city where nobody has been, with the people that stand on the array. */
@@ -310,6 +348,7 @@ final class WorldTour {
                         .ifPresent(m -> look(p, m.getEyePosition().add(4, 2, 9), m.getEyePosition()))));
                 step(5, () -> shot(mc, "p_" + place + "_yard"));
             }
+            if (place.matches("town.*|.*city.*|.*capital.*")) manors(mc, place);
             if (place.matches("town.*|sky_market.*|.*city.*|.*capital.*|azure_cloud|crimson_moon|iron_mountain|nine_heavens")) portal(mc, place);
             if (place.matches("town|great_city|sky_city")) journey(mc, place);
         }

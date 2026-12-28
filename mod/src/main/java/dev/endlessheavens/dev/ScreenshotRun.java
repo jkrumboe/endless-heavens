@@ -79,6 +79,9 @@ public class ScreenshotRun {
             else if (System.getProperty("endlessheavens.only", "").equals("craft")) CraftRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("rituals")) RitualRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").contains("homes")) WorldTour.plan(mc);
+            else if (System.getProperty("endlessheavens.only", "").equals("clans")) ClanRun.plan(mc);
+            else if (System.getProperty("endlessheavens.only", "").equals("hidden")) ClanRun.realms(mc);
+            else if (System.getProperty("endlessheavens.only", "").equals("skies")) ClanRun.skies(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("citylife")) CityRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").startsWith("arrays")) ArrayRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("wonders")) WonderRun.plan(mc);

@@ -51,13 +51,18 @@ class RankLayer<T extends CultivatorMob> extends RenderLayer<T, PlayerModel<T>> 
                 case ELDER -> Rank.ELDER;
                 case MASTER -> Rank.MASTER;
             };
+            case dev.endlessheavens.clan.ClanMember c -> switch (c.role()) {
+                case PATRIARCH -> Rank.MASTER;
+                case HEIR -> Rank.ELDER;
+                default -> Rank.DISCIPLE;
+            };
             case Disciple d -> Rank.DISCIPLE;
             case Citizen c when c.getKind() == Citizen.Kind.LORD -> Rank.LORD;
             default -> Rank.NONE;
         };
     }
 
-    private static String sign(CultivatorMob m) { return m instanceof SectMember s ? s.getSect().getSerializedName() : m instanceof Disciple ? "own" : "city"; }
+    private static String sign(CultivatorMob m) { return m instanceof dev.endlessheavens.clan.ClanMember c ? c.clan().id() : m instanceof SectMember s ? s.getSect().getSerializedName() : m instanceof Disciple ? "own" : "city"; }
 
     static LayerDefinition create() {
         MeshDefinition mesh = new MeshDefinition();

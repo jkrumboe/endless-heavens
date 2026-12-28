@@ -35,6 +35,7 @@ public final class Milestones {
         ALL.put("festival", c -> c.hasDiscovered("festival"));
         ALL.put("own_house", c -> c.hasDiscovered("own_house"));
         ALL.put("honoured", c -> c.hasDiscovered("honoured"));
+        for (String s : new String[] {"clan_friend", "clan_kin", "heir_beaten", "heir_friend", dev.endlessheavens.hidden.HiddenRealms.ENTERED, dev.endlessheavens.hidden.HiddenRealms.HEART, "hidden_all"}) ALL.put(s, c -> c.hasDiscovered(s));
         ALL.put("dragon", c -> c.hasDiscovered(DRAGON));
         ALL.put("tested", Cultivation::isTested);
         ALL.put("heaven_root", c -> c.isTested() && c.grade() == RootGrade.HEAVEN);

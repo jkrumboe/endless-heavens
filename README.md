@@ -40,6 +40,8 @@ All keys can be changed in the controls menu.
 - **Seals** made of turning rings, on old chests, on the four chains of the Sealed Gate, and on your own chests
 - **Arrays** that gather Qi, ward, heal, hide, bind, kill or shield, and **teleportation arrays** between cities, sects and your home
 - **City life**: work from notice boards and citizens, a reputation in every town, rivals from the auction house, houses to buy and improve, and four festivals
+- **Clans**: six great families with manors, stores and lessons, and heirs who become rivals, friends or enemies
+- **Secret realms**: every few days a gate to one of four hidden lands opens for a quarter of an hour, with three trials and a treasure to choose
 - **Cracks in space** that lead to broken land between the worlds, for ten minutes
 - **The Spirit World** behind that gate: floating islands, four regions, and people who find you weak
 - **Your own sect:** raise a banner, take in disciples, build five halls, survive raids, invite friends
@@ -47,10 +49,10 @@ All keys can be changed in the controls menu.
 
 ## Commands
 - `/sect rename <name>` renames your own sect.
-- `/cultivation set <realm 1-6> <stage 1-3>`, `fill`, `root <element>`, `grade <grade>`, `birth` (choose a new life), `story` (what is waiting happens now), `story <scene>`, `reset` are for testing and need cheats.
+- `/cultivation set <realm 1-6> <stage 1-3>`, `fill`, `root <element>`, `grade <grade>`, `birth` (choose a new life), `story` (what is waiting happens now), `story <scene>`, `realm <garden|swords|moon|star>` (its gate opens next to you), `reset` are for testing and need cheats.
 
 ## Settings
-`serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage, and how new characters are born (`RANDOM`, `CHOOSE`, `OFF`), whether the story is told, and how often space cracks.
+`serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage, and how new characters are born (`RANDOM`, `CHOOSE`, `OFF`), whether the story is told, how often space cracks, and how many days lie between two secret realms.
 
 ## For development
 | Script (in `mod/`) | Does |

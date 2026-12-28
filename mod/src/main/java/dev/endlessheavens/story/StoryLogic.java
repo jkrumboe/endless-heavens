@@ -5,6 +5,8 @@ import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.city.CityLife;
 import dev.endlessheavens.city.CityLogic;
 import dev.endlessheavens.city.Festivals;
+import dev.endlessheavens.clan.Clan;
+import dev.endlessheavens.clan.ClanMember;
 import dev.endlessheavens.craft.Cost;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
@@ -34,6 +36,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
@@ -70,11 +73,15 @@ public final class StoryLogic {
     }
 
     /** Some scenes also speak of whoever lost an auction to the player, and of what it was about. */
-    private static MutableComponent text(String key, ServerPlayer p, Spot spot) {
+    private static MutableComponent text(String key, ServerPlayer p, Spot spot, @Nullable Clan clan) {
+        if (clan != null) return affair(key, p.getDisplayName(), spot.displayName(), clan);
         CityLife.Grudge g = CultivationLogic.get(p).city.grudge;
         if (g == null) return Component.translatable(key, p.getDisplayName(), spot.displayName(), "", "");
         return Component.translatable(key, p.getDisplayName(), spot.displayName(), Trading.bidder(g.who()), ItemStack.parseOptional(p.registryAccess(), g.lot()).getHoverName());
     }
+
+    /** 3 the heir, 4 the family, 5 the family it hates, 6 the heir of that one. */
+    public static MutableComponent affair(String key, Component player, Component place, Clan clan) { return Component.translatable(key, player, place, clan.heir(), clan.displayName(), clan.rival().displayName(), clan.rival().heir()); }
 
     // --- Every second ---
 
@@ -101,7 +108,7 @@ public final class StoryLogic {
         }
         if (!s.unfinished.isEmpty()) { // the game was closed: whoever runs away has lost
             String[] what = s.unfinished.split(":");
-            s.coming.add(new Saga.Coming(what[0], what[1], now, s.unfinishedAt));
+            s.coming.add(new Saga.Coming(what[0], what[1], now, s.unfinishedAt, s.unfinishedWith));
             s.unfinished = "";
         }
         tickTasks(p, s, now);
@@ -114,12 +121,12 @@ public final class StoryLogic {
             if (scene == null) s.coming.remove(next);
             else if (!next.result().isEmpty()) {
                 s.coming.remove(next);
-                settle(new Act(p, scene, next.spot()), next.result());
+                settle(new Act(p, scene, next.spot(), next.clan()), next.result());
             } else if (calm && s.actor == null) {
                 Spot here = spot(p);
                 if (here == Spot.NOWHERE) continue;
                 s.coming.remove(next);
-                Act a = new Act(p, scene, here);
+                Act a = new Act(p, scene, here, next.clan());
                 if (scene.when.test(a)) stage(a);
             }
             c.markChanged();
@@ -207,7 +214,7 @@ public final class StoryLogic {
         if (a.scene.sudden != null) {
             s.marks.add("done/" + a.scene.id);
             remember(s, a.scene);
-            a.p.sendSystemMessage(text(a.scene.key("text"), a.p, a.spot).withStyle(ChatFormatting.RED));
+            a.p.sendSystemMessage(text(a.scene.key("text"), a.p, a.spot, a.clan).withStyle(ChatFormatting.RED));
             a.scene.sudden.accept(a);
             CultivationLogic.get(a.p).markChanged();
             return;
@@ -217,13 +224,14 @@ public final class StoryLogic {
         BlockPos pos = SectLogic.openSpot(level, a.p.blockPosition(), 11, a.p.getRandom());
         actor.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
         actor.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
-        actor.play(a.scene.look, a.scene.speaker(), a.p);
+        actor.play(a.scene.look(a.clan), a.scene.speaker(a.clan), a.p);
         actor.addTag(TAG);
         level.addFreshEntity(actor);
         s.actor = actor.getUUID();
         s.playing = a.scene;
+        s.with = a.clan;
         s.patience = PATIENCE;
-        a.p.sendSystemMessage(Component.translatable("saga.endlessheavens.approach", a.scene.speaker().copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.GRAY));
+        a.p.sendSystemMessage(Component.translatable("saga.endlessheavens.approach", a.scene.speaker(a.clan).copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.GRAY));
         level.playSound(null, a.p.blockPosition(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.NEUTRAL, 0.7F, 0.8F);
     }
 
@@ -232,11 +240,12 @@ public final class StoryLogic {
         boolean here = p.serverLevel().getEntity(s.actor) instanceof Citizen a && a.isAlive() && a.distanceToSqr(p) < 70 * 70;
         if (here && s.patience-- > 0) return;
         Scene scene = s.playing;
+        Clan clan = s.with;
         dismiss(p, s, true);
         if (scene == null) return;
         s.nextMain = Math.max(s.nextMain, now(p) + 1200);
         if (!scene.results.containsKey("ignored")) return; // they will try again
-        settle(new Act(p, scene, s.stage), "ignored");
+        settle(new Act(p, scene, s.stage, clan), "ignored");
     }
 
     private static void dismiss(ServerPlayer p, Saga s, boolean atOnce) {
@@ -256,16 +265,21 @@ public final class StoryLogic {
         Saga s = saga(p);
         if (s.playing == null || !actor.getUUID().equals(s.actor)) return Page.of("actor.other").leave();
         s.patience = Math.max(s.patience, 60);
-        return page(new Act(p, s.playing, s.stage));
+        return page(new Act(p, s.playing, s.stage, s.with));
     }
 
     /** A scene that begins inside another conversation. */
     public static Page open(ServerPlayer p, String scene) { return page(new Act(p, Scenes.get(scene), spot(p))); }
+    public static Page open(ServerPlayer p, String scene, Clan clan) { return page(new Act(p, Scenes.get(scene), spot(p), clan)); }
+    /** Nothing else is going on with this player. */
+    public static boolean isFree(ServerPlayer p) { return saga(p).fate >= 0 && saga(p).fight == null && saga(p).actor == null; }
+    /** Somebody of a family comes right now. */
+    public static void visit(ServerPlayer p, String scene, Clan clan) { stage(new Act(p, Scenes.get(scene), spot(p), clan)); }
     public static boolean canOpen(ServerPlayer p, String scene) { return Config.STORY.get() && saga(p).fate >= 0 && saga(p).fight == null && !saga(p).recent.contains(scene); }
 
     private static Page page(Act a) {
         String variant = a.scene.variant == null ? "" : a.scene.variant.apply(a);
-        Page page = new Page(text(a.scene.key("text") + (variant.isEmpty() ? "" : "." + variant), a.p, a.spot));
+        Page page = new Page(text(a.scene.key("text") + (variant.isEmpty() ? "" : "." + variant), a.p, a.spot, a.clan));
         for (Scene.Choice choice : a.scene.choices) {
             if (!choice.shown().test(a)) continue;
             MutableComponent label = Component.translatable(a.scene.key("opt." + choice.id()));
@@ -305,9 +319,9 @@ public final class StoryLogic {
             if (effect == null) EndlessHeavens.LOGGER.error("The story has no result {} in {}", last, a.scene.id);
             else effect.accept(a);
         }
-        s.write(a.scene.key(last), a.spot, day(a.p));
+        s.write(a.scene.key(last), a.spot, day(a.p), a.clan);
         CultivationLogic.get(a.p).markChanged();
-        MutableComponent text = text(a.scene.key(last), a.p, a.spot);
+        MutableComponent text = text(a.scene.key(last), a.p, a.spot, a.clan);
         if (s.fight == null) return new Page(text).leave();
         a.p.sendSystemMessage(text.withStyle(ChatFormatting.GOLD));
         return null;
@@ -318,11 +332,11 @@ public final class StoryLogic {
         Page page = resolve(a, result);
         if (page == null) return;
         if (inDanger(a.p)) {
-            a.p.sendSystemMessage(text(a.saga.log.getLast().key(), a.p, a.spot).withStyle(ChatFormatting.GOLD));
+            a.p.sendSystemMessage(text(a.saga.log.getLast().key(), a.p, a.spot, a.clan).withStyle(ChatFormatting.GOLD));
             return;
         }
         if (a.p.containerMenu != a.p.inventoryMenu) a.p.closeContainer();
-        Dialogue.open(a.p, null, a.scene.speaker(), page);
+        Dialogue.open(a.p, null, a.scene.speaker(a.clan), page);
     }
 
     // --- Tasks ---
@@ -403,7 +417,7 @@ public final class StoryLogic {
 
     // --- Fights ---
 
-    static void duel(Act a, String look, int stronger, float health, String win, String lose, boolean yields) {
+    static void duel(Act a, String look, Component name, int stronger, float health, String win, String lose, boolean yields) {
         ServerLevel level = a.p.serverLevel();
         LivingEntity actor = a.actor();
         boolean same = actor instanceof Citizen c && c.skin().equals(look) && a.saga.playing == a.scene;
@@ -417,7 +431,7 @@ public final class StoryLogic {
         foe.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, a.p.getYRot() + 180, 0);
         foe.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
         foe.setRealm(Realm.byIndex(a.realm() + stronger));
-        foe.play(look, a.scene.look.equals(look) ? a.scene.speaker() : Component.translatable(a.scene.key("foe")), a.p.getUUID(), yields);
+        foe.play(look, name, a.p.getUUID(), yields);
         var max = foe.getAttribute(Attributes.MAX_HEALTH);
         max.setBaseValue(max.getBaseValue() * health);
         foe.setHealth(foe.getMaxHealth());
@@ -425,15 +439,15 @@ public final class StoryLogic {
         foe.setPersistenceRequired();
         level.addFreshEntity(foe);
         foe.setTarget(a.p);
-        a.saga.fight = new Saga.Fight(a.scene, a.spot, a.p.blockPosition(), win, lose, null, 1, 1);
+        a.saga.fight = new Saga.Fight(a.scene, a.spot, a.clan, a.p.blockPosition(), win, lose, null, 1, 1);
         a.saga.fight.foes = List.of(foe.getUUID());
         level.playSound(null, a.p.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1F, 1.2F);
     }
 
     static void assault(Act a, Task.Kind who, int waves, float strength, String win, String lose) {
-        a.saga.fight = new Saga.Fight(a.scene, a.spot, a.p.blockPosition(), win, lose, who, waves, strength);
+        a.saga.fight = new Saga.Fight(a.scene, a.spot, a.clan, a.p.blockPosition(), win, lose, who, waves, strength);
         a.p.serverLevel().playSound(null, a.p.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 60F, 1F);
-        CultivationLogic.title(a.p, a.spot.displayName(), "under_attack");
+        if (a.clan == null) CultivationLogic.title(a.p, a.spot.displayName(), "under_attack");
     }
 
     private static void tickFight(ServerPlayer p, Saga s, Saga.Fight f) {
@@ -464,7 +478,11 @@ public final class StoryLogic {
         List<UUID> foes = new ArrayList<>();
         for (int i = 0, n = Math.max(1, Math.round((2 + f.wave) * f.strength)); i < n; i++) {
             Mob foe = foe(level, f.attackers, Realm.byIndex(Realm.of(p).ordinal() - (i < f.wave - 1 ? 0 : 1)), SectLogic.openSpot(level, p.blockPosition(), 14, p.getRandom()));
-            foe.addTag(RAIDER);
+            if (f.clan == null) foe.addTag(RAIDER);
+            else if (foe instanceof RogueCultivator r) { // hired by an heir, so it stays between them and the player
+                r.play(ClanMember.skin(f.clan, ClanMember.Role.DISCIPLE, i), ClanMember.title(f.clan, ClanMember.Role.DISCIPLE), p.getUUID(), false);
+                r.setItemSlot(EquipmentSlot.MAINHAND, f.clan.arms(ClanMember.Role.DISCIPLE));
+            }
             foes.add(foe.getUUID());
         }
         f.foes = foes;
@@ -483,7 +501,7 @@ public final class StoryLogic {
             CultivationLogic.addInsight(p, 4);
         }
         p.setLastHurtByMob(null);
-        settle(new Act(p, f.scene, f.spot), won ? f.win : f.lose);
+        settle(new Act(p, f.scene, f.spot, f.clan), won ? f.win : f.lose);
     }
 
     @SubscribeEvent
@@ -510,7 +528,7 @@ public final class StoryLogic {
             Saga.Fight f = s.fight;
             s.fight = null;
             for (UUID id : f.foes) if (p.serverLevel().getEntity(id) instanceof Mob foe) foe.discard();
-            s.coming.add(new Saga.Coming(f.scene.id, f.lose, now(p) + 40, f.spot));
+            s.coming.add(new Saga.Coming(f.scene.id, f.lose, now(p) + 40, f.spot, f.clan));
             return;
         }
         if (!(event.getSource().getEntity() instanceof ServerPlayer p)) return;
@@ -545,7 +563,7 @@ public final class StoryLogic {
         for (Citizen c : p.serverLevel().getEntitiesOfClass(Citizen.class, p.getBoundingBox().inflate(72, 40, 72), c -> c.getKind() == Citizen.Kind.CITIZEN || c.getKind() == Citizen.Kind.GUARD)) {
             if (!c.getTags().contains(TAG) && c.getRandom().nextInt(3) == 0) c.discard();
         }
-        p.sendSystemMessage(text("saga.endlessheavens.mourning", p, here).withStyle(ChatFormatting.GRAY));
+        p.sendSystemMessage(text("saga.endlessheavens.mourning", p, here, null).withStyle(ChatFormatting.GRAY));
         CultivationLogic.get(p).markChanged();
     }
 
@@ -573,7 +591,7 @@ public final class StoryLogic {
     }
 
     /** Something that will catch up with the player later. */
-    public static void plan(ServerPlayer p, String scene, double days) { saga(p).coming.add(new Saga.Coming(scene, "", now(p) + (long) (days * Act.DAY), spot(p))); }
+    public static void plan(ServerPlayer p, String scene, double days) { saga(p).coming.add(new Saga.Coming(scene, "", now(p) + (long) (days * Act.DAY), spot(p), null)); }
     /** Whether a scene of this kind is still to come, or going on. */
     public static boolean awaits(ServerPlayer p, String prefix) {
         Saga s = saga(p);
@@ -584,6 +602,6 @@ public final class StoryLogic {
     public static void hurry(ServerPlayer p) {
         Saga s = saga(p);
         s.nextMain = s.nextEvent = now(p);
-        s.coming.replaceAll(c -> new Saga.Coming(c.scene(), c.result(), now(p), c.spot()));
+        s.coming.replaceAll(c -> new Saga.Coming(c.scene(), c.result(), now(p), c.spot(), c.clan()));
     }
 }
