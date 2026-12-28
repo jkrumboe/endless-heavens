@@ -79,7 +79,7 @@ public final class Techniques {
         c.setQi(c.qi() - cost);
         Intents.cast(player, c, t, flow);
         c.setCooldown(t, (int) (t.cooldown * flow.cooldown() * (1 - Math.min(0.6, c.stat(Stat.COOLDOWN)))));
-        int hits = cast(new Cast(player, t, (float) (playerDamage(c, t) * flow.damage() * (1 + WeaponItem.techniqueBonus(player.getMainHandItem()))), c.root(), c.form(t)));
+        int hits = cast(new Cast(player, t, (float) (playerDamage(c, t) * flow.damage() * (1 + WeaponItem.techniqueBonus(player.getMainHandItem()) + dev.endlessheavens.craft.RobeItem.techniqueBonus(player))), c.root(), c.form(t)));
         // Space itself does not bear the greatest blows
         if (c.realm() == dev.endlessheavens.cultivation.Realm.DOMAIN_LORD && t.damage >= 5 && player.getRandom().nextInt(10) == 0) {
             var at = player.pick(9, 1, false).getLocation();

@@ -115,7 +115,7 @@ public final class Workshop {
         Artisan a = artisan(p);
         Craft craft = r.craft();
         Skill skill = a.skill(craft);
-        if (r.worksOnHeld() && (p.getMainHandItem() != held || !(held.getItem() instanceof WeaponItem))) return; // it was put away
+        if (r.worksOnHeld() && (p.getMainHandItem() != held || !(held.getItem() instanceof Forged))) return; // it was put away
         int tier = r.tier(p);
         List<ItemStack> goods = r.cost(p).items();
         if (method.isPlayed()) {
@@ -233,7 +233,7 @@ public final class Workshop {
         }
         if (p.serverLevel().isThundering()) discover(p, Secret.THUNDER_HAMMER);
         if (p.getHealth() < p.getMaxHealth() * 0.5F) discover(p, Secret.BLOOD_OATH);
-        if (p.getInventory().contains(s -> s.getItem() instanceof WeaponItem w && w.kind.isTreasure())) discover(p, Secret.OLD_MASTERS);
+        if (p.getInventory().contains(s -> s.getItem() instanceof Forged f && f.isTreasure())) discover(p, Secret.OLD_MASTERS);
     }
 
     public static void discover(ServerPlayer p, Secret secret) {

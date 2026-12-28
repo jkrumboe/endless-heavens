@@ -27,7 +27,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /** A weapon that never breaks and grows with its owner. */
-public class WeaponItem extends SwordItem {
+public class WeaponItem extends SwordItem implements Forged {
     public enum Kind {
         /** Balanced. */
         SWORD(6, 1.6, 0, 1),
@@ -97,7 +97,28 @@ public class WeaponItem extends SwordItem {
         this.kind = kind;
     }
 
-    private static int color(Kind kind) {
+    @Override
+    public boolean isTreasure() { return kind.isTreasure(); }
+    @Override
+    public int color() { return color(kind); }
+    @Override
+    public String about() { return "item.endlessheavens." + kind.base.id() + ".text"; }
+    @Override
+    public int[] shape() {
+        return switch (kind.base) {
+            case SWORD -> new int[] {2, 3, 3, 3, 2};
+            case SPEAR -> new int[] {4, 2, 2, 1};
+            case FAN -> new int[] {1, 2, 1, 2, 1, 2, 1};
+            case SABER -> new int[] {2, 2, 3, 4, 3};
+            case GLAIVE -> new int[] {4, 4, 2, 1, 1};
+            case DAGGER -> new int[] {2, 3, 2};
+            case HAMMER -> new int[] {5, 5, 4};
+            case STAFF -> new int[] {3, 1, 2, 1, 3};
+            default -> new int[] {1, 2, 1, 2, 2, 1};
+        };
+    }
+
+    public static int color(Kind kind) {
         return switch (kind) {
             case CLOUD_PARTING_SWORD -> 0x8FD8FF;
             case THOUSAND_NIGHT_FANG -> 0xB070F0;
@@ -111,7 +132,7 @@ public class WeaponItem extends SwordItem {
     @Override
     public Component getName(ItemStack stack) { return kind.isTreasure() ? super.getName(stack).copy().withColor(color(kind)) : Quality.of(stack).paint(super.getName(stack)); }
 
-    public static WeaponSoul soul(ItemStack stack) { return stack.getOrDefault(ModItems.SOUL.get(), WeaponSoul.NEW); }
+    public static WeaponSoul soul(ItemStack stack) { return Forged.soul(stack); }
 
     /** How much stronger techniques get while this is held. */
     public static double techniqueBonus(ItemStack stack) { return stack.getItem() instanceof WeaponItem w ? soul(stack).techniqueBonus() * w.kind.focus * Quality.of(stack).edge() : 0; }
@@ -147,7 +168,8 @@ public class WeaponItem extends SwordItem {
             if (kind.base == Kind.STAFF) c.setQi(c.qi() + 1 + c.maxQi() * 0.02F);
             if (kind.base == Kind.FLUTE) c.setDeviation(c.deviation() - 0.4F);
             if (kind.base == Kind.HAMMER) target.knockback(0.6, attacker.getX() - target.getX(), attacker.getZ() - target.getZ());
-            if (kind.isTreasure()) Qi.send(p.serverLevel(), Qi.of(Qi.Look.FLARE, color(kind), 1.4F), target.getX(), target.getY(0.6), target.getZ(), 1, 0, 0, 0, 0);
+            int grade = soul(stack).grade();
+            if (kind.isTreasure() || grade > 0) Qi.send(p.serverLevel(), Qi.of(Qi.Look.FLARE, kind.isTreasure() ? color(kind) : WeaponSoul.COLORS[grade], kind.isTreasure() ? 1.4F : 0.6F + 0.25F * grade), target.getX(), target.getY(0.6), target.getZ(), 1, 0, 0, 0, 0);
         }
         return super.hurtEnemy(stack, target, attacker);
     }
@@ -155,10 +177,14 @@ public class WeaponItem extends SwordItem {
     /** Called when its owner defeats something. */
     public static void feed(ServerPlayer p, float amount) {
         ItemStack stack = p.getMainHandItem();
-        if (!(stack.getItem() instanceof WeaponItem)) return;
+        if (stack.getItem() instanceof WeaponItem) grow(p, stack, amount);
+        RobeItem.feed(p, amount);
+    }
+
+    static void grow(ServerPlayer p, ItemStack stack, float amount) {
         WeaponSoul before = soul(stack), after = before.grow(amount);
         stack.set(ModItems.SOUL.get(), after);
-        if (after.isAwake() && !before.isAwake()) p.sendSystemMessage(Component.translatable("message.endlessheavens.weapon_awake", stack.getHoverName()).withStyle(ChatFormatting.GOLD));
+        if (stack.getItem() instanceof WeaponItem && after.isAwake() && !before.isAwake()) p.sendSystemMessage(Component.translatable("message.endlessheavens.weapon_awake", stack.getHoverName()).withStyle(ChatFormatting.GOLD));
         else if (after.level() > before.level()) p.displayClientMessage(Component.translatable(after.isRipe() ? "message.endlessheavens.weapon_ripe" : "message.endlessheavens.weapon_level", stack.getHoverName(), after.level()), true);
     }
 
@@ -181,5 +207,5 @@ public class WeaponItem extends SwordItem {
     }
 
     @Override
-    public boolean isFoil(ItemStack stack) { return soul(stack).isAwake() || Quality.of(stack) == Quality.HEAVENLY; }
+    public boolean isFoil(ItemStack stack) { return false; } // it has a light of its own
 }

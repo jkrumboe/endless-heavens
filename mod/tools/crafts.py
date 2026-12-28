@@ -10,7 +10,7 @@ def run(item, canvas, shade, save, loot_self):
     pill = lambda name, c: quality.pill(name, c, item)
     for n, c in (("qi_gathering", (70, 170, 210)), ("healing", (210, 74, 80)), ("clear_mind", (196, 190, 236)), ("body_tempering", (190, 112, 60)), ("spirit_ascent", (120, 200, 96)), ("raging_blood", (140, 18, 34)), ("heaven_ward", (232, 186, 66)), ("marrow_cleansing", (238, 236, 220)), ("bone_forging", (150, 96, 200)), ("nine_turns", (150, 66, 214))): pill(n, c)
 
-    weapons.run(item, write_json, A, D, M); quality.weapons(item, [n for n in weapons.WEAPONS if n.startswith("spirit_")])
+    weapons.run(write_json, D, M)
 
     # Block textures
     r = random.Random(8)

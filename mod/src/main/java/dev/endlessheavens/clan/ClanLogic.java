@@ -279,6 +279,8 @@ public final class ClanLogic {
             }
             case GUAN -> {
                 for (WeaponItem.Kind k : new WeaponItem.Kind[] {WeaponItem.Kind.SWORD, WeaponItem.Kind.SABER, WeaponItem.Kind.SPEAR, WeaponItem.Kind.GLAIVE}) plain.add(new Offer(forged(k, 0, 10), 22));
+                plain.add(new Offer(dev.endlessheavens.craft.RobeItem.found(r, 0, 10), 20));
+                rare.add(new Offer(dev.endlessheavens.craft.RobeItem.found(r, 2, 30), 70));
                 rare.addAll(List.of(new Offer(forged(WeaponItem.Kind.HAMMER, 2, 30), 80), new Offer(forged(WeaponItem.Kind.SWORD, 2, 30), 80)));
             }
             case YE -> {

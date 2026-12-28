@@ -251,7 +251,7 @@ public class EndlessHeavensClient {
     @SubscribeEvent
     static void registerMarks(net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent event) {
         for (var item : ModItems.ITEMS.getEntries()) if (ModItems.isCrafted(item.get())) event.register(item.get(), (g, font, stack, x, y) -> {
-            if (item.get() instanceof WeaponItem w && w.kind.isTreasure()) return false;
+            if (item.get() instanceof dev.endlessheavens.craft.Forged f && f.isTreasure()) return false;
             var q = dev.endlessheavens.craft.Quality.of(stack);
             if (q == dev.endlessheavens.craft.Quality.COMMON) return false;
             g.pose().pushPose();
@@ -272,6 +272,30 @@ public class EndlessHeavensClient {
         event.registerLayerDefinition(BonesRenderer.LAYER, BonesRenderer::create);
         event.registerLayerDefinition(DragonRenderer.LAYER, DragonRenderer::create);
         for (SpiritBeast.Kind kind : SpiritBeast.Kind.values()) event.registerLayerDefinition(BeastModel.layer(kind), () -> BeastModel.create(kind));
+    }
+
+    /** Weapons, armor and giant blades are drawn by RelicRenderer. */
+    @SubscribeEvent
+    static void registerRelics(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        var how = RelicRenderer.extension();
+        ModItems.WEAPONS.values().forEach(i -> event.registerItem(how, i.get()));
+        ModItems.ROBES.values().forEach(i -> event.registerItem(how, i.get()));
+        ModItems.GUARD.values().forEach(i -> event.registerItem(how, i.get()));
+        event.registerItem(how, ModItems.IRON_JIAN.get(), ModItems.IRON_DAO.get(), ModItems.IRON_QIANG.get());
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) if (RelicRenderer.isGreat(item)) event.registerItem(how, item);
+    }
+
+    @SubscribeEvent
+    static void onReload(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) { event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) m -> RelicMesh.forget()); }
+
+    @SubscribeEvent
+    static void addGear(EntityRenderersEvent.AddLayers event) {
+        for (var skin : event.getSkins()) dress(event.getSkin(skin));
+        for (var type : event.getEntityTypes()) dress(event.getRenderer(type));
+    }
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void dress(net.minecraft.client.renderer.entity.EntityRenderer<?> r) {
+        if (r instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer l && l.getModel() instanceof net.minecraft.client.model.HumanoidModel) l.addLayer(new GearLayer(l));
     }
 
     @SubscribeEvent

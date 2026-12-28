@@ -1,7 +1,127 @@
 {
-  "parent": "minecraft:item/generated",
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
   "textures": {
-    "layer0": "endlessheavens:item/moon_drinker"
+    "particle": "endlessheavens:item/moon_drinker"
+  },
+  "base": {
+    "parent": "minecraft:builtin/entity",
+    "gui_light": "front",
+    "textures": {
+      "particle": "endlessheavens:item/moon_drinker"
+    },
+    "display": {
+      "thirdperson_righthand": {
+        "rotation": [
+          0,
+          -90,
+          55
+        ],
+        "translation": [
+          0,
+          4.864000000000001,
+          0.5
+        ],
+        "scale": [
+          1.12,
+          1.12,
+          1.12
+        ]
+      },
+      "thirdperson_lefthand": {
+        "rotation": [
+          0,
+          90,
+          -55
+        ],
+        "translation": [
+          0,
+          4.864000000000001,
+          0.5
+        ],
+        "scale": [
+          1.12,
+          1.12,
+          1.12
+        ]
+      },
+      "firstperson_righthand": {
+        "rotation": [
+          -24,
+          -14,
+          57
+        ],
+        "translation": [
+          1.2,
+          6.4,
+          0.6
+        ],
+        "scale": [
+          0.71264,
+          0.71264,
+          0.71264
+        ]
+      },
+      "firstperson_lefthand": {
+        "rotation": [
+          -24,
+          -14,
+          -33
+        ],
+        "translation": [
+          1.2,
+          6.4,
+          0.6
+        ],
+        "scale": [
+          0.71264,
+          0.71264,
+          0.71264
+        ]
+      },
+      "fixed": {
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "ground": {
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "translation": [
+          0,
+          2,
+          0
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      }
+    }
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "endlessheavens:item/flat",
+      "textures": {
+        "layer0": "endlessheavens:item/moon_drinker"
+      }
+    }
   },
   "display": {
     "thirdperson_righthand": {
@@ -40,14 +160,14 @@
     },
     "firstperson_righthand": {
       "rotation": [
-        0,
-        -90,
-        25
+        -24,
+        -14,
+        57
       ],
       "translation": [
-        1.13,
-        3.2,
-        1.13
+        1.2,
+        6.4,
+        0.6
       ],
       "scale": [
         0.71264,
@@ -57,14 +177,14 @@
     },
     "firstperson_lefthand": {
       "rotation": [
-        0,
-        90,
-        -25
+        -24,
+        -14,
+        -33
       ],
       "translation": [
-        1.13,
-        3.2,
-        1.13
+        1.2,
+        6.4,
+        0.6
       ],
       "scale": [
         0.71264,
@@ -87,6 +207,23 @@
         1,
         1,
         1
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
       ]
     }
   }

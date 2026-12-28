@@ -16,7 +16,9 @@ import dev.endlessheavens.craft.Pill;
 import dev.endlessheavens.craft.PillItem;
 import dev.endlessheavens.craft.Quality;
 import dev.endlessheavens.craft.TalismanItem;
+import dev.endlessheavens.craft.RobeItem;
 import dev.endlessheavens.craft.WeaponItem;
+import net.minecraft.world.item.ArmorItem;
 import dev.endlessheavens.craft.WeaponSoul;
 import java.util.EnumMap;
 import java.util.Locale;
@@ -97,6 +99,9 @@ public final class ModItems {
     /** Torn out of the space between the worlds. */
     public static final DeferredItem<Item> VOID_SHARD = ITEMS.registerItem("void_shard", Item::new, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON));
     public static final Map<WeaponItem.Kind, DeferredItem<WeaponItem>> WEAPONS = new EnumMap<>(WeaponItem.Kind.class);
+    public static final Map<RobeItem.Piece, DeferredItem<RobeItem>> ROBES = new java.util.LinkedHashMap<>();
+    /** What the guards of towns wear. */
+    public static final Map<ArmorItem.Type, DeferredItem<ArmorItem>> GUARD = new EnumMap<>(ArmorItem.Type.class);
     /** What people without a spirit weapon fight with. */
     public static final DeferredItem<SwordItem> IRON_JIAN = iron("iron_jian", 3, -2.4F), IRON_DAO = iron("iron_dao", 4, -2.6F), IRON_QIANG = iron("iron_qiang", 4.5F, -2.8F);
     /** Calls the beasts that have chosen its owner. */
@@ -108,6 +113,8 @@ public final class ModItems {
         for (Pill pill : Pill.values()) PILLS.put(pill, ITEMS.registerItem(pill.item(), p -> new PillItem(p, pill), new Item.Properties().stacksTo(16)));
         for (TalismanItem.Kind kind : TalismanItem.Kind.values()) TALISMANS.put(kind, ITEMS.registerItem(kind.id(), p -> new TalismanItem(p, kind), new Item.Properties().stacksTo(16)));
         for (WeaponItem.Kind kind : WeaponItem.Kind.values()) WEAPONS.put(kind, ITEMS.registerItem(kind.id(), p -> new WeaponItem(p, kind)));
+        for (RobeItem.Piece piece : RobeItem.Piece.EVERY) ROBES.put(piece, ITEMS.registerItem(piece.id(), p -> new RobeItem(p, piece)));
+        for (ArmorItem.Type t : ArmorItem.Type.values()) if (t != ArmorItem.Type.BODY) GUARD.put(t, ITEMS.registerItem("iron_guard_" + t.getName(), p -> new ArmorItem(RobeItem.IRON, t, p.durability(t.getDurability(15)))));
         for (ArrayKind kind : ArrayKind.values()) ARRAYS.put(kind, ITEMS.registerItem(kind.id() + "_array", p -> new ArrayItem(p, kind), new Item.Properties().stacksTo(16)));
         int[][] eggs = {{0xF4EFE6, 0xE8743A}, {0xDDE4E8, 0x3A4654}, {0x6B5140, 0x9AA3AD}, {0x3F9C8C, 0xE8C860}, {0x46605C, 0xCEE8E2}, {0xF8F8F4, 0xCE2C30}, {0x4A5480, 0xFAF0BE}, {0xF2F4FA, 0xEEBAC4}, {0x5C7296, 0xE6F0FF}, {0x92222A, 0xE2B05C}};
         for (SpiritBeast.Kind kind : SpiritBeast.Kind.values()) {
@@ -123,7 +130,7 @@ public final class ModItems {
                 }).build());
         TABS.register("crafts", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.endlessheavens.crafts")).withTabsBefore(EndlessHeavens.id("main"))
                 .icon(() -> Quality.HEAVENLY.on(new ItemStack(PILLS.get(Pill.QI_GATHERING).get()))).displayItems((params, out) -> ITEMS.getEntries().stream().filter(e -> isCrafted(e.get())).forEach(e -> {
-                    if (e.get() instanceof WeaponItem w && w.kind.isTreasure()) out.accept(e.get());
+                    if (e.get() instanceof dev.endlessheavens.craft.Forged f && f.isTreasure()) out.accept(e.get());
                     else for (Quality q : Quality.values()) out.accept(q.on(new ItemStack(e.get())));
                 })).build());
         TABS.register("building", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.endlessheavens.building"))
@@ -135,7 +142,7 @@ public final class ModItems {
     }
 
     /** Everything that can be made well or badly. */
-    public static boolean isCrafted(Item item) { return item instanceof PillItem || item instanceof WeaponItem || item instanceof TalismanItem || item instanceof ArrayItem || item instanceof SealScriptItem; }
+    public static boolean isCrafted(Item item) { return item instanceof PillItem || item instanceof dev.endlessheavens.craft.Forged || item instanceof TalismanItem || item instanceof ArrayItem || item instanceof SealScriptItem; }
 
     private ModItems() {}
 
@@ -152,6 +159,7 @@ public final class ModItems {
     }
 
     public static void register(IEventBus modBus) {
+        RobeItem.MATERIALS.register(modBus);
         COMPONENTS.register(modBus);
         ITEMS.register(modBus);
         TABS.register(modBus);

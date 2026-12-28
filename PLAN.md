@@ -174,6 +174,7 @@ Each version is playable, and is tested by you before the next one starts.
 | **1.8 The Living Jianghu** | Days and nights for the people, roads between the places, travellers and caravans, news | Built, balance needs real play |
 | **1.9 The Wild** | Companions, new spirit beasts, herbs that age, veins with owners, medicinal baths | Built, balance needs real play |
 | **1.10 Master and Intent** | A master of your own, weapon intent, inner demons, rank exams for crafts | Built, balance needs real play |
+| **1.11 Steel and Silk** | Weapons as real shapes, auras by grade, spirit armor | Built, balance needs real play |
 | **2.0 The Star Sea** | Third world, realm 7 | |
 | **3.0 Open Heaven** | Fourth world, realm 8, your own small world | |
 
@@ -223,6 +224,13 @@ Compared in December 2026 with a long list of what makes murim and cultivation s
 - **Exams** for alchemists, smiths and array masters in great cities, with a badge people react to.
 
 **Built.** To be watched in real play: how long the nine lessons take, how strong each intent is next to the others, how often a master gets into danger, and whether the points for an exam fit each rank.
+
+### Notes for 1.11: Steel and Silk
+- **Shapes:** weapons and armor are built by `tools/relics.py` and `tools/raiment.py` and drawn by `client/RelicRenderer`. Each has a simple form for people who are far away.
+- **Grade shows from outside:** runes at Spirit Grade, flowing light at Earth Grade, turning arrays at Heaven Grade. Treasures shine in their own colour.
+- **Armor** works like weapons: quality, grades, growth, never breaks. Light helps techniques, balanced cuts back, heavy stands still.
+
+**Built.** To be watched in real play: how strong a whole set is at each realm, how much harder town guards have become in iron, and the frame rate in big cities (24 guards close together cost more than half of it).
 
 ### Notes for 2.0 and 3.0
 - **Star Sea:** island stars, each with its own sky, weight and city, reached by star ship. Own beasts, materials and powers, realm 7. The people there have never heard of you.

@@ -300,6 +300,7 @@ public class Citizen extends CultivatorMob {
         if (kind == Kind.GUARD) {
             setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.WEAPONS.get(WeaponItem.Kind.SPEAR).get()));
             setDropChance(EquipmentSlot.MAINHAND, 0);
+            dev.endlessheavens.craft.RobeItem.dressGuard(this);
         }
     }
 

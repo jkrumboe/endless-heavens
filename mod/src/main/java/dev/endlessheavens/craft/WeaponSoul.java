@@ -10,7 +10,7 @@ public record WeaponSoul(int grade, float growth, float craft) {
     public static final Codec<WeaponSoul> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.INT.fieldOf("grade").forGetter(WeaponSoul::grade),
             Codec.FLOAT.fieldOf("growth").forGetter(WeaponSoul::growth), Codec.FLOAT.fieldOf("craft").forGetter(WeaponSoul::craft)).apply(i, WeaponSoul::new));
     public static final int LAST_GRADE = 3;
-    private static final int[] COLORS = {0xE9E1CF, 0x6FD0E8, 0xD8A04A, 0xFFD65C};
+    public static final int[] COLORS = {0xE9E1CF, 0x6FD0E8, 0xD8A04A, 0xFFD65C};
 
     /** Every level takes longer than the one before: 10, 30, 60, 100... */
     public int level() { return Math.min(highestLevel(), (int) ((Math.sqrt(1 + growth * 0.8) - 1) / 2)); }

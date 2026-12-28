@@ -39,7 +39,7 @@ public enum HiddenKind {
     ItemStack treasure(RandomSource random) {
         return switch (this) {
             case GARDEN -> new ItemStack(ModItems.SOUL_LOTUS.get());
-            case SWORDS -> dev.endlessheavens.craft.WeaponItem.Kind.TREASURES.get(random.nextInt(dev.endlessheavens.craft.WeaponItem.Kind.TREASURES.size())).stack();
+            case SWORDS -> dev.endlessheavens.craft.RobeItem.treasure(random, null);
             case MOON -> new ItemStack(ModItems.MOON_DEW.get());
             case STAR -> new ItemStack(ModItems.STAR_MARROW.get());
         };

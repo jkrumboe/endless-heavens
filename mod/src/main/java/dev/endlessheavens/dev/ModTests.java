@@ -682,7 +682,7 @@ public class ModTests {
             for (String key : town.key().split("\\|")) h.assertTrue(texts.has(key), "missing name " + key);
             h.assertTrue(texts.has(((net.minecraft.network.chat.contents.TranslatableContents) town.kindName().getContents()).getKey()), "missing kind");
         }
-        h.assertTrue(texts.has("guide.endlessheavens.57.text") && !texts.has("guide.endlessheavens.58.text"), "the guide has another number of pages than its screen");
+        h.assertTrue(texts.has("guide.endlessheavens.58.text") && !texts.has("guide.endlessheavens.59.text"), "the guide has another number of pages than its screen");
         h.assertTrue(names.size() > 230, "only " + names.size() + " different names");
         h.succeed();
     }
@@ -2029,5 +2029,69 @@ public class ModTests {
         }
         h.assertTrue(damage[0] < damage[1] && damage[1] < damage[2] && damage[2] < damage[3], "swords are all the same: " + java.util.Arrays.toString(damage));
         done(h, p);
+    }
+
+    /** Armor grows like weapons do, a whole set does more, and the forge can work on it. */
+    @GameTest(template = ARENA)
+    public static void spiritArmor(GameTestHelper h) {
+        ServerPlayer p = player(h, 4, 4);
+        var cloud = dev.endlessheavens.craft.RobeItem.Piece.COMMON.stream().filter(q -> q.set() == dev.endlessheavens.craft.RobeItem.Set.CLOUD).toList();
+        double before = dev.endlessheavens.craft.RobeItem.techniqueBonus(p);
+        for (var q : cloud) p.setItemSlot(q.type().getSlot(), q.stack());
+        h.assertTrue(dev.endlessheavens.craft.RobeItem.wearsAll(p, dev.endlessheavens.craft.RobeItem.Set.CLOUD), "four pieces should be a set");
+        h.assertTrue(dev.endlessheavens.craft.RobeItem.techniqueBonus(p) > before + 0.1, "the set should help techniques");
+        h.assertValueEqual(dev.endlessheavens.craft.RobeItem.halo(p), 0, "halo of new clothes");
+        WeaponItem.feed(p, 1000);
+        ItemStack robe = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+        h.assertTrue(WeaponItem.soul(robe).isRipe(), "worn armor should learn from victories");
+        for (ItemStack s : p.getArmorSlots()) {
+            h.assertTrue(!s.isDamageableItem(), "spirit armor should not wear out");
+            s.set(ModItems.SOUL.get(), new dev.endlessheavens.craft.WeaponSoul(3, 0, 8));
+        }
+        h.assertTrue(dev.endlessheavens.craft.RobeItem.halo(p) != 0, "a whole set of the highest grade should shine");
+        // However good it is, armor stays within what the game can count.
+        double most = 0;
+        for (var q : dev.endlessheavens.craft.RobeItem.Piece.COMMON) if (q.set() == dev.endlessheavens.craft.RobeItem.Set.MOUNTAIN) {
+            ItemStack s = Quality.HEAVENLY.on(q.stack());
+            double plain = q.stack().getAttributeModifiers().compute(0, q.type().getSlot());
+            s.set(ModItems.SOUL.get(), new dev.endlessheavens.craft.WeaponSoul(3, 5000, 8));
+            var sum = new double[1];
+            s.forEachModifier(q.type().getSlot(), (a, m) -> { if (a.is(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR)) sum[0] += m.amount(); });
+            h.assertTrue(plain > 0 && sum[0] > 0, "no protection from " + q.id());
+            most += sum[0];
+        }
+        h.assertTrue(most > 24 && most < 33, "the best armor protects with " + most);
+        // The forge
+        Recipe first = new Recipe(Craft.SMITHING, Recipe.WEAPONS);
+        h.assertValueEqual(first.key(), "robe/cloud_helmet", "first recipe after the weapons");
+        h.assertValueEqual(Recipe.all(Craft.SMITHING, p).size(), Recipe.WEAPONS + 12, "recipes of a smith");
+        Workshop.done(p, first, Method.PROPER, 95, 0, ItemStack.EMPTY);
+        h.assertTrue(p.getInventory().contains(s -> s.is(ModItems.ROBES.get(cloud.get(0)).get()) && Quality.of(s) == Quality.HEAVENLY && s.has(ModItems.MAKER.get())), "no crown was made");
+        ItemStack held = cloud.get(1).stack();
+        held.set(ModItems.SOUL.get(), new dev.endlessheavens.craft.WeaponSoul(0, 1000, 0));
+        p.setItemInHand(InteractionHand.MAIN_HAND, held);
+        h.assertTrue(first.shape(p).length > 0 && new Recipe(Craft.SMITHING, Recipe.UPGRADE).shape(p).length > 0, "nothing to strike");
+        Workshop.done(p, new Recipe(Craft.SMITHING, Recipe.UPGRADE), Method.HIRED, 70, 0, held);
+        h.assertValueEqual(WeaponItem.soul(held).grade(), 1, "grade of a raised robe");
+        for (var sect : dev.endlessheavens.sect.Sect.values()) h.assertTrue(dev.endlessheavens.craft.RobeItem.Piece.of(sect).stack().getItem() instanceof dev.endlessheavens.craft.Forged f && f.isTreasure(), "no treasure for " + sect);
+        h.succeed();
+    }
+
+    /** Blows against a whole set: scales cut back, the mountain takes less. */
+    @GameTest(template = ARENA)
+    public static void armorSets(GameTestHelper h) {
+        float[] lost = new float[2];
+        for (int i = 0; i < 2; i++) {
+            var husk = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.HUSK, new BlockPos(2 + 3 * i, 2, 4));
+            var other = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.HUSK, new BlockPos(2 + 3 * i, 2, 6));
+            var set = i == 0 ? dev.endlessheavens.craft.RobeItem.Set.TIDE : dev.endlessheavens.craft.RobeItem.Set.MOUNTAIN;
+            for (var q : dev.endlessheavens.craft.RobeItem.Piece.COMMON) if (q.set() == set) husk.setItemSlot(q.type().getSlot(), q.stack());
+            float before = other.getHealth(), own = husk.getHealth();
+            husk.hurt(h.getLevel().damageSources().mobAttack(other), 10);
+            lost[i] = own - husk.getHealth();
+            h.assertTrue(lost[i] > 0, "nothing hurts " + set);
+            h.assertTrue(i == 0 == other.getHealth() < before, "thorns of " + set);
+        }
+        h.succeed();
     }
 }

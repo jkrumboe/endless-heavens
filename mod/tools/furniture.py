@@ -205,7 +205,7 @@ def monuments():
         write_json(A + f"models/block/{name}.json", {"textures": {"particle": B + "gilding"}}); states(name, {"": {"model": B + name}}); named(name, en, de, tool)
     for n, (en, de) in SIGN_NAMES.items(): one(n + "_emblem", emblems.draw(n, 128), en, de)
     one("floating_crimson_moon", emblems.draw("crimson_moon", 128, False), "Floating Crimson Moon", "Schwebender Blutmond")
-    for n, (w, en, de) in GREAT.items(): one(n, weapons.upright(w, 128), en, de)
+    for n, (w, en, de) in GREAT.items(): one(n, Image.new("RGBA", (1, 1)), en, de)     # the picture and the shape come from relics.py
     write_json(A + "models/block/monument_core.json", {"textures": {"particle": B + "stone_gray"}}); states("monument_core", {"": {"model": B + "monument_core"}})
 
 def recipes():

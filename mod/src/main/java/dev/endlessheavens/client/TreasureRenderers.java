@@ -43,7 +43,7 @@ final class TreasureRenderers {
                 }
                 case STANDING -> pose.translate(0, size * 0.5 - 0.5, 0);
             }
-            pose.scale(size, size, size * 0.5F);
+            pose.scale(size, size, RelicRenderer.isGreat(block.asItem()) ? size : size * 0.5F); // signs are flat pictures
             int bright = block.shape == MonumentBlock.Shape.FLOATING ? LightTexture.FULL_BRIGHT : LightTexture.pack(Math.max(11, LightTexture.block(light)), LightTexture.sky(light));
             draw(new ItemStack(block), pose, buffers, bright, e);
             pose.popPose();

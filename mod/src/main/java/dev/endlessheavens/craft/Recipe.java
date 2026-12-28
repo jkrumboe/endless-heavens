@@ -17,12 +17,14 @@ import net.minecraft.world.item.Items;
 public record Recipe(Craft craft, int id) {
     /** What can be done to the weapon in the hand. */
     public static final int UPGRADE = 100, REFINE = 101;
+    /** After the weapons come the pieces of armor. */
+    public static final int WEAPONS = WeaponItem.Kind.COMMON.size();
 
     public static List<Recipe> all(Craft craft, Player p) {
         List<Recipe> all = new ArrayList<>();
-        int n = switch (craft) { case ALCHEMY -> Pill.values().length; case SMITHING -> WeaponItem.Kind.COMMON.size(); case ARRAYS -> Glyph.values().length; };
+        int n = switch (craft) { case ALCHEMY -> Pill.values().length; case SMITHING -> WEAPONS + RobeItem.Piece.COMMON.size(); case ARRAYS -> Glyph.values().length; };
         for (int i = 0; i < n; i++) all.add(new Recipe(craft, i));
-        if (craft == Craft.SMITHING && p.getMainHandItem().getItem() instanceof WeaponItem) {
+        if (craft == Craft.SMITHING && p.getMainHandItem().getItem() instanceof Forged) {
             all.add(new Recipe(craft, UPGRADE));
             all.add(new Recipe(craft, REFINE));
         }
@@ -41,11 +43,14 @@ public record Recipe(Craft craft, int id) {
     public Pill pill() { return craft == Craft.ALCHEMY ? Pill.values()[id] : null; }
     @Nullable
     public Glyph glyph() { return craft == Craft.ARRAYS ? Glyph.values()[id] : null; }
-    private WeaponItem.Kind kind(Player p) { return worksOnHeld() ? ((WeaponItem) p.getMainHandItem().getItem()).kind : WeaponItem.Kind.COMMON.get(id); }
+    /** Null if this is a weapon. */
+    @Nullable
+    private RobeItem.Piece robe() { return craft == Craft.SMITHING && !worksOnHeld() && id >= WEAPONS ? RobeItem.Piece.COMMON.get(id - WEAPONS) : null; }
+    private ItemStack stack() { return robe() != null ? robe().stack() : WeaponItem.Kind.COMMON.get(id).stack(); }
 
-    public String key() { return craft == Craft.ALCHEMY ? "pill/" + pill().id() : craft == Craft.ARRAYS ? "array/" + glyph().id() : id == UPGRADE ? "upgrade" : id == REFINE ? "refine" : "weapon/" + WeaponItem.Kind.COMMON.get(id).id(); }
+    public String key() { return craft == Craft.ALCHEMY ? "pill/" + pill().id() : craft == Craft.ARRAYS ? "array/" + glyph().id() : id == UPGRADE ? "upgrade" : id == REFINE ? "refine" : robe() != null ? "robe/" + robe().id() : "weapon/" + WeaponItem.Kind.COMMON.get(id).id(); }
 
-    public ItemStack icon(Player p) { return craft == Craft.ALCHEMY ? new ItemStack(ModItems.PILLS.get(pill()).get()) : craft == Craft.ARRAYS ? glyph().stack(1) : worksOnHeld() ? p.getMainHandItem().copy() : kind(p).stack(); }
+    public ItemStack icon(Player p) { return craft == Craft.ALCHEMY ? new ItemStack(ModItems.PILLS.get(pill()).get()) : craft == Craft.ARRAYS ? glyph().stack(1) : worksOnHeld() ? p.getMainHandItem().copy() : stack(); }
 
     public Component title(Player p) {
         if (!worksOnHeld()) return icon(p).getHoverName();
@@ -56,6 +61,7 @@ public record Recipe(Craft craft, int id) {
         if (craft == Craft.ALCHEMY) return pill().description();
         if (id == UPGRADE) return Component.translatable("craft.endlessheavens.upgrade.text", p.getMainHandItem().getHoverName(), new WeaponSoul(Math.min(WeaponSoul.LAST_GRADE, soul(p).grade() + 1), 0, 0).gradeName());
         if (id == REFINE) return Component.translatable("craft.endlessheavens.refine.text", p.getMainHandItem().getHoverName(), number(soul(p).craft()), number(limit(p)));
+        if (robe() != null) return Component.translatable("robe.endlessheavens." + robe().set().id()).append(" ").append(Component.translatable("robe.endlessheavens." + robe().set().id() + ".full"));
         return Component.translatable(icon(p).getDescriptionId() + ".text");
     }
 
@@ -83,6 +89,7 @@ public record Recipe(Craft craft, int id) {
         if (craft == Craft.ARRAYS) return glyph().tier;
         if (id == UPGRADE) return new int[] {1, 2, 4, 5}[soul(p).grade()];
         if (id == REFINE) return Math.min(5, Math.round(soul(p).craft() / 1.5F));
+        if (robe() != null) return robe().tier();
         return switch (WeaponItem.Kind.COMMON.get(id)) {
             case SWORD, SPEAR, DAGGER -> 0;
             case SABER, STAFF -> 1;
@@ -119,6 +126,14 @@ public record Recipe(Craft craft, int id) {
         }
         if (id == REFINE) return Cost.of(new ItemStack(Items.IRON_INGOT, 4), stones(2 + 2 * tier(p)), new ItemStack(ModItems.BEAST_CORE.get(), 1));
         ItemStack stones = stones(4);
+        if (robe() != null) {
+            int n = new int[] {5, 8, 7, 4}[robe().slot()];
+            return switch (robe().set()) {
+                case CLOUD -> Cost.of(new ItemStack(Items.WHITE_WOOL, n), new ItemStack(Items.STRING, n), new ItemStack(Items.GOLD_INGOT, 2), stones);
+                case TIDE -> Cost.of(new ItemStack(Items.IRON_INGOT, n), new ItemStack(Items.LEATHER, n / 2), new ItemStack(Items.LAPIS_LAZULI, n), stones);
+                case MOUNTAIN -> Cost.of(new ItemStack(Items.IRON_INGOT, n + 4), new ItemStack(Items.COPPER_INGOT, n), new ItemStack(ModItems.BEAST_CORE.get(), 1), stones(6));
+            };
+        }
         return switch (WeaponItem.Kind.COMMON.get(id)) {
             case SWORD -> Cost.of(new ItemStack(Items.IRON_INGOT, 6), new ItemStack(Items.GOLD_INGOT, 2), stones);
             case SPEAR -> Cost.of(new ItemStack(Items.IRON_INGOT, 5), new ItemStack(ModBlocks.HERBS.get(2).get(), 2), stones);
@@ -141,17 +156,7 @@ public record Recipe(Craft craft, int id) {
     public int[] shape(Player p) {
         if (craft == Craft.ALCHEMY) return new int[0];
         if (craft == Craft.ARRAYS) return glyph().figure.clone();
-        int[] shape = switch (kind(p).base) {
-            case SWORD -> new int[] {2, 3, 3, 3, 2};
-            case SPEAR -> new int[] {4, 2, 2, 1};
-            case FAN -> new int[] {1, 2, 1, 2, 1, 2, 1};
-            case SABER -> new int[] {2, 2, 3, 4, 3};
-            case GLAIVE -> new int[] {4, 4, 2, 1, 1};
-            case DAGGER -> new int[] {2, 3, 2};
-            case HAMMER -> new int[] {5, 5, 4};
-            case STAFF -> new int[] {3, 1, 2, 1, 3};
-            default -> new int[] {1, 2, 1, 2, 2, 1};
-        };
+        int[] shape = ((Forged) (worksOnHeld() ? p.getMainHandItem() : stack()).getItem()).shape();
         if (id == UPGRADE) for (int i = 0; i < shape.length; i++) shape[i]++;
         if (id == REFINE) java.util.Arrays.fill(shape, 2);
         return shape;

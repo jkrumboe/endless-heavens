@@ -26,7 +26,7 @@ public class FoundQuality extends LootModifier {
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext context) {
         String table = context.getQueriedLootTableId().getPath();
         if (table.startsWith("chests/") || table.startsWith("entities/")) for (ItemStack s : loot)
-            if (ModItems.isCrafted(s.getItem()) && !s.has(ModItems.QUALITY.get()) && !(s.getItem() instanceof WeaponItem w && w.kind.isTreasure())) Quality.found(context.getRandom()).on(s);
+            if (ModItems.isCrafted(s.getItem()) && !s.has(ModItems.QUALITY.get()) && !(s.getItem() instanceof Forged f && f.isTreasure())) Quality.found(context.getRandom()).on(s);
         return loot;
     }
 

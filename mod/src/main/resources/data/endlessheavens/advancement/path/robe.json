@@ -1,0 +1,42 @@
+{
+  "parent": "endlessheavens:path/weapon",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:tide_chestplate"
+    },
+    "title": {
+      "translate": "path.endlessheavens.robe"
+    },
+    "description": {
+      "translate": "path.endlessheavens.robe.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "endlessheavens:cloud_helmet",
+              "endlessheavens:cloud_chestplate",
+              "endlessheavens:cloud_leggings",
+              "endlessheavens:cloud_boots",
+              "endlessheavens:tide_helmet",
+              "endlessheavens:tide_chestplate",
+              "endlessheavens:tide_leggings",
+              "endlessheavens:tide_boots",
+              "endlessheavens:mountain_helmet",
+              "endlessheavens:mountain_chestplate",
+              "endlessheavens:mountain_leggings",
+              "endlessheavens:mountain_boots"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

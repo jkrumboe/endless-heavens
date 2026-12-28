@@ -257,7 +257,7 @@ public final class Trials {
         List<Technique> open = Stream.of(Technique.values()).filter(t -> !t.isFused() && !c.knows(t) && t.realm().ordinal() <= c.realm().ordinal() + 1 && t.realm().ordinal() >= 1).toList();
         if (!open.isEmpty() && r.nextBoolean()) list.add(ModItems.scroll(open.get(r.nextInt(open.size()))));
         else {
-            ItemStack weapon = WeaponItem.Kind.COMMON.get(r.nextInt(WeaponItem.Kind.COMMON.size())).stack();
+            ItemStack weapon = r.nextInt(3) == 0 ? dev.endlessheavens.craft.RobeItem.found(r, 1, 0) : WeaponItem.Kind.COMMON.get(r.nextInt(WeaponItem.Kind.COMMON.size())).stack();
             weapon.set(ModItems.SOUL.get(), new WeaponSoul(Math.min(WeaponSoul.LAST_GRADE, 1 + d.tier / 2), 20 + 10 * d.tier, 1));
             weapon.set(ModItems.QUALITY.get(), Quality.HEAVENLY);
             list.add(weapon);

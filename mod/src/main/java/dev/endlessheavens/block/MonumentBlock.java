@@ -98,6 +98,6 @@ public class MonumentBlock extends BaseEntityBlock {
         if (shape == Shape.SIGN || random.nextInt(2) == 0) return;
         double r = size(state) * (shape == Shape.FLOATING ? 0.5 : 0.08), a = random.nextDouble() * Math.PI * 2;
         boolean moon = shape == Shape.FLOATING;
-        level.addAlwaysVisibleParticle(Qi.of(moon ? Qi.Look.DROP : Qi.Look.WISP, moon ? Qi.BLOOD : Qi.PALE, 1.6F, 50), pos.getX() + 0.5 + Math.cos(a) * r, pos.getY() + 0.5 + (moon ? -r * 0.6 : random.nextDouble() * size(state)), pos.getZ() + 0.5 + Math.sin(a) * r, 0, moon ? -0.03 : 0.02, 0);
+        level.addAlwaysVisibleParticle(Qi.of(moon ? Qi.Look.DROP : Qi.Look.WISP, moon ? Qi.BLOOD : Qi.PALE, moon ? 1.6F : 0.9F, 50), pos.getX() + 0.5 + Math.cos(a) * r, pos.getY() + 0.5 + (moon ? -r * 0.6 : random.nextDouble() * size(state)), pos.getZ() + 0.5 + Math.sin(a) * r, 0, moon ? -0.03 : 0.02, 0);
     }
 }

@@ -145,27 +145,10 @@ WEAPONS = {
     "iron_qiang": lambda a: spear(a, (176, 180, 186), (120, 108, 96), (112, 82, 56), (150, 60, 52)),
 }
 
-LONG = {"spirit_spear", "iron_qiang", "spirit_glaive", "spirit_staff"}
-
-def run(item, write_json, A, D, M):
-    """Pictures, models in the hand, recipes."""
-    def turned(x, y, z, tx, ty, tz, s): return {"rotation": [x, y, z], "translation": [tx, ty, tz], "scale": [s, s, s]}
-    for n in WEAPONS:
-        item(n, draw(n)); f = 1.35 if n in LONG else .72 if "dagger" in n or "fang" in n or "flute" in n else 1.12 if "hammer" in n or "mountain" in n else .95 if "fan" in n else 1.12
-        up = 4.0 + 3.2 * (f - .85) if n not in LONG else 3.2
-        write_json(A + f"models/item/{n}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": M + "item/" + n}, "display": {
-            "thirdperson_righthand": turned(0, -90, 55, 0, up, .5, f), "thirdperson_lefthand": turned(0, 90, -55, 0, up, .5, f),
-            "firstperson_righthand": turned(0, -90, 25, 1.13, 3.2, 1.13, .68 * (.6 + .4 * f)), "firstperson_lefthand": turned(0, 90, -25, 1.13, 3.2, 1.13, .68 * (.6 + .4 * f)), "fixed": turned(0, 180, 0, 0, 0, 0, 1)}})
+def run(write_json, D, M):
+    """Recipes and the list of weapons. How they look in the game comes from relics.py; the drawings here are for signs."""
     write_json(D.replace("endlessheavens", "minecraft") + "tags/item/swords.json", {"values": [M + n for n in WEAPONS]})
     for n, pattern in (("iron_jian", [" I ", " I ", "GS "]), ("iron_dao", [" I ", "II ", " S "]), ("iron_qiang", [" I ", " S ", " S "])):
         key = {"I": {"item": "minecraft:iron_ingot"}, "S": {"item": "minecraft:stick"}}
         if n == "iron_jian": key["G"] = {"item": "minecraft:gold_nugget"}
         write_json(D + f"recipe/{n}.json", {"type": "minecraft:crafting_shaped", "category": "equipment", "pattern": pattern, "key": key, "result": {"id": M + n, "count": 1}})
-
-def draw(name, size=64): a = Art(); WEAPONS[name](a); return a.done(size)
-def upright(name, size=128): a = Art(); WEAPONS[name](a); return a.done(size, False)
-
-if __name__ == "__main__":
-    import sys; out = Image.new("RGBA", (6 * 200, 3 * 200), (92, 98, 112, 255))
-    for i, n in enumerate(WEAPONS): out.alpha_composite(draw(n).resize((192, 192), Image.NEAREST), (i % 6 * 200 + 4, i // 6 * 200 + 4))
-    out.save(sys.argv[1])

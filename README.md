@@ -25,6 +25,7 @@ All keys can be changed in the controls menu.
 - **Spirit roots** with grade and elements, shown by the testing stones of towns, cities and sects. Sects run after a Heaven root and laugh at a Waste root, until it wins
 - **Constitutions:** eleven kinds of body, from mortal to primal chaos, that wake as you train
 - **Techniques** learned from scrolls, each with its own seal, that grow with practice and with your realm, parrying, sword flight, soul travel and domains
+- **Spirit weapons and armor** that never break, grow with you and show their grade: runes wake, light flows, and in the end arrays turn around them
 - **The Jianghu:** six regions, spirit veins, shrines, tombs, bandit forts, spirit beasts
 - **Villages, towns, great cities and capitals** in many styles, with citizens, guards, inns, shops, palaces and auction houses. The higher the realm, the larger the city, and each has a name and a history of its own
 - **Twelve births:** poor, modest or rich, in a random village, town or city, and now and then in the Spirit World, each with a story, a home, belongings and family

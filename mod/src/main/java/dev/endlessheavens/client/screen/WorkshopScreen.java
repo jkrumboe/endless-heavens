@@ -20,7 +20,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** What the cauldron and the forge offer: things to make, secrets to find, and people who want something. */
 public class WorkshopScreen extends Screen implements Ui.Framed {
-    private static final int W = 336, H = 228, CELL = 34, COLUMNS = 4, SIDE = 166;
+    private static final int W = 336, H = 228, CELL = 34, COLUMNS = 4, ROWS = 4, SIDE = 166;
     private enum Tab { WORK, SECRETS, ORDERS }
     /** Remembered while the game runs, so that the page looks the same after the work. */
     private static final int[] CHOSEN = new int[Craft.values().length];
@@ -30,7 +30,7 @@ public class WorkshopScreen extends Screen implements Ui.Framed {
 
     private final Craft craft;
     private final boolean inTown;
-    private int left, top;
+    private int left, top, scroll;
 
     public WorkshopScreen(Network.WorkshopPayload payload) {
         super(Craft.values()[payload.craft()].displayName());
@@ -59,7 +59,11 @@ public class WorkshopScreen extends Screen implements Ui.Framed {
             b.selected = t == tab;
             addRenderableWidget(b);
         }
-        if (tab == Tab.WORK) work();
+        if (tab == Tab.WORK) {
+            int row = recipes().indexOf(chosen()) / COLUMNS;
+            scroll = Math.clamp(scroll, Math.max(0, row - ROWS + 1), row);
+            work();
+        }
         if (tab == Tab.ORDERS) {
             List<Artisan.Order> orders = artisan().skill(craft).orders;
             for (int i = 0; i < orders.size(); i++) {
@@ -113,8 +117,8 @@ public class WorkshopScreen extends Screen implements Ui.Framed {
     }
 
     private int cellAt(double mx, double my) {
-        int x = (int) Math.floor((mx - left - 11) / (CELL + 2)), y = (int) Math.floor((my - top - 55) / (CELL + 2)), i = y * COLUMNS + x;
-        return tab == Tab.WORK && x >= 0 && x < COLUMNS && y >= 0 && i < recipes().size() ? i : -1;
+        int x = (int) Math.floor((mx - left - 11) / (CELL + 2)), y = (int) Math.floor((my - top - 55) / (CELL + 2)), i = (y + scroll) * COLUMNS + x;
+        return tab == Tab.WORK && x >= 0 && x < COLUMNS && y >= 0 && y < ROWS && i < recipes().size() ? i : -1;
     }
 
     @Override
@@ -124,6 +128,13 @@ public class WorkshopScreen extends Screen implements Ui.Framed {
         CHOSEN[craft.ordinal()] = cell;
         minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.3F));
         rebuildWidgets();
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        if (tab != Tab.WORK || mx > left + SIDE) return super.mouseScrolled(mx, my, dx, dy);
+        scroll -= (int) Math.signum(dy);
         return true;
     }
 
@@ -155,10 +166,11 @@ public class WorkshopScreen extends Screen implements Ui.Framed {
         g.renderItem(sign, left + 12, top + 11);
         g.drawString(font, craft.rankName(s.rank), left + 33, top + 10, 0xFF000000 | craft.color);
         int badge = minecraft.player.getData(dev.endlessheavens.EndlessHeavens.CULTIVATION).heart.badge(craft);
-        Ui.small(g, badge > 0 ? text("badge", craft.rankName(badge)) : title, left + 33, top + 21, badge > 0 ? Ui.GOLD : Ui.MUTED, false);
         int x = left + W - 152, need = Craft.needed(s.rank);
         Ui.bar(g, x, top + 11, 140, 8, need == 0 ? 1 : s.xp / need, 0xFF000000 | craft.color, null);
         Component next = need == 0 ? text("last_rank") : s.needsMasterpiece() ? text("need_masterpiece", craft.rankName(s.rank)) : text("next", Math.round(s.xp), need, craft.rankName(s.rank + 1));
+        Component below = badge > 0 ? text("badge", craft.rankName(badge)) : title;
+        if (font.width(below) + font.width(next) < (W - 52) / 0.75F) Ui.small(g, below, left + 33, top + 21, badge > 0 ? Ui.GOLD : Ui.MUTED, false);
         Ui.small(g, next, left + W - 12 - font.width(next) * 0.75F, top + 22, s.needsMasterpiece() && s.xp >= need ? Ui.GOLD : Ui.MUTED, false);
         switch (tab) {
             case WORK -> work(g, mx, my);
@@ -171,9 +183,16 @@ public class WorkshopScreen extends Screen implements Ui.Framed {
         List<Recipe> all = recipes();
         int over = cellAt(mx, my), rank = artisan().skill(craft).rank;
         Recipe r = chosen();
-        for (int i = 0; i < all.size(); i++) {
+        int rows = (all.size() + COLUMNS - 1) / COLUMNS;
+        scroll = Math.clamp(scroll, 0, Math.max(0, rows - ROWS));
+        if (rows > ROWS) { // a thin bar shows that there is more
+            int bx = left + 11 + COLUMNS * (CELL + 2) - 1, h = ROWS * (CELL + 2) - 2;
+            g.fill(bx, top + 55, bx + 2, top + 55 + h, 0x60000000);
+            g.fill(bx, top + 55 + h * scroll / rows, bx + 2, top + 55 + h * (scroll + ROWS) / rows, 0xFF000000 | craft.color);
+        }
+        for (int i = scroll * COLUMNS; i < Math.min(all.size(), (scroll + ROWS) * COLUMNS); i++) {
             Recipe q = all.get(i);
-            int x = left + 11 + i % COLUMNS * (CELL + 2), y = top + 55 + i / COLUMNS * (CELL + 2), tier = q.tier(minecraft.player);
+            int x = left + 11 + i % COLUMNS * (CELL + 2), y = top + 55 + (i / COLUMNS - scroll) * (CELL + 2), tier = q.tier(minecraft.player);
             boolean able = tier <= rank + 2;
             Ui.sprite(g, q.equals(r) ? "card_selected" : i == over ? "card_lit" : able ? "card" : "card_off", x, y, CELL, CELL);
             g.renderItem(q.icon(minecraft.player), x + 9, y + 5);
