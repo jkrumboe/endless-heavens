@@ -35,7 +35,7 @@ public final class Milestones {
         ALL.put("festival", c -> c.hasDiscovered("festival"));
         ALL.put("own_house", c -> c.hasDiscovered("own_house"));
         ALL.put("honoured", c -> c.hasDiscovered("honoured"));
-        for (String s : new String[] {"companion", "ride", "companion_grown", "old_herbs", "vein", "tide", "bath", "clan_friend", "clan_kin", "heir_beaten", "heir_friend", dev.endlessheavens.hidden.HiddenRealms.ENTERED, dev.endlessheavens.hidden.HiddenRealms.HEART, "hidden_all", "traveller", "fireside", "road_duel", "escort", "met_master", "among_the_ten"}) ALL.put(s, c -> c.hasDiscovered(s));
+        for (String s : new String[] {"disciple", "taught", "master_saved", "intent", "intent_deep", "demon_laid", "badge", "badge_best", "companion", "ride", "companion_grown", "old_herbs", "vein", "tide", "bath", "clan_friend", "clan_kin", "heir_beaten", "heir_friend", dev.endlessheavens.hidden.HiddenRealms.ENTERED, dev.endlessheavens.hidden.HiddenRealms.HEART, "hidden_all", "traveller", "fireside", "road_duel", "escort", "met_master", "among_the_ten"}) ALL.put(s, c -> c.hasDiscovered(s));
         ALL.put("dragon", c -> c.hasDiscovered(DRAGON));
         ALL.put("tested", Cultivation::isTested);
         ALL.put("heaven_root", c -> c.isTested() && c.grade() == RootGrade.HEAVEN);

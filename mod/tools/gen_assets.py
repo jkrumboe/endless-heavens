@@ -2,7 +2,7 @@
 import math, json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import arrays, arrays_texts, clan_texts, clans, city, city_texts, artisan, beasts, crafts, deco, games, gui, hidden, hidden_texts, jianghu, jianghu_texts, lang, own, particles, pastimes, regalia, rituals, saga, sigils, sites, skins, spirit, stories, structures, wild, wild_texts, worldgen
+import arrays, arrays_texts, clan_texts, clans, city, city_texts, artisan, beasts, crafts, deco, games, gui, hidden, hidden_texts, jianghu, jianghu_texts, lang, own, particles, pastimes, regalia, rituals, saga, sigils, sites, skins, spirit, stories, structures, wild, wild_texts, heart, heart_texts, worldgen
 from common import A, D, MC, write_json
 
 def shade(c, f):
@@ -135,10 +135,14 @@ def logo():
     d.line((186, 70, 222, 58), fill=(240, 246, 255), width=3); d.rectangle((201, 44, 206, 60), fill=(20, 22, 40)); d.ellipse((200, 37, 207, 45), fill=(20, 22, 40)); d.polygon(((201, 48), (182, 58), (201, 58)), fill=(170, 40, 46))
     img.save("src/main/resources/endlessheavens_logo.png")
 
+def fresh(prefix, table):
+    for k in table: assert prefix + k not in lang.T, prefix + k + " is used twice"
+    lang.add(prefix, table)
+
 if __name__ == "__main__":
     quick = "texts" in sys.argv   # only names and texts, no pictures and no buildings
     if not quick: logo()
-    own.milestones(lang.add); stories.run(lang.add); saga.run(lang.add); artisan.run(lang.add); arrays_texts.run(lang.add); city_texts.run(lang.add); clan_texts.run(lang.add); hidden_texts.run(lang.add); jianghu_texts.run(lang.add); wild_texts.run(lang.add); pastimes.run(lang.add); rituals.run(lang.add); games.run(); egg("bone_cultivator")
+    own.milestones(lang.add); stories.run(lang.add); saga.run(lang.add); artisan.run(lang.add); arrays_texts.run(lang.add); city_texts.run(lang.add); clan_texts.run(lang.add); hidden_texts.run(lang.add); jianghu_texts.run(lang.add); wild_texts.run(lang.add); heart_texts.run(fresh); pastimes.run(lang.add); rituals.run(lang.add); games.run(); egg("bone_cultivator")
     DECO = deco.run(lang.add)
     texts = lang.finish()
     for i, code in enumerate(("en_us", "de_de")):
@@ -151,7 +155,7 @@ if __name__ == "__main__":
     crafts.run(item, canvas, shade, save, loot_self); city.run(item, loot_self)
     beasts.run(); particles.run(); sigils.run(); gui.run(); regalia.run()
     skins.run(); clans.skins(); clans.items(item)
-    worldgen.run(); wild.run(item, canvas, loot_self)
+    worldgen.run(); wild.run(item, canvas, loot_self); heart.run(item)
     structures.run(); jianghu.run(loot_self)
     spirit.run()
     arrays.void(); hidden.data()

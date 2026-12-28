@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/badge",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:arrays_badge"
+    },
+    "title": {
+      "translate": "path.endlessheavens.badge_best"
+    },
+    "description": {
+      "translate": "path.endlessheavens.badge_best.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

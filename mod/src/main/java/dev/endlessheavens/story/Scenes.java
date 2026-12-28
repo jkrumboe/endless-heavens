@@ -277,6 +277,19 @@ public final class Scenes {
                 .choice("learn", a -> { scroll(a); a.insight(10); })
                 .choice("future", a -> { a.mark("foreseen"); a.insight(10); })
                 .choice("nothing", a -> { a.insight(30); a.progress(25); a.cultivation().setDeviation(0); });
+        // Whoever these three are, they are not what they look like
+        city("bowl", "beggar").weight(7).repeats().when(a -> dev.endlessheavens.heart.Masters.seeks(a.p))
+                .choice("wipe", a -> { a.renown(1); a.judged(true); })
+                .choice("coin", a -> { a.stones(-2); }, stones(2))
+                .choice("kick", a -> { a.renown(-3); });
+        city("purse", "pedlar").weight(7).repeats().when(a -> dev.endlessheavens.heart.Masters.seeks(a.p))
+                .choice("return", a -> { a.renown(1); a.judged(true); })
+                .choice("share", a -> { a.earn(2); })
+                .choice("keep", a -> { a.earn(5); a.renown(-2); });
+        city("steps", "monk").weight(7).repeats().when(a -> dev.endlessheavens.heart.Masters.seeks(a.p))
+                .choice("sweep", a -> { a.insight(6); a.judged(true); })
+                .choice("show", a -> { a.insight(2); })
+                .choice("hurry", a -> { });
         city("curio", "merchant").repeats()
                 .choice("buy", a -> { a.stones(-12); a.result(a.chance(0.4) ? "treasure" : a.chance(0.5) ? "junk" : "cursed"); }, stones(12))
                 .choice("look", a -> { a.stones(-12); a.result("treasure"); }, insight(80), stones(12))

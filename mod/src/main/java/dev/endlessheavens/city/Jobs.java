@@ -140,6 +140,7 @@ public final class Jobs {
                 return accept(x, j);
             }).option("option.back", x -> board(x, town)));
         }
+        if (dev.endlessheavens.heart.Exams.isHeld(town)) page.option("option.board_exams", q -> dev.endlessheavens.heart.Exams.page(q, x -> board(x, town)));
         if (dev.endlessheavens.Config.NEWS.get()) page.option("option.board_news", q -> News.page(q).option("option.back", x -> board(x, town)).leave());
         return page.leave();
     }
@@ -475,6 +476,7 @@ public final class Jobs {
         life(p).town(j.town).jobsDone++;
         Purse.give(p, j.reward);
         CultivationLogic.get(p).saga.addRenown(1);
+        dev.endlessheavens.heart.Hearts.deed(p);
         CultivationLogic.get(p).discover("city_job");
         CultivationLogic.addInsight(p, 2 + Realm.of(p).ordinal());
         p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.2F);
@@ -497,6 +499,7 @@ public final class Jobs {
 
     static void fail(ServerPlayer p, Job j, String why) {
         clear(p, j);
+        if (!why.equals("given_up")) dev.endlessheavens.heart.Hearts.broke(p); // whoever says so in time has not broken a promise
         CityLogic.addRepute(p, j.town, -4);
         say(p, ChatFormatting.RED, "job_" + why, j.describe());
         changed(p);

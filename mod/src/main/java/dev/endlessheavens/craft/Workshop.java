@@ -269,7 +269,7 @@ public final class Workshop {
             Recipe r = able.get(random.nextInt(able.size()));
             for (int tries = 0; tries < 4 && (r.tier(p) < skill.rank - 1 || holds(skill.orders, r)); tries++) r = able.get(random.nextInt(able.size()));
             int quality = Math.min(Quality.HEAVENLY.ordinal(), (random.nextInt(5) + skill.rank) / 3), count = craft == Craft.ALCHEMY || r.glyph() != null && r.glyph().array == null ? 1 + random.nextInt(3) : 1, tier = r.tier(p);
-            float stones = (craft == Craft.ALCHEMY ? 1.5F + 2.5F * tier : r.glyph() != null && r.glyph().array == null ? 2.5F + 3 * tier : 10 + 6 * tier) * count * new float[] {0.8F, 1, 1.8F, 3.2F}[quality];
+            float stones = (craft == Craft.ALCHEMY ? 1.5F + 2.5F * tier : r.glyph() != null && r.glyph().array == null ? 2.5F + 3 * tier : 10 + 6 * tier) * count * new float[] {0.8F, 1, 1.8F, 3.2F}[quality] * (1 + 0.1F * CultivationLogic.get(p).heart.badge(craft));
             skill.orders.add(new Order(r.id(), quality, count, Math.max(2, Math.round(stones)), random.nextInt(CUSTOMERS), false));
         }
     }

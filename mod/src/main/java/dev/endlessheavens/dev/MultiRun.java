@@ -69,6 +69,20 @@ final class MultiRun {
             dev.endlessheavens.city.Ranking.turn(host.server);
             check("both hear the news", dev.endlessheavens.city.News.rumour(host) != null && dev.endlessheavens.city.News.rumour(guest) != null);
             t.discard();
+            // Two disciples of the same person: each has their own lessons, and one leaving does not end the other
+            for (ServerPlayer p : java.util.List.of(host, guest)) dev.endlessheavens.heart.Masters.accept(p, 4);
+            var mine = dev.endlessheavens.heart.Hearts.of(host);
+            var theirs = dev.endlessheavens.heart.Hearts.of(guest);
+            var one = dev.endlessheavens.heart.Masters.appear(host, 4);
+            var two = dev.endlessheavens.heart.Masters.appear(guest, 4);
+            check("each has their own time with the master", one != two && one.isAlive() && two.isAlive() && mine.hasMaster() && theirs.hasMaster());
+            dev.endlessheavens.road.Travellers.talk(guest, two);
+            choose(guest, "option.next_lesson");
+            check("lessons are counted for each alone", theirs.progress == 0 && mine.progress == -1);
+            dev.endlessheavens.heart.Hearts.blood(guest);
+            check("the guilt of one is not the guilt of the other", mine.blood == 0 && mine.amends == 0 && theirs.blood == 1 && theirs.amends > 0);
+            one.discard();
+            two.discard();
         }));
         step(60, () -> both(mc, (host, guest) -> {
             CultivationLogic.advance(host, Realm.GOLDEN_CORE, 0);

@@ -70,6 +70,13 @@ public final class Config {
             .comment("Whether strong spirit veins belong to somebody. false: everybody may sit everywhere.")
             .define("veinOwners", true);
 
+    public static final ModConfigSpec.BooleanValue MASTERS = BUILDER
+            .comment("Whether great cultivators take on disciples, and get into danger. false: those who already have a master keep them, but nothing more happens.")
+            .define("masters", true);
+    public static final ModConfigSpec.BooleanValue INNER_DEMONS = BUILDER
+            .comment("Whether what the player has done comes back during breakthroughs.")
+            .define("innerDemons", true);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     private static final ModConfigSpec.Builder CLIENT_BUILDER = new ModConfigSpec.Builder();

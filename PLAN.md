@@ -173,7 +173,7 @@ Each version is playable, and is tested by you before the next one starts.
 | **1.7 Clans and Secret Realms** | Family clans in cities, secret realms that open for a short time, young masters as rivals | Built, balance needs real play |
 | **1.8 The Living Jianghu** | Days and nights for the people, roads between the places, travellers and caravans, news | Built, balance needs real play |
 | **1.9 The Wild** | Companions, new spirit beasts, herbs that age, veins with owners, medicinal baths | Built, balance needs real play |
-| **1.10 Master and Intent** | A master of your own, weapon intent, inner demons, rank exams for crafts | |
+| **1.10 Master and Intent** | A master of your own, weapon intent, inner demons, rank exams for crafts | Built, balance needs real play |
 | **2.0 The Star Sea** | Third world, realm 7 | |
 | **3.0 Open Heaven** | Fourth world, realm 8, your own small world | |
 
@@ -184,15 +184,15 @@ Compared in December 2026 with a long list of what makes murim and cultivation s
 |---|---|---|
 | Realms, breakthroughs, foundation, deviation | Strong | Nothing for now. Realms 7 and 8 come with their worlds |
 | Meridians, roots, constitutions, manuals | Strong | Nothing. Bloodlines are covered by the constitutions |
-| Techniques, mastery, domains | Strong | A step between mastery and domain: intent |
-| Alchemy, smithing, arrays, talismans | Strong | Exams that make a rank official |
+| Techniques, mastery, domains | Strong | Nothing for now |
+| Alchemy, smithing, arrays, talismans | Strong | Nothing for now |
 | Cities, clans, sects, own sect, story | Strong | Nothing for now |
 | Secret realms, cracks, tombs, Spirit World | Strong | Nothing for now |
 | Roads and travel | Strong | Roads in the Spirit World |
 | People outside of towns | Strong | Friends one meets again |
 | Beasts | Strong | Nothing for now |
 | Herbs | Strong | Nothing for now |
-| Mind and heart | Weak | Insight is only a number. The inner demon comes once |
+| Mind and heart | Strong | Nothing for now |
 
 ### Notes for 1.8: The Living Jianghu
 **The aim:** stand on a hill in the evening and see lanterns on the road, a caravan hurrying to the gate, and windows lighting up. In this order, each step playable by itself:
@@ -221,6 +221,8 @@ Compared in December 2026 with a long list of what makes murim and cultivation s
 - **Intent:** between mastery and domain. Whoever has a technique group at One With It and enough insight finds an intent, such as the mountain, the river or the falling leaf. One per character, changing how the techniques behave and not only their damage.
 - **Inner demons** that remember: broken promises, betrayed friends and murdered innocents from your story come back during breakthroughs. Good deeds help against them.
 - **Exams** for alchemists, smiths and array masters in great cities, with a badge people react to.
+
+**Built.** To be watched in real play: how long the nine lessons take, how strong each intent is next to the others, how often a master gets into danger, and whether the points for an exam fit each rank.
 
 ### Notes for 2.0 and 3.0
 - **Star Sea:** island stars, each with its own sky, weight and city, reached by star ship. Own beasts, materials and powers, realm 7. The people there have never heard of you.

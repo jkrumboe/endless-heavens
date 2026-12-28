@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/city_job",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:smithing_badge"
+    },
+    "title": {
+      "translate": "path.endlessheavens.badge"
+    },
+    "description": {
+      "translate": "path.endlessheavens.badge.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

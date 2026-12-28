@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/qi_awakening",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:jade_slip"
+    },
+    "title": {
+      "translate": "path.endlessheavens.disciple"
+    },
+    "description": {
+      "translate": "path.endlessheavens.disciple.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

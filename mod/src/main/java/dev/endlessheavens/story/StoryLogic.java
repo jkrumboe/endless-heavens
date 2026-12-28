@@ -367,7 +367,7 @@ public final class StoryLogic {
                 s.tasks.remove(t);
                 s.marks.remove("prepared");
                 if (t.progress * 2 >= t.amount) s.marks.add("prepared"); // half the work was not for nothing
-                CultivationLogic.get(p).markChanged();
+                dev.endlessheavens.heart.Hearts.broke(p);
                 if (!t.failed.isEmpty()) settle(new Act(p, scene, t.spot), t.failed);
             } else {
                 if (t.deadline > 0 && !t.warned && t.deadline - now < 6000) {

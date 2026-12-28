@@ -97,7 +97,7 @@ public final class CityLogic {
     public static int price(ServerPlayer p, int price) {
         Spot here = here(p);
         if (here == Spot.NOWHERE) return price;
-        int off = 5 * Math.max(0, tier(p, here)) + (Festival.today(p, here) != null ? 10 : 0) - Caravans.prices(p.server, here);
+        int off = 5 * Math.max(0, tier(p, here)) + (Festival.today(p, here) != null ? 10 : 0) - Caravans.prices(p.server, here) + dev.endlessheavens.heart.Exams.discount(p);
         return Math.max(1, (price * (100 - off) + 99) / 100);
     }
 

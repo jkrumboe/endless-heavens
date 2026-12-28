@@ -54,7 +54,7 @@ public class JianghuTests {
         return p;
     }
     private static void bye(GameTestHelper h, ServerPlayer p) {
-        h.getLevel().getEntitiesOfClass(CultivatorMob.class, p.getBoundingBox().inflate(16)).forEach(net.minecraft.world.entity.Entity::discard);
+        h.getLevel().getEntitiesOfClass(CultivatorMob.class, p.getBoundingBox().inflate(7, 16, 7)).forEach(net.minecraft.world.entity.Entity::discard);
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }

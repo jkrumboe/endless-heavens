@@ -1,7 +1,7 @@
 """The story: what people say, what the player can answer, and what comes of it. Every text is (English, German).
 Scenes.java decides when a scene happens and what an answer changes; a test checks that nothing is missing here.
 %1$s is the player, %2$s the settlement. A result is read right after the answer and stays in the chronicle."""
-import city_texts, clan_texts
+import city_texts, clan_texts, heart_texts
 M = "endlessheavens."
 
 # id: (speaker, {variant: text}, {answer: (what the player says, what happens)}, {result: text})
@@ -298,7 +298,7 @@ def german(text): return text.replace("\"%2$s\"", "%2$s").replace("%2$s", "\u00b
 
 def run(add):
     def put(key, text): add("", {key: (text[0], german(text[1]))})
-    for id, (who, texts, answers, results) in (SCENES | city_texts.SCENES | clan_texts.SCENES).items():
+    for id, (who, texts, answers, results) in (SCENES | city_texts.SCENES | clan_texts.SCENES | heart_texts.SCENES).items():
         k = f"saga.{M}{id}."
         put(k + "who", who)
         for variant, text in texts.items(): put(k + "text" + ("." + variant if variant else ""), text)

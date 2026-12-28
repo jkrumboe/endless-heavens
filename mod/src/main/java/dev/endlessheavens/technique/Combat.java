@@ -41,7 +41,7 @@ public final class Combat {
 
     private Combat() {}
 
-    static void startDodge(LivingEntity entity, int ticks) { DODGING.put(entity, entity.level().getGameTime() + ticks); }
+    public static void startDodge(LivingEntity entity, int ticks) { DODGING.put(entity, entity.level().getGameTime() + ticks); }
 
     public static void setGuard(ServerPlayer player, boolean up) {
         Cultivation c = CultivationLogic.get(player);
@@ -85,6 +85,8 @@ public final class Combat {
             level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_PLACE, player.getSoundSource(), 0.7F, 1.9F);
             c.setQi(c.qi() + 15);
             CultivationLogic.addInsight(player, 0.5F + above);
+            dev.endlessheavens.heart.Intents.parried(player);
+            if (attacker != null) dev.endlessheavens.heart.Masters.parried(player);
             if (attacker != null && source.isDirect()) {
                 attacker.knockback(0.8, player.getX() - attacker.getX(), player.getZ() - attacker.getZ());
                 attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 4), player);

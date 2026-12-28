@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/disciple",
+  "display": {
+    "icon": {
+      "id": "minecraft:writable_book"
+    },
+    "title": {
+      "translate": "path.endlessheavens.taught"
+    },
+    "description": {
+      "translate": "path.endlessheavens.taught.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

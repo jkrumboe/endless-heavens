@@ -255,6 +255,7 @@ public final class Travellers {
                 var c = CultivationLogic.get(q);
                 c.setDeviation(Math.max(0, c.deviation() - 15));
                 c.saga.addRenown(1);
+                dev.endlessheavens.heart.Hearts.deed(q);
                 insight(q, 2);
                 return Page.of("road.monk.thanks").leave();
             });
@@ -321,6 +322,7 @@ public final class Travellers {
                 if (!good) return Page.of("road.lost.wrong").leave();
                 t.follow(w, i, first ? -1 : 1);
                 CultivationLogic.get(q).saga.addRenown(1);
+                dev.endlessheavens.heart.Hearts.deed(q);
                 insight(q, 3);
                 int thanks = stones(q, 3);
                 Purse.give(q, thanks);
@@ -408,7 +410,7 @@ public final class Travellers {
 
     /** No more talking. innocent: the player began it. */
     static void fight(ServerPlayer p, Traveller t, boolean innocent) {
-        if (t.isRemoved()) return;
+        if (t.isRemoved() || t.kind() == Traveller.Kind.MASTER && dev.endlessheavens.heart.Masters.struck(p, t)) return;
         ServerLevel level = p.serverLevel();
         boolean greedy = t.temper == Traveller.Temper.GREEDY;
         float health = t.getHealth() / t.getMaxHealth();
@@ -481,15 +483,16 @@ public final class Travellers {
         String kind = d.master >= 0 ? "master" : d.stake > 0 ? "proud" : "friendly";
         int paid = d.stake;
         if (won) {
-            c.saga.addRenown(d.master >= 0 ? 6 : 1);
+            if (d.then == null || d.master < 0) c.saga.addRenown(d.master >= 0 ? 6 : 1);
             c.discover("road_duel");
             if (paid > 0) Purse.give(p, paid);
-            if (d.master >= 0) Ranking.beaten(p, d.master);
+            if (d.master >= 0 && d.then == null) Ranking.beaten(p, d.master);
         } else if (paid > 0) {
             paid = Math.min(paid, Purse.count(p));
             if (paid > 0) Purse.take(p, paid);
         }
         c.markChanged();
+        if (d.master >= 0) dev.endlessheavens.heart.Masters.returned(p, t);
         if (d.then != null) {
             Page page = d.then.after(p, won);
             if (page != null) Dialogue.open(p, t, t.getDisplayName(), page);
@@ -515,6 +518,8 @@ public final class Travellers {
 
     private static Page master(ServerPlayer p, Traveller t) {
         CultivationLogic.get(p).discover("met_master");
+        Page own = dev.endlessheavens.heart.Masters.page(p, t);
+        if (own != null) return own;
         int place = Ranking.place(p.server, t.number);
         Page page = Page.of("master." + t.number % 4, place < 0 ? 10 : place + 1);
         if (once(p, t)) {
@@ -525,6 +530,7 @@ public final class Travellers {
                 return Page.of("master.advice." + q.getRandom().nextInt(4)).leave();
             });
             page.option("option.challenge_master", q -> once(q, t) ? duel(q, t, 0) : null);
+            dev.endlessheavens.heart.Masters.options(p, t, page);
         }
         return page.leave();
     }

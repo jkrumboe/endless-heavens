@@ -69,6 +69,8 @@ public class Cultivation {
     public dev.endlessheavens.craft.Artisan artisan = new dev.endlessheavens.craft.Artisan();
     /** The beasts that go with this player. */
     public dev.endlessheavens.wild.Herd herd = new dev.endlessheavens.wild.Herd();
+    /** Master, intent, memories and badges. */
+    public dev.endlessheavens.heart.Heart heart = new dev.endlessheavens.heart.Heart();
     /** The next death does not count. */
     public boolean returns;
 
@@ -183,6 +185,7 @@ public class Cultivation {
         tag.put("clans", clans.save());
         tag.put("artisan", artisan.save());
         tag.put("herd", herd.save());
+        tag.put("heart", heart.save());
         tag.putBoolean("returns", returns);
         tag.putFloat("ward", ward);
         if (core != null) tag.putInt("core", core.ordinal());
@@ -254,6 +257,7 @@ public class Cultivation {
         c.clans = dev.endlessheavens.clan.ClanLife.load(tag.getCompound("clans"));
         c.artisan = dev.endlessheavens.craft.Artisan.load(tag.getCompound("artisan"));
         c.herd = dev.endlessheavens.wild.Herd.load(tag.getCompound("herd"));
+        c.heart = dev.endlessheavens.heart.Heart.load(tag.getCompound("heart"));
         c.returns = tag.getBoolean("returns");
         if (tag.getInt("version") < 2) c.upgradeFromFirstVersion();
         c.density = tag.contains("density") ? tag.getFloat("density") : 1;
@@ -313,7 +317,7 @@ public class Cultivation {
     public float requiredProgress() { return REQUIRED[Math.min(level(), REQUIRED.length - 1)]; }
     public boolean isProgressFull() { return progress >= requiredProgress(); }
     public boolean isLastStage() { return stage == Realm.STAGES - 1; }
-    public boolean inTribulation() { return strikesLeft > 0 || foe != null; }
+    public boolean inTribulation() { return strikesLeft > 0 || foe != null || heart.facing != null; }
     /** The double with this id belongs to this player. */
     public boolean owns(UUID id) { return id.equals(foe) || id.equals(bodyId); }
 

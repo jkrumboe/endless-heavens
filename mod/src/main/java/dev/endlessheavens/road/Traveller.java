@@ -60,7 +60,7 @@ public class Traveller extends CultivatorMob {
     @Nullable ServerPlayer mark;
     long patience;
     /** Players who have already had what can be had only once. */
-    final Set<UUID> served = new HashSet<>();
+    public final Set<UUID> served = new HashSet<>();
     /** Number of the caravan, or of the great cultivator. */
     public int number = -1;
     /** The stone of the vein a keeper watches. */
@@ -122,6 +122,10 @@ public class Traveller extends CultivatorMob {
 
     public boolean isBusy() { return isTalking(); }
     private boolean isTalking() { return tickCount < still; }
+    public boolean isNewTo(Player p) { return !served.contains(p.getUUID()); }
+    /** Enough for today. */
+    public void refuse(Player p) { served.add(p.getUUID()); }
+    public ServerLevel serverLevel() { return (ServerLevel) level(); }
     /** Stops for a talk. */
     void listen(ServerPlayer p) {
         still = tickCount + 200;

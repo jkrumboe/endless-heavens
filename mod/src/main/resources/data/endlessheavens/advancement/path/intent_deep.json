@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/intent",
+  "display": {
+    "icon": {
+      "id": "minecraft:nautilus_shell"
+    },
+    "title": {
+      "translate": "path.endlessheavens.intent_deep"
+    },
+    "description": {
+      "translate": "path.endlessheavens.intent_deep.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

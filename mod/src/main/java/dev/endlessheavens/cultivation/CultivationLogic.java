@@ -96,6 +96,7 @@ public final class CultivationLogic {
         } else {
             if (!c.flying && c.bodyPlace == null) c.setQi(c.qi() + (1 + c.maxQi() * 0.004F) * regen);
         }
+        dev.endlessheavens.heart.Hearts.second(player, c);
         tickDeviation(player, c);
         Constitution.second(player, c);
         if (player.tickCount % 100 == 0) {
@@ -475,6 +476,7 @@ public final class CultivationLogic {
         c.strikesLeft = 3 + c.realm().ordinal() + c.breakRisk / 20 + (c.deviation() >= DANGEROUS_DEVIATION ? 2 : 0);
         c.strikeTimer = STRIKE_INTERVAL;
         c.tribulationDamage = 0;
+        dev.endlessheavens.heart.Masters.tribulation(player, c.heart);
         player.sendSystemMessage(Component.translatable("message.endlessheavens.tribulation", c.strikesLeft)
                 .withStyle(ChatFormatting.RED));
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 2F, 0.5F);
@@ -488,6 +490,10 @@ public final class CultivationLogic {
             Soul.tickFoe(player, c);
             return;
         }
+        if (c.heart.facing != null) {
+            dev.endlessheavens.heart.Demons.tick(player, c);
+            return;
+        }
         if (--c.strikeTimer > 0) return;
         c.strikeTimer = STRIKE_INTERVAL;
         ServerLevel level = player.serverLevel();
@@ -497,24 +503,29 @@ public final class CultivationLogic {
             bolt.setVisualOnly(true); // no fire and no harm to anything nearby
             level.addFreshEntity(bolt);
         }
-        float before = player.getHealth();
-        player.hurt(level.damageSources().lightningBolt(),
+        float before = player.getHealth(), left = dev.endlessheavens.heart.Masters.bolt(player, c.heart);
+        player.hurt(level.damageSources().lightningBolt(), left *
                 (Config.TRIBULATION_DAMAGE.get().floatValue() + 2 * c.realm().ordinal()) * (1 + 0.012F * c.breakRisk) * (1 - c.ward) * (isMeditating(player) ? 1 - CALM_MIND : 1));
         c.tribulationDamage += Math.max(0, before - player.getHealth());
         // Death is handled by failTribulation, which has already ended it.
-        if (player.isAlive() && c.inTribulation() && --c.strikesLeft == 0) {
-            if (c.realm().ordinal() >= Realm.GOLDEN_CORE.ordinal()) {
-                if (isMeditating(player)) player.stopRiding(); // this one has to be fought
-                Soul.summonFoe(player, c);
-            }
-            else completeBreakthrough(player, c);
+        if (player.isAlive() && c.inTribulation() && --c.strikesLeft == 0 && !dev.endlessheavens.heart.Demons.begin(player, c)) afterStorm(player);
+    }
+
+    /** The lightning is over, and whatever spoke after it is silent. */
+    public static void afterStorm(ServerPlayer player) {
+        Cultivation c = get(player);
+        if (c.realm().ordinal() >= Realm.GOLDEN_CORE.ordinal()) {
+            if (isMeditating(player)) player.stopRiding(); // this one has to be fought
+            Soul.summonFoe(player, c);
         }
+        else completeBreakthrough(player, c);
     }
 
     /** The inner demon or the rival has fallen. */
     static void foeDefeated(ServerPlayer player) {
         get(player).foe = null;
-        completeBreakthrough(player, get(player));
+        if (dev.endlessheavens.heart.Demons.won(player, get(player))) completeBreakthrough(player, get(player));
+        else afterStorm(player);
     }
 
     private static void completeBreakthrough(ServerPlayer player, Cultivation c) {
@@ -560,6 +571,7 @@ public final class CultivationLogic {
         if (!c.inTribulation()) return;
         c.strikesLeft = 0;
         c.foe = null;
+        dev.endlessheavens.heart.Demons.failed(c);
         c.ward = 0;
         int risk = c.breakRisk;
         c.setProgress(c.progress() * (0.5F - 0.003F * risk));

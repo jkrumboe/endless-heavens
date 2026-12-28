@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/disciple",
+  "display": {
+    "icon": {
+      "id": "minecraft:shield"
+    },
+    "title": {
+      "translate": "path.endlessheavens.master_saved"
+    },
+    "description": {
+      "translate": "path.endlessheavens.master_saved.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

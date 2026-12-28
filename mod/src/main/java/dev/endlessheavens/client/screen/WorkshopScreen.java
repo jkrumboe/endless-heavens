@@ -154,7 +154,8 @@ public class WorkshopScreen extends Screen implements Ui.Framed {
         ItemStack sign = new ItemStack(craft.station());
         g.renderItem(sign, left + 12, top + 11);
         g.drawString(font, craft.rankName(s.rank), left + 33, top + 10, 0xFF000000 | craft.color);
-        Ui.small(g, title, left + 33, top + 21, Ui.MUTED, false);
+        int badge = minecraft.player.getData(dev.endlessheavens.EndlessHeavens.CULTIVATION).heart.badge(craft);
+        Ui.small(g, badge > 0 ? text("badge", craft.rankName(badge)) : title, left + 33, top + 21, badge > 0 ? Ui.GOLD : Ui.MUTED, false);
         int x = left + W - 152, need = Craft.needed(s.rank);
         Ui.bar(g, x, top + 11, 140, 8, need == 0 ? 1 : s.xp / need, 0xFF000000 | craft.color, null);
         Component next = need == 0 ? text("last_rank") : s.needsMasterpiece() ? text("need_masterpiece", craft.rankName(s.rank)) : text("next", Math.round(s.xp), need, craft.rankName(s.rank + 1));

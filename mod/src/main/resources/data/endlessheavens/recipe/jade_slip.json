@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:emerald"
+    },
+    {
+      "item": "minecraft:string"
+    },
+    {
+      "item": "endlessheavens:spirit_stone"
+    }
+  ],
+  "result": {
+    "id": "endlessheavens:jade_slip",
+    "count": 1
+  }
+}

@@ -451,8 +451,21 @@ public class CultivationScreen extends Screen implements Ui.Framed {
         int level = Technique.masteryLevel(c.mastery(technique));
         g.drawString(font, Component.translatable("mastery.endlessheavens." + level), x, y + 4, 0xFFE8B84F);
         Ui.bar(g, x, y + 15, 156, 5, Technique.masteryProgress(c.mastery(technique)), 0xFFB8862B, null);
+        intent(g, c, x, y + 25);
         g.drawString(font, Component.translatable("screen.endlessheavens.assign"), x, top + H - 40, Ui.MUTED);
         for (int i = 0; i < Technique.SLOTS; i++) if (c.slot(i) == technique) g.renderOutline(left + 149 + i * 31, top + H - 29, 31, 18, 0xFF7FD07F);
+    }
+
+    /** What stands behind all techniques, once there is something. */
+    private void intent(GuiGraphics g, Cultivation c, int x, int y) {
+        var h = c.heart;
+        int step = dev.endlessheavens.heart.Intent.step(h.depth);
+        if (h.intent == null || top + H - 44 - y < 16) return;
+        g.blit(h.intent.icon(), x, y, 0, 0, 16, 16, 16, 16);
+        Ui.line(g, h.intent.displayName(), x + 20, y, 136, Ui.TEXT);
+        Ui.small(g, dev.endlessheavens.heart.Intent.stepName(step), x + 20, y + 10, Ui.MUTED, false);
+        Ui.bar(g, x + 90, y + 11, 66, 3, dev.endlessheavens.heart.Intent.progress(h.depth), h.intent.color | 0xFF000000, null);
+        if (top + H - 44 - y >= 44) Ui.smallParagraph(g, h.intent.effect(), x, y + 20, 156, Ui.MUTED);
     }
 
     private static String factor(double f) { return String.format(Locale.ROOT, "%.2f", f); }
@@ -540,6 +553,17 @@ public class CultivationScreen extends Screen implements Ui.Framed {
             }
             y += 2;
         }
+        var h = minecraft.player.getData(EndlessHeavens.CULTIVATION).heart;
+        var lesson = h.lesson();
+        if (h.hasMaster()) {
+            y = Ui.smallParagraph(g, Component.translatable("screen.endlessheavens.story.master", dev.endlessheavens.city.Ranking.name(h.master)), x, y + 2, wide, Ui.GOLD);
+            Component now2 = h.amends > 0 ? Component.translatable("screen.endlessheavens.story.amends", h.amends) : lesson == null ? Component.translatable("screen.endlessheavens.story.taught")
+                    : h.progress < 0 ? Component.translatable("screen.endlessheavens.story.next_lesson") : h.progress >= lesson.amount ? Component.translatable("screen.endlessheavens.story.lesson_done")
+                    : Component.translatable("lesson.endlessheavens." + lesson.id() + ".goal", lesson.amount, h.studied == null ? "" : h.studied.displayName()).append(" (" + h.progress + "/" + lesson.amount + ")");
+            y = Ui.smallParagraph(g, now2, x + 8, y, wide - 8, h.amends > 0 ? Ui.BAD : Ui.TEXT) + 2;
+        }
+        var awake = dev.endlessheavens.heart.Memory.awake(minecraft.player.getData(EndlessHeavens.CULTIVATION));
+        if (!awake.isEmpty()) y = Ui.smallParagraph(g, Component.translatable("screen.endlessheavens.story.memories", net.minecraft.network.chat.ComponentUtils.formatList(awake, dev.endlessheavens.heart.Memory::displayName)), x, y + 2, wide, Ui.MUTED);
         y = Math.max(y + 4, top + H - 78);
         Ui.heading(g, Component.translatable("screen.endlessheavens.story.renown"), x, y, wide);
         scale(g, x, y + 12, wide, s.renown);
@@ -665,7 +689,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
 
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 54;
+    private static final int GUIDE_PAGES = 58;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);

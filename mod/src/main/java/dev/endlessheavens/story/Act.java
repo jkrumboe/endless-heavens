@@ -71,9 +71,12 @@ final class Act {
     void progress(float amount) { CultivationLogic.addProgress(p, amount * (1 + realm())); }
     /** Word gets around everywhere, and most of all here. */
     void renown(int amount) {
+        if (amount > 0) dev.endlessheavens.heart.Hearts.deed(p);
         saga.addRenown(amount);
         repute(Math.round(amount * 0.6F));
     }
+    /** One of the great ones was watching. */
+    void judged(boolean good) { dev.endlessheavens.heart.Masters.judged(p, good); }
     /** What only this town thinks. */
     void repute(int amount) { CityLogic.addRepute(p, spot, amount); }
     int standing() { return CityLogic.tier(p, spot); }

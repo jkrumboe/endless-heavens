@@ -429,6 +429,8 @@ public class Citizen extends CultivatorMob {
         if (origin != null && getKind() == Kind.CITIZEN && random.nextInt(4) == 0) page = Page.of("birth." + origin + "." + random.nextInt(2));
         String fame = getKind() == Kind.CITIZEN || getKind() == Kind.GUARD ? StoryLogic.fame(p) : null;
         if (fame != null && random.nextInt(fame.equals("fell") ? 2 : 3) == 0) page = Page.of("fame." + fame + "." + random.nextInt(2));
+        var pride = CultivationLogic.get(p).heart.pride();
+        if (pride != null && getKind() == Kind.CITIZEN && random.nextInt(5) == 0) page = Page.of("badge." + pride.id() + "." + random.nextInt(2));
         if (woken) page = Page.of((getKind() == Kind.CHILD ? "citizen.woken.child." : "citizen.woken.") + random.nextInt(getKind() == Kind.CHILD ? 2 : 4));
         CityLogic.options(p, this, page);
         if (getKind() == Kind.CHILD) return page.leave();

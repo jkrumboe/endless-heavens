@@ -122,7 +122,6 @@ public final class Soul {
     /** After the lightning: the inner demon, or for a future Domain Lord a rival. */
     public static void summonFoe(ServerPlayer p, Cultivation c) {
         ServerLevel level = p.serverLevel();
-        Vec3 at = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(5));
         LivingEntity foe;
         if (c.realm() == Realm.GOLDEN_CORE) {
             PlayerDouble demon = EndlessHeavens.PLAYER_DOUBLE.get().create(level);
@@ -134,12 +133,20 @@ public final class Soul {
             lord.makeLord(c.realm());
             foe = lord;
         }
+        summon(p, c, foe, 1);
+        p.sendSystemMessage(Component.translatable("message.endlessheavens." + (c.realm() == Realm.GOLDEN_CORE ? "inner_demon" : "rival_lord")).withStyle(ChatFormatting.DARK_RED));
+    }
+
+    /** Whoever stands between the player and the next realm. strength: 1 is as strong as usual. */
+    public static void summon(ServerPlayer p, Cultivation c, LivingEntity foe, double strength) {
+        ServerLevel level = p.serverLevel();
+        Vec3 at = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(5));
         double y = at.y;
         while (y < at.y + 4 && !level.noCollision(foe, foe.getDimensions(foe.getPose()).makeBoundingBox(at.x, y, at.z))) y++;
         foe.moveTo(at.x, y, at.z, p.getYRot() + 180, 0);
         for (var kind : java.util.List.of(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)) {
             var value = foe.getAttribute(kind); // doubts feed it
-            if (value != null) value.setBaseValue(value.getBaseValue() * (1 + c.breakRisk / 100.0));
+            if (value != null) value.setBaseValue(value.getBaseValue() * (1 + c.breakRisk / 100.0) * strength);
         }
         foe.setHealth(foe.getMaxHealth());
         ((net.minecraft.world.entity.Mob) foe).setTarget(p);
@@ -150,7 +157,6 @@ public final class Soul {
         level.playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.7F, 1.2F);
         c.foe = foe.getUUID();
         c.foeMissing = 0;
-        p.sendSystemMessage(Component.translatable("message.endlessheavens." + (c.realm() == Realm.GOLDEN_CORE ? "inner_demon" : "rival_lord")).withStyle(ChatFormatting.DARK_RED));
     }
 
     /** Running away counts as losing. */

@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/qi_transformation",
+  "display": {
+    "icon": {
+      "id": "minecraft:heart_of_the_sea"
+    },
+    "title": {
+      "translate": "path.endlessheavens.intent"
+    },
+    "description": {
+      "translate": "path.endlessheavens.intent.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

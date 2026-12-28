@@ -1,6 +1,7 @@
 package dev.endlessheavens.technique;
 
 import dev.endlessheavens.effect.Qi;
+import dev.endlessheavens.heart.Intents;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.craft.WeaponItem;
 import dev.endlessheavens.cultivation.Cultivation;
@@ -69,13 +70,16 @@ public final class Techniques {
             CultivationLogic.hint(player, "technique_realm");
             return;
         }
-        if (c.qi() < c.qiCost(t)) {
+        Intents.Flow flow = Intents.flow(player, c, t);
+        float cost = c.qiCost(t) * flow.cost();
+        if (c.qi() < cost) {
             CultivationLogic.hint(player, "not_enough_qi");
             return;
         }
-        c.setQi(c.qi() - c.qiCost(t));
-        c.setCooldown(t, (int) (t.cooldown * (1 - Math.min(0.6, c.stat(Stat.COOLDOWN)))));
-        int hits = cast(new Cast(player, t, (float) (playerDamage(c, t) * (1 + WeaponItem.techniqueBonus(player.getMainHandItem()))), c.root(), c.form(t)));
+        c.setQi(c.qi() - cost);
+        Intents.cast(player, c, t, flow);
+        c.setCooldown(t, (int) (t.cooldown * flow.cooldown() * (1 - Math.min(0.6, c.stat(Stat.COOLDOWN)))));
+        int hits = cast(new Cast(player, t, (float) (playerDamage(c, t) * flow.damage() * (1 + WeaponItem.techniqueBonus(player.getMainHandItem()))), c.root(), c.form(t)));
         // Space itself does not bear the greatest blows
         if (c.realm() == dev.endlessheavens.cultivation.Realm.DOMAIN_LORD && t.damage >= 5 && player.getRandom().nextInt(10) == 0) {
             var at = player.pick(9, 1, false).getLocation();
@@ -89,7 +93,7 @@ public final class Techniques {
         return (float) (t.damage * (1 + 0.28 * c.level()) * c.skillFactor(t) * c.realmFactor(t) * (1 + c.stat(Stat.TECHNIQUE_DAMAGE) + c.foundationBonus()));
     }
 
-    static void gainMastery(ServerPlayer player, Technique t, float amount) {
+    public static void gainMastery(ServerPlayer player, Technique t, float amount) {
         Cultivation c = CultivationLogic.get(player);
         int before = Technique.masteryLevel(c.mastery(t));
         c.addMastery(t, amount * (float) (1 + c.stat(Stat.INSIGHT_GAIN)) * (1 + 0.35F * c.lead(t)));
@@ -645,6 +649,7 @@ public final class Techniques {
         if (target == user || !canHit(user, target)) return false;
         float damage = cast.damage;
         if (cast.element == SpiritRoot.SHADOW && inCone(target, user, target.getLookAngle()) == false) damage *= 1.25F; // from behind
+        if (user instanceof ServerPlayer p) damage *= Intents.sharpen(p, target);
         // Fast techniques would otherwise be swallowed by the short protection after each hit.
         target.invulnerableTime = 0;
         boolean hurt = target.hurt(user instanceof ServerPlayer p ? level.damageSources().playerAttack(p) : level.damageSources().mobAttack(user), damage);
@@ -663,7 +668,13 @@ public final class Techniques {
             }
             default -> { }
         }
+        if (user instanceof ServerPlayer p) Intents.hit(p, cast, target, damage);
         return true;
+    }
+
+    /** Somebody who is already in the fight. What spreads by itself leaves everybody else alone. */
+    public static boolean isFoe(LivingEntity user, LivingEntity t) {
+        return t instanceof net.minecraft.world.entity.monster.Enemy || t instanceof Mob m && m.getTarget() == user || t == user.getLastHurtMob();
     }
 
     /** The closest target the user is looking at. */

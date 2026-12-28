@@ -68,6 +68,11 @@ public final class ModItems {
             DRAGON_BOAT = ITEMS.registerItem("dragon_boat", p -> new RiverBoatItem(p, EndlessHeavens.DRAGON_BOAT), new Item.Properties().stacksTo(1));
     public static final DeferredItem<QiItem> BEAST_CORE = ITEMS.registerItem("beast_core", p -> new QiItem(p, 60, 15, 12));
     public static final DeferredItem<SoulLotusItem> SOUL_LOTUS = ITEMS.registerItem("soul_lotus", SoulLotusItem::new, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
+    /** Half of it is with the master. */
+    public static final DeferredItem<dev.endlessheavens.heart.SlipItem> JADE_SLIP = ITEMS.registerItem("jade_slip", dev.endlessheavens.heart.SlipItem::new, new Item.Properties().stacksTo(1));
+    /** From the guilds, for those who have passed. */
+    public static final java.util.Map<dev.endlessheavens.craft.Craft, DeferredItem<Item>> BADGES = new java.util.EnumMap<>(dev.endlessheavens.craft.Craft.class);
+    static { for (var craft : dev.endlessheavens.craft.Craft.values()) BADGES.put(craft, ITEMS.registerItem(craft.id() + "_badge", dev.endlessheavens.heart.BadgeItem::new, new Item.Properties().stacksTo(1))); }
     /** From the hearts of secret realms. */
     public static final DeferredItem<dev.endlessheavens.hidden.RealmTreasure> MOON_DEW = ITEMS.registerItem("moon_dew", p -> new dev.endlessheavens.hidden.RealmTreasure(p, true), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)),
             STAR_MARROW = ITEMS.registerItem("star_marrow", p -> new dev.endlessheavens.hidden.RealmTreasure(p, false), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
