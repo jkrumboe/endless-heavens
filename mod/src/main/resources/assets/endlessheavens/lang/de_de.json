@@ -409,7 +409,7 @@
   "message.endlessheavens.weapon_awake": "%s zittert in deiner Hand. Ein Geist ist darin erwacht!",
   "message.endlessheavens.no_escape": "Es gibt keinen Ausweg.",
   "message.endlessheavens.formation": "Formation: %s, Qi für %s Minuten",
-  "screen.endlessheavens.minigame.timing": "Drücke Leertaste oder klicke, wenn der Zeiger in der Mitte ist. Fünf Schläge.",
+  "screen.endlessheavens.minigame.timing": "Drücke Leertaste oder klicke, wenn der Qi-Ring auf der grünen Linie liegt. Fünf Schläge.",
   "screen.endlessheavens.time": "Zeit",
   "screen.endlessheavens.purity": "Reinheit: %s%%",
   "dialogue.endlessheavens.option.pill_hall": "Zeigt mir die Pillenhalle.",

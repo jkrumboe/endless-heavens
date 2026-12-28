@@ -409,7 +409,7 @@
   "message.endlessheavens.weapon_awake": "%s trembles in your hand. A spirit has awakened inside!",
   "message.endlessheavens.no_escape": "There is nowhere to go.",
   "message.endlessheavens.formation": "%s formation, %s minutes of Qi left",
-  "screen.endlessheavens.minigame.timing": "Press Space or click when the marker is in the middle. Five strikes.",
+  "screen.endlessheavens.minigame.timing": "Press Space or click when the ring of Qi lies on the green line. Five beats.",
   "screen.endlessheavens.time": "Time",
   "screen.endlessheavens.purity": "Purity: %s%%",
   "dialogue.endlessheavens.option.pill_hall": "Show me the pill hall.",

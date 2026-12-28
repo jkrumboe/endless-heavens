@@ -198,4 +198,22 @@ final class RitualRun {
         step(5, () -> mc.setScreen(CultivationScreen.open(2)));
         step(5, () -> shot(mc, "t_technique"));
     }
+
+    /** The five beats while a golden core forms. */
+    static void core(Minecraft mc) {
+        step(40, () -> mc.setScreen(null));
+        step(20, () -> server(mc, p -> dev.endlessheavens.craft.Minigame.start(p, 2, net.minecraft.network.chat.Component.translatable("screen.endlessheavens.form_core"), (q, s) -> dev.endlessheavens.EndlessHeavens.LOGGER.info("SHOTRUN core: {} points", s))));
+        step(4, () -> shot(mc, "k0_start"));
+        step(30, () -> { });
+        int[] waits = {5, 9, 22, 19};
+        for (int i = 0; i < waits.length; i++) {
+            int n = i;
+            step(waits[i], () -> { mc.screen.keyPressed(InputConstants.KEY_SPACE, 0, 0); mc.screen.keyReleased(InputConstants.KEY_SPACE, 0, 0); });
+            step(3, () -> shot(mc, "k" + (n + 1) + "_beat"));
+            step(12, () -> { });
+        }
+        step(3, () -> shot(mc, "k5_wait"));
+        step(5, () -> mc.screen.keyPressed(InputConstants.KEY_SPACE, 0, 0));
+        step(20, () -> { });
+    }
 }

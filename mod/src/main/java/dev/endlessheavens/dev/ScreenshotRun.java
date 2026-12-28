@@ -94,6 +94,7 @@ public class ScreenshotRun {
             else if (System.getProperty("endlessheavens.only", "").equals("techniques")) TechniqueGallery.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("craft")) CraftRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("flight")) RelicRun.flight(mc);
+            else if (System.getProperty("endlessheavens.only", "").equals("core")) RitualRun.core(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("clouds")) RitualRun.clouds(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("rituals")) RitualRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").contains("homes")) WorldTour.plan(mc);
