@@ -183,15 +183,47 @@ public class EndlessHeavensClient {
     static void onRenderPlayer(RenderPlayerEvent.Post event) {
         if (!FLYING.contains(event.getEntity().getId())) return;
         var pose = event.getPoseStack();
-        var held = event.getEntity().getMainHandItem();
+        RelicRenderer.ridden = null;
+        sword((net.minecraft.client.player.AbstractClientPlayer) event.getEntity(), event.getPartialTick(), pose, event.getMultiBufferSource(), event.getPackedLight());
+    }
+
+    /** A sword that carries somebody is not in the hand at the same time. */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    static void beforePlayer(RenderPlayerEvent.Pre event) { RelicRenderer.ridden = FLYING.contains(event.getEntity().getId()) ? event.getEntity().getMainHandItem() : null; }
+
+    @SubscribeEvent
+    static void onHand(net.neoforged.neoforge.client.event.RenderHandEvent event) {
+        var p = Minecraft.getInstance().player;
+        if (p != null && event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && FLYING.contains(p.getId()) && p.getMainHandItem().getItem() instanceof WeaponItem) event.setCanceled(true);
+    }
+
+    /** Nobody sees their own body, but the sword below it. */
+    @SubscribeEvent
+    static void onWorld(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.getStage() != net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES || mc.player == null || mc.getCameraEntity() != mc.player
+                || event.getCamera().isDetached() || !FLYING.contains(mc.player.getId())) return;
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        var at = mc.player.getPosition(partial).subtract(event.getCamera().getPosition());
+        var pose = event.getPoseStack();
+        var buffers = mc.renderBuffers().bufferSource();
+        pose.pushPose();
+        pose.translate(at.x, at.y, at.z);
+        sword(mc.player, partial, pose, buffers, mc.getEntityRenderDispatcher().getPackedLightCoords(mc.player, partial));
+        pose.popPose();
+        buffers.endBatch();
+    }
+
+    private static void sword(net.minecraft.client.player.AbstractClientPlayer p, float partial, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        var held = p.getMainHandItem();
         var sword = held.getItem() instanceof WeaponItem ? held : new ItemStack(ModItems.WEAPONS.get(WeaponItem.Kind.SWORD).get());
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(180 - event.getEntity().yBodyRot));
+        pose.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot)));
         pose.translate(0, -0.08, -0.1);
         pose.mulPose(Axis.XP.rotationDegrees(-90));
         pose.mulPose(Axis.ZP.rotationDegrees(45)); // the picture is drawn diagonally
         pose.scale(2.2F, 2.2F, 2.2F);
-        Minecraft.getInstance().getItemRenderer().renderStatic(sword, ItemDisplayContext.NONE, event.getPackedLight(), OverlayTexture.NO_OVERLAY, pose, event.getMultiBufferSource(), event.getEntity().level(), 0);
+        Minecraft.getInstance().getItemRenderer().renderStatic(sword, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, p.level(), 0);
         pose.popPose();
     }
 
@@ -345,7 +377,6 @@ public class EndlessHeavensClient {
         float health = mc.player.getHealth(), max = mc.player.getMaxHealth(), extra = mc.player.getAbsorptionAmount();
         int color = mc.player.hasEffect(MobEffects.POISON) ? 0xFF6E8B2B : mc.player.hasEffect(MobEffects.WITHER) ? 0xFF3A3036 : 0xFFB3262E;
         Component label = Component.literal(Mth.ceil(health) + " / " + Mth.ceil(max) + (extra > 0 ? " +" + Mth.ceil(extra) : ""));
-        g.fill(x - 1, y - 1, x + 82, y + 10, 0xFF000000);
         Ui.bar(g, x, y, 81, 9, health / max, color, null);
         if (extra > 0) g.fill(x, y + 7, x + Math.round(81 * Math.min(1, extra / max)), y + 9, 0xFFE8B84F);
         g.drawCenteredString(mc.font, label, x + 41, y + 1, 0xFFFFFF);

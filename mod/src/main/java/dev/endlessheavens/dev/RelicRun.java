@@ -152,4 +152,36 @@ final class RelicRun {
         });
         step(3, () -> shot(mc, "rf_guide"));
     }
+
+    /** One press has to be enough, also from the ground and in survival. */
+    static void flight(Minecraft mc) {
+        step(40, () -> server(mc, p -> {
+            p.serverLevel().setDayTime(4000);
+            p.serverLevel().setWeatherParameters(100000, 0, false, false);
+            CultivationLogic.advance(p, dev.endlessheavens.cultivation.Realm.GOLDEN_CORE, 1);
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+        }));
+        step(200, () -> mc.setScreen(null)); // the ceremony
+        String[] names = {"sword", "saber", "hammer", "bare"};
+        for (int i = 0; i < names.length; i++) {
+            int n = i;
+            step(20, () -> { mc.setScreen(null); server(mc, p -> {
+                p.setHealth(p.getMaxHealth());
+                CultivationLogic.get(p).setQi(CultivationLogic.get(p).maxQi());
+                p.getInventory().clearContent();
+                if (n < 3) p.setItemSlot(EquipmentSlot.MAINHAND, (n == 0 ? WeaponItem.Kind.SWORD : n == 1 ? WeaponItem.Kind.MOON_DRINKER : WeaponItem.Kind.MOUNTAIN_HEART).stack());
+            }); });
+            step(2, () -> { mc.player.setXRot(20); EndlessHeavens.LOGGER.info("SHOTRUN {}: on the ground {}", names[n], mc.player.onGround()); shot(mc, "f" + n + "_before"); });
+            step(1, () -> ScreenshotRun.press(org.lwjgl.glfw.GLFW.GLFW_KEY_H));
+            step(30, () -> { });
+            step(3, () -> { EndlessHeavens.LOGGER.info("SHOTRUN {}: one press, flies {} at {} above the ground", names[n], mc.player.getAbilities().flying, mc.player.getY() - mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, mc.player.getBlockX(), mc.player.getBlockZ())); shot(mc, "f" + n + "_ahead"); mc.player.setXRot(60); });
+            step(3, () -> { shot(mc, "f" + n + "_down"); mc.player.setXRot(90); });
+            step(3, () -> { shot(mc, "f" + n + "_straight_down"); mc.player.setXRot(20); mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); });
+            step(3, () -> { shot(mc, "f" + n + "_behind"); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); });
+            step(3, () -> { shot(mc, "f" + n + "_front"); mc.options.setCameraType(CameraType.FIRST_PERSON); ScreenshotRun.press(org.lwjgl.glfw.GLFW.GLFW_KEY_H); });
+            step(30, () -> { });
+            step(3, () -> { EndlessHeavens.LOGGER.info("SHOTRUN {}: pressed again, flies {}", names[n], mc.player.getAbilities().flying); shot(mc, "f" + n + "_after"); });
+        }
+    }
 }

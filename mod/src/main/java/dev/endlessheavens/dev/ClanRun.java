@@ -193,6 +193,7 @@ final class ClanRun {
         step(20, () -> { mc.setScreen(null); mc.options.fov().set(70); shot(mc, "a01_sealed"); });
         for (HiddenKind k : HiddenKind.values()) {
             String n = k.ordinal() + "_" + k.id();
+            if (System.getProperty("endlessheavens.only", "").startsWith("hidden_") && !System.getProperty("endlessheavens.only").endsWith(k.id())) continue; // only one of them
             step(20, () -> server(mc, p -> { p.teleportTo(p.server.overworld(), o.getX(), o.getY(), o.getZ(), 0, 0); HiddenRealms.open(p, k, true); }));
             step(40, () -> server(mc, p -> gate(p, 7)));
             step(20, () -> shot(mc, "b" + n + "_gate"));

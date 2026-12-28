@@ -72,6 +72,9 @@ class RelicRenderer extends BlockEntityWithoutLevelRenderer {
         };
     }
 
+    /** The weapon under the feet of whoever is being drawn right now. */
+    static ItemStack ridden;
+
     static boolean isGreat(net.minecraft.world.item.Item item) {
         var id = BuiltInRegistries.ITEM.getKey(item);
         return id.getNamespace().equals(EndlessHeavens.MODID) && GREAT.containsKey(id.getPath());
@@ -89,6 +92,7 @@ class RelicRenderer extends BlockEntityWithoutLevelRenderer {
 
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext how, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (stack == ridden && (how == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || how == ItemDisplayContext.THIRD_PERSON_LEFT_HAND)) return;
         String name = name(stack);
         WeaponItem.Kind great = GREAT.get(name);
         boolean blade = great != null || !(stack.getItem() instanceof net.minecraft.world.item.ArmorItem);

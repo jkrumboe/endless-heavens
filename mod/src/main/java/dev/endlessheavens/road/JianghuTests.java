@@ -132,6 +132,22 @@ public class JianghuTests {
         });
     }
 
+    /** Their pictures and models were once overwritten by empty ones, and nobody could see them. */
+    @GameTest(template = ARENA)
+    public static void giantWeaponsCanBeSeen(GameTestHelper h) {
+        for (String name : dev.endlessheavens.block.FurnitureBlocks.MONUMENTS.keySet()) {
+            String at = "/assets/endlessheavens/";
+            try (var model = JianghuTests.class.getResourceAsStream(at + "models/item/" + name + ".json"); var picture = JianghuTests.class.getResourceAsStream(at + "textures/item/" + name + ".png")) {
+                h.assertTrue(model != null && picture != null, "no model or picture: " + name);
+                boolean shape = new String(model.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).contains("builtin/entity");
+                h.assertTrue(shape == (name.startsWith("great_")), "wrong kind of model: " + name);
+                var head = java.nio.ByteBuffer.wrap(picture.readNBytes(24));
+                h.assertTrue(head.getInt(16) >= 16 && head.getInt(20) >= 16, "empty picture: " + name);
+            } catch (java.io.IOException e) { h.fail(name + ": " + e); }
+        }
+        h.succeed();
+    }
+
     @GameTest(template = ARENA)
     public static void everyGateHasAStreetToIt(GameTestHelper h) {
         for (String site : List.of("village", "village_jade", "village_fort", "village_marsh", "town", "town_jade", "town_azure", "town_fort", "town_marsh", "great_city", "great_city_jade", "great_city_azure", "great_city_fort", "imperial_capital")) {

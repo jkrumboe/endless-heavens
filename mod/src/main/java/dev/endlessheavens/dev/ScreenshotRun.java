@@ -93,11 +93,12 @@ public class ScreenshotRun {
             else if (MULTI.equals("guest")) MultiRun.guest(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("techniques")) TechniqueGallery.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("craft")) CraftRun.plan(mc);
+            else if (System.getProperty("endlessheavens.only", "").equals("flight")) RelicRun.flight(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("clouds")) RitualRun.clouds(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("rituals")) RitualRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").contains("homes")) WorldTour.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("clans")) ClanRun.plan(mc);
-            else if (System.getProperty("endlessheavens.only", "").equals("hidden")) ClanRun.realms(mc);
+            else if (System.getProperty("endlessheavens.only", "").startsWith("hidden")) ClanRun.realms(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("skies")) ClanRun.skies(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("citylife")) CityRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").startsWith("arrays")) ArrayRun.plan(mc);

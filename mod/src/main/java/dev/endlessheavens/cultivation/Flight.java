@@ -32,9 +32,10 @@ public final class Flight {
             p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT).addOrUpdateTransientModifier(LIFT);
             p.getAbilities().flying = true;
             p.getAbilities().setFlyingSpeed(NORMAL_SPEED * (1.5F + 0.1F * (c.level() - 9)));
+            // First up, then fly: whoever still stands on the ground stops flying at once
+            p.setDeltaMovement(p.getDeltaMovement().x, 0.6, p.getDeltaMovement().z);
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(p));
             p.onUpdateAbilities();
-            p.push(0, 0.6, 0);
-            p.hurtMarked = true;
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1.value(), SoundSource.PLAYERS, 0.7F, 1.3F);
             tell(p, true);
         }
