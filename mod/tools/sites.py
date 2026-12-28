@@ -5,6 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy import ndimage
 from murim import *
+from estates import board, estate
 from common import D, write_json
 from interiors import throne, library, dormitory, residence, treasury, tower, THRONE, SECT_COLOR, BLADE
 from structures import person, dummy
@@ -196,7 +197,7 @@ def village(HOUSE=HOUSE, trees=None, seed=4):
     for x, z in ((29, 30), (35, 40), (29, 12), (35, 52), (20, 33), (46, 37)): s.lamp(x, z, HOUSE)
     for x, z in ((46, 52), (14, 33), (30, 5), (44, 58), (27, 45)): s.tree("willow" if x % 2 else "blossom", x, z)
     for x, z in ((40, 31), (13, 38)): s.fill(x, 1, z, x + 1, 1, z, "hay_block", axis="y"); s.set(x, 2, z, "hay_block", axis="y")
-    chronicle(s, c - 4, 31); crowd(s, 6, 32, 58, 38, 9); citizen(s, c, 1, 57, 1, 0); [s.mob(x, 1, 44, k) for x, k in ((28, "pig"), (36, "chicken"), (29, "chicken"))]
+    chronicle(s, c - 4, 31); board(s, c + 5, 40); crowd(s, 6, 32, 58, 38, 9); citizen(s, c, 1, 57, 1, 0); [s.mob(x, 1, 44, k) for x, k in ((28, "pig"), (36, "chicken"), (29, "chicken"))]
     return s
 
 def town(heaven=False, look=None, seed=8):
@@ -212,13 +213,15 @@ def town(heaven=False, look=None, seed=8):
     boat(s, 28, -1, 29, "red"); boat(s, 66, -1, 30, "light_blue")
     if heaven: s.place(auction_house(2, HEAVEN, small=True), 72, 67, 2)
     s.place(inn(17, 13, 3, st), 70, 35, 1)
-    s.place(inn(13, 11, 3, mix[1]), 13, 36, 0)
+    s.place(inn(13, 11, 3, mix[1]), 15, 36, 0)
     s.place(hall(11, 7, st, 5, furnish=treasury(1 if heaven else 0, None, st, "azure" if heaven else "red"), plaque=True), 72, 4)
     px = 18 if heaven else 86; pagoda(s, px, 0, 86, 5, 5, st); s.used[76:97, px - 10:px + 11] = True; s.land(px - 9, 77, px + 9, 95, st.pave)
     s.set(px, 1, 97, E + "incense_burner", facing="south"); citizen(s, px - 2, 1, 96, 2, 1 + realm); citizen(s, px + 2, 1, 96, 2, realm)
     for i, (x, z) in enumerate(((37, 51), (43, 51), (58, 51), (64, 51), (37, 71), (43, 71), (58, 71), (64, 71))): stall(s, x, 0, z, CLOTH[i % 7], i); s.used[z:z + 3, x:x + 4] = True; (merchant if i % 3 == 0 else citizen)(s, x + 1, 1, z + 1)
     s.set(c, 1, 63, E + "incense_burner", facing="south")
-    testing_stone(s, c, 0, 55); chronicle(s, c + 7, 74)
+    testing_stone(s, c, 0, 55); chronicle(s, c + 7, 74); board(s, c - 7, 57)
+    s.place(estate(0, mix[1]), 2, 42)
+    if not heaven: s.place(estate(1, st), 5, 67, 2)
     row(s, c + 5, 3, 25, "west", mix); row(s, c - 5, 3, 25, "east", mix); row(s, c + 5, 77, W - 4, "west", mix); row(s, c - 5, 77, W - 4, "east", mix)
     quarter(s, 3, 3, c - 18, 25, mix, pitch=40); quarter(s, c + 18, 3, W - 4, 25, mix, pitch=40); quarter(s, 3, 67, c - 18, W - 4, mix, .3); quarter(s, 3, 36, 34, 59, mix, pitch=40)
     for z in (10, 20, 40, 48, 80, 90, 98): s.lamp(c - 4, z, st); s.lamp(c + 4, z, st)
@@ -305,6 +308,8 @@ def city(heaven=False, look=None, seed=12, realm=None):
         for z in (120, 129, 150, 159):
             if abs(x + 1 - c) > 6: stall(s, x, 0, z, CLOTH[(i + z) % 7], i + z); (merchant if (i + z) % 5 == 0 else citizen)(s, x + 1, 1, z + 1, *(() if (i + z) % 5 == 0 else (0, realm)))
     row(s, c + 7, 98, 117, "west", mix); row(s, c - 7, 98, 117, "east", mix); row(s, c + 7, 165, W - 14, "west", mix); row(s, c - 7, 165, W - 14, "east", mix)
+    s.place(estate(2, st), 33, 12, 1); s.place(estate(1, st), 33, 109)            # houses for sale, with their gates to the streets
+    for x, z, t in ((10, 100, 3), (181, 100, 1), (10, 150, 3)): s.place(estate(0, mix[-1]), x, z, t)
     for a, b_, p, q in ((10, 10, 27, 76), (33, 10, 61, 48), (181, 10, 198, 76), (10, 98, 27, 136), (33, 98, c - 8, 136), (c + 8, 98, 175, 119), (181, 98, 198, 136), (10, 146, 27, 198), (33, 146, c - 22, 198), (c + 22, 164, 143, 198), (146, 146, 175, 169), (181, 146, 198, 198)): 
         for x, z in ((a + 1, b_ + 1), (a + 1, b_ + 32)):
             if p - a > 26 and s.rng.random() < .7: k = compound(21, 27, s.rng.choice(mix)); z + 27 < q and s.put(k, x, z)
@@ -316,7 +321,7 @@ def city(heaven=False, look=None, seed=12, realm=None):
         for z in (81, 95):
             if s.blocks.get((x, 1, z)) is None and min(abs(x - v) for v in (c, 30, 178, 66, 142)) > 7: s.tree("willow" if not heaven else "blossom", x, z)
     s.set(c, 1, 141, E + "carved_marble"); s.set(c, 2, 141, E + "incense_burner", facing="south")
-    testing_stone(s, c, 0, 125); chronicle(s, c + 9, 141); portal(s, c - 17, 0, 141)
+    testing_stone(s, c, 0, 125); chronicle(s, c + 9, 141); board(s, c - 9, 135); portal(s, c - 17, 0, 141)
     crowd(s, c - 26, 118, c + 26, 164, 34, realm); crowd(s, c - 5, 97, c + 5, W - 12, 14, realm); crowd(s, 12, 138, W - 13, 144, 14, realm); crowd(s, 12, 94, W - 13, 97, 8, realm)
     for x, z in ((c - 5, W - 14), (c + 5, W - 14), (14, 137), (14, 145), (W - 15, 137), (W - 15, 145), (c - 20, 118), (c + 20, 164), (c - 5, 100), (c + 5, 100)): citizen(s, x, 1, z, 1, 2 + realm)
     return s
@@ -699,7 +704,7 @@ def data(salt):
 
 def run(only=()):
     """Builds only what has changed since the last time."""
-    here = os.path.dirname(os.path.abspath(__file__)); key = hashlib.sha1(b"".join(open(os.path.join(here, f), "rb").read() for f in ("sites.py", "murim.py", "build.py", "structures.py", "interiors.py"))).hexdigest(); stamp = "build/sites.txt"
+    here = os.path.dirname(os.path.abspath(__file__)); key = hashlib.sha1(b"".join(open(os.path.join(here, f), "rb").read() for f in ("sites.py", "murim.py", "estates.py", "build.py", "structures.py", "interiors.py"))).hexdigest(); stamp = "build/sites.txt"
     names = list(only) or [*ALL]
     if not only and os.path.exists(stamp) and open(stamp).read() == key and all(os.path.exists(D + f"site/{n}.bin") for n in names): return
     with ProcessPoolExecutor(min(8, len(names))) as pool:

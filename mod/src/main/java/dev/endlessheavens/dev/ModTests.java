@@ -658,7 +658,7 @@ public class ModTests {
             for (String key : town.key().split("\\|")) h.assertTrue(texts.has(key), "missing name " + key);
             h.assertTrue(texts.has(((net.minecraft.network.chat.contents.TranslatableContents) town.kindName().getContents()).getKey()), "missing kind");
         }
-        h.assertTrue(texts.has("guide.endlessheavens.37.text") && !texts.has("guide.endlessheavens.38.text"), "the guide has another number of pages than its screen");
+        h.assertTrue(texts.has("guide.endlessheavens.41.text") && !texts.has("guide.endlessheavens.42.text"), "the guide has another number of pages than its screen");
         h.assertTrue(names.size() > 230, "only " + names.size() + " different names");
         h.succeed();
     }
@@ -1350,19 +1350,18 @@ public class ModTests {
         g.setRealm(Realm.GOLDEN_CORE);
         h.assertTrue(g.getMaxHealth() > 500, "a real boss, has " + g.getMaxHealth());
         g.setHealth(g.getMaxHealth() * 0.6F);
-        h.runAfterDelay(5, () -> {
-            h.assertTrue(g.phase() == 2, "second phase");
-            g.setHealth(1);
-        });
-        h.runAfterDelay(10, () -> {
-            h.assertTrue(g.phase() == 3, "third phase");
-            p.setHealth(p.getMaxHealth());
-            g.setNoAi(true);
-            g.setInvulnerable(false);
-            g.hurt(h.getLevel().damageSources().playerAttack(p), 1000);
-            h.assertTrue(g.isDeadOrDying() && CultivationLogic.get(p).hasDiscovered(Gate.OPENED), "the gate should open");
-            done(h, p);
-        });
+        h.startSequence() // the land may need a moment before anything in it moves
+                .thenWaitUntil(() -> h.assertTrue(g.phase() == 2, "second phase, not " + g.phase() + " with " + g.getHealth() + " of " + g.getMaxHealth() + ", " + g.tickCount + " ticks old, at " + g.blockPosition() + ", land moves: " + h.getLevel().isPositionEntityTicking(g.blockPosition()) + ", gone: " + g.isRemoved() + ", ai: " + g.isEffectiveAi()))
+                .thenExecute(() -> g.setHealth(1))
+                .thenWaitUntil(() -> h.assertTrue(g.phase() == 3, "third phase"))
+                .thenExecute(() -> {
+                    p.setHealth(p.getMaxHealth());
+                    g.setNoAi(true);
+                    g.setInvulnerable(false);
+                    g.hurt(h.getLevel().damageSources().playerAttack(p), 1000);
+                    h.assertTrue(g.isDeadOrDying() && CultivationLogic.get(p).hasDiscovered(Gate.OPENED), "the gate should open");
+                    done(h, p);
+                });
     }
 
     // --- 0.8: the Spirit World ---
@@ -1382,7 +1381,7 @@ public class ModTests {
         ServerPlayer p = goldenCore(h, 4.5, 4.5);
         Gate.touch(p);
         h.assertFalse(SpiritWorld.is(p.level()), "the guardian comes first");
-        h.getLevel().getEntitiesOfClass(GateGuardian.class, p.getBoundingBox().inflate(30)).forEach(net.minecraft.world.entity.Entity::discard);
+        h.getLevel().getEntitiesOfClass(GateGuardian.class, p.getBoundingBox().inflate(12)).forEach(net.minecraft.world.entity.Entity::discard);
         Cultivation c = CultivationLogic.get(p);
         CultivationLogic.advance(p, Realm.GOLDEN_CORE, 2);
         ready(p);

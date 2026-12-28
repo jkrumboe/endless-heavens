@@ -31,7 +31,7 @@ public final class Saga {
     public record Spot(String name, BlockPos centre, int radius, String world) {
         public static final Spot NOWHERE = new Spot("", BlockPos.ZERO, 0, "");
 
-        static Spot of(Settlement s, String world, int y) {
+        public static Spot of(Settlement s, String world, int y) {
             int radius = switch (s.kind()) {
                 case "village" -> 33;
                 case "town" -> s.above() ? 77 : 53;
@@ -42,12 +42,12 @@ public final class Saga {
         }
 
         public MutableComponent displayName() { return name.isEmpty() ? Component.translatable("saga.endlessheavens.somewhere") : Settlement.named(name); }
-        String id() { return centre.getX() + "/" + centre.getZ(); }
-        boolean contains(BlockPos pos, String in, int more) {
+        public String id() { return centre.getX() + "/" + centre.getZ(); }
+        public boolean contains(BlockPos pos, String in, int more) {
             return !name.isEmpty() && world.equals(in) && Math.max(Math.abs(pos.getX() - centre.getX()), Math.abs(pos.getZ() - centre.getZ())) <= radius + more;
         }
 
-        CompoundTag save() {
+        public CompoundTag save() {
             CompoundTag tag = new CompoundTag();
             tag.putString("name", name);
             tag.putLong("centre", centre.asLong());
@@ -55,7 +55,7 @@ public final class Saga {
             tag.putString("world", world);
             return tag;
         }
-        static Spot load(CompoundTag tag) { return new Spot(tag.getString("name"), BlockPos.of(tag.getLong("centre")), tag.getInt("radius"), tag.getString("world")); }
+        public static Spot load(CompoundTag tag) { return new Spot(tag.getString("name"), BlockPos.of(tag.getLong("centre")), tag.getInt("radius"), tag.getString("world")); }
     }
 
     /** A line in the chronicle of this life. */

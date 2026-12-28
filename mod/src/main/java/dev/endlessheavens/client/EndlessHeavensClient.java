@@ -110,6 +110,7 @@ public class EndlessHeavensClient {
         event.registerBlockEntityRenderer(FurnitureBlocks.BOARD_ENTITY.get(), BoardRenderer::new);
         event.registerBlockEntityRenderer(dev.endlessheavens.block.ModBlocks.ARRAY_ENTITY.get(), ArrayRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.SPACE_CRACK.get(), CrackRenderer::new);
+        event.registerEntityRenderer(EndlessHeavens.SKY_LANTERN.get(), SkyLanternRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.SAMPAN.get(), Shapes.Boats::new);
         event.registerEntityRenderer(EndlessHeavens.DRAGON_BOAT.get(), Shapes.Boats::new);
         event.registerEntityRenderer(EndlessHeavens.BONE_CULTIVATOR.get(), BonesRenderer::new);
@@ -162,7 +163,7 @@ public class EndlessHeavensClient {
         });
     }
 
-    public static void openGuide() { Minecraft.getInstance().setScreen(CultivationScreen.open(5)); }
+    public static void openGuide() { Minecraft.getInstance().setScreen(CultivationScreen.openGuide()); }
 
     @SubscribeEvent
     static void onLeave(ClientPlayerNetworkEvent.LoggingOut event) {

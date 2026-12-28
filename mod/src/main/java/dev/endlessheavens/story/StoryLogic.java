@@ -2,6 +2,9 @@ package dev.endlessheavens.story;
 
 import dev.endlessheavens.Config;
 import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.city.CityLife;
+import dev.endlessheavens.city.CityLogic;
+import dev.endlessheavens.city.Festivals;
 import dev.endlessheavens.craft.Cost;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
@@ -14,6 +17,7 @@ import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.sect.Dialogue;
 import dev.endlessheavens.sect.Dialogue.Page;
 import dev.endlessheavens.sect.SectLogic;
+import dev.endlessheavens.sect.Trading;
 import dev.endlessheavens.story.Saga.Power;
 import dev.endlessheavens.story.Saga.Spot;
 import dev.endlessheavens.world.Settlement;
@@ -34,6 +38,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -57,12 +62,19 @@ public final class StoryLogic {
     private static int day(ServerPlayer p) { return (int) ((now(p) - saga(p).begun) / Act.DAY) + 1; }
     private static String world(ServerPlayer p) { return p.level().dimension().location().toString(); }
 
-    static Spot spot(ServerPlayer p) {
+    public static Spot spot(ServerPlayer p) {
+        Spot pretended = CityLogic.PRETEND.get(p);
+        if (pretended != null) return pretended;
         Settlement here = Settlement.at(p.serverLevel(), p.blockPosition());
         return here == null ? Spot.NOWHERE : Spot.of(here, world(p), p.getBlockY());
     }
 
-    private static MutableComponent text(String key, ServerPlayer p, Spot spot) { return Component.translatable(key, p.getDisplayName(), spot.displayName()); }
+    /** Some scenes also speak of whoever lost an auction to the player, and of what it was about. */
+    private static MutableComponent text(String key, ServerPlayer p, Spot spot) {
+        CityLife.Grudge g = CultivationLogic.get(p).city.grudge;
+        if (g == null) return Component.translatable(key, p.getDisplayName(), spot.displayName(), "", "");
+        return Component.translatable(key, p.getDisplayName(), spot.displayName(), Trading.bidder(g.who()), ItemStack.parseOptional(p.registryAccess(), g.lot()).getHoverName());
+    }
 
     // --- Every second ---
 
@@ -126,7 +138,7 @@ public final class StoryLogic {
     }
 
     private static boolean isCalm(ServerPlayer p, Cultivation c) {
-        return !CultivationLogic.isMeditating(p) && !c.inTribulation() && c.standing.duel == null && c.standing.endurance == null && !p.isPassenger() && p.getHealth() > p.getMaxHealth() * 0.4F && !inDanger(p);
+        return !CultivationLogic.isMeditating(p) && !c.inTribulation() && c.standing.duel == null && c.standing.endurance == null && !p.isPassenger() && !Festivals.isBusy(p) && p.getHealth() > p.getMaxHealth() * 0.4F && !inDanger(p);
     }
 
     private static boolean inDanger(ServerPlayer p) { return p.getLastHurtByMob() != null && p.tickCount - p.getLastHurtByMobTimestamp() < 120; }
@@ -356,14 +368,14 @@ public final class StoryLogic {
         if (t.spawned.stream().anyMatch(id -> level.getEntity(id) instanceof LivingEntity e && e.isAlive())) return;
         List<UUID> spawned = new ArrayList<>();
         for (int i = 0; i < Math.min(t.amount - t.progress, 3); i++) {
-            Mob foe = enemy(level, t.kind, Realm.byIndex(Realm.of(p).ordinal() - (i == 0 ? 0 : 1)), SectLogic.openSpot(level, p.blockPosition(), 13, p.getRandom()));
+            Mob foe = foe(level, t.kind, Realm.byIndex(Realm.of(p).ordinal() - (i == 0 ? 0 : 1)), SectLogic.openSpot(level, p.blockPosition(), 13, p.getRandom()));
             foe.setTarget(p);
             spawned.add(foe.getUUID());
         }
         t.spawned = spawned;
     }
 
-    private static Mob enemy(ServerLevel level, Task.Kind kind, Realm realm, BlockPos pos) {
+    public static Mob foe(ServerLevel level, Task.Kind kind, Realm realm, BlockPos pos) {
         CultivatorMob foe;
         if (kind == Task.Kind.BEASTS) {
             var kinds = List.of(SpiritBeast.Kind.SPIRIT_FOX, SpiritBeast.Kind.IRONBACK_BOAR, SpiritBeast.Kind.IRONBACK_BOAR, SpiritBeast.Kind.MIST_TIGER);
@@ -380,7 +392,7 @@ public final class StoryLogic {
         return foe;
     }
 
-    private static boolean counts(Task.Kind kind, LivingEntity victim) {
+    public static boolean counts(Task.Kind kind, LivingEntity victim) {
         return switch (kind) {
             case BEASTS -> victim instanceof SpiritBeast b && b.kind() != SpiritBeast.Kind.QILIN;
             case BANDITS -> victim instanceof RogueCultivator r && !r.look().equals("court_agent");
@@ -451,7 +463,7 @@ public final class StoryLogic {
         f.wait = 3;
         List<UUID> foes = new ArrayList<>();
         for (int i = 0, n = Math.max(1, Math.round((2 + f.wave) * f.strength)); i < n; i++) {
-            Mob foe = enemy(level, f.attackers, Realm.byIndex(Realm.of(p).ordinal() - (i < f.wave - 1 ? 0 : 1)), SectLogic.openSpot(level, p.blockPosition(), 14, p.getRandom()));
+            Mob foe = foe(level, f.attackers, Realm.byIndex(Realm.of(p).ordinal() - (i < f.wave - 1 ? 0 : 1)), SectLogic.openSpot(level, p.blockPosition(), 14, p.getRandom()));
             foe.addTag(RAIDER);
             foes.add(foe.getUUID());
         }
@@ -486,7 +498,7 @@ public final class StoryLogic {
         event.setNewDamage(0);
         Saga.Fight f = s.fight;
         if (victim == p) p.setHealth(Math.max(p.getHealth(), p.getMaxHealth() * 0.4F));
-        p.server.execute(() -> { if (s.fight == f) end(p, s, f, victim != p); }); // not in the middle of a blow
+        p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount(), () -> { if (s.fight == f) end(p, s, f, victim != p); })); // not in the middle of a blow
     }
 
     @SubscribeEvent
@@ -558,6 +570,14 @@ public final class StoryLogic {
         dismiss(p, s, true);
         stage(new Act(p, scene, spot(p)));
         return true;
+    }
+
+    /** Something that will catch up with the player later. */
+    public static void plan(ServerPlayer p, String scene, double days) { saga(p).coming.add(new Saga.Coming(scene, "", now(p) + (long) (days * Act.DAY), spot(p))); }
+    /** Whether a scene of this kind is still to come, or going on. */
+    public static boolean awaits(ServerPlayer p, String prefix) {
+        Saga s = saga(p);
+        return s.coming.stream().anyMatch(c -> c.scene().startsWith(prefix)) || s.playing != null && s.playing.id.startsWith(prefix) || s.fight != null && s.fight.scene.id.startsWith(prefix);
     }
 
     /** Everything that waits for a certain time happens now. */

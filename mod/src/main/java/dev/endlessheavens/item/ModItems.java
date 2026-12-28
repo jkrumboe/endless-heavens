@@ -82,6 +82,10 @@ public final class ModItems {
     public static final Map<TalismanItem.Kind, DeferredItem<TalismanItem>> TALISMANS = new EnumMap<>(TalismanItem.Kind.class);
     public static final Map<ArrayKind, DeferredItem<ArrayItem>> ARRAYS = new EnumMap<>(ArrayKind.class);
     public static final DeferredItem<SealScriptItem> SEALING_SCRIPT = ITEMS.registerItem("sealing_script", SealScriptItem::new, new Item.Properties().stacksTo(16));
+    /** Somebody is waiting for it. */
+    public static final DeferredItem<Item> PARCEL = ITEMS.registerItem("parcel", Item::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> MOONCAKE = ITEMS.registerItem("mooncake", Item::new, new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(5).saturationModifier(0.8F).alwaysEdible().build()));
+    public static final DeferredItem<dev.endlessheavens.city.SkyLantern.LanternItem> SKY_LANTERN = ITEMS.registerItem("sky_lantern", dev.endlessheavens.city.SkyLantern.LanternItem::new);
     /** Torn out of the space between the worlds. */
     public static final DeferredItem<Item> VOID_SHARD = ITEMS.registerItem("void_shard", Item::new, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON));
     public static final Map<WeaponItem.Kind, DeferredItem<WeaponItem>> WEAPONS = new EnumMap<>(WeaponItem.Kind.class);

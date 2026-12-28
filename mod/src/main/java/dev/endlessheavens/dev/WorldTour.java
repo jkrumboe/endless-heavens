@@ -244,6 +244,34 @@ final class WorldTour {
                 }));
                 step(5, () -> shot(mc, "p_" + place + "_stone"));
             }
+            if (dev.endlessheavens.world.Site.exists(place)) for (int i = 0; i < 4; i++) { // the notice board, and one house of every size, bought and finished
+                int n = i;
+                BlockPos[] seen = {null};
+                step(i == 0 ? 25 : 12, () -> server(mc, p -> {
+                    int houses = 0;
+                    for (BlockPos q : BlockPos.betweenClosed(BlockPos.containing(viewed).offset((int) -half, -26, (int) -half), BlockPos.containing(viewed).offset((int) half, 40, (int) half))) {
+                        var s = p.serverLevel().getBlockState(q);
+                        if (n == 0 && s.is(dev.endlessheavens.block.ModBlocks.NOTICE_BOARD.get())) seen[0] = q.immutable();
+                        if (!(p.serverLevel().getBlockEntity(q) instanceof dev.endlessheavens.city.HouseEntity h)) continue;
+                        houses++;
+                        if (n > 0 && h.tier() == n - 1) seen[0] = q.immutable();
+                    }
+                    if (n == 0) EndlessHeavens.LOGGER.info("SHOTRUN {} has {} houses for sale and a board at {}", place, houses, seen[0]);
+                    if (seen[0] == null) return;
+                    var way = p.serverLevel().getBlockState(seen[0]).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+                    look(p, Vec3.atCenterOf(seen[0]).relative(way, n == 0 ? 5 : 9).relative(way.getClockWise(), 3).add(0, 1, 0), Vec3.atCenterOf(seen[0]).add(0, 0.6, 0));
+                }));
+                step(4, () -> { if (seen[0] != null) shot(mc, "p_" + place + (n == 0 ? "_board" : "_house" + n)); });
+                if (n > 0) {
+                    step(20, () -> { if (seen[0] != null) server(mc, p -> {
+                        var h = (dev.endlessheavens.city.HouseEntity) p.serverLevel().getBlockEntity(seen[0]);
+                        for (var u : dev.endlessheavens.city.HouseEntity.Upgrade.values()) dev.endlessheavens.city.Houses.build(p, h, u);
+                        var way = p.serverLevel().getBlockState(seen[0]).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+                        look(p, Vec3.atCenterOf(seen[0]).relative(way, 5).relative(way.getClockWise(), 3).add(0, 14, 0), Vec3.atCenterOf(seen[0]).relative(way.getOpposite(), 8).relative(way.getClockWise(), 3).add(0, -2, 0));
+                    }); });
+                    step(4, () -> { if (seen[0] != null) shot(mc, "p_" + place + "_house" + n + "_yard"); });
+                }
+            }
             if (place.endsWith("city") || place.equals("sky_market")) {
                 step(40, () -> server(mc, p -> p.serverLevel().getEntitiesOfClass(dev.endlessheavens.entity.Merchant.class, p.getBoundingBox().inflate(250), dev.endlessheavens.entity.Merchant::isAuctioneer).stream().findFirst()
                         .ifPresentOrElse(m -> { Vec3 d = place.equals("sky_market") ? front.reverse() : front; look(p, m.getEyePosition().add(d.scale(15)).add(d.z * 4, 3, -d.x * 4), m.getEyePosition()); EndlessHeavens.LOGGER.info("SHOTRUN auction grade {} at {} yaw {}", m.grade(), m.blockPosition(), m.getYRot()); }, () -> EndlessHeavens.LOGGER.error("SHOTRUN no auctioneer"))));

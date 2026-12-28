@@ -72,6 +72,15 @@ public final class ModBlocks {
     public static final DeferredBlock<ChronicleBlock> CHRONICLE = block("chronicle_stele", () -> new ChronicleBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(6F, 1200F).sound(SoundType.STONE).noOcclusion().pushReaction(PushReaction.BLOCK).lightLevel(s -> 5)));
 
+    /** Where the people of a settlement ask for help. */
+    public static final DeferredBlock<dev.endlessheavens.city.NoticeBoardBlock> NOTICE_BOARD = block("notice_board", () -> new dev.endlessheavens.city.NoticeBoardBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.WOOD).strength(2.5F, 1200F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.BLOCK)));
+    /** Whoever breaks it does not get rid of the owner. */
+    public static final DeferredBlock<dev.endlessheavens.city.HousePlaque> HOUSE_PLAQUE = block("house_plaque", () -> new dev.endlessheavens.city.HousePlaque(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.WOOD).strength(-1F, 3600000F).noLootTable().sound(SoundType.WOOD).noOcclusion().noCollission().pushReaction(PushReaction.BLOCK)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.endlessheavens.city.HouseEntity>> HOUSE_ENTITY = EndlessHeavens.BLOCK_ENTITIES.register("house_plaque",
+            () -> BlockEntityType.Builder.of(dev.endlessheavens.city.HouseEntity::new, HOUSE_PLAQUE.get()).build(null));
+
     /** Cannot be broken by hand: a sect ends through its own pages. */
     public static final DeferredBlock<SectBannerBlock> SECT_BANNER = block("sect_banner", () -> new SectBannerBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_RED).strength(-1F, 3600000F).noLootTable().sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 9).pushReaction(PushReaction.BLOCK)));

@@ -180,7 +180,7 @@ def stall(b, x, y, z, color, seed=0):
         b.set(x + i, y + 4, z + 3, (color if i % 2 else "white") + "_carpet") if False else None
     b.set(x + 1, y + 1, z, "barrel", facing="up", open="false"); b.lantern(x + 2, y + 3, z + 1, E + "paper_lantern")
 
-def compound(w, d, style):
+def compound(w, d, style, lived=True):
     """A walled family home: gate, courtyard, main hall in the north, wings on both sides."""
     b = Build(w, 24, d, clear=False); b.fill(1, 0, 1, w - 2, 0, d - 2, style.pave)
     low_wall(b, 0, 0, w - 1, d - 1, 0, style)
@@ -190,7 +190,7 @@ def compound(w, d, style):
         s = hall(wing, 4, style, 3, lamps=False); b.paste(s, 1, 0, 12, 3); b.paste(s, w - 1 - s.size[2], 0, 12, 1)
     c = w // 2; b.fill(c - 1, 1, d - 1, c + 1, 5, d - 1, "air"); b.paste(gate(style, 7), c - 6, 0, d - 4) if False else door_roof(b, c, d - 1, style)
     b.set(c - 4, 0, d - 8, "grass_block", snowy="false"); blossom(b, c - 4, 0, d - 8); b.set(c + 4, 1, d - 7, "water_cauldron", level="3"); lamp_post(b, c + 3, d - 4)
-    citizen(b, c, 1, d - 9)
+    if lived: citizen(b, c, 1, d - 9)
     return b
 def low_wall(b, x1, z1, x2, z2, y, style, high=3):
     """White garden walls with tiles on top."""

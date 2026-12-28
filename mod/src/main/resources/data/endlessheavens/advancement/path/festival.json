@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/city_job",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:sky_lantern"
+    },
+    "title": {
+      "translate": "path.endlessheavens.festival"
+    },
+    "description": {
+      "translate": "path.endlessheavens.festival.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

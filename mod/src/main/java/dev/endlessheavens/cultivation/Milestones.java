@@ -31,6 +31,10 @@ public final class Milestones {
         ALL.put("array", c -> c.hasDiscovered("array_made"));
         ALL.put("portal", c -> c.hasDiscovered("portal_used"));
         ALL.put("rift", c -> c.hasDiscovered(dev.endlessheavens.rift.Rift.LEFT));
+        ALL.put("city_job", c -> c.hasDiscovered("city_job"));
+        ALL.put("festival", c -> c.hasDiscovered("festival"));
+        ALL.put("own_house", c -> c.hasDiscovered("own_house"));
+        ALL.put("honoured", c -> c.hasDiscovered("honoured"));
         ALL.put("dragon", c -> c.hasDiscovered(DRAGON));
         ALL.put("tested", Cultivation::isTested);
         ALL.put("heaven_root", c -> c.isTested() && c.grade() == RootGrade.HEAVEN);

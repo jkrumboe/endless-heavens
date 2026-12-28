@@ -1,5 +1,6 @@
 package dev.endlessheavens.story;
 
+import dev.endlessheavens.city.CityLogic;
 import dev.endlessheavens.craft.Cost;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
@@ -41,7 +42,7 @@ final class Act {
     boolean has(String mark) { return saga.has(mark); }
     int grudge(Power power) { return saga.grudge(power); }
     boolean chance(double c) { return p.getRandom().nextDouble() < c; }
-    boolean carries(Item item, int count) { return p.isCreative() || p.getInventory().countItem(item) >= count; }
+    boolean carries(Item item, int count) { return p.isCreative() || dev.endlessheavens.item.Purse.count(p, item) >= count; }
 
     // --- Changing ---
 
@@ -57,7 +58,26 @@ final class Act {
     void insight(float amount) { CultivationLogic.addInsight(p, amount); }
     void body(float amount) { CultivationLogic.addBody(p, amount); }
     void progress(float amount) { CultivationLogic.addProgress(p, amount * (1 + realm())); }
-    void renown(int amount) { saga.addRenown(amount); }
+    /** Word gets around everywhere, and most of all here. */
+    void renown(int amount) {
+        saga.addRenown(amount);
+        repute(Math.round(amount * 0.6F));
+    }
+    /** What only this town thinks. */
+    void repute(int amount) { CityLogic.addRepute(p, spot, amount); }
+    int standing() { return CityLogic.tier(p, spot); }
+
+    /** What the player won at the auction, if it is still in the bag. */
+    boolean hasLot() { return p.getInventory().items.stream().anyMatch(this::isLot); }
+    void giveLot() {
+        for (ItemStack s : p.getInventory().items) if (isLot(s)) {
+            s.shrink(lot().getCount());
+            return;
+        }
+    }
+    int lotPrice() { return cultivation().city.grudge == null ? 0 : cultivation().city.grudge.price(); }
+    private ItemStack lot() { return cultivation().city.grudge == null ? ItemStack.EMPTY : ItemStack.parseOptional(p.registryAccess(), cultivation().city.grudge.lot()); }
+    private boolean isLot(ItemStack s) { return !s.isEmpty() && ItemStack.isSameItem(s, lot()) && s.getCount() >= lot().getCount(); }
     void grudge(Power power, int amount) { saga.addGrudge(power, amount); }
     void mark(String mark) { saga.marks.add(mark); }
     void unmark(String mark) { saga.marks.remove(mark); }

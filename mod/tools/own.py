@@ -117,6 +117,10 @@ def milestones(add):
         ("weapon", "first_breath", M + "spirit_spear", "task", ("It Knows Your Hand", "Get hold of a spirit weapon"), ("Sie kennt deine Hand", "Nimm eine Geistwaffe in Besitz"), have(*(M + "spirit_" + k for k in ("sword", "spear", "fan", "saber", "glaive", "dagger", "hammer", "staff", "flute")))),
         ("array", "first_breath", M + "gathering_array", "task", ("The First Line", "Finish a figure at an array table"), ("Die erste Linie", "Vollende am Formationstisch eine Figur"), None),
         ("portal", "array", M + "teleport_array", "goal", ("One Step, a Thousand Li", "Travel with a teleportation array"), ("Ein Schritt, tausend Li", "Reise mit einer Teleportformation"), None),
+        ("city_job", "first_breath", M + "parcel", "task", ("Somebody Has to Do It", "Do a job for the people of a town"), ("Jemand muss es ja tun", "Erledige eine Arbeit für die Leute einer Stadt"), None),
+        ("festival", "city_job", M + "sky_lantern", "task", ("Too Much Soup", "Win a prize at a festival"), ("Zu viel Suppe", "Gewinne einen Preis auf einem Fest"), None),
+        ("own_house", "city_job", M + "house_plaque", "goal", ("A Gate to Shut", "Buy a house in a city"), ("Ein Tor zum Zumachen", "Kaufe ein Haus in einer Stadt"), None),
+        ("honoured", "own_house", M + "notice_board", "challenge", ("Carved into the Gate", "Become an honorary citizen"), ("Ins Tor gemeißelt", "Erlange die Ehrenbürgerschaft"), None),
         ("rift", "qi_transformation", M + "void_shard", "challenge", ("Between the Worlds", "Find your way out of broken space"), ("Zwischen den Welten", "Finde den Weg aus dem zerbrochenen Raum"), None),
         ("manual", "first_breath", M + "cultivation_manual", "task", ("A Better Path", "Find a cultivation manual"), ("Ein besserer Weg", "Finde eine Kultivierungsschrift"), have(M + "cultivation_manual")),
     ]

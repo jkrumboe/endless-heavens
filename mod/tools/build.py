@@ -4,8 +4,9 @@ import gzip, math, os, random, struct
 # --- NBT ---
 class Byte(int): pass
 class Double(float): pass
+class IntArray(tuple): pass
 def _s(x): b = x.encode("utf8"); return struct.pack(">H", len(b)) + b
-def _t(v): return 1 if isinstance(v, (Byte, bool)) else 3 if isinstance(v, int) else 6 if isinstance(v, Double) else 5 if isinstance(v, float) else 8 if isinstance(v, str) else 9 if isinstance(v, (list, tuple)) else 10
+def _t(v): return 11 if isinstance(v, IntArray) else 1 if isinstance(v, (Byte, bool)) else 3 if isinstance(v, int) else 6 if isinstance(v, Double) else 5 if isinstance(v, float) else 8 if isinstance(v, str) else 9 if isinstance(v, (list, tuple)) else 10
 def _p(v):
     t = _t(v)
     if t == 1: return struct.pack(">b", int(v))
@@ -13,6 +14,7 @@ def _p(v):
     if t == 5: return struct.pack(">f", v)
     if t == 6: return struct.pack(">d", v)
     if t == 8: return _s(v)
+    if t == 11: return struct.pack(f">i{len(v)}i", len(v), *v)
     if t == 9: return bytes([_t(v[0]) if v else 0]) + struct.pack(">i", len(v)) + b"".join(_p(x) for x in v)
     return b"".join(bytes([_t(x)]) + _s(k) + _p(x) for k, x in v.items()) + b"\0"
 

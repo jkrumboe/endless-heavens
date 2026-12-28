@@ -86,6 +86,7 @@ public final class Scenes {
         end();
         city();
         consequences();
+        rivals();
     }
 
     // --- The main story, first part ---
@@ -359,6 +360,36 @@ public final class Scenes {
     }
 
     // --- Those who do not forget ---
+
+    /** Whoever lost an auction to the player and did not take it well. */
+    private static void rivals() {
+        city("rival", "challenger").called().repeats()
+                .choice("sell", Act::hasLot, a -> { a.giveLot(); a.stones(a.lotPrice()); a.renown(-1); })
+                .choice("fight", a -> a.duel("challenger", 0, 1.2F, "win", "lose", true))
+                .choice("face", a -> { a.insight(4); a.later("rival_tea", 1); }, insight(20))
+                .choice("guards", a -> a.standing() >= 2, a -> { a.repute(1); a.later("rival_knives", 1); })
+                .result("win", a -> { a.renown(6); a.earn(6); a.later(a.chance(0.5) ? "rival_brother" : "rival_tea", 1.5); })
+                .result("lose", a -> { a.stones(-Math.max(3, a.lotPrice() / 4)); a.body(6); })
+                .result("ignored", a -> a.later("rival_knives", 0.6));
+        city("rival_offer", "pedlar").called().repeats()
+                .choice("sell", Act::hasLot, a -> { a.giveLot(); a.stones(Math.round(a.lotPrice() * 1.4F)); a.repute(2); })
+                .choice("talk", a -> { a.insight(6); a.later("rival_tea", 1); }, insight(25))
+                .choice("refuse", a -> { if (a.chance(0.6)) a.later("rival_knives", 0.7); })
+                .result("ignored", a -> a.later("rival_knives", 0.7));
+        city("rival_knives", "bandit_chief").called().repeats().sudden(a -> a.assault(Task.Kind.BANDITS, a.lotPrice() > 80 ? 2 : 1, 0.7F, "win", "lose"))
+                .result("win", a -> { a.renown(6); a.earn(10); a.later("rival_tea", 1); })
+                .result("lose", a -> { a.stones(-Math.max(5, a.lotPrice() / 3)); a.body(6); });
+        city("rival_brother", "house_guard").called().repeats()
+                .choice("fight", a -> a.duel("house_guard", 1, 1, "win", "lose", true))
+                .choice("explain", a -> { a.insight(6); a.renown(3); }, renown(10))
+                .choice("gift", a -> { a.stones(-12); a.later("rival_tea", 1); }, stones(12))
+                .result("win", a -> { a.renown(12); a.earn(18); a.give(weapon(a)); })
+                .result("lose", a -> { a.body(12); a.insight(6); })
+                .result("ignored", a -> a.renown(-3));
+        city("rival_tea", "innkeeper_woman").called().repeats()
+                .choice("accept", a -> { a.p.heal(20); a.repute(6); a.renown(3); a.insight(8); a.give(pills(Pill.SPIRIT_ASCENT, 1)); })
+                .choice("decline", a -> { a.renown(-1); a.insight(2); });
+    }
 
     private static void consequences() {
         city("steward", "steward").repeats().weight(14).when(a -> a.grudge(HOUSE) >= 20 && a.grudge(HOUSE) < 45)

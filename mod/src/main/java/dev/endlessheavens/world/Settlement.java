@@ -89,15 +89,21 @@ public record Settlement(String kind, boolean above, long seed, int x, int z) {
         return new Found(new Settlement(s.kind(), s.isAbove(), level.getSeed(), middle.getX(), middle.getZ()), chunk);
     }
 
+    /** The nearest one of these kinds that the player is not already in, or null. */
+    @Nullable
+    public static Found next(ServerPlayer p, List<String> kinds) {
+        ServerLevel level = p.serverLevel();
+        Settlement here = at(level, p.blockPosition());
+        Found next = find(level, p.blockPosition(), 10, kinds);
+        if (next == null || !next.settlement.equals(here)) return next;
+        return Stream.of(p.blockPosition().east(700), p.blockPosition().west(700), p.blockPosition().south(700), p.blockPosition().north(700))
+                .map(from -> find(level, from, 6, kinds)).filter(f -> f != null && !f.settlement.equals(here)).min(Comparator.comparingDouble(f -> p.distanceToSqr(f.settlement.x, p.getY(), f.settlement.z))).orElse(null);
+    }
+
     /** Points the way to the nearest great city that the player is not already in. Returns its name, or null. */
     @Nullable
     public static Component track(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
-        List<String> kinds = List.of("city", "capital");
-        Settlement here = at(level, p.blockPosition());
-        Found next = find(level, p.blockPosition(), 10, kinds);
-        if (next != null && next.settlement.equals(here)) next = Stream.of(p.blockPosition().east(700), p.blockPosition().west(700), p.blockPosition().south(700), p.blockPosition().north(700))
-                .map(from -> find(level, from, 6, kinds)).filter(f -> f != null && !f.settlement.equals(here)).min(Comparator.comparingDouble(f -> p.distanceToSqr(f.settlement.x, p.getY(), f.settlement.z))).orElse(null);
+        Found next = next(p, List.of("city", "capital"));
         if (next == null) return null;
         SectLogic.track(p, new BlockPos(next.settlement.x, p.getBlockY(), next.settlement.z), next.settlement.key());
         return next.settlement.name();

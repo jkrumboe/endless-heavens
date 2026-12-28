@@ -39,6 +39,7 @@ All keys can be changed in the controls menu.
 - **Tombs** below the ground, with traps and the bones of cultivators who still guard them
 - **Seals** made of turning rings, on old chests, on the four chains of the Sealed Gate, and on your own chests
 - **Arrays** that gather Qi, ward, heal, hide, bind, kill or shield, and **teleportation arrays** between cities, sects and your home
+- **City life**: work from notice boards and citizens, a reputation in every town, rivals from the auction house, houses to buy and improve, and four festivals
 - **Cracks in space** that lead to broken land between the worlds, for ten minutes
 - **The Spirit World** behind that gate: floating islands, four regions, and people who find you weak
 - **Your own sect:** raise a banner, take in disciples, build five halls, survive raids, invite friends

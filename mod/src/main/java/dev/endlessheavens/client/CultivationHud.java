@@ -1,6 +1,8 @@
 package dev.endlessheavens.client;
 
 import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.city.CityLife;
+import dev.endlessheavens.city.Job;
 import dev.endlessheavens.client.screen.Ui;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.QiDensity;
@@ -42,7 +44,7 @@ final class CultivationHud {
             Ui.picture(g, "icon_deviation", X, Y + 45, 9, 9);
             Ui.bar(g, X + 12, Y + 47, WIDTH - 12, 5, c.deviation() / 100, 0xFFD02828, null);
         }
-        story(g, mc, c.saga, journey(g, mc, c.standing, danger ? 9 : 0));
+        city(g, mc, c.city, story(g, mc, c.saga, journey(g, mc, c.standing, danger ? 9 : 0)));
     }
 
     private static final String[] ARROWS = {"\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199", "\u2190", "\u2196"};
@@ -60,7 +62,7 @@ final class CultivationHud {
     }
 
     /** What the player has promised, how much time is left, and where to go. */
-    private static void story(GuiGraphics g, Minecraft mc, Saga s, int y) {
+    private static int story(GuiGraphics g, Minecraft mc, Saga s, int y) {
         for (int i = 0; i < Math.min(3, s.tasks.size()); i++) {
             Task t = s.tasks.get(i);
             int left = t.minutes(mc.level.getGameTime());
@@ -69,6 +71,23 @@ final class CultivationHud {
             y += 11;
             if (t.target() == null) continue;
             way(g, mc, t.target(), t.place == null ? t.spot.displayName() : Component.translatable("task.endlessheavens.place"), y);
+            y += 11;
+        }
+        return y;
+    }
+
+    /** Work for the people of a city, and the next gate of a race. */
+    private static void city(GuiGraphics g, Minecraft mc, CityLife c, int y) {
+        if (c.gate != null) {
+            way(g, mc, c.gate, Component.translatable("festival.endlessheavens.gate", c.gatesLeft), y);
+            return; // nothing else matters now
+        }
+        for (Job j : c.jobs) {
+            int left = j.minutes(mc.level.getGameTime());
+            note(g, mc, left < 0 ? j.describe() : Component.empty().append(j.describe()).append(" (").append(Component.translatable("task.endlessheavens.left", left)).append(")"), y, j.isDone() ? 0x9FD87F : left >= 0 && left < 2 ? 0xE8705F : 0xD8D0C0);
+            y += 11;
+            if (j.target() == null) continue;
+            way(g, mc, j.target(), Component.translatable("job.endlessheavens.place." + (j.isDone() || j.type == Job.Type.CHILD && j.found ? "home" : j.type.name().toLowerCase(java.util.Locale.ROOT))), y);
             y += 11;
         }
     }

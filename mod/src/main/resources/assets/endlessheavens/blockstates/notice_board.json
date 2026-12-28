@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "endlessheavens:block/notice_board",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/notice_board",
+      "y": 270
+    },
+    "facing=north": {
+      "model": "endlessheavens:block/notice_board",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/notice_board",
+      "y": 90
+    }
+  }
+}

@@ -1,5 +1,11 @@
 package dev.endlessheavens.entity;
 
+import dev.endlessheavens.city.CityLogic;
+import dev.endlessheavens.city.Festival;
+import dev.endlessheavens.city.Festivals;
+import dev.endlessheavens.city.HouseEntity;
+import dev.endlessheavens.city.Houses;
+import dev.endlessheavens.city.Jobs;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.cultivation.RootTest;
 import dev.endlessheavens.cultivation.CultivationLogic;
@@ -65,6 +71,51 @@ public class Citizen extends CultivatorMob {
     /** Whom an actor has come for. */
     @Nullable private Player partner;
     private int leaving;
+
+    /** What an actor does here if it is not about the story. HIDE: waits to be found. FLEE: runs from everybody. HOST: runs a festival. KEEPER: looks after a house. */
+    public enum Errand { NONE, HIDE, FOLLOW, FLEE, HOST, KEEPER }
+    private Errand errand = Errand.NONE;
+    @Nullable private BlockPos house;
+
+    public Errand errand() { return errand; }
+    public void setErrand(Errand e) { errand = e; }
+    public void setHouse(BlockPos plaque) { house = plaque; }
+
+    /** Somebody who is only here for a while, and is not kept when the world is saved. */
+    public static Citizen actor(ServerLevel level, String look, Component name, BlockPos pos, Errand errand, @Nullable Player partner) {
+        Citizen c = dev.endlessheavens.EndlessHeavens.CITIZEN.get().create(level);
+        c.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360, 0);
+        c.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
+        c.play(look, name, partner);
+        c.errand = errand;
+        c.addTag(StoryLogic.TAG);
+        if (errand != Errand.FOLLOW && errand != Errand.FLEE) c.restrictTo(pos, errand == Errand.HIDE ? 1 : 4);
+        level.addFreshEntity(c);
+        if (errand != Errand.HIDE) Qi.vanish(level, c, 14);
+        return c;
+    }
+
+    private void errand(ServerLevel level) {
+        if (leaving > 0) return;
+        if (errand == Errand.HOST || errand == Errand.KEEPER) {
+            if (tickCount % 100 == 0 && level.getNearestPlayer(this, 80) == null) discard();
+            if (tickCount % 100 == 50 && errand == Errand.HOST && level.players().stream().filter(p -> p.distanceToSqr(this) < 80 * 80).noneMatch(p -> Festival.today(p, CityLogic.here(p)) != null)) leave();
+            if (errand == Errand.HOST && tickCount % 12 == 0) Qi.send(level, Qi.of(Qi.Look.RUNE, Qi.GOLD, 0.9F, 16), getX(), getY() + getBbHeight() + 0.65, getZ(), 1, 0, 0, 0, 0);
+            return;
+        }
+        if (partner == null || partner.isRemoved() || partner.level() != level || distanceToSqr(partner) > 110 * 110) {
+            discard();
+            return;
+        }
+        if (errand != Errand.FLEE || tickCount % 8 != 0) return;
+        double far = distanceToSqr(partner);
+        if (far > 26 * 26) getNavigation().stop(); // out of breath, and sure of having got away
+        else if (far < 9 * 9 || getNavigation().isDone()) {
+            var away = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(this, 16, 5, partner.position());
+            if (away != null) getNavigation().moveTo(away.x, away.y, away.z, 1.35);
+        }
+        Qi.send(level, Qi.of(Qi.Look.RUNE, Qi.BLOOD, 0.9F, 12), getX(), getY() + getBbHeight() + 0.65, getZ(), 1, 0, 0, 0, 0);
+    }
 
     public Citizen(EntityType<? extends Citizen> type, Level level) { super(type, level); }
 
@@ -163,10 +214,15 @@ public class Citizen extends CultivatorMob {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        CityLogic.showWish(this);
         if (getKind() != Kind.ACTOR) return;
         if (leaving > 0 && --leaving == 0) {
             Qi.vanish((ServerLevel) level(), this, 18);
             discard();
+        }
+        if (errand != Errand.NONE) {
+            errand((ServerLevel) level());
+            if (errand != Errand.FOLLOW) return;
         }
         if (partner == null || partner.isRemoved() || partner.level() != level()) {
             if (leaving == 0) leave();
@@ -229,8 +285,13 @@ public class Citizen extends CultivatorMob {
     /** Hitting someone in a city is a bad idea. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (errand == Errand.FLEE && source.getEntity() instanceof ServerPlayer p) { // a hand on the shoulder is enough
+            catchThem(p);
+            return false;
+        }
         boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide && source.getEntity() instanceof Player p && !p.isCreative()) {
+            if (p instanceof ServerPlayer s) CityLogic.struck(s);
             for (Citizen c : level().getEntitiesOfClass(Citizen.class, getBoundingBox().inflate(32, 10, 32))) if (c.getKind() == Kind.GUARD && c.getTarget() == null) c.setTarget(p);
         }
         return hurt;
@@ -238,12 +299,23 @@ public class Citizen extends CultivatorMob {
 
     // --- Talking ---
 
+    private void catchThem(ServerPlayer p) {
+        Page page = Jobs.touch(p, this);
+        if (page != null) Dialogue.open(p, this, getName(), page);
+    }
+
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || getTarget() != null) return super.mobInteract(player, hand);
         if (player instanceof ServerPlayer p) {
             getNavigation().stop();
             getLookControl().setLookAt(p);
+            if (getKind() == Kind.ACTOR && errand != Errand.NONE) {
+                if (errand == Errand.HOST) Dialogue.open(p, this, getName(), Festivals.host(p));
+                else if (errand != Errand.KEEPER) catchThem(p);
+                else if (house != null && level().getBlockEntity(house) instanceof HouseEntity e) Houses.open(p, e, this);
+                return InteractionResult.CONSUME;
+            }
             if (getKind() == Kind.ACTOR) {
                 Page page = StoryLogic.talk(p, this);
                 if (page != null) Dialogue.open(p, this, getName(), page);
@@ -278,6 +350,8 @@ public class Citizen extends CultivatorMob {
     }
 
     private Page greet(ServerPlayer p) {
+        Page city = CityLogic.greet(p, this);
+        if (city != null) return city;
         Birth own = CultivationLogic.get(p).birth();
         Settlement here = Settlement.at(p.serverLevel(), blockPosition());
         if (getKind() == Kind.FAMILY && own != null && own.id().equals(birth)) {
@@ -299,10 +373,18 @@ public class Citizen extends CultivatorMob {
         if (origin != null && getKind() == Kind.CITIZEN && random.nextInt(4) == 0) page = Page.of("birth." + origin + "." + random.nextInt(2));
         String fame = getKind() == Kind.CITIZEN || getKind() == Kind.GUARD ? StoryLogic.fame(p) : null;
         if (fame != null && random.nextInt(fame.equals("fell") ? 2 : 3) == 0) page = Page.of("fame." + fame + "." + random.nextInt(2));
+        CityLogic.options(p, this, page);
         if (getKind() == Kind.CHILD) return page.leave();
         if (getKind() == Kind.LORD && StoryLogic.canOpen(p, "audience")) page.option("option.audience", q -> StoryLogic.open(q, "audience"));
         else if (here != null && getKind() != Kind.LORD) page.option("option.news", StoryLogic::news);
+        return page.option("option.ask", q -> questions(q, here)).leave();
+    }
+
+    /** What anybody who lives here can tell. */
+    private Page questions(ServerPlayer p, @Nullable Settlement here) {
+        Page page = Page.of("citizen.ask");
         if (here != null) page.option("option.ask_history", q -> history(here, 0));
+        if (CityLogic.here(p) != dev.endlessheavens.story.Saga.Spot.NOWHERE) page.option("option.ask_festival", q -> CityLogic.nextFestival(q, CityLogic.here(q)).leave());
         page.option("option.ask_sect", q -> {
             Sect[] sects = Sect.values();
             int first = random.nextInt(sects.length);

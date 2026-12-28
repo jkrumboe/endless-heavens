@@ -2,6 +2,8 @@ package dev.endlessheavens.sect;
 
 import javax.annotation.Nullable;
 import dev.endlessheavens.block.PedestalEntity;
+import dev.endlessheavens.city.CityLife;
+import dev.endlessheavens.city.CityLogic;
 import dev.endlessheavens.craft.Cost;
 import dev.endlessheavens.craft.Pill;
 import dev.endlessheavens.craft.PillItem;
@@ -16,6 +18,7 @@ import dev.endlessheavens.item.ManualItem;
 import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.item.ScrollItem;
 import dev.endlessheavens.sect.Dialogue.Page;
+import dev.endlessheavens.story.StoryLogic;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.world.SpiritWorld;
 import java.util.ArrayList;
@@ -41,6 +44,10 @@ public final class Trading {
 
     public static void talk(ServerPlayer p, Merchant m) {
         Component name = Component.empty().append(m.getName()).append(", ").append(Component.translatable(m.isAuctioneer() ? "role.endlessheavens.auctioneer" : "role.endlessheavens.merchant"));
+        if (CityLogic.tier(p) < 0) {
+            Dialogue.open(p, m, name, Page.of("shop.unwelcome").leave());
+            return;
+        }
         if (!m.isAuctioneer()) {
             shop(p, m, name);
             return;
@@ -79,7 +86,7 @@ public final class Trading {
     }
 
     private static void shop(ServerPlayer p, Merchant m, Component name) {
-        Shop.open(p, new Shop.Counter(m, name, text("shop"), Shop.Currency.STONES, q -> goods(q, m).stream().map(o -> Shop.ware(o.item, o.price, Shop.MOST)).toList(), Trading::wanted, null));
+        Shop.open(p, new Shop.Counter(m, name, text(CityLogic.tier(p) > 1 ? "shop.friend" : "shop"), Shop.Currency.STONES, q -> goods(q, m).stream().map(o -> Shop.ware(o.item, CityLogic.price(q, o.price), Shop.MOST)).toList(), Trading::wanted, null));
     }
 
     /** Everything in the player's bag that the merchant wants. */
@@ -179,7 +186,7 @@ public final class Trading {
         int start = Math.max(1, lot.price / 3), limit = Math.max(start, (int) (lot.price * ((isTreasure(lot) ? 1 : 0.5) + r.nextDouble()))); // nobody lets a lotus go cheaply
         return Page.of("auction", lotsPerDay(grade) - s.lots, stones(p)).option("option.next_lot", q -> {
             s.lots++;
-            return bidding(q, lot, start, limit, rival(q), grade);
+            return bidding(q, lot, start, limit, new Room(q.getRandom().nextInt(BIDDERS), grade, false));
         }).leave();
     }
 
@@ -187,24 +194,60 @@ public final class Trading {
 
     private static int lotsPerDay(int grade) { return LOTS_PER_DAY + 2 * grade; }
 
-    private static Component rival(ServerPlayer p) {
-        return p.getRandom().nextInt(4) == 0 ? text("bidder.stranger") : Sect.values()[p.getRandom().nextInt(Sect.values().length)].displayName();
-    }
+    // --- Those who bid against the player ---
 
-    private static Page bidding(ServerPlayer p, Offer lot, int bid, int limit, Component holder, int grade) {
-        Page page = new Page(text(isTreasure(lot) ? "bidding_treasure" : "bidding", count(lot.item), bid, holder, stones(p)));
+    /** How somebody takes a defeat. */
+    public static final int PROUD = 0, QUIET = 1, RICH = 2, BIDDERS = 9;
+    public static int temper(int who) { return who % 3; }
+    public static Component bidder(int who) { return text("bidder." + who); }
+
+    /** Whoever sits in the box opposite, and whether they have been laughed at already. */
+    private record Room(int who, int grade, boolean mocked) {}
+
+    private static Page bidding(ServerPlayer p, Offer lot, int bid, int limit, Room room) {
+        Page page = new Page(Component.empty().append(text(isTreasure(lot) ? "bidding_treasure" : "bidding", count(lot.item), bid, bidder(room.who), stones(p))).append("\n").append(text("bidder.look." + temper(room.who) + (room.mocked ? ".mocked" : ""))));
         for (int raise : new int[] {1, Math.max(3, lot.price / 6), Math.max(6, lot.price / 3)}) {
             int mine = bid + raise;
             page.option(text("option.bid", mine), stones(p) >= mine, lot.item, q -> {
                 // Big raises can scare the others away early.
                 boolean scared = q.getRandom().nextInt(100) < 60 * raise / lot.price;
-                if (mine < limit && !scared) return bidding(q, lot, mine + 1 + q.getRandom().nextInt(Math.max(1, lot.price / 10)), limit, rival(q), grade);
-                if (stones(q) < mine) return auction(q, grade);
+                if (mine < limit && !scared) return bidding(q, lot, mine + 1 + q.getRandom().nextInt(Math.max(1, lot.price / 10)), limit, room);
+                if (stones(q) < mine) return auction(q, room.grade);
                 dev.endlessheavens.item.Purse.take(q, mine);
                 SectLogic.give(q, lot.item.copy());
-                return new Page(text("auction_won", count(lot.item), mine)).option("option.back", x -> auction(x, grade));
+                Page won = new Page(Component.empty().append(text("auction_won", count(lot.item), mine)).append(resent(q, lot, mine, room) ? Component.literal("\n\n").append(text("bidder.angry." + temper(room.who), bidder(room.who))) : Component.empty()));
+                return won.option("option.back", x -> auction(x, room.grade));
             });
         }
-        return page.option("option.withdraw", x -> auction(x, grade));
+        if (!room.mocked) page.option("option.mock", q -> mock(q, lot, bid, limit, room));
+        return page.option("option.give_way", q -> {
+            CityLogic.addRepute(q, CityLogic.here(q), 1);
+            return new Page(text("gave_way", bidder(room.who), count(lot.item))).option("option.back", x -> auction(x, room.grade));
+        }).option("option.withdraw", x -> auction(x, room.grade));
+    }
+
+    /** Pride costs money, theirs or the player's. */
+    private static Page mock(ServerPlayer p, Offer lot, int bid, int limit, Room room) {
+        Room now = new Room(room.who, room.grade, true);
+        if (temper(room.who) == QUIET && p.getRandom().nextInt(5) < 3) { // leaves without a word
+            return bidding(p, lot, bid, bid + 1, now);
+        }
+        return bidding(p, lot, bid + 1 + p.getRandom().nextInt(Math.max(1, lot.price / 8)), (int) (limit * (temper(room.who) == PROUD ? 1.4 : 1.15)) + 1, now);
+    }
+
+    /** Whether the loser will come after the player. */
+    private static boolean resent(ServerPlayer p, Offer lot, int paid, Room room) {
+        int chance = (room.mocked ? 75 : 15) + (temper(room.who) == PROUD ? 20 : 0) + (paid >= lot.price ? 10 : 0);
+        return p.getRandom().nextInt(100) < chance && grudge(p, room.who, paid, lot.item);
+    }
+
+    /** One enemy of this kind at a time is enough. */
+    public static boolean grudge(ServerPlayer p, int who, int paid, ItemStack lot) {
+        if (!dev.endlessheavens.Config.STORY.get() || StoryLogic.awaits(p, "rival")) return false;
+        var c = dev.endlessheavens.cultivation.CultivationLogic.get(p);
+        c.city.grudge = new CityLife.Grudge(who, temper(who), paid, (net.minecraft.nbt.CompoundTag) lot.saveOptional(p.registryAccess()));
+        c.markChanged();
+        StoryLogic.plan(p, switch (temper(who)) { case PROUD -> "rival"; case QUIET -> "rival_knives"; default -> "rival_offer"; }, 0.05 + 0.25 * p.getRandom().nextDouble());
+        return true;
     }
 }

@@ -66,6 +66,9 @@ public final class Dialogue {
         if (next != null) open(player, s.speaker, s.name, next);
     }
 
+    /** For tests: what the player is reading. */
+    public static Component text(ServerPlayer player) { return OPEN.containsKey(player) ? OPEN.get(player).page.text : Component.empty(); }
+
     /** For tests: the answers on the page the player is looking at. */
     public static List<Option> options(ServerPlayer player) {
         Session s = OPEN.get(player);

@@ -91,7 +91,14 @@ public class ArrayEntity extends BlockEntity {
     /** How strong it works, 1 for an ordinary one. */
     public float power() { return quality.strength * (1 + reach); }
 
-    void lay(ItemStack stack, @Nullable Player p) {
+    /** With enough Qi for this many stones. */
+    public void fill(int stones) {
+        seconds = Math.min(stones, MOST_STONES) * kind().seconds;
+        off = false;
+        changed();
+    }
+
+    public void lay(ItemStack stack, @Nullable Player p) {
         quality = Quality.of(stack);
         maker = stack.getOrDefault(ModItems.MAKER.get(), "");
         ownName = stack.get(DataComponents.CUSTOM_NAME);

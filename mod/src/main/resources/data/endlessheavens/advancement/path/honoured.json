@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/own_house",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:notice_board"
+    },
+    "title": {
+      "translate": "path.endlessheavens.honoured"
+    },
+    "description": {
+      "translate": "path.endlessheavens.honoured.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

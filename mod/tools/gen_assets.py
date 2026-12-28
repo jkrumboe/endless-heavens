@@ -2,7 +2,7 @@
 import math, json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import arrays, arrays_texts, artisan, beasts, crafts, deco, games, gui, lang, own, particles, pastimes, regalia, rituals, saga, sigils, sites, skins, spirit, stories, structures, worldgen
+import arrays, arrays_texts, city, city_texts, artisan, beasts, crafts, deco, games, gui, lang, own, particles, pastimes, regalia, rituals, saga, sigils, sites, skins, spirit, stories, structures, worldgen
 from common import A, D, MC, write_json
 
 def shade(c, f):
@@ -138,7 +138,7 @@ def logo():
 if __name__ == "__main__":
     quick = "texts" in sys.argv   # only names and texts, no pictures and no buildings
     if not quick: logo()
-    own.milestones(lang.add); stories.run(lang.add); saga.run(lang.add); artisan.run(lang.add); arrays_texts.run(lang.add); pastimes.run(lang.add); rituals.run(lang.add); games.run(); egg("bone_cultivator")
+    own.milestones(lang.add); stories.run(lang.add); saga.run(lang.add); artisan.run(lang.add); arrays_texts.run(lang.add); city_texts.run(lang.add); pastimes.run(lang.add); rituals.run(lang.add); games.run(); egg("bone_cultivator")
     DECO = deco.run(lang.add)
     texts = lang.finish()
     for i, code in enumerate(("en_us", "de_de")):
@@ -148,7 +148,7 @@ if __name__ == "__main__":
     herbs()
     ores()
     data()
-    crafts.run(item, canvas, shade, save, loot_self)
+    crafts.run(item, canvas, shade, save, loot_self); city.run(item, loot_self)
     beasts.run(); particles.run(); sigils.run(); gui.run(); regalia.run()
     skins.run()
     worldgen.run()

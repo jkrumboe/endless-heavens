@@ -45,7 +45,7 @@ public final class Network {
     }
 
     /** What a key press or button asks for. The server decides whether it is allowed. */
-    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL, BUY, SELL, LEAVE_SHOP, STUDY, BIRTH, CRAFT, DELIVER, BOARD, UNSEAL }
+    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL, BUY, SELL, LEAVE_SHOP, STUDY, BIRTH, CRAFT, DELIVER, BOARD, UNSEAL, ABANDON }
 
     public record ActionPayload(int action, int a, int b) implements CustomPacketPayload {
         public static final Type<ActionPayload> TYPE = new Type<>(EndlessHeavens.id("action"));
@@ -217,7 +217,7 @@ public final class Network {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("15");
+        var registrar = event.registrar("16");
         registrar.playToClient(StoryPayload.TYPE, StoryPayload.CODEC, (payload, context) -> EndlessHeavensClient.openStory(payload));
         registrar.playToClient(BirthPayload.TYPE, BirthPayload.CODEC, (payload, context) -> EndlessHeavensClient.openBirth());
         registrar.playToClient(ShopPayload.TYPE, ShopPayload.CODEC, (payload, context) -> EndlessHeavensClient.openShop(payload));
@@ -257,6 +257,7 @@ public final class Network {
             case CRAFT -> dev.endlessheavens.craft.Workshop.make(player, a, b);
             case BOARD -> dev.endlessheavens.board.BoardEntity.act(player, a);
             case UNSEAL -> dev.endlessheavens.seal.Unsealing.act(player, a, b);
+            case ABANDON -> dev.endlessheavens.city.Jobs.abandon(player, a);
             case DELIVER -> dev.endlessheavens.craft.Workshop.deliver(player, a);
             case BUY -> Shop.buy(player, a, b);
             case SELL -> Shop.sell(player, a, b);

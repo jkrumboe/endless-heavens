@@ -95,6 +95,10 @@ public class EndlessHeavens {
             ENTITIES.register("space_crack", () -> EntityType.Builder.<dev.endlessheavens.rift.SpaceCrack>of(dev.endlessheavens.rift.SpaceCrack::new, MobCategory.MISC)
                     .sized(1.1F, 2.6F).fireImmune().clientTrackingRange(10).updateInterval(4).build("space_crack"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.endlessheavens.city.SkyLantern>> SKY_LANTERN =
+            ENTITIES.register("sky_lantern", () -> EntityType.Builder.<dev.endlessheavens.city.SkyLantern>of(dev.endlessheavens.city.SkyLantern::new, MobCategory.MISC)
+                    .sized(0.6F, 0.9F).noSave().clientTrackingRange(12).updateInterval(10).build("sky_lantern"));
+
     private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
     private static final DeferredRegister<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<?>> PLACEMENTS = DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, MODID);

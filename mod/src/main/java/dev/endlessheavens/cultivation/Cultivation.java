@@ -61,6 +61,8 @@ public class Cultivation {
 
     /** Choices, enemies and what is still to come. */
     public dev.endlessheavens.story.Saga saga = new dev.endlessheavens.story.Saga();
+    /** What cities think of the player, and what the player does there. */
+    public dev.endlessheavens.city.CityLife city = new dev.endlessheavens.city.CityLife();
     /** What this player has learned at the cauldron and the forge. */
     public dev.endlessheavens.craft.Artisan artisan = new dev.endlessheavens.craft.Artisan();
     /** The next death does not count. */
@@ -173,6 +175,7 @@ public class Cultivation {
         tag.putIntArray("cooldowns", cooldowns.clone());
         tag.put("standing", standing.save());
         tag.put("saga", saga.save());
+        tag.put("city", city.save());
         tag.put("artisan", artisan.save());
         tag.putBoolean("returns", returns);
         tag.putFloat("ward", ward);
@@ -241,6 +244,7 @@ public class Cultivation {
         }
         c.standing = Standing.load(tag.getCompound("standing"));
         c.saga = dev.endlessheavens.story.Saga.load(tag.getCompound("saga"));
+        c.city = dev.endlessheavens.city.CityLife.load(tag.getCompound("city"));
         c.artisan = dev.endlessheavens.craft.Artisan.load(tag.getCompound("artisan"));
         c.returns = tag.getBoolean("returns");
         if (tag.getInt("version") < 2) c.upgradeFromFirstVersion();

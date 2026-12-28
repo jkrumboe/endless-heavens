@@ -1,6 +1,10 @@
 package dev.endlessheavens.client.screen;
 
 import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.city.CityLife;
+import dev.endlessheavens.city.CityLogic;
+import dev.endlessheavens.city.Festival;
+import dev.endlessheavens.city.Job;
 import dev.endlessheavens.cultivation.Constitution;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
@@ -34,7 +38,7 @@ import net.minecraft.network.chat.MutableComponent;
 
 /** The player's cultivation: overview, meridians and guide. */
 public class CultivationScreen extends Screen implements Ui.Framed {
-    private enum Tab { OVERVIEW, MERIDIANS, TECHNIQUES, SECT, STORY, GUIDE }
+    private enum Tab { OVERVIEW, MERIDIANS, TECHNIQUES, SECT, STORY, CITY, GUIDE }
 
     private static final int W = 316, H = 208;
     private static Tab tab = Tab.OVERVIEW;
@@ -50,6 +54,11 @@ public class CultivationScreen extends Screen implements Ui.Framed {
     private List<net.minecraft.util.FormattedCharSequence> tooltip;
 
     public CultivationScreen() { super(Component.translatable("screen.endlessheavens.title")); }
+
+    /** For screenshots. */
+    public void guidePage(int page) { guidePage = page; }
+
+    public static CultivationScreen openGuide() { return open(Tab.GUIDE.ordinal()); }
 
     /** For screenshots and links from other screens. */
     public static CultivationScreen open(int tabIndex) {
@@ -101,6 +110,15 @@ public class CultivationScreen extends Screen implements Ui.Framed {
                 }
             }
             case SECT, STORY -> { }
+            case CITY -> {
+                for (int i = 0; i < data().city.jobs.size(); i++) {
+                    int n = i;
+                    addRenderableWidget(new InkButton(left + W - 74, top + 24 + i * 25, 62, 13, Component.translatable("screen.endlessheavens.city.abandon"), InkButton.Look.CHOICE, () -> {
+                        Network.send(Network.Action.ABANDON, n, 0);
+                        onClose();
+                    }));
+                }
+            }
             case GUIDE -> {
                 addRenderableWidget(new InkButton(left + 10, top + H - 26, 60, 16, Component.literal("\u25c0"), () -> guidePage = Math.max(0, guidePage - 1)));
                 addRenderableWidget(new InkButton(left + W - 70, top + H - 26, 60, 16, Component.literal("\u25b6"), () -> guidePage = Math.min(GUIDE_PAGES - 1, guidePage + 1)));
@@ -129,6 +147,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
             case TECHNIQUES -> techniques(g, c);
             case SECT -> sect(g, c);
             case STORY -> story(g, c.saga);
+            case CITY -> city(g, c.city);
             case GUIDE -> guide(g);
         }
         if (lines != null) g.renderTooltip(font, lines.stream().flatMap(l -> font.split(l, 200).stream()).toList(), mouseX, mouseY);
@@ -555,9 +574,55 @@ public class CultivationScreen extends Screen implements Ui.Framed {
         g.fill(middle, y - 1, middle + 1, y + 6, 0xFF9A927F);
     }
 
+    // --- City ---
+
+    private static final int[] TIER_COLORS = {Ui.BAD, Ui.MUTED, Ui.TEXT, Ui.GOOD, Ui.GOLD, 0xFFF4C4FF};
+
+    /** Work in hand, what towns think of the player, and houses. */
+    private void city(GuiGraphics g, CityLife c) {
+        int x = left + 12, y = top + 11, wide = W - 24;
+        Ui.heading(g, Component.translatable("screen.endlessheavens.city.work", c.jobs.size(), dev.endlessheavens.city.Jobs.MOST), x, y, wide);
+        y += 13;
+        if (c.jobs.isEmpty()) Ui.paragraph(g, Component.translatable("screen.endlessheavens.city.no_work"), x, y, wide, Ui.MUTED);
+        for (Job j : c.jobs) {
+            g.renderItem(new net.minecraft.world.item.ItemStack(j.icon()), x, y);
+            Ui.line(g, j.describe(), x + 21, y, wide - 88, j.isDone() ? Ui.GOOD : Ui.TEXT);
+            int left = j.minutes(minecraft.level.getGameTime());
+            Component more = Component.translatable("screen.endlessheavens.city.for", j.town.displayName(), j.reward, j.repute);
+            Ui.small(g, left < 0 ? more : Component.empty().append(more).append(", ").append(Component.translatable("task.endlessheavens.left", left)), x + 21, y + 11, left >= 0 && left < 2 ? Ui.BAD : Ui.MUTED, false);
+            y += 25;
+        }
+        y = top + 103;
+        int half = 176;
+        Ui.heading(g, Component.translatable("screen.endlessheavens.city.towns"), x, y, half);
+        Ui.heading(g, Component.translatable("screen.endlessheavens.city.houses"), x + half + 10, y, wide - half - 10);
+        y += 13;
+        var towns = c.towns.values().stream().sorted(java.util.Comparator.comparingInt(t -> -t.repute)).limit(5).toList();
+        if (towns.isEmpty()) Ui.paragraph(g, Component.translatable("screen.endlessheavens.city.no_towns"), x, y, half, Ui.MUTED);
+        long day = minecraft.level.getDayTime() / 24000;
+        int ty = y;
+        for (CityLife.Town t : towns) {
+            int tier = t.tier(), from = tier <= 0 ? 0 : CityLife.STEPS[tier - 1], to = tier >= CityLife.STEPS.length ? CityLife.HIGHEST : CityLife.STEPS[Math.max(0, tier)];
+            Ui.line(g, t.spot.displayName(), x, ty, half - 74, Ui.TEXT);
+            Ui.small(g, CityLogic.tierName(tier), x + half - 70, ty + 1, TIER_COLORS[tier + 1], false);
+            Ui.bar(g, x, ty + 10, half - 74, 3, Math.clamp((float) (t.repute - from) / (to - from), 0, 1), TIER_COLORS[tier + 1], null);
+            if (Festival.on(t.spot, day) != null) Ui.small(g, Festival.on(t.spot, day).displayName(), x + half - 70, ty + 8, Ui.GOLD, false);
+            ty += 16;
+        }
+        x += half + 10;
+        wide -= half + 10;
+        if (c.houses.isEmpty()) Ui.smallParagraph(g, Component.translatable("screen.endlessheavens.city.no_houses"), x, y, wide, Ui.MUTED);
+        for (int i = 0; i < Math.min(4, c.houses.size()); i++) {
+            CityLife.House h = c.houses.get(i);
+            Ui.line(g, Component.translatable("house.endlessheavens." + h.tier()), x, y, wide, Ui.TEXT);
+            Ui.small(g, h.town().isEmpty() ? Component.literal(h.pos().toShortString()) : dev.endlessheavens.world.Settlement.named(h.town()), x, y + 10, Ui.MUTED, false);
+            y += 21;
+        }
+    }
+
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 38;
+    private static final int GUIDE_PAGES = 42;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);
