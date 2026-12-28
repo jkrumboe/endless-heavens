@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "bc",
+    "cb"
+  ],
+  "key": {
+    "b": {
+      "item": "endlessheavens:sealstone_bricks"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:gate_ring",
+    "count": 4
+  }
+}

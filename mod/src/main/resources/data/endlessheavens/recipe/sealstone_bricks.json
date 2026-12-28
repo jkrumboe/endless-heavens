@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "ddd",
+    "dad",
+    "ddd"
+  ],
+  "key": {
+    "d": {
+      "item": "minecraft:polished_deepslate"
+    },
+    "a": {
+      "item": "minecraft:amethyst_shard"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:sealstone_bricks",
+    "count": 8
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "endlessheavens:block/sealstone_pillar"
+    },
+    "axis=z": {
+      "model": "endlessheavens:block/sealstone_pillar",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "endlessheavens:block/sealstone_pillar",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

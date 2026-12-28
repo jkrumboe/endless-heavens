@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/seal_anchor_broken.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/seal_anchor",
+    "s": "endlessheavens:block/seal_anchor",
+    "f": "endlessheavens:block/seal_anchor_face",
+    "x": "endlessheavens:block/seal_anchor_dead",
+    "b": "endlessheavens:block/cauldron_bronze"
+  }
+}

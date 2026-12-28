@@ -65,7 +65,7 @@ def tomb():
         for z in (4, 9): b.fill(x, F + 1, z, x, F + 6, z, M + "lacquer_pillar", axis="y")
     b.set(m, F + 5, 2, M + "landscape_scroll", facing="south") if False else None
     for x, w in ((2, "treasure_heap"), (3, "spirit_stone_heap"), (22, "treasure_heap"), (21, "vase_stand")): b.set(x, F + 1, 2, M + w, facing="south")
-    b.chest(9, F + 2, 3, "tomb"); b.chest(15, F + 2, 3, "tomb"); b.chest(22, F + 1, 6, "tomb", "west"); b.set(2, F + 1, 6, M + "weapon_rack", facing="east")
+    b.chest(9, F + 2, 3, "tomb", seal=1); b.chest(15, F + 2, 3, "tomb", seal=2); b.chest(22, F + 1, 6, "tomb", "west"); b.set(2, F + 1, 6, M + "weapon_rack", facing="east")
     b.set(7, F + 1, 10, M + "skeleton_remains", facing="north"); b.set(18, F + 1, 11, M + "bone_pile", facing="west"); b.set(3, F + 1, 11, M + "sitting_skeleton", facing="north")
     trap(m, 10, "bones"); trap(m - 2, 9, "spikes"); trap(m + 2, 9, "spikes"); trap(21, 6, "gas"); trap(4, 3, "arrows"); trap(20, 3, "spikes")
     for x in (7, 17): b.lantern(x, F + 6, 6, "soul_lantern")
@@ -123,34 +123,48 @@ def wall(b, x1, y, z1, x2, z2, style, height=5):
 def dummy(b, x, y, z):
     b.set(x, y, z, "dark_oak_fence"); b.set(x, y + 1, z, "hay_block", axis="y"); b.set(x, y + 2, z, "carved_pumpkin", facing="south")
 
+GATE_ANCHORS = ((13, 21), (41, 21), (16, 41), (38, 41))   # the same places are in world/Gate.java
+
 def sealed_gate():
-    """A ruined arena before a ring of black stone. Nobody remembers who closed it."""
+    """An arena before a ring of dark stone. Four chains hold the seal, nobody remembers who closed it."""
     b = Build(55, 34, 55, clear=False)
-    old = ["deepslate_tiles", "cracked_deepslate_tiles", "polished_deepslate", "deepslate_tiles", "cobbled_deepslate"]
+    hx, hy, hz = 27, 15, 7
+    channel = set()                                              # from every stele to the foot of the gate, and around the middle
+    for ax, az in GATE_ANCHORS:
+        for i in range(101): channel.add((round(ax + (27 - ax) * i / 100), round(az + (29 - az) * i / 100)))
+    for z in range(12, 30): channel.add((27, z))
     for x in range(55):
         for z in range(55):
             r = math.hypot(x - 27, z - 29)
             if r > 25.5: continue
-            b.fill(x, 1, z, x, 24, z, "air"); b.set(x, 0, z, b.rng.choice(old) if r < 24 or b.rng.random() < .5 else "gravel")
-            if any(abs(r - q) < .55 for q in (8, 16, 22)): b.set(x, 0, z, "gilded_blackstone" if b.rng.random() < .25 else "polished_blackstone")
-            if r < 2.5: b.set(x, 0, z, "crying_obsidian")
+            b.fill(x, 1, z, x, 24, z, "air")
+            name = "sealstone_tiles" if (x // 2 + z // 2) % 2 else "sealstone_bricks"
+            if any(abs(r - q) < .55 for q in (8, 16, 22)): name = "carved_sealstone" if (x + z) % 3 == 0 else "gate_ring"
+            if (x, z) in channel or r < 2.5: name = "sealstone_channel"
+            if r >= 24 and b.rng.random() < .4: b.set(x, 0, z, "gravel"); continue
+            b.set(x, 0, z, M + name)
     for a in range(20, 341, 20):                                 # broken pillars around the arena
         x, z = round(27 + 22 * math.sin(math.radians(a + 180))), round(29 + 22 * math.cos(math.radians(a + 180)))
         if z < 12: continue
-        h = b.rng.randrange(3, 13); b.fill(x - 1, 1, z - 1, x + 1, 1, z + 1, "polished_blackstone_bricks"); b.fill(x, 2, z, x, h, z, "polished_basalt", axis="y")
-        if h > 9: b.fill(x - 1, h, z - 1, x + 1, h, z + 1, "polished_blackstone_brick_slab", type="top", waterlogged="false"); b.set(x, h + 1, z, "soul_soil"); b.set(x, h + 2, z, "soul_fire")
-    b.fill(15, 1, 4, 39, 1, 10, "polished_blackstone_bricks"); b.fill(17, 2, 5, 37, 2, 9, "polished_blackstone_bricks")
-    for x in range(17, 38): b.stairs(x, 2, 10, "polished_blackstone_brick_stairs", "north")
-    for x in range(15, 40): b.stairs(x, 1, 11, "polished_blackstone_brick_stairs", "north")
-    for x in range(55):                                          # the ring itself
-        for y in range(34):
-            r = math.hypot(x - 27, y - 15)
-            for z in (6, 7, 8):
-                if y < 3: continue
-                if 10 <= r < 13: b.set(x, y, z, "gold_block" if z != 7 and abs(r - 11.4) < .5 and int(math.degrees(math.atan2(y - 15, x - 27)) + 360) % 30 < 9 else b.rng.choice(["obsidian", "polished_blackstone", "blackstone", "obsidian"]))
-                elif r < 10 and z == 7: b.set(x, y, z, M + "gate_seal")
-    for x in (13, 41): b.fill(x, 1, 7, x, 20, 7, "polished_basalt", axis="y"); b.fill(x - 1, 21, 6, x + 1, 21, 8, "polished_blackstone_bricks"); b.set(x, 22, 7, "soul_soil"); b.set(x, 23, 7, "soul_fire")
+        h = b.rng.randrange(3, 13); b.fill(x - 1, 1, z - 1, x + 1, 1, z + 1, M + "sealstone_bricks"); b.fill(x, 2, z, x, h, z, M + "sealstone_pillar", axis="y")
+        if h > 9: b.fill(x - 1, h, z - 1, x + 1, h, z + 1, M + "sealstone_slab", type="top", waterlogged="false"); b.set(x, h, z, M + "carved_sealstone"); b.set(x, h + 1, z, M + "bronze_brazier", facing="south")
+    b.fill(15, 1, 4, 39, 1, 10, M + "sealstone_bricks"); b.fill(17, 2, 5, 37, 2, 9, M + "sealstone_tiles")
+    for x in range(17, 38): b.stairs(x, 2, 10, M + "sealstone_stairs", "north")
+    for x in range(15, 40): b.stairs(x, 1, 11, M + "sealstone_stairs", "north")
+    ring(b, hx, hy, hz, 10, "gate_ring", False)
+    for x in (13, 41): b.fill(x - 1, 1, 6, x + 1, 1, 8, M + "sealstone_bricks"); b.fill(x, 2, 7, x, 20, 7, M + "sealstone_pillar", axis="y"); b.fill(x - 1, 21, 6, x + 1, 21, 8, M + "carved_sealstone"); b.set(x, 22, 7, M + "bronze_brazier", facing="south")
+    for x, z in GATE_ANCHORS: b.fill(x - 1, 0, z - 1, x + 1, 0, z + 1, M + "carved_sealstone"); b.set(x, 1, z, M + "seal_anchor", broken="false")
     return b
+
+def ring(b, cx, cy, cz, r, frame, open_):
+    """A standing ring with a raised rim and glowing runes, filled with the veil. Its heart draws the seal."""
+    for x in range(cx - r - 3, cx + r + 4):
+        for y in range(3 if r > 8 else 1, cy + r + 4):
+            q = math.hypot(x - cx, y - cy); turn = (math.degrees(math.atan2(y - cy, x - cx)) + 360) % 30
+            for z in (cz - 1, cz, cz + 1):
+                if z == cz and q < r + .5: b.set(x, y, z, M + "seal_veil")
+                elif r <= q < r + 3 and (z == cz or q >= r + .4): b.set(x, y, z, M + (frame + "_rune" if z != cz and abs(q - r - 1.4) < .55 and turn < 14 else frame))
+    b.set(cx, cy, cz, M + "gate_heart", {"id": M + "gate_heart", "Radius": r}, facing="south", open=str(open_).lower())
 
 # name: (builder, spacing, separation, regions here, normal biomes, adaptation, how far above the ground it starts)
 STRUCTURES = {

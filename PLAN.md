@@ -20,7 +20,7 @@
 | **Qi** | Meditation, spirit stones, places with dense Qi | Qi pool, technique damage |
 | **Insight** | Beating stronger enemies, manuals, discovering places, watching masters | Mastering techniques, unlocking breakthroughs |
 
-A stage needs Qi progress. A **breakthrough** needs all three pillars at a minimum, plus the trial of that realm.
+A stage needs Qi progress. A **breakthrough** should have all three pillars at a minimum, plus the trial of that realm. Whoever tries earlier pays with risk: harder lightning, a worse foundation, a greater loss.
 
 ### Realms
 The first three exist in 0.1. Each has stages I to III.
@@ -43,7 +43,7 @@ Each breakthrough is graded **Flawed, Solid, Perfect or Heavenly**. The grade is
 - A bad foundation can be repaired later with rare items, so no character is ruined.
 
 ### Meridians
-A screen showing a body with 12 meridians. Opening one costs Qi and Insight. Each gives a choice, for example arm meridian: *faster techniques* or *stronger techniques*. This is the mod's skill tree.
+A screen showing a body with 12 meridians. Opening one is a ritual: lead Qi through the channel, then knock at its gate. It costs Qi, and too little Insight makes it dangerous. Each gives a choice, for example arm meridian: *faster techniques* or *stronger techniques*. This is the mod's skill tree.
 
 ### Spirit roots
 Found when you reach Qi Awakening: **fire, water, wood, metal or earth**, rarely **lightning, ice or shadow**. The root shapes your techniques and domain. No root is simply worse, and roots can be changed late with a rare item.
@@ -65,7 +65,7 @@ A hidden risk that rises with too many pills, broken meditation and clashing art
 ## 2. Combat
 - **Four technique slots plus one movement skill**, chosen in a technique screen.
 - **Styles:** sword, fist, spear, hidden weapons, and pure Qi.
-- **Mastery:** techniques improve by use: Beginner, Skilled, Perfected, One With It. The last level changes the technique itself.
+- **Mastery:** techniques improve by use: Beginner, Skilled, Perfected, One With It. The last level changes the technique itself. Realms above the technique's own also add damage and size and lower its cost.
 - **Block, perfect parry and dodge**, so skill can beat a small stage gap.
 - **Realm suppression** stays as it is in 0.1. Artifacts and perfect foundations let you fight slightly above your realm, as every good protagonist does.
 - **First techniques:** Qi Palm, Sword Wave, Flash Step, Iron Body, Falling Petal Blades, Dragon Uppercut, Needle Rain, Lion's Roar.

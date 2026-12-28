@@ -74,6 +74,16 @@ public final class Shapes {
             pose.pushPose();
             turn(pose, e.getBlockState().getValue(TreasureChestBlock.FACING));
             draw(name + "_body", pose, buffers, light);
+            if (e.seal() > 0) {
+                // The body has to be on the screen before something shines on top of it
+                if (buffers instanceof MultiBufferSource.BufferSource all) all.endBatch(Sheets.cutoutBlockSheet());
+                float time = (e.getLevel().getGameTime() % 24000) + partial;
+                pose.pushPose();
+                pose.translate(0.5, 0.36, -0.03);
+                pose.mulPose(Axis.YP.rotationDegrees(180));
+                SealPainter.small(pose, buffers, 0.3F, time, SealPainter.VIOLET);
+                pose.popPose();
+            }
             pose.translate(0.5, 9 / 16F, 15 / 16F);
             pose.mulPose(Axis.XP.rotationDegrees(82 * open));
             pose.translate(-0.5, -9 / 16F, -15 / 16F);

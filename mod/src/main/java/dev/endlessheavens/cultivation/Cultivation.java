@@ -115,6 +115,10 @@ public class Cultivation {
     int washing;
     int strikeTimer;
     float tribulationDamage;
+    /** How badly prepared the running breakthrough was begun, 0 to 100. */
+    int breakRisk;
+    /** Until when a second press means it. */
+    long warnedUntil;
     boolean changed = true;
     public boolean guarding;
     public long guardStarted, guardEnded;
@@ -276,7 +280,7 @@ public class Cultivation {
     /** Body and insight needed before a breakthrough can be tried. */
     public float trainingNeeded() { return trainingCap() / 2; }
     public float maxQi() {
-        return Math.round((100 + 20 * level() + 40 * realm.ordinal()) * (1 + stat(Stat.MAX_QI) + foundationBonus()));
+        return Math.round((100 + 20 * level() + 60 * realm.ordinal()) * (1 + stat(Stat.MAX_QI) + foundationBonus()));
     }
     public float requiredProgress() { return REQUIRED[Math.min(level(), REQUIRED.length - 1)]; }
     public boolean isProgressFull() { return progress >= requiredProgress(); }
@@ -312,6 +316,15 @@ public class Cultivation {
     public float insightForNextMeridian() { return 100 + 8 * openMeridians(); }
 
     // --- Techniques ---
+
+    /** How many realms somebody has outgrown a technique. */
+    public int lead(Technique t) { return Math.max(0, realm.ordinal() - t.realm().ordinal()); }
+    /** The form a technique takes, 0 to 3. Power alone carries it to the third, only practice to the last. */
+    public int form(Technique t) { return Math.max(Technique.masteryLevel(mastery(t)), Math.min(Technique.MAX_MASTERY - 1, lead(t))); }
+    public double skillFactor(Technique t) { return 1 + 0.25 * Technique.masteryLevel(mastery(t)); }
+    public double realmFactor(Technique t) { return 1 + 0.12 * lead(t); }
+    /** Practice and a higher realm both waste less Qi. */
+    public float qiCost(Technique t) { return Math.round(t.cost * Math.max(0.45F, (1 - 0.1F * Technique.masteryLevel(mastery(t))) * (1 - 0.08F * lead(t)))); }
 
     public boolean knows(Technique t) { return techniques.containsKey(t); }
     public float mastery(Technique t) { return techniques.getOrDefault(t, 0F); }

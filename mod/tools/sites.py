@@ -75,11 +75,11 @@ class Site(Build):
         inside = np.zeros((Z, W), bool); inside[M_:-M_, M_:-M_] = self.m >= 0
         h = np.zeros((Z, W), np.int16); h[M_:-M_, M_:-M_] = self.h; m = np.full((Z, W), -1, np.int8); m[M_:-M_, M_:-M_] = self.m
         dist, (iz, ix) = ndimage.distance_transform_edt(~inside, return_indices=True); h = h[iz, ix]; blend = np.minimum(99, np.ceil(dist)).astype(int)
-        near = (blend > 0) & (blend < 16) & (not self.floating); m[near] = self.mat("grass_block"); m[blend >= 16] = -1; blend[blend >= 16] = 15
+        near = (blend > 0) & (blend < 16) ; m[near] = self.mat("grass_block"); m[blend >= 16] = -1; blend[blend >= 16] = 15
         t = np.zeros((Z, W), np.int32)
         if self.floating:
             deep = ndimage.distance_transform_edt(inside); r = ndimage.zoom(np.random.default_rng(5).random((Z // 7 + 3, W // 7 + 3)), 7, order=1)[:Z, :W]
-            t = np.clip(5 + np.minimum(deep * .75, 48) * (.55 + .8 * r) + np.maximum(0, h), 5, 250).astype(np.int32)
+            t = np.clip(5 + np.minimum(deep * .75, 48) * (.55 + .8 * r) + np.maximum(0, h), 5, 250).astype(np.int32); t[~inside] = 0
         folder = D + f"structure/site/{name}/"; os.makedirs(folder, exist_ok=True)
         for f in glob.glob(folder + "*.nbt"): os.remove(f)
         self.blocks = connect(self.blocks); tiles, info = {}, []
@@ -636,7 +636,7 @@ def fallen_palace():
             t = s.rng.randrange(4, 9); s.fill(x, y, z, x, y + t, z, "quartz_pillar", axis="y")
             for k in range(1, s.rng.randrange(4, 8)): s.set(x + k, y + t - k // 2 - (k > 4), z, "orange_wool" if k < 4 else "orange_carpet")
     ids = [s.mat(q) for q in ("grass_block", "moss_block", "mossy_cobblestone")]; w = n[1] > .52; s.m[w] = np.array(ids, np.int8)[r.integers(0, 3, int(w.sum()))]
-    for x, z in ((c - 9, 24), (c + 9, 24), (c, 50), (c - 30, 60), (c + 30, 60), (c - 16, 100)): y = int(s.h[z, x]); s.fill(x, y + 1, z, x, y + 2, z, "air"); s.chest(x, y + 1, z, "spirit_ruin")
+    for x, z in ((c - 9, 24), (c + 9, 24), (c, 50), (c - 30, 60), (c + 30, 60), (c - 16, 100)): y = int(s.h[z, x]); s.fill(x, y + 1, z, x, y + 2, z, "air"); s.chest(x, y + 1, z, "spirit_ruin", seal=3 if abs(x - c) == 30 or z == 100 else 0)
     for x, z, q in ((c, 47, 5), (c - 12, 62, 4), (c + 12, 62, 3), (c - 8, 95, 4), (c + 8, 95, 3), (c, 110, 3), (c, 27, 5)): y = int(s.h[z, x]); s.fill(x, y + 1, z, x, y + 3, z, "air"); s.mob(x, y + 1, z, E + "rogue_cultivator", Realm=q)
     return s
 

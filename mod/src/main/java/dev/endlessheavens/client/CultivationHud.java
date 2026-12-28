@@ -28,6 +28,7 @@ final class CultivationHud {
         Cultivation c = mc.player.getData(EndlessHeavens.CULTIVATION);
 
         techniques(g, mc, c);
+        said(g, mc);
         boolean danger = c.deviation() >= 20;
         Ui.sprite(g, "hud", X - 4, Y - 4, WIDTH + 8, danger ? 62 : 53);
         g.drawString(mc.font, c.title(), X + 1, Y + 1, 0xFFFFFF);
@@ -85,6 +86,42 @@ final class CultivationHud {
         note(g, mc, Component.literal(arrow + " ").append(name).append(" " + (int) Math.sqrt(dx * dx + dz * dz) + " m"), y, 0xC9A24B);
     }
 
+    private static Component said;
+    private static long saidAt, saidFor;
+
+    /** Long hints do not fit into the game's single line. They are written in several, and stay long enough to be read. */
+    static boolean say(Component text) {
+        Minecraft mc = Minecraft.getInstance();
+        said = null;
+        if (mc.font.width(text) < Math.min(230, mc.getWindow().getGuiScaledWidth() / 2)) return false;
+        said = text;
+        saidAt = net.minecraft.Util.getMillis();
+        saidFor = 2500 + 55L * text.getString().length();
+        return true;
+    }
+
+    private static void said(GuiGraphics g, Minecraft mc) {
+        if (said == null) return;
+        long age = net.minecraft.Util.getMillis() - saidAt;
+        if (age > saidFor) {
+            said = null;
+            return;
+        }
+        int alpha = (int) (255 * Math.min(1, (saidFor - age) / 500F));
+        if (alpha < 8) return;
+        var lines = mc.font.split(said, Math.min(270, g.guiWidth() - 60));
+        int wide = 0;
+        for (var l : lines) wide = Math.max(wide, mc.font.width(l));
+        int x = g.guiWidth() / 2, y = g.guiHeight() - 66 - 11 * lines.size();
+        g.fill(x - wide / 2 - 7, y - 5, x + wide / 2 + 7, y + 11 * lines.size() + 3, alpha * 3 / 4 << 24 | 0x0E0A14);
+        g.fill(x - wide / 2 - 7, y - 5, x + wide / 2 + 7, y - 4, alpha << 24 | 0xC9A24B);
+        g.fill(x - wide / 2 - 7, y + 11 * lines.size() + 2, x + wide / 2 + 7, y + 11 * lines.size() + 3, alpha << 24 | 0xC9A24B);
+        for (var l : lines) {
+            g.drawString(mc.font, l, x - mc.font.width(l) / 2, y, alpha << 24 | 0xF4ECD8);
+            y += 11;
+        }
+    }
+
     /** Technique slots to the right of the hotbar, with their keys and remaining waiting time. */
     private static void techniques(GuiGraphics g, Minecraft mc, Cultivation c) {
         int x = g.guiWidth() - 5 * 20 - 4, y = g.guiHeight() - 24;
@@ -97,7 +134,7 @@ final class CultivationHud {
             if (left > 0) {
                 g.fill(x + 1, y + 1 + 16 - Math.min(16, 16 * left / t.cooldown), x + 17, y + 17, 0xB0101018);
                 if (left >= 20) g.drawCenteredString(mc.font, String.valueOf(left / 20 + 1), x + 9, y + 5, 0xFFFFFF);
-            } else if (c.qi() < t.cost) {
+            } else if (c.qi() < c.qiCost(t)) {
                 g.fill(x + 1, y + 1, x + 17, y + 17, 0x80500010);
             }
             String key = EndlessHeavensClient.shortKey(i);

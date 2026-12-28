@@ -35,6 +35,8 @@ public final class Site {
     final byte[] blend;
     /** How many blocks of rock are below, for floating islands. */
     final byte[] thickness;
+    /** Brings its own island. */
+    final boolean floating;
 
     private Site(DataInputStream in) throws IOException {
         width = in.readInt();
@@ -51,6 +53,9 @@ public final class Site {
         material = in.readNBytes(n);
         blend = in.readNBytes(n);
         thickness = in.readNBytes(n);
+        boolean island = false;
+        for (byte b : thickness) island |= b != 0;
+        floating = island;
     }
 
     public static Site get(String name) {

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "broken=false": {
+      "model": "endlessheavens:block/seal_anchor"
+    },
+    "broken=true": {
+      "model": "endlessheavens:block/seal_anchor_broken"
+    }
+  }
+}

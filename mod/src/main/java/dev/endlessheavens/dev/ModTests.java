@@ -330,14 +330,88 @@ public class ModTests {
         CultivationLogic.applyBonuses(p);
         float health = p.getMaxHealth(), qi = c.qi();
         CultivationLogic.openMeridian(p, Meridian.HEART, 1);
-        h.assertTrue(c.meridian(Meridian.HEART) == 1 && p.getMaxHealth() > health && c.qi() < qi, "heart meridian should add health and cost qi");
-        CultivationLogic.openMeridian(p, Meridian.HEART, 2);
+        h.assertTrue(c.openMeridians() == 0 && c.qi() == qi, "the ritual decides, not the button");
+        dev.endlessheavens.craft.Minigame.finish(p, -1, 0);
+        h.assertTrue(c.qi() == qi && c.deviation() == 0, "leaving before the start costs nothing");
+        CultivationLogic.meridianOpened(p, Meridian.HEART, 1, 20, 50);
+        h.assertTrue(c.meridian(Meridian.HEART) == 0 && c.qi() < qi && c.deviation() > 10 && p.getHealth() < p.getMaxHealth(), "a failed ritual hurts");
+        c.setQi(c.maxQi());
+        CultivationLogic.meridianOpened(p, Meridian.HEART, 1, 90, 0);
+        h.assertTrue(c.meridian(Meridian.HEART) == 1 && p.getMaxHealth() > health, "heart meridian should add health");
+        CultivationLogic.meridianOpened(p, Meridian.HEART, 2, 90, 0);
         h.assertTrue(c.meridian(Meridian.HEART) == 1, "the choice is permanent");
         for (Meridian m : Meridian.ALL) {
             c.setQi(c.maxQi());
-            CultivationLogic.openMeridian(p, m, 2);
+            CultivationLogic.meridianOpened(p, m, 2, 70, 0);
         }
         h.assertTrue(c.openMeridians() == 12, "all twelve should be reachable within the realm, got " + c.openMeridians());
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void riskGrowsWithWhatIsMissing(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        Cultivation c = atBottleneck(p);
+        h.assertTrue(CultivationLogic.breakthroughRisk(c) == 0, "well prepared, but risk " + CultivationLogic.breakthroughRisk(c));
+        c.setBody(0);
+        c.setInsight(0);
+        c.setProgress(c.requiredProgress() * 0.7F);
+        int risk = CultivationLogic.breakthroughRisk(c);
+        h.assertTrue(CultivationLogic.riskLevel(risk) == 3 && CultivationLogic.breakthroughBarrier(c) == null, "unprepared should be madness, but possible: " + risk);
+        CultivationLogic.tryBreakthrough(p);
+        h.assertTrue(!c.inTribulation(), "the first press only warns");
+        CultivationLogic.tryBreakthrough(p);
+        h.assertTrue(c.inTribulation(), "the second press means it");
+        CultivationLogic.failTribulation(p);
+        h.assertTrue(c.progress() < c.requiredProgress() * 0.3F && c.deviation() > 15, "failing like that costs more");
+        c.setProgress(c.requiredProgress() * 0.4F);
+        h.assertTrue("not_ready".equals(CultivationLogic.breakthroughBarrier(c)), "too early even for madness");
+        CultivationLogic.advance(p, Realm.QI_AWAKENING, 2);
+        int before = CultivationLogic.meridianRisk(c);
+        c.setBody(c.trainingCap());
+        c.setInsight(c.trainingCap());
+        c.setDeviation(0);
+        h.assertTrue(before > 55 && CultivationLogic.meridianRisk(c) == 0, "insight should make meridians safe, was " + before);
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void higherRealmsCarryOldTechniques(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        Cultivation c = CultivationLogic.get(p);
+        Technique t = Technique.QI_PALM;
+        float cost = c.qiCost(t), damage = Techniques.playerDamage(c, t);
+        c.addMastery(t, 200);
+        h.assertTrue(c.qiCost(t) < cost && Techniques.playerDamage(c, t) > 1.5F * damage && c.form(t) == Technique.MAX_MASTERY, "practice should help");
+        Cultivation high = new Cultivation(3, 0, 100, 0);
+        h.assertTrue(high.qiCost(t) < cost && high.form(t) == Technique.MAX_MASTERY - 1 && high.realmFactor(t) > 1.3, "power alone should help, but not to the last form");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void sealsCanBeSolved(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        CultivationLogic.advance(p, Realm.GOLDEN_CORE, 0);
+        Cultivation c = CultivationLogic.get(p);
+        for (int tier = 1; tier <= 5; tier++) {
+            boolean[] broken = {false};
+            dev.endlessheavens.seal.Unsealing.start(p, p.blockPosition(), tier, net.minecraft.network.chat.Component.empty(), q -> broken[0] = true);
+            var rings = dev.endlessheavens.seal.Unsealing.rings(p);
+            h.assertTrue(rings.turnsLeft() >= 3 && !rings.isOpen(), "tier " + tier + " should need some work, needs " + rings.turnsLeft());
+            for (int i = rings.turnsLeft(); i > 0; i--) {
+                c.setQi(c.maxQi());
+                int turn = rings.bestTurn();
+                dev.endlessheavens.seal.Unsealing.act(p, turn / 2, turn % 2 == 1 ? 1 : -1);
+            }
+            h.assertTrue(broken[0], "the hints should lead to the solution, tier " + tier);
+        }
+        p.setHealth(p.getMaxHealth());
+        dev.endlessheavens.seal.Unsealing.start(p, p.blockPosition(), 3, net.minecraft.network.chat.Component.empty(), q -> { });
+        for (int i = 0; i < 40; i++) {
+            c.setQi(c.maxQi());
+            dev.endlessheavens.seal.Unsealing.act(p, 0, i % 2 == 0 ? 1 : -1);
+        }
+        h.assertTrue(p.isAlive() && p.getHealth() < p.getMaxHealth(), "a seal strikes back, but does not kill");
         done(h, p);
     }
 
@@ -584,7 +658,7 @@ public class ModTests {
             for (String key : town.key().split("\\|")) h.assertTrue(texts.has(key), "missing name " + key);
             h.assertTrue(texts.has(((net.minecraft.network.chat.contents.TranslatableContents) town.kindName().getContents()).getKey()), "missing kind");
         }
-        h.assertTrue(texts.has("guide.endlessheavens.31.text") && !texts.has("guide.endlessheavens.32.text"), "the guide has another number of pages than its screen");
+        h.assertTrue(texts.has("guide.endlessheavens.32.text") && !texts.has("guide.endlessheavens.33.text"), "the guide has another number of pages than its screen");
         h.assertTrue(names.size() > 230, "only " + names.size() + " different names");
         h.succeed();
     }

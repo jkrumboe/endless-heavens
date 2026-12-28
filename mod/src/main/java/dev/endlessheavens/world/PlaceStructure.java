@@ -45,7 +45,15 @@ public class PlaceStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
-        BlockPos middle = c.chunkPos().getMiddleBlockPosition(0);
+        for (int i = 0; i < 5; i++) { // a step to the side may be enough to get away from a mountain
+            BlockPos middle = c.chunkPos().getMiddleBlockPosition(0);
+            Optional<GenerationStub> stub = at(c, i == 0 ? middle : middle.relative(net.minecraft.core.Direction.from2DDataValue(i - 1), 32));
+            if (stub.isPresent()) return stub;
+        }
+        return Optional.empty();
+    }
+
+    private Optional<GenerationStub> at(GenerationContext c, BlockPos middle) {
         Vec3i size = c.structureTemplateManager().getOrCreate(template).getSize();
         int[] sides = new int[4];
         List<Rotation> rotations = Util.toShuffledList(Arrays.stream(Rotation.values()), c.random());
@@ -54,6 +62,11 @@ public class PlaceStructure extends Structure {
         Arrays.sort(all);
         if (all[0] <= c.heightAccessor().getMinBuildHeight() + 20) return Optional.empty(); // half of it would hang in the air
         int base = all[2];
+        for (int i = 0; i < 16; i++) { // all around and halfway to the middle
+            double a = Math.PI * i / 8, far = i % 2 == 0 ? 0.55 : 0.3;
+            int h = ground(c, middle.offset((int) (Math.cos(a) * size.getX() * far * 1.2), 0, (int) (Math.sin(a) * size.getZ() * far * 1.2)));
+            if (Math.abs(h - base) > MAX_STEP) return Optional.empty();
+        }
         Rotation best = rotations.getFirst();
         for (Rotation r : rotations) if (Math.abs(sides[r.ordinal()] - base) < Math.abs(sides[best.ordinal()] - base)) best = r;
         if (Math.abs(sides[best.ordinal()] - base) > MAX_STEP) return Optional.empty();

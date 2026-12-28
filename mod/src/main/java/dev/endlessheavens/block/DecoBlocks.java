@@ -67,6 +67,18 @@ public final class DecoBlocks {
         add("carved_marble", () -> new Block(stone.apply(MapColor.QUARTZ)));
         add("flagstones", () -> new Block(stone.apply(MapColor.STONE)));
         add("carved_flagstones", () -> new Block(stone.apply(MapColor.STONE)));
+        Function<Integer, Properties> seal = l -> Properties.of().mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops().strength(3F, 1200F).sound(SoundType.DEEPSLATE_BRICKS).lightLevel(s -> l);
+        DeferredBlock<Block> sealstone = add("sealstone_bricks", () -> new Block(seal.apply(0)));
+        add("sealstone_tiles", () -> new Block(seal.apply(0)));
+        add("carved_sealstone", () -> new Block(seal.apply(5)));
+        add("sealstone_channel", () -> new Block(seal.apply(6)));
+        add("sealstone_pillar", () -> new RotatedPillarBlock(seal.apply(4)));
+        add("sealstone_stairs", () -> new StairBlock(sealstone.get().defaultBlockState(), seal.apply(0)));
+        add("sealstone_slab", () -> new SlabBlock(seal.apply(0)));
+        for (String n : new String[] {"gate_ring", "heaven_ring"}) {
+            add(n, () -> new Block(seal.apply(0).mapColor(n.equals("gate_ring") ? MapColor.COLOR_BLACK : MapColor.QUARTZ).sound(SoundType.NETHERITE_BLOCK)));
+            add(n + "_rune", () -> new Block(seal.apply(9).mapColor(MapColor.GOLD).sound(SoundType.NETHERITE_BLOCK)));
+        }
         add("paper_lantern", () -> new LanternBlock(Properties.of().mapColor(MapColor.COLOR_RED).strength(0.5F).sound(SoundType.WOOL).noOcclusion().lightLevel(s -> 15)));
         add("palace_lantern", () -> new LanternBlock(Properties.of().mapColor(MapColor.GOLD).strength(0.5F).sound(SoundType.WOOL).noOcclusion().lightLevel(s -> 15)));
         add("stone_lion", () -> new OrnamentBlock(stone.apply(MapColor.STONE).noOcclusion(), false, 2, 0, 1, 14, 16, 15));

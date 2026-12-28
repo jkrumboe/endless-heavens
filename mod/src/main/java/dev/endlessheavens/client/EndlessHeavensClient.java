@@ -106,6 +106,7 @@ public class EndlessHeavensClient {
         event.registerBlockEntityRenderer(FurnitureBlocks.PEDESTAL_ENTITY.get(), TreasureRenderers.Pedestal::new);
         event.registerBlockEntityRenderer(FurnitureBlocks.CHEST_ENTITY.get(), Shapes.Chest::new);
         event.registerBlockEntityRenderer(FurnitureBlocks.CHIME_ENTITY.get(), Shapes.Chime::new);
+        event.registerBlockEntityRenderer(dev.endlessheavens.block.ModBlocks.GATE_HEART_ENTITY.get(), SealPainter.Heart::new);
         event.registerBlockEntityRenderer(FurnitureBlocks.BOARD_ENTITY.get(), BoardRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.SAMPAN.get(), Shapes.Boats::new);
         event.registerEntityRenderer(EndlessHeavens.DRAGON_BOAT.get(), Shapes.Boats::new);
@@ -188,6 +189,15 @@ public class EndlessHeavensClient {
 
     public static void openMinigame(Network.MinigamePayload game) { Minecraft.getInstance().setScreen(new MinigameScreen(game)); }
 
+    public static void openSeal(Network.UnsealPayload seal) {
+        if (Minecraft.getInstance().screen instanceof dev.endlessheavens.client.screen.UnsealScreen s) s.update(seal);
+        else if (seal.news() == 0) Minecraft.getInstance().setScreen(new dev.endlessheavens.client.screen.UnsealScreen(seal));
+    }
+    public static void openMeridian(Network.MeridianPayload payload) { Minecraft.getInstance().setScreen(new dev.endlessheavens.client.screen.MeridianScreen(payload)); }
+
+    /** The great gate looks open to those who have defeated its guardian. */
+    public static boolean seesOpenGates() { return Minecraft.getInstance().player != null && dev.endlessheavens.world.Gate.mayPass(Minecraft.getInstance().player); }
+
     public static void openWorkshop(Network.WorkshopPayload payload) { Minecraft.getInstance().setScreen(new dev.endlessheavens.client.screen.WorkshopScreen(payload)); }
     public static void openCraft(Network.CraftPayload payload) {
         Minecraft.getInstance().setScreen(payload.craft() == 0 ? new dev.endlessheavens.client.screen.BrewScreen(payload) : new dev.endlessheavens.client.screen.ForgeScreen(payload));
@@ -256,7 +266,10 @@ public class EndlessHeavensClient {
     }
 
     @SubscribeEvent
-    static void onSystemMessage(net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System event) { if (!event.isOverlay()) CeremonyHud.hear(event.getMessage()); }
+    static void onSystemMessage(net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System event) {
+        if (!event.isOverlay()) CeremonyHud.hear(event.getMessage());
+        else if (CultivationHud.say(event.getMessage())) event.setCanceled(true);
+    }
 
     /** Above twenty hearts, one bar with a number takes less room than rows of hearts. */
     @SubscribeEvent

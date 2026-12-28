@@ -71,15 +71,15 @@ public class SiteStructure extends Structure {
         BlockPos middle = start.getMiddleBlockPosition(0);
         // The game checks the biome last, but it is much cheaper than looking at the land, and most places fail here.
         if (!c.validBiome().test(c.biomeSource().getNoiseBiome(middle.getX() >> 2, 100 >> 2, middle.getZ() >> 2, c.randomState().sampler()))) return Optional.empty();
-        int bottom = c.heightAccessor().getMinBuildHeight();
-        int[] heights = new int[49];
-        for (int i = 0; i < 49; i++) heights[i] = ground(c, middle.getX() + (i % 7 - 3) * s.width / 7, middle.getZ() + (i / 7 - 3) * s.depth / 7);
-        if (floating) {
-            for (int i = 0; i < 49; i++) if (heights[i] < bottom + 20) heights[i] = lowest;
+        // If a mountain is in the way, a step to the side is often enough. The game only looks eight chunks around a start.
+        int step = grid.isPresent() ? 0 : Math.min(40, 120 - Math.max(s.width, s.depth) / 2), base = NOWHERE;
+        for (int i = 0; i < (step >= 12 ? 5 : 1) && base == NOWHERE; i++) {
+            BlockPos there = i == 0 ? middle : middle.relative(Direction.from2DDataValue(i - 1), step);
+            base = level(c, s, there);
+            if (base != NOWHERE) middle = there;
         }
-        Arrays.sort(heights);
-        if (heights[0] <= bottom + 20 || heights[44] - heights[4] > rough) return Optional.empty();
-        int base = Math.max(lowest, heights[24]);
+        if (base == NOWHERE) return Optional.empty();
+        BlockPos chosen = middle;
         // The front of the template is in the south. Turn it to where the way in is most even.
         RandomSource dice = c.random();
         if (grid.isPresent()) { // every start has to come to the same result
@@ -91,16 +91,43 @@ public class SiteStructure extends Structure {
         Rotation best = rotations.getFirst();
         int bestStep = Integer.MAX_VALUE;
         if (!floating) for (Rotation r : rotations) {
-            BlockPos front = middle.offset(new BlockPos(0, 0, s.depth / 2 + 6).rotate(r));
-            int step = Math.abs(ground(c, front.getX(), front.getZ()) - base);
-            if (step < bestStep) {
+            BlockPos front = chosen.offset(new BlockPos(0, 0, s.depth / 2 + 6).rotate(r));
+            int high = Math.abs(ground(c, front.getX(), front.getZ()) - base);
+            if (high < bestStep) {
                 best = r;
-                bestStep = step;
+                bestStep = high;
             }
         }
         BlockPos centre = middle.atY(base);
         Rotation rotation = best;
         return Optional.of(new GenerationStub(centre, builder -> addPieces(builder, site, centre, rotation, c.chunkPos().x - start.x, c.chunkPos().z - start.z, grid.map(SpreadPlacement.Grid::step).orElse(0))));
+    }
+
+    private static final int NOWHERE = Integer.MIN_VALUE;
+
+    /** The height somebody would build at here, or NOWHERE if the land is too rough. */
+    private int level(GenerationContext c, Site s, BlockPos middle) {
+        int bottom = c.heightAccessor().getMinBuildHeight();
+        int[] heights = new int[49];
+        for (int i = 0; i < 49; i++) {
+            heights[i] = ground(c, middle.getX() + (i % 7 - 3) * s.width / 7, middle.getZ() + (i / 7 - 3) * s.depth / 7);
+            if (heights[i] > bottom + 20) continue;
+            if (!floating) return NOWHERE;
+            heights[i] = lowest;
+        }
+        Arrays.sort(heights);
+        if (heights[44] - heights[4] > rough) return NOWHERE;
+        int base = Math.max(lowest, heights[24]);
+        // How far the land around may rise above the settlement, or fall below it. More would be cut off like cake.
+        int rise = Math.clamp(14 + rough / 5, 16, floating ? 16 : 24), fall = 14 + rough / 2;
+        int bad = !floating && rough > 100 ? -6 : 0; // sects on a peak live with a few cliffs
+        for (int side = 0; side < 4; side++) for (int i = 0; i < 8; i++) { // all around, where the land has to meet the settlement
+            double along = i / 8.0 - 0.5;
+            int x = (int) (s.width * (side == 0 ? along : side == 1 ? 0.5 : side == 2 ? -along : -0.5)), z = (int) (s.depth * (side == 0 ? -0.5 : side == 1 ? along : side == 2 ? 0.5 : -along));
+            int edge = ground(c, middle.getX() + x, middle.getZ() + z);
+            if ((edge > base + rise || !floating && edge < base - fall) && ++bad > 0) return NOWHERE;
+        }
+        return base;
     }
 
     private static int ground(GenerationContext c, int x, int z) {
@@ -219,7 +246,7 @@ public class SiteStructure extends Structure {
             int goal = centre.getY() + s.height[i];
             BlockState top = s.palette[s.material[i]];
             if (s.blend[i] > 0) { // outside: slowly back to the natural height
-                if (floor <= min + 8) return;
+                if (floor <= min + 8 || s.floating && floor < goal - 10) return; // an island may simply end
                 float t = s.blend[i] / 16F;
                 goal = Math.round(Mth.lerp(t * t * (3 - 2 * t), goal, floor));
                 BlockState natural = level.getBlockState(pos.set(x, floor, z));
@@ -230,11 +257,14 @@ public class SiteStructure extends Structure {
             // Plants grew before the settlement came, so the present height counts here.
             int highest = s.blend[i] > 8 ? surface : Math.max(surface, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1);
             for (int y = goal + 1; y <= highest; y++) if (!level.isEmptyBlock(pos.set(x, y, z))) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+            boolean above = s.floating && s.blend[i] > 0; // next to a floating town there may be nothing below
+            if (above && goal < floor && !level.getBlockState(pos.set(x, goal, z)).isSolidRender(level, pos)) return; // that was only an overhang
             level.setBlock(pos.set(x, goal, z), top, 2);
             boolean rock = !top.is(net.minecraft.tags.BlockTags.DIRT);
             int deep = s.thickness[i] & 255; // 0: down to solid ground
             for (int y = goal - 1; y > min; y--) {
                 int d = goal - y;
+                if (above && y <= floor) break;
                 if (deep > 0 ? d > deep : d > 4 && y <= floor && level.getBlockState(pos.set(x, y, z)).isSolidRender(level, pos)) break;
                 if (deep > 0 && y <= floor && d > 4 && level.getBlockState(pos.set(x, y, z)).isSolidRender(level, pos)) continue;
                 Block block = !rock && d < 4 ? Blocks.DIRT : s.rock(x, y, z);

@@ -310,8 +310,9 @@ def recipes():
     shaped("wine_jars", 2, ["b b", "bpb", "bbb"], b="brick", p="potion"); shaped("cloud", 8, ["www", "wfw", "www"], w="white_wool", f="feather")
 
 def run(add):
+    import seals   # draws its names from here
     import furniture
-    roofs(); others(); recipes(); furniture.run()
+    roofs(); others(); recipes(); furniture.run(); seals.run()
     add("block.endlessheavens.", NAMES); add("itemGroup.endlessheavens.", {"building": ("Endless Heavens: Building", "Endless Heavens: Bauen")})
     write_json(MC + "tags/block/mineable/axe.json", {"values": AXE})
     write_json(MC + "tags/block/walls.json", {"values": [M + "city_brick_wall", M + "marble_balustrade"]}); write_json(MC + "tags/block/wooden_fences.json", {"values": [M + "vermilion_railing"]}); write_json(MC + "tags/block/wooden_doors.json", {"values": [M + "palace_door"]})

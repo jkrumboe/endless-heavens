@@ -44,9 +44,9 @@ class Build:
         self.fill(x1, y, z1, x2, y + height - 1, z1, name, **props); self.fill(x1, y, z2, x2, y + height - 1, z2, name, **props)
         self.fill(x1, y, z1, x1, y + height - 1, z2, name, **props); self.fill(x2, y, z1, x2, y + height - 1, z2, name, **props)
 
-    def chest(self, x, y, z, loot, facing="south"):
+    def chest(self, x, y, z, loot, facing="south", seal=0):
         kind = "bronze" if loot == "tomb" else "iron" if loot in ("bandit", "battlefield", "smith") else "jade" if loot.startswith("spirit_") else "lacquer"
-        self.set(x, y, z, M + kind + "_chest", {"id": M + "treasure_chest", "LootTable": "endlessheavens:chests/" + loot}, facing=facing, type="single", waterlogged="false")
+        self.set(x, y, z, M + kind + "_chest", {"id": M + "treasure_chest", "LootTable": "endlessheavens:chests/" + loot, **({"Seal": seal} if seal else {})}, facing=facing, type="single", waterlogged="false")
 
     def mob(self, x, y, z, id, **nbt):
         self.entities.append((x + .5, y, z + .5, {"id": id if ":" in id else "minecraft:" + id, "PersistenceRequired": Byte(1), **nbt}))

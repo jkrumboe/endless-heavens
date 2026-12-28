@@ -77,6 +77,20 @@ public final class Ui {
         return y;
     }
 
+    /** Several lines in small letters. */
+    public static int smallParagraph(GuiGraphics g, FormattedText text, int x, int y, int width, int color) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(0.75F, 0.75F, 1);
+        int down = 0;
+        for (FormattedCharSequence line : font().split(text, (int) (width / 0.75F))) {
+            g.drawString(font(), line, 0, down, color);
+            down += 10;
+        }
+        g.pose().popPose();
+        return y + Math.round(down * 0.75F);
+    }
+
     /** One line. If it is too long, it is written smaller, and if that does not help, cut off with dots. */
     public static void line(GuiGraphics g, Component text, int x, int y, int width, int color) {
         if (font().width(text) <= width) g.drawString(font(), text, x, y, color);

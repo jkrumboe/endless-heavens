@@ -45,7 +45,7 @@ public final class Network {
     }
 
     /** What a key press or button asks for. The server decides whether it is allowed. */
-    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL, BUY, SELL, LEAVE_SHOP, STUDY, BIRTH, CRAFT, DELIVER, BOARD }
+    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL, BUY, SELL, LEAVE_SHOP, STUDY, BIRTH, CRAFT, DELIVER, BOARD, UNSEAL }
 
     public record ActionPayload(int action, int a, int b) implements CustomPacketPayload {
         public static final Type<ActionPayload> TYPE = new Type<>(EndlessHeavens.id("action"));
@@ -180,6 +180,31 @@ public final class Network {
         public Type<BirthPayload> type() { return TYPE; }
     }
 
+    /** Server to client: how the rings of a seal stand. hint: the best turn, see SealRings, or -1. */
+    public record UnsealPayload(int tier, List<Integer> at, List<Integer> links, int strain, int bears, int news, int hint, Component name) implements CustomPacketPayload {
+        public static final Type<UnsealPayload> TYPE = new Type<>(EndlessHeavens.id("unseal"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, UnsealPayload> CODEC = StreamCodec.of((buf, s) -> {
+            buf.writeVarInt(s.tier);
+            buf.writeCollection(s.at, (b, n) -> b.writeVarInt(n));
+            buf.writeCollection(s.links, (b, n) -> b.writeVarInt(n + 1));
+            buf.writeVarInt(s.strain).writeVarInt(s.bears).writeVarInt(s.news).writeVarInt(s.hint + 1);
+            ComponentSerialization.STREAM_CODEC.encode(buf, s.name);
+        }, buf -> new UnsealPayload(buf.readVarInt(), buf.readList(b -> b.readVarInt()), buf.readList(b -> b.readVarInt() - 1), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt() - 1,
+                ComponentSerialization.STREAM_CODEC.decode(buf)));
+
+        @Override
+        public Type<UnsealPayload> type() { return TYPE; }
+    }
+
+    /** Server to client: Qi may be led into a channel. risk runs from 0 to 100. */
+    public record MeridianPayload(int meridian, int choice, int risk) implements CustomPacketPayload {
+        public static final Type<MeridianPayload> TYPE = new Type<>(EndlessHeavens.id("meridian"));
+        public static final StreamCodec<ByteBuf, MeridianPayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, MeridianPayload::meridian, ByteBufCodecs.VAR_INT, MeridianPayload::choice, ByteBufCodecs.VAR_INT, MeridianPayload::risk, MeridianPayload::new);
+
+        @Override
+        public Type<MeridianPayload> type() { return TYPE; }
+    }
+
     /** Server to client: starts a small skill game. */
     public record MinigamePayload(int difficulty, Component title) implements CustomPacketPayload {
         public static final Type<MinigamePayload> TYPE = new Type<>(EndlessHeavens.id("minigame"));
@@ -192,7 +217,7 @@ public final class Network {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("14");
+        var registrar = event.registrar("15");
         registrar.playToClient(StoryPayload.TYPE, StoryPayload.CODEC, (payload, context) -> EndlessHeavensClient.openStory(payload));
         registrar.playToClient(BirthPayload.TYPE, BirthPayload.CODEC, (payload, context) -> EndlessHeavensClient.openBirth());
         registrar.playToClient(ShopPayload.TYPE, ShopPayload.CODEC, (payload, context) -> EndlessHeavensClient.openShop(payload));
@@ -202,6 +227,8 @@ public final class Network {
         registrar.playToClient(BoardPayload.TYPE, BoardPayload.CODEC, (payload, context) -> EndlessHeavensClient.openBoard(payload));
         registrar.playToClient(WorkshopPayload.TYPE, WorkshopPayload.CODEC, (payload, context) -> EndlessHeavensClient.openWorkshop(payload));
         registrar.playToClient(CraftPayload.TYPE, CraftPayload.CODEC, (payload, context) -> EndlessHeavensClient.openCraft(payload));
+        registrar.playToClient(UnsealPayload.TYPE, UnsealPayload.CODEC, (payload, context) -> EndlessHeavensClient.openSeal(payload));
+        registrar.playToClient(MeridianPayload.TYPE, MeridianPayload.CODEC, (payload, context) -> EndlessHeavensClient.openMeridian(payload));
         registrar.playToClient(MinigamePayload.TYPE, MinigamePayload.CODEC, (payload, context) -> EndlessHeavensClient.openMinigame(payload));
         registrar.playToClient(DialoguePayload.TYPE, DialoguePayload.CODEC, (payload, context) -> EndlessHeavensClient.openDialogue(payload));
         registrar.playToClient(SyncPayload.TYPE, SyncPayload.CODEC, (payload, context) -> {
@@ -229,6 +256,7 @@ public final class Network {
             case MINIGAME -> Minigame.finish(player, a, b);
             case CRAFT -> dev.endlessheavens.craft.Workshop.make(player, a, b);
             case BOARD -> dev.endlessheavens.board.BoardEntity.act(player, a);
+            case UNSEAL -> dev.endlessheavens.seal.Unsealing.act(player, a, b);
             case DELIVER -> dev.endlessheavens.craft.Workshop.deliver(player, a);
             case BUY -> Shop.buy(player, a, b);
             case SELL -> Shop.sell(player, a, b);
@@ -236,7 +264,7 @@ public final class Network {
             case STUDY -> ScrollItem.study(player, a == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
             case BIRTH -> dev.endlessheavens.cultivation.Births.begin(player, a);
             case DIALOGUE -> Dialogue.choose(player, a);
-            case BREAKTHROUGH -> CultivationLogic.tryBreakthrough(player);
+            case BREAKTHROUGH -> CultivationLogic.tryBreakthrough(player, a == 1);
             case OPEN_MERIDIAN -> {
                 if (a >= 0 && a < Meridian.ALL.length) CultivationLogic.openMeridian(player, Meridian.ALL[a], b);
             }

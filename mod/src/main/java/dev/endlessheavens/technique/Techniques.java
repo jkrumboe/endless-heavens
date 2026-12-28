@@ -69,25 +69,25 @@ public final class Techniques {
             CultivationLogic.hint(player, "technique_realm");
             return;
         }
-        if (c.qi() < t.cost) {
+        if (c.qi() < c.qiCost(t)) {
             CultivationLogic.hint(player, "not_enough_qi");
             return;
         }
-        c.setQi(c.qi() - t.cost);
+        c.setQi(c.qi() - c.qiCost(t));
         c.setCooldown(t, (int) (t.cooldown * (1 - Math.min(0.6, c.stat(Stat.COOLDOWN)))));
-        int hits = cast(new Cast(player, t, (float) (playerDamage(c, t) * (1 + WeaponItem.techniqueBonus(player.getMainHandItem()))), c.root(), Technique.masteryLevel(c.mastery(t))));
-        if (hits > 0 || t.damage == 0) gainMastery(player, t, t.damage == 0 ? 0.7F : 1);
+        int hits = cast(new Cast(player, t, (float) (playerDamage(c, t) * (1 + WeaponItem.techniqueBonus(player.getMainHandItem()))), c.root(), c.form(t)));
+        // Even a blow into the air teaches a little
+        gainMastery(player, t, t.damage == 0 ? 0.8F : hits > 0 ? 1 + 0.2F * Math.min(3, hits - 1) : 0.25F);
     }
 
     public static float playerDamage(Cultivation c, Technique t) {
-        double mastery = 1 + 0.2 * Technique.masteryLevel(c.mastery(t));
-        return (float) (t.damage * (1 + 0.28 * c.level()) * mastery * (1 + c.stat(Stat.TECHNIQUE_DAMAGE) + c.foundationBonus()));
+        return (float) (t.damage * (1 + 0.28 * c.level()) * c.skillFactor(t) * c.realmFactor(t) * (1 + c.stat(Stat.TECHNIQUE_DAMAGE) + c.foundationBonus()));
     }
 
     static void gainMastery(ServerPlayer player, Technique t, float amount) {
         Cultivation c = CultivationLogic.get(player);
         int before = Technique.masteryLevel(c.mastery(t));
-        c.addMastery(t, amount * (float) (1 + c.stat(Stat.INSIGHT_GAIN)));
+        c.addMastery(t, amount * (float) (1 + c.stat(Stat.INSIGHT_GAIN)) * (1 + 0.35F * c.lead(t)));
         int after = Technique.masteryLevel(c.mastery(t));
         if (after > before) {
             player.sendSystemMessage(Component.translatable("message.endlessheavens.mastery", t.displayName(),
@@ -401,19 +401,22 @@ public final class Techniques {
 
     // --- What a technique shows: its seal, a gate it comes out of, and its emblem as a large figure ---
 
+    /** Whoever has outgrown a technique draws it larger. */
+    private static float size(Cast cast) { return cast.user instanceof ServerPlayer p ? 1 + 0.08F * CultivationLogic.get(p).lead(cast.technique) : 1; }
+
     /** The technique's own seal lies on the ground or hangs in the air. */
     private static void seal(Cast cast, Vec3 at, double up, float size, int life) {
-        Qi.send(cast.level(), Qi.of(Qi.Look.SIGIL, cast.technique, cast.light(), size, life), at.x, at.y + up, at.z, 1, 0, 0, 0, 0);
+        Qi.send(cast.level(), Qi.of(Qi.Look.SIGIL, cast.technique, cast.light(), size * size(cast), life), at.x, at.y + up, at.z, 1, 0, 0, 0, 0);
     }
 
     /** The seal stands upright in front of the hand. */
     private static void gate(Cast cast, Vec3 look, double ahead, float size, int life) {
         Vec3 at = cast.user.getEyePosition().subtract(0, 0.3, 0).add(look.scale(ahead));
-        Qi.fly(cast.level(), Qi.of(Qi.Look.SIGIL, cast.technique, cast.light(), size, life), at.x, at.y, at.z, look.x, look.y, look.z);
+        Qi.fly(cast.level(), Qi.of(Qi.Look.SIGIL, cast.technique, cast.light(), size * size(cast), life), at.x, at.y, at.z, look.x, look.y, look.z);
     }
 
     private static void figure(Cast cast, Vec3 at, float size, int life, Vec3 way) {
-        Qi.fly(cast.level(), Qi.of(Qi.Look.FIGURE, cast.technique, cast.light(), size, life), at.x, at.y, at.z, way.x, way.y, way.z);
+        Qi.fly(cast.level(), Qi.of(Qi.Look.FIGURE, cast.technique, cast.light(), size * size(cast), life), at.x, at.y, at.z, way.x, way.y, way.z);
     }
 
     /** A hand of light flies ahead as far as the blow reaches. */
@@ -614,7 +617,7 @@ public final class Techniques {
 
     private static int strike(Cast cast, double range, Predicate<LivingEntity> where, double knockback, double lift) {
         int hits = 0;
-        for (LivingEntity target : targets(cast.user, range)) {
+        for (LivingEntity target : targets(cast.user, range * size(cast))) {
             if (where.test(target) && hit(cast, target)) {
                 Vec3 away = target.position().subtract(cast.user.position());
                 target.knockback(knockback, -away.x, -away.z);

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "endlessheavens:sealstone_bricks"
+  },
+  "result": {
+    "id": "endlessheavens:sealstone_tiles",
+    "count": 1
+  }
+}

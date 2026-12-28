@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "rr",
+    "rg"
+  ],
+  "key": {
+    "r": {
+      "item": "endlessheavens:gate_ring"
+    },
+    "g": {
+      "item": "minecraft:glowstone_dust"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:gate_ring_rune",
+    "count": 4
+  }
+}

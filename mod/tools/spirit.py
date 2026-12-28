@@ -4,7 +4,7 @@ from PIL import Image
 from common import A, D, MC, write_json
 from worldgen import M, h, noise, flat, add, mul, low, spline, HERBS as KINDS
 from build import *
-from structures import entry, pool, scrolls, manuals, STONE, HERB
+from structures import ring, entry, pool, scrolls, manuals, STONE, HERB
 
 HEAT, WET, MASK, SMALL = (M + "spirit/" + n for n in ("heat", "wet", "mask", "small"))
 HILLS = M + "jianghu/hills"
@@ -114,14 +114,6 @@ def regions():
 # --- Buildings ---------------------------------------------------------------------------------
 HEAVEN = Style("prismarine_brick", "quartz_pillar", "calcite", "birch", base="smooth_quartz", floor="polished_diorite", banner="yellow")
 
-def portal(b, cx, y0, cz, r, frame, gold):
-    for x in range(cx - r - 3, cx + r + 4):
-        for y in range(1, y0 + r + 4):
-            q = math.hypot(x - cx, y - y0)
-            for z in (cz - 1, cz, cz + 1):
-                if r <= q < r + 2.6: b.set(x, y, z, "gold_block" if z != cz and int(math.degrees(math.atan2(y - y0, x - cx)) + 360) % 45 < gold else b.rng.choice(frame))
-                elif q < r and z == cz: b.set(x, y, z, M + "gate_seal")
-
 def heaven_gate():
     b = Build(37, 24, 37, clear=False)
     for x in range(37):
@@ -129,11 +121,11 @@ def heaven_gate():
             r = math.hypot(x - 18, z - 18)
             if r > 18: continue
             for y in range(1, 24): b.set(x, y, z, "air")
-            b.set(x, 0, z, "gold_block" if abs(r - 13) < .5 and (x + z) % 3 == 0 else "polished_diorite" if abs(r - 13) < .5 or r > 17 else b.rng.choice(["smooth_quartz", "calcite", "quartz_bricks", "calcite"]))
+            b.set(x, 0, z, M + "heaven_ring_rune" if abs(r - 13) < .5 and (x + z) % 3 == 0 else M + "heaven_ring" if abs(r - 13) < .5 or r > 17 else b.rng.choice(["smooth_quartz", "calcite", "quartz_bricks", "calcite"]))
             if r > 17.2 and (abs(x - 18) > 3): b.set(x, 1, z, "quartz_slab", type="bottom", waterlogged="false")
     b.fill(9, 1, 3, 27, 1, 8, "quartz_bricks")
     for x in range(9, 28): b.stairs(x, 1, 9, "quartz_stairs", "north")
-    portal(b, 18, 11, 5, 7, ["quartz_bricks", "smooth_quartz", "quartz_block"], 14)
+    ring(b, 18, 11, 5, 7, "heaven_ring", True)
     for a in range(30, 331, 60):
         x, z = round(18 + 15 * math.sin(math.radians(a))), round(18 + 15 * math.cos(math.radians(a)))
         if z < 9: continue

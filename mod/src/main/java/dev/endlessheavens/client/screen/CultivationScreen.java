@@ -42,7 +42,9 @@ public class CultivationScreen extends Screen implements Ui.Framed {
     private Technique technique = Technique.QI_PALM;
     private int left, top;
     private int guidePage;
-    private InkButton choiceA, choiceB;
+    private InkButton choiceA, choiceB, breakthrough;
+    /** The danger was pointed out once already. */
+    private boolean sure;
     /** Filled while a page is drawn, shown on top of everything. */
     private List<Component> lines;
     private List<net.minecraft.util.FormattedCharSequence> tooltip;
@@ -71,12 +73,19 @@ public class CultivationScreen extends Screen implements Ui.Framed {
             button.selected = t == tab;
             addRenderableWidget(button);
         }
-        choiceA = choiceB = null;
+        choiceA = choiceB = breakthrough = null;
+        sure = false;
         switch (tab) {
-            case OVERVIEW -> addRenderableWidget(new InkButton(left + 10, top + H - 28, 140, 18,
+            case OVERVIEW -> breakthrough = addRenderableWidget(new InkButton(left + 10, top + H - 28, 140, 18,
                     Component.translatable("screen.endlessheavens.breakthrough"), InkButton.Look.MAIN, () -> {
-                Network.send(Network.Action.BREAKTHROUGH, 0, 0);
-                if (CultivationLogic.breakthroughProblem(data()) == null) onClose();
+                boolean barred = CultivationLogic.breakthroughBarrier(data()) != null, risky = CultivationLogic.riskLevel(CultivationLogic.breakthroughRisk(data())) > 0;
+                if (!barred && risky && !sure) {
+                    sure = true;
+                    breakthrough.setMessage(Component.translatable("screen.endlessheavens.breakthrough_sure"));
+                    return;
+                }
+                Network.send(Network.Action.BREAKTHROUGH, 1, 0);
+                if (!barred) onClose();
             }));
             case MERIDIANS -> {
                 choiceA = addRenderableWidget(new InkButton(left + 142, top + 92, 164, 18, Component.empty(), () -> choose(1)));
@@ -144,8 +153,23 @@ public class CultivationScreen extends Screen implements Ui.Framed {
         float[][] values = {{c.qi(), c.maxQi()}, {100 * c.progress() / c.requiredProgress(), 100}, {c.body(), c.trainingCap()}, {c.insight(), c.trainingCap()}, {c.deviation(), 100}};
         int[] colors = {Ui.QI, Ui.PROGRESS, Ui.BODY, Ui.INSIGHT, c.deviation() >= CultivationLogic.DANGEROUS_DEVIATION ? 0xFFD02828 : 0xFF8A4343};
         for (int i = 0; i < BARS.length; i++) labelledBar(g, BARS[i], x, y + i * 21, values[i][0], values[i][1], colors[i]);
-        String problem = CultivationLogic.breakthroughProblem(c);
-        Ui.paragraph(g, Component.translatable("message.endlessheavens." + (problem == null ? "ready" : problem)), x, y + 109, 140, problem == null ? Ui.GOLD : Ui.MUTED);
+        String barrier = CultivationLogic.breakthroughBarrier(c);
+        int risk = CultivationLogic.breakthroughRisk(c), below = y + 107;
+        if (barrier != null) Ui.smallParagraph(g, Component.translatable(barrier.equals("world_limit") ? "screen.endlessheavens.world_limit" : "message.endlessheavens." + barrier), x, below, 140, barrier.equals("world_limit") ? Ui.GOLD : Ui.MUTED);
+        else {
+            Ui.small(g, Component.translatable("screen.endlessheavens.risk_of", CultivationLogic.riskName(risk), risk), x, below, MeridianScreen.riskColor(risk), false);
+            Ui.bar(g, x, below + 8, 140, 4, risk / 100F, MeridianScreen.riskColor(risk), null);
+            float[] parts = CultivationLogic.breakthroughRisks(c);
+            List<Component> lacks = new ArrayList<>();
+            for (int i = 0; i < parts.length; i++) if (parts[i] >= 1) lacks.add(Component.translatable("screen.endlessheavens.risk." + CultivationLogic.RISKS[i], Math.round(parts[i])));
+            Component all = Component.translatable("message.endlessheavens.ready");
+            for (int i = 0; i < lacks.size(); i++) all = i == 0 ? lacks.get(0) : Component.empty().append(all).append(", ").append(lacks.get(i));
+            Ui.smallParagraph(g, all, x, below + 15, 140, lacks.isEmpty() ? Ui.GOLD : Ui.MUTED);
+            if (Ui.over(mx, my, x, below, 140, 30)) {
+                lines = new ArrayList<>(List.of(Component.translatable("screen.endlessheavens.risk_help")));
+                lines.addAll(lacks);
+            }
+        }
         for (int i = 0; i < BARS.length; i++) if (Ui.over(mx, my, x, y + i * 21, 140, 20)) tooltip = font.split(Component.translatable("screen.endlessheavens.help." + BARS[i]), 180);
 
         // What someone was born with: root and body, side by side
@@ -297,11 +321,19 @@ public class CultivationScreen extends Screen implements Ui.Framed {
             y += 12;
             if (c.meridian(selected) == 0) {
                 boolean qi = c.qi() >= c.qiCostOfNextMeridian(), insight = c.insight() >= c.insightForNextMeridian();
+                int risk = CultivationLogic.meridianRisk(c);
                 g.drawString(font, Component.translatable("screen.endlessheavens.cost_qi", (int) c.qiCostOfNextMeridian()), x, y, qi ? 0xFF7FD07F : 0xFFE06060);
                 g.drawString(font, Component.translatable("screen.endlessheavens.needs_insight", (int) c.insightForNextMeridian()), x, y + 11, insight ? 0xFF7FD07F : 0xFFE06060);
-                Ui.paragraph(g, Component.translatable("screen.endlessheavens.choice_permanent"), x, top + 140, 164, Ui.MUTED);
+                Ui.small(g, Component.translatable("screen.endlessheavens.risk_of", CultivationLogic.riskName(risk), risk), x, y + 25, MeridianScreen.riskColor(risk), false);
+                Ui.bar(g, x, y + 33, 164, 4, risk / 100F, MeridianScreen.riskColor(risk), null);
+                if (Ui.over(mx, my, x, y + 23, 164, 16)) lines = List.of(Component.translatable("screen.endlessheavens.risk_meridian"));
+                y = Ui.smallParagraph(g, Component.translatable("screen.endlessheavens.choice_permanent"), x, top + 137, 164, Ui.GOLD) + 4;
+                Ui.smallParagraph(g, selected.lore(), x, y, 164, Ui.MUTED);
             } else {
                 g.drawString(font, (c.meridian(selected) == 1 ? selected.first : selected.second).text(), x, y, 0xFFFFFF);
+                y = Ui.paragraph(g, selected.after(), x, y + 16, 164, 0xFF9CE8F0) + 8;
+                Ui.heading(g, selected.gateName(), x, y, 164);
+                Ui.smallParagraph(g, selected.lore(), x, y + 13, 164, Ui.MUTED);
             }
         }
         for (Meridian m : Meridian.ALL) if (over(m, mx, my)) g.renderTooltip(font, m.displayName(), mx, my);
@@ -313,7 +345,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
         if (!show) return;
         choiceA.setMessage(selected.first.text());
         choiceB.setMessage(selected.second.text());
-        choiceA.active = choiceB.active = c.qi() >= c.qiCostOfNextMeridian() && c.insight() >= c.insightForNextMeridian();
+        choiceA.active = choiceB.active = c.qi() >= c.qiCostOfNextMeridian();
     }
 
     /** A glowing picture around a point. */
@@ -364,7 +396,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
             if (!known) g.setColor(0.25F, 0.25F, 0.3F, 1);
             Ui.icon(g, t, x + 1, y);
             g.setColor(1, 1, 1, 1);
-            g.drawString(font, t.displayName(), x + 20, y + 4, known ? Ui.TEXT : 0xFF6A6470);
+            Ui.line(g, t.displayName(), x + 20, y + 4, 102, known ? Ui.TEXT : 0xFF6A6470);
         }
         int total = Technique.values().length, track = H - 20;
         if (total > ROWS) g.fill(left + 139, top + 10 + track * scroll / total, left + 141, top + 10 + track * (scroll + ROWS) / total, Ui.DIM_GOLD);
@@ -375,12 +407,16 @@ public class CultivationScreen extends Screen implements Ui.Framed {
         g.setColor(1, 1, 1, 1);
         g.drawString(font, technique.displayName(), x, y, Ui.GOLD);
         y = Ui.paragraph(g, technique.description(), x, y + 13, 156, Ui.TEXT) + 4;
-        g.drawString(font, Component.translatable("screen.endlessheavens.technique_cost", (int) technique.cost,
+        g.drawString(font, Component.translatable("screen.endlessheavens.technique_cost", (int) c.qiCost(technique),
                 String.format(Locale.ROOT, "%.1f", technique.cooldown / 20F)), x, y, Ui.MUTED);
         y += 11;
         if (technique.damage > 0) {
             g.drawString(font, Component.translatable("screen.endlessheavens.technique_damage", String.format(Locale.ROOT, "%.1f", Techniques.playerDamage(c, technique))), x, y, Ui.MUTED);
             y += 11;
+            if (c.knows(technique)) {
+                g.drawString(font, Component.translatable("screen.endlessheavens.technique_factors", factor(c.skillFactor(technique)), factor(c.realmFactor(technique))), x, y, 0xFF9CC8E0);
+                y += 11;
+            }
         }
         if (!c.knows(technique)) {
             Ui.paragraph(g, technique.isFused() ? Component.translatable("screen.endlessheavens.technique_fused", technique.first.displayName(), technique.second.displayName()) : Component.translatable("screen.endlessheavens.technique_unknown", technique.realm().displayName()), x, y + 4, 156, Ui.MUTED);
@@ -392,6 +428,8 @@ public class CultivationScreen extends Screen implements Ui.Framed {
         g.drawString(font, Component.translatable("screen.endlessheavens.assign"), x, top + H - 40, Ui.MUTED);
         for (int i = 0; i < Technique.SLOTS; i++) if (c.slot(i) == technique) g.renderOutline(left + 149 + i * 31, top + H - 29, 31, 18, 0xFF7FD07F);
     }
+
+    private static String factor(double f) { return String.format(Locale.ROOT, "%.2f", f); }
 
     private static final int ROW = 21, ROWS = 9;
     private int scroll;
@@ -519,7 +557,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
 
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 32;
+    private static final int GUIDE_PAGES = 33;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);

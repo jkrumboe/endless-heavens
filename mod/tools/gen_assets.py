@@ -2,7 +2,7 @@
 import math, json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import artisan, beasts, crafts, deco, games, gui, lang, own, particles, pastimes, regalia, saga, sigils, sites, skins, spirit, stories, structures, worldgen
+import artisan, beasts, crafts, deco, games, gui, lang, own, particles, pastimes, regalia, rituals, saga, sigils, sites, skins, spirit, stories, structures, worldgen
 from common import A, D, MC, write_json
 
 def shade(c, f):
@@ -136,12 +136,14 @@ def logo():
     img.save("src/main/resources/endlessheavens_logo.png")
 
 if __name__ == "__main__":
-    logo()
-    own.milestones(lang.add); stories.run(lang.add); saga.run(lang.add); artisan.run(lang.add); pastimes.run(lang.add); games.run(); egg("bone_cultivator")
+    quick = "texts" in sys.argv   # only names and texts, no pictures and no buildings
+    if not quick: logo()
+    own.milestones(lang.add); stories.run(lang.add); saga.run(lang.add); artisan.run(lang.add); pastimes.run(lang.add); rituals.run(lang.add); games.run(); egg("bone_cultivator")
     DECO = deco.run(lang.add)
     texts = lang.finish()
     for i, code in enumerate(("en_us", "de_de")):
         write_json(A + f"lang/{code}.json", {k: v[i] for k, v in texts.items()})
+    if quick: sys.exit(print(len(texts), "texts"))
     items()
     herbs()
     ores()

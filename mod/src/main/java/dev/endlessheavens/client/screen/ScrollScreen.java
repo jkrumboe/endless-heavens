@@ -69,7 +69,7 @@ public class ScrollScreen extends RollScreen {
         }
         g.fill(x, y + 1, x + wide, y + 2, 0x80A07E54);
         y = text(g, technique.description(), x, y + 7, wide, INK) + 5;
-        y = text(g, Component.translatable("screen.endlessheavens.technique_cost", (int) technique.cost, String.format(Locale.ROOT, "%.1f", technique.cooldown / 20F)), x, y, wide, PALE_INK) + 1;
+        y = text(g, Component.translatable("screen.endlessheavens.technique_cost", (int) cultivation().qiCost(technique), String.format(Locale.ROOT, "%.1f", technique.cooldown / 20F)), x, y, wide, PALE_INK) + 1;
         if (technique.damage > 0) y = text(g, Component.translatable("screen.endlessheavens.technique_damage", String.format(Locale.ROOT, "%.1f", Techniques.playerDamage(cultivation(), technique))), x, y, wide, PALE_INK) + 1;
         y = text(g, Component.translatable("tooltip.endlessheavens.requires", technique.realm().displayName().copy().withColor(PALE_INK & 0xFFFFFF)), x, y, wide, PALE_INK) + 4;
         Component problem = problem();

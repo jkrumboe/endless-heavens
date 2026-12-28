@@ -137,6 +137,11 @@ public final class Soul {
         double y = at.y;
         while (y < at.y + 4 && !level.noCollision(foe, foe.getDimensions(foe.getPose()).makeBoundingBox(at.x, y, at.z))) y++;
         foe.moveTo(at.x, y, at.z, p.getYRot() + 180, 0);
+        for (var kind : java.util.List.of(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)) {
+            var value = foe.getAttribute(kind); // doubts feed it
+            if (value != null) value.setBaseValue(value.getBaseValue() * (1 + c.breakRisk / 100.0));
+        }
+        foe.setHealth(foe.getMaxHealth());
         ((net.minecraft.world.entity.Mob) foe).setTarget(p);
         ((net.minecraft.world.entity.Mob) foe).setPersistenceRequired();
         level.addFreshEntity(foe);

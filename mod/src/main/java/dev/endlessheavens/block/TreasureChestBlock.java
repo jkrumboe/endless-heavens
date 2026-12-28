@@ -1,9 +1,21 @@
 package dev.endlessheavens.block;
 
+import dev.endlessheavens.seal.Unsealing;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.ChestBlock;
@@ -32,7 +44,56 @@ public class TreasureChestBlock extends ChestBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Entity(pos, state); }
 
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof Entity e) || e.seal == 0) return super.useWithoutItem(state, level, pos, player, hit);
+        if (player instanceof ServerPlayer p) Unsealing.start(p, pos, e.seal, Component.translatable("screen.endlessheavens.unseal.chest"), q -> e.setSeal(0));
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** What is sealed cannot simply be smashed. */
+    @Override
+    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof Entity e && e.seal > 0 ? 0 : super.getDestroyProgress(state, player, level, pos);
+    }
+
     public static class Entity extends ChestBlockEntity {
+        /** 0 for none, or how strong it is. */
+        private int seal;
+
+        public int seal() { return seal; }
+        public void setSeal(int tier) {
+            seal = tier;
+            setChanged();
+            if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+
+        @Override
+        public boolean canTakeItem(Container to, int slot, ItemStack stack) { return seal == 0 && super.canTakeItem(to, slot, stack); }
+
+        @Override
+        protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+            super.saveAdditional(tag, registries);
+            if (seal > 0) tag.putInt("Seal", seal);
+        }
+
+        @Override
+        protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+            super.loadAdditional(tag, registries);
+            seal = tag.getInt("Seal");
+        }
+
+        /** Only the seal: what lies inside is nobody's business yet. */
+        @Override
+        public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+            CompoundTag tag = super.getUpdateTag(registries);
+            tag.putInt("Seal", seal);
+            return tag;
+        }
+
+        @Override
+        public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
+
         public Entity(BlockPos pos, BlockState state) { super(FurnitureBlocks.CHEST_ENTITY.get(), pos, state); }
 
         @Override

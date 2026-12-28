@@ -31,6 +31,14 @@ public enum Meridian {
         this.second = second;
     }
 
+    private String key() { return name().toLowerCase(Locale.ROOT); }
+    /** The gate at the end of the channel. */
+    public Component gateName() { return Component.translatable("meridian.endlessheavens." + key() + ".gate"); }
+    /** What the old masters knew about it. */
+    public Component lore() { return Component.translatable("meridian.endlessheavens." + key() + ".lore"); }
+    /** What somebody feels once it is open. */
+    public Component after() { return Component.translatable("meridian.endlessheavens." + key() + ".after"); }
+
     public Component displayName() {
         return Component.translatable("meridian.endlessheavens." + name().toLowerCase(Locale.ROOT));
     }

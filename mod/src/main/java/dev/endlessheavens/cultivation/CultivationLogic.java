@@ -1,5 +1,9 @@
 package dev.endlessheavens.cultivation;
 
+import java.util.List;
+import java.util.Arrays;
+import javax.annotation.Nullable;
+import dev.endlessheavens.network.Network;
 import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.Config;
 import dev.endlessheavens.EndlessHeavens;
@@ -226,19 +230,79 @@ public final class CultivationLogic {
         }
     }
 
+    // --- Risk: 0 for the well prepared, 100 for madness ---
+
+    public static int riskLevel(int risk) { return risk <= 10 ? 0 : risk < 30 ? 1 : risk < 55 ? 2 : 3; }
+    public static Component riskName(int risk) { return Component.translatable("risk.endlessheavens." + riskLevel(risk)); }
+
+    /** Opening a channel is dangerous for those who do not understand it, whose Qi is wild or whose body is weak. */
+    public static int meridianRisk(Cultivation c) {
+        float insight = c.insight() / c.insightForNextMeridian(), body = c.body() / c.trainingNeeded();
+        return Math.round(Mth.clamp((insight < 1 ? 85 * (1 - insight) : -20 * Math.min(1, insight - 1)) + 0.4F * c.deviation() + 20 * Math.max(0, 1 - body), 0, 100));
+    }
+
+    /** What makes a breakthrough dangerous, in this order. */
+    public static final String[] RISKS = {"progress", "body", "insight", "meridians", "qi", "deviation"};
+    /** From this part of the last stage on, somebody may try. */
+    public static final float EARLIEST = 0.6F;
+
+    public static float[] breakthroughRisks(Cultivation c) {
+        float needed = c.trainingNeeded();
+        return new float[] {35 * Mth.clamp((1 - c.progress() / c.requiredProgress()) / (1 - EARLIEST), 0, 1), 25 * Math.max(0, 1 - c.body() / needed), 25 * Math.max(0, 1 - c.insight() / needed),
+                c.realm() == Realm.QI_AWAKENING ? 35 * (1 - (float) c.openMeridians() / Meridian.ALL.length) : 0, 15 * Math.max(0, 1 - c.qi() / c.maxQi()), 20 * c.deviation() / 100};
+    }
+
+    public static int breakthroughRisk(Cultivation c) {
+        float sum = 0;
+        for (float r : breakthroughRisks(c)) sum += r;
+        return Math.round(Math.min(100, sum));
+    }
+
+    // --- Meridians ---
+
+    /** Begins the ritual. Whether the channel opens is decided there. */
     public static void openMeridian(ServerPlayer player, Meridian meridian, int choice) {
         Cultivation c = get(player);
-        if (choice < 1 || choice > 2 || c.meridian(meridian) != 0) return;
+        if (choice < 1 || choice > 2 || c.meridian(meridian) != 0 || c.inTribulation()) return;
         if (c.realm() == Realm.BODY_TEMPERING) hint(player, "meridian_realm");
-        else if (c.insight() < c.insightForNextMeridian()) hint(player, "meridian_insight");
         else if (c.qi() < c.qiCostOfNextMeridian()) hint(player, "not_enough_qi");
         else {
-            c.setQi(c.qi() - c.qiCostOfNextMeridian());
-            c.setMeridian(meridian, choice);
-            applyBonuses(player);
-            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1F, 1.2F);
-            Qi.burst(player.serverLevel(), player.getX(), player.getY(), player.getZ(), Qi.color(c.root()), 25, 0.05);
+            int risk = meridianRisk(c);
+            Minigame.start(player, 200, true, (p, score, extra) -> meridianOpened(p, meridian, choice, score, risk));
+            Network.send(player, new Network.MeridianPayload(meridian.ordinal(), choice, risk));
         }
+    }
+
+    /** score runs from 0 to 100. */
+    public static void meridianOpened(ServerPlayer player, Meridian meridian, int choice, int score, int risk) {
+        Cultivation c = get(player);
+        if (c.meridian(meridian) != 0) return;
+        ServerLevel level = player.serverLevel();
+        c.setQi(c.qi() - c.qiCostOfNextMeridian());
+        if (score < 40) {
+            float harm = Math.min(player.getHealth() - 1, player.getMaxHealth() * (0.15F + 0.0045F * risk));
+            if (harm > 0) player.setHealth(player.getHealth() - harm);
+            player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200 + 8 * risk));
+            level.playSound(null, player.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1F, 0.6F);
+            Qi.burst(level, player.getX(), player.getY(), player.getZ(), Qi.BLOOD, 25, 0.05);
+            player.sendSystemMessage(Component.translatable("message.endlessheavens.meridian_failed", meridian.gateName()).withStyle(ChatFormatting.RED));
+            addDeviation(player, 8 + 0.3F * risk);
+            return;
+        }
+        boolean clean = score >= 85;
+        c.setMeridian(meridian, choice);
+        applyBonuses(player);
+        level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1F, 1.2F);
+        level.playSound(null, player.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.7F, 1.4F);
+        Qi.burst(level, player.getX(), player.getY(), player.getZ(), Qi.color(c.root()), clean ? 45 : 25, 0.05);
+        Qi.send(level, Qi.of(Qi.Look.RUNE, clean ? Qi.GOLD : Qi.color(c.root()), 1.2F, 40), player.getX(), player.getY() + 1.2, player.getZ(), 12, 0.6, 0.6, 0.6, 0.03);
+        player.sendSystemMessage(Component.translatable("message.endlessheavens.meridian_opened", meridian.gateName(), c.openMeridians(), Meridian.ALL.length).withStyle(ChatFormatting.AQUA));
+        player.sendSystemMessage(meridian.after().copy().withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        if (clean) {
+            c.setDeviation(c.deviation() - 5);
+            addInsight(player, 8);
+            hint(player, "meridian_clean");
+        } else if (score < 60) addDeviation(player, 3 + 0.1F * risk);
     }
 
     /** Changing the main art unsettles your Qi, unless you were still on the basics. */
@@ -349,22 +413,42 @@ public final class CultivationLogic {
         return null;
     }
 
-    public static void tryBreakthrough(ServerPlayer player) {
+    /** What no amount of courage gets around, or null. */
+    @Nullable
+    public static String breakthroughBarrier(Cultivation c) {
+        if (!c.isLastStage() || c.progress() < c.requiredProgress() * EARLIEST) return "not_ready";
+        if (c.realm().isLast()) return "world_limit";
+        return c.realm().ordinal() >= Realm.GOLDEN_CORE.ordinal() && !c.above ? "need_spirit_world" : null;
+    }
+
+    public static void tryBreakthrough(ServerPlayer player) { tryBreakthrough(player, false); }
+
+    /** sure: the danger has been shown and accepted. Otherwise a second press within ten seconds accepts it. */
+    public static void tryBreakthrough(ServerPlayer player, boolean sure) {
         Cultivation c = get(player);
         if (!player.isAlive() || player.isSpectator() || c.inTribulation()) return;
-        String problem = breakthroughProblem(c);
+        String problem = breakthroughBarrier(c);
         if (problem == null && !player.serverLevel().canSeeSky(player.blockPosition())) problem = "need_sky";
         if (problem != null) {
             hint(player, problem);
             return;
         }
+        int risk = breakthroughRisk(c);
+        long now = player.serverLevel().getGameTime();
+        if (!sure && riskLevel(risk) > 0 && (now > c.warnedUntil || c.warnedUntil > now + 200)) {
+            c.warnedUntil = now + 200;
+            hint(player, "breakthrough_risk." + riskLevel(risk), risk);
+            return;
+        }
+        c.warnedUntil = 0;
         beginTribulation(player);
     }
 
     public static void beginTribulation(ServerPlayer player) {
         Cultivation c = get(player);
         if (isMeditating(player)) player.stopRiding();
-        c.strikesLeft = 3 + c.realm().ordinal() + (c.deviation() >= DANGEROUS_DEVIATION ? 2 : 0);
+        c.breakRisk = breakthroughRisk(c);
+        c.strikesLeft = 3 + c.realm().ordinal() + c.breakRisk / 20 + (c.deviation() >= DANGEROUS_DEVIATION ? 2 : 0);
         c.strikeTimer = STRIKE_INTERVAL;
         c.tribulationDamage = 0;
         player.sendSystemMessage(Component.translatable("message.endlessheavens.tribulation", c.strikesLeft)
@@ -388,7 +472,7 @@ public final class CultivationLogic {
         }
         float before = player.getHealth();
         player.hurt(level.damageSources().lightningBolt(),
-                (Config.TRIBULATION_DAMAGE.get().floatValue() + 2 * c.realm().ordinal()) * (1 - c.ward));
+                (Config.TRIBULATION_DAMAGE.get().floatValue() + 2 * c.realm().ordinal()) * (1 + 0.012F * c.breakRisk) * (1 - c.ward));
         c.tribulationDamage += Math.max(0, before - player.getHealth());
         // Death is handled by failTribulation, which has already ended it.
         if (player.isAlive() && c.inTribulation() && --c.strikesLeft == 0) {
@@ -404,13 +488,21 @@ public final class CultivationLogic {
     }
 
     private static void completeBreakthrough(ServerPlayer player, Cultivation c) {
-        Foundation foundation = Foundation.fromScore(foundationScore(c, c.tribulationDamage / player.getMaxHealth()));
+        Foundation foundation = Foundation.fromScore(foundationScore(c, c.tribulationDamage / player.getMaxHealth()) - 0.6 * c.breakRisk);
         c.foundations().add(foundation);
         c.ward = 0;
         advance(player, Realm.byIndex(c.realm().ordinal() + 1), 0);
         addInsight(player, 15);
         player.sendSystemMessage(Component.translatable("message.endlessheavens.foundation", foundation.displayName()));
         if (c.realm() == Realm.GOLDEN_CORE) formCore(player, c);
+        else tellRealm(player);
+    }
+
+    /** What the new realm is, and how things work from here on. */
+    public static void tellRealm(ServerPlayer player) {
+        Realm realm = get(player).realm();
+        String key = "lore.endlessheavens.realm." + realm.ordinal();
+        if (realm.ordinal() > 0) Network.send(player, new Network.StoryPayload(realm.displayName(), Component.translatable(key), List.of(Component.translatable(key + ".text"))));
     }
 
     /** Five beats of the heart decide what the core becomes. Someone who does not take part gets a flawed one. */
@@ -422,6 +514,7 @@ public final class CultivationLogic {
             applyBonuses(p);
             get(p).setQi(get(p).maxQi());
             p.sendSystemMessage(Component.translatable("message.endlessheavens.core", get(p).core.displayName()).withStyle(ChatFormatting.GOLD));
+            tellRealm(p);
         });
     }
 
@@ -438,12 +531,22 @@ public final class CultivationLogic {
         c.strikesLeft = 0;
         c.foe = null;
         c.ward = 0;
-        c.setProgress(c.progress() / 2);
-        player.sendSystemMessage(Component.translatable("message.endlessheavens.tribulation_failed").withStyle(ChatFormatting.RED));
+        int risk = c.breakRisk;
+        c.setProgress(c.progress() * (0.5F - 0.003F * risk));
+        player.sendSystemMessage(Component.translatable("message.endlessheavens.tribulation_failed", Math.round(50 + 0.3F * risk)).withStyle(ChatFormatting.RED));
+        c.setDeviation(Math.min(90, c.deviation() + 0.3F * risk));
+        if (riskLevel(risk) < 3) return;
+        // Who forces it unprepared may lose what was already open
+        List<Meridian> open = Arrays.stream(Meridian.ALL).filter(m -> c.meridian(m) != 0).toList();
+        if (open.isEmpty()) return;
+        Meridian lost = open.get(player.getRandom().nextInt(open.size()));
+        c.setMeridian(lost, 0);
+        applyBonuses(player);
+        player.sendSystemMessage(Component.translatable("message.endlessheavens.meridian_lost", lost.displayName()).withStyle(ChatFormatting.DARK_RED));
     }
 
-    public static void hint(ServerPlayer player, String key) {
-        player.displayClientMessage(Component.translatable("message.endlessheavens." + key), true);
+    public static void hint(ServerPlayer player, String key, Object... values) {
+        player.displayClientMessage(Component.translatable("message.endlessheavens." + key, values), true);
     }
 
     // --- Realm suppression ---

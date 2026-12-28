@@ -7,7 +7,17 @@ import dev.endlessheavens.world.Gate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -55,9 +65,28 @@ public final class ModBlocks {
     public static final DeferredBlock<SectBannerBlock> SECT_BANNER = block("sect_banner", () -> new SectBannerBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_RED).strength(-1F, 3600000F).noLootTable().sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 9).pushReaction(PushReaction.BLOCK)));
 
-    /** Fills the sealed gate. */
-    public static final DeferredBlock<StationBlock> GATE_SEAL = block("gate_seal", () -> new StationBlock(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.COLOR_PURPLE).strength(-1F, 3600000F).noLootTable().sound(SoundType.AMETHYST).lightLevel(s -> 12), Block.box(0, 0, 0, 16, 16, 16), Gate::touch));
+    /** Filled the gates of older worlds. Turns into the three blocks below as soon as somebody is near. */
+    public static final DeferredBlock<Block> GATE_SEAL = BLOCKS.register("gate_seal", () -> new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_PURPLE).strength(-1F, 3600000F).noLootTable().sound(SoundType.AMETHYST).lightLevel(s -> 12).randomTicks()) {
+        @Override
+        protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { Gate.renew(level, pos); }
+
+        @Override
+        protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+            if (level instanceof ServerLevel s) Gate.renew(s, pos);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+    });
+    private static BlockBehaviour.Properties veil() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(-1F, 3600000F).noLootTable().sound(SoundType.AMETHYST).lightLevel(s -> 12).noOcclusion()
+                .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false).pushReaction(PushReaction.BLOCK);
+    }
+    public static final DeferredBlock<SealVeilBlock> SEAL_VEIL = BLOCKS.register("seal_veil", () -> new SealVeilBlock(veil()));
+    public static final DeferredBlock<GateHeartBlock> GATE_HEART = BLOCKS.register("gate_heart", () -> new GateHeartBlock(veil()));
+    public static final DeferredBlock<SealAnchorBlock> SEAL_ANCHOR = BLOCKS.register("seal_anchor", () -> new SealAnchorBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLACK).strength(-1F, 3600000F).noLootTable().sound(SoundType.DEEPSLATE).noOcclusion().pushReaction(PushReaction.BLOCK).lightLevel(s -> s.getValue(SealAnchorBlock.BROKEN) ? 0 : 10)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GateHeartBlock.Entity>> GATE_HEART_ENTITY = EndlessHeavens.BLOCK_ENTITIES.register("gate_heart",
+            () -> BlockEntityType.Builder.of(GateHeartBlock.Entity::new, GATE_HEART.get()).build(null));
 
     private ModBlocks() {}
 

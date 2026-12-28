@@ -101,7 +101,7 @@ public enum Technique implements StringRepresentable {
 
     // --- Mastery ---
 
-    private static final int[] MASTERY = {0, 40, 130, 320};
+    private static final int[] MASTERY = {0, 20, 60, 140};
     public static final int MAX_MASTERY = MASTERY.length - 1;
 
     /** 0 beginner, 1 skilled, 2 perfected, 3 one with it. */

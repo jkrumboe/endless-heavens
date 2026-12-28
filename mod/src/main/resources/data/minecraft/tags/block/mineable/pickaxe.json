@@ -91,6 +91,17 @@
     "endlessheavens:great_moon_saber",
     "endlessheavens:great_mountain_hammer",
     "endlessheavens:great_dawn_sword",
-    "endlessheavens:great_iron_sword"
+    "endlessheavens:great_iron_sword",
+    "endlessheavens:sealstone_bricks",
+    "endlessheavens:sealstone_tiles",
+    "endlessheavens:sealstone_stairs",
+    "endlessheavens:sealstone_slab",
+    "endlessheavens:carved_sealstone",
+    "endlessheavens:sealstone_channel",
+    "endlessheavens:sealstone_pillar",
+    "endlessheavens:gate_ring",
+    "endlessheavens:gate_ring_rune",
+    "endlessheavens:heaven_ring",
+    "endlessheavens:heaven_ring_rune"
   ]
 }
