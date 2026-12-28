@@ -5,7 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy import ndimage
 from murim import *
-from estates import board, estate, manor, great_manor
+from estates import board, to_road, estate, manor, great_manor
 from common import D, write_json
 from interiors import throne, library, dormitory, residence, treasury, tower, THRONE, SECT_COLOR, BLADE
 from structures import person, dummy
@@ -175,9 +175,10 @@ def chronicle(s, x, z, reach=14):
     for a, b in sorted(((a, b) for a in range(max(2, x - reach), min(W - 2, x + reach + 1)) for b in range(max(2, z - reach), min(D_ - 2, z + reach + 1))), key=lambda q: (q[0] - x) ** 2 + (q[1] - z) ** 2):
         y = int(s.h[b, a])
         if np.ptp(s.h[b - 1:b + 3, a - 1:a + 2]) == 0 and not any((a + i, y + k, b + j) in s.blocks for i in (-1, 0, 1) for j in (-1, 0, 1, 2) for k in range(1, 5)) and not any(s.blocks.get((a, y + k, b), ("air",))[0] != "air" for k in range(1, 9)):
+            side = to_road(s, a, b)
             for i in (-1, 0, 1):
                 for j in (-1, 0, 1): s.set(a + i, y, b + j, E + "carved_flagstones")
-            for i, half in enumerate(("lower", "upper")): s.set(a, y + 1 + i, b, E + "chronicle_stele", half=half, facing="south")
+            for i, half in enumerate(("lower", "upper")): s.set(a, y + 1 + i, b, E + "chronicle_stele", half=half, facing=side)
             s.used[b - 1:b + 2, a - 1:a + 2] = True; return
     raise ValueError(f"no room for a chronicle near {x}, {z}")
 
@@ -208,7 +209,7 @@ def town(heaven=False, look=None, seed=8):
     if look: st, mix, s.swap = LOOKS[look].st, LOOKS[look].mix, LOOKS[look].trees
     canal(s, 6, 27, W - 7, 33, st)
     low_wall(s, 1, 1, W - 2, W - 2, 0, st, 4)
-    s.land(c - 4, 2, c + 4, 26, st.pave, use=True); s.land(c - 4, 34, c + 4, W - 2, st.pave, use=True); s.land(2, 60, W - 3, 66, st.pave, use=True); s.land(36, 50, 68, 76, st.pave, use=True)
+    s.land(c - 4, 0, c + 4, 26, st.pave, use=True); s.land(c - 4, 34, c + 4, W - 1, st.pave, use=True); s.land(0, 60, W - 1, 66, st.pave, use=True); s.land(36, 50, 68, 76, st.pave, use=True)
     for x, z in ((c, W - 2), (c, 1)): s.fill(x - 4, 1, z, x + 4, 6, z, "air"); s.paste(gate(st, 9), x - 7, 0, z - 2)
     for x in (1, W - 2): s.fill(x, 1, 60, x, 6, 66, "air"); s.paste(gate(st, 9), x - 2, 0, 63 - 7, 1)
     bridge(s, c, 27, 33, 0, 4, st); bridge(s, 18, 27, 33, 0, 2, st); bridge(s, 86, 27, 33, 0, 2, st)
@@ -219,7 +220,7 @@ def town(heaven=False, look=None, seed=8):
     s.place(hall(11, 7, st, 5, furnish=treasury(1 if heaven else 0, None, st, "azure" if heaven else "red"), plaque=True), 72, 4)
     px = 18 if heaven else 86; pagoda(s, px, 0, 86, 5, 5, st); s.used[76:97, px - 10:px + 11] = True; s.land(px - 9, 77, px + 9, 95, st.pave)
     s.set(px, 1, 97, E + "incense_burner", facing="south"); citizen(s, px - 2, 1, 96, 2, 1 + realm); citizen(s, px + 2, 1, 96, 2, realm)
-    for i, (x, z) in enumerate(((37, 51), (43, 51), (58, 51), (64, 51), (37, 71), (43, 71), (58, 71), (64, 71))): stall(s, x, 0, z, CLOTH[i % 7], i); s.used[z:z + 3, x:x + 4] = True; (merchant if i % 3 == 0 else citizen)(s, x + 1, 1, z + 1)
+    for i, (x, z) in enumerate(((37, 51), (43, 51), (58, 51), (64, 51), (37, 71), (43, 71), (58, 71), (64, 71))): stall(s, x, 0, z, CLOTH[i % 7], i, z > 63); s.used[z:z + 3, x:x + 4] = True; (merchant if i % 3 == 0 else citizen)(s, x + 1, 1, z + 1)
     s.set(c, 1, 63, E + "incense_burner", facing="south")
     testing_stone(s, c, 0, 55); chronicle(s, c + 7, 74); board(s, c - 7, 57); portal(s, c - 11, 0, 63)
     s.place(estate(0, mix[1]), 2, 42)
@@ -309,7 +310,7 @@ def city(heaven=False, look=None, seed=12, realm=None):
     ax, az = 47, 62; s.land(ax - 13, az - 13, ax + 13, az + 13, pave, use=True); arena(s, ax, 0, az, 8, st)          # fighting stage
     for i, x in enumerate(range(c - 25, c + 22, 7)):
         for z in (120, 129, 150, 159):
-            if abs(x + 1 - c) > 6: stall(s, x, 0, z, CLOTH[(i + z) % 7], i + z); (merchant if (i + z) % 5 == 0 else citizen)(s, x + 1, 1, z + 1, *(() if (i + z) % 5 == 0 else (0, realm)))
+            if abs(x + 1 - c) > 6: stall(s, x, 0, z, CLOTH[(i + z) % 7], i + z, z > 141); (merchant if (i + z) % 5 == 0 else citizen)(s, x + 1, 1, z + 1, *(() if (i + z) % 5 == 0 else (0, realm)))
     row(s, c + 7, 98, 117, "west", mix); row(s, c - 7, 98, 117, "east", mix); row(s, c + 7, 165, W - 14, "west", mix); row(s, c - 7, 165, W - 14, "east", mix)
     s.place(estate(2, st), 33, 12, 1); s.place(estate(1, st), 33, 109)            # houses for sale, with their gates to the streets
     s.place(great_manor(st), 33, 172, 1)
@@ -430,8 +431,8 @@ def suburbs(inner, W, look, seed, realm):
     """A town with houses outside of its old wall and a new wall around them."""
     s = Site(W, W, seed=seed); look = LOOKS[look]; st, mix, s.swap = look.st, look.mix, look.trees; s.floating = inner.floating; n = inner.size[0]; R = (W - n) // 2; c = W // 2; gz = 63 + R; far = W - 1
     embed(s, inner, R, R); low_wall(s, 1, 1, W - 2, W - 2, 0, st, 4)
-    for z1, z2 in ((2, R), (R + n - 1, far - 2)): s.land(c - 4, z1, c + 4, z2, st.pave, use=True)
-    for x1, x2 in ((2, R), (R + n - 1, far - 2)): s.land(x1, gz - 3, x2, gz + 3, st.pave, use=True); s.land(x1 if x1 > 2 else R - 4, 4, x1 + 4 if x1 > 2 else R, far - 4, st.pave, use=True)
+    for z1, z2 in ((0, R), (R + n - 1, far)): s.land(c - 4, z1, c + 4, z2, st.pave, use=True)
+    for x1, x2 in ((0, R), (R + n - 1, far)): s.land(x1, gz - 3, x2, gz + 3, st.pave, use=True); s.land(x1 if x1 > 2 else R - 4, 4, x1 + 4 if x1 > 2 else R, far - 4, st.pave, use=True)
     for x, z in ((c, W - 2), (c, 1)): s.fill(x - 4, 1, z, x + 4, 6, z, "air"); s.paste(gate(st, 9), x - 7, 0, z - 2)
     for x in (1, W - 2): s.fill(x, 1, gz - 3, x, 6, gz + 3, "air"); s.paste(gate(st, 9), x - 2, 0, gz - 7, 1)
     for x in (11, far - 11): pagoda(s, x, 0, 12, 3, 5, st); s.used[5:20, x - 7:x + 8] = True

@@ -36,6 +36,7 @@ final class JianghuRun {
         else if (only.startsWith("nights_")) nights(mc, only.substring(7));
         else if (only.equals("roads")) roads(mc);
         else if (only.equals("road_life")) life(mc);
+        else if (only.equals("doors")) doors(mc);
     }
 
     private static void log(String what, Object... args) { EndlessHeavens.LOGGER.info("SHOTRUN " + what, args); }
@@ -170,6 +171,66 @@ final class JianghuRun {
                     - (w.stops().stream().anyMatch(s -> s.kind() == Roads.StopKind.TEAHOUSE) ? 3000 : 0))).toList();
             for (Roads.Way w : ways) log("way {} - {}: {} blocks, whole {}, stops {}", w.a.town().name().getString() + " " + w.a.centre().toShortString(), w.b.town().name().getString() + " " + w.b.centre().toShortString(), w.length(), w.whole, w.stops());
         }));
+    }
+
+    /** The gates at the sides and at the back: whether a path leads to each, and what it looks like. */
+    private static void doors(Minecraft mc) {
+        List<Roads.Place> shown = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        boolean[] done = {false};
+        step(20, () -> {
+            mc.options.hideGui = true;
+            server(mc, p -> { p.setGameMode(GameType.CREATIVE); p.getAbilities().flying = true; p.onUpdateAbilities(); });
+            var level = mc.getSingleplayerServer().overworld();
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                Roads roads = Roads.of(level);
+                int gates = 0, whole = 0, none = 0;
+                long time = System.nanoTime();
+                List<Roads.Place> all = new java.util.ArrayList<>(roads.settlements(level.getSharedSpawnPos(), 1500));
+                for (Roads.Place p : all) roads.ways(p.centre().getX(), p.centre().getZ(), 60);
+                log("the main roads: {} ms", (System.nanoTime() - time) / 1000000);
+                time = System.nanoTime();
+                all.sort(Comparator.comparingDouble(p -> p.centre().distSqr(level.getSharedSpawnPos())));
+                for (Roads.Place p : all) {
+                    var trails = roads.trails(p);
+                    gates += p.doors().size();
+                    none += p.doors().size() - trails.size();
+                    for (Roads.Way w : trails) {
+                        if (w.whole) whole++;
+                        for (int i = 3; i < w.size(); i++) if (w.isBuilt(i) && Math.abs(w.at(i).x - p.centre().getX()) < p.half() && Math.abs(w.at(i).z - p.centre().getZ()) < p.half()) { log("PROBLEM: a path runs through {} at {}", p.town().kind(), p.centre().toShortString()); break; }
+                    }
+                    if (shown.stream().noneMatch(q -> q.town().kind().equals(p.town().kind())) && trails.stream().allMatch(w -> w.whole)) shown.add(p);
+                }
+                log("{} settlements, {} other gates: {} with a whole path, {} with a short one, {} with none. {} ms", all.size(), gates, whole, gates - whole - none, none, (System.nanoTime() - time) / 1000000);
+            }).whenComplete((x, e) -> { if (e != null) EndlessHeavens.LOGGER.error("SHOTRUN PROBLEM", e); done[0] = true; });
+        });
+        step(10, () -> { if (!done[0]) ScreenshotRun.again(); });
+        for (int n = 0; n < 4; n++) {
+            int k = n;
+            for (int d = 0; d < 3; d++) {
+                int m = d;
+                for (int f = 0; f < 2; f++) step(f == 0 ? m == 0 ? 200 : 120 : 3, () -> server(mc, p -> {
+                    if (shown.size() <= k || shown.get(k).doors().size() <= m) return;
+                    Roads.Door door = shown.get(k).doors().get(m);
+                    Vec3 at = Vec3.atCenterOf(door.pos()), side = new Vec3(-door.out().z, 0, door.out().x);
+                    p.serverLevel().setDayTime(4000);
+                    look(p, at.add(door.out().scale(6)).add(side.scale(18)).add(0, 22, 0), at.add(door.out().scale(12)));
+                }));
+                step(3, () -> { if (shown.size() > k && shown.get(k).doors().size() > m) shot(mc, "d" + k + "_" + shown.get(k).town().kind() + "_gate" + m); });
+            }
+            for (int f = 0; f < 2; f++) step(f == 0 ? 120 : 3, () -> server(mc, p -> {
+                if (shown.size() <= k) return;
+                Roads.Place place = shown.get(k);
+                for (BlockPos q : BlockPos.betweenClosed(place.centre().offset(-place.half(), -3, -place.half()), place.centre().offset(place.half(), 6, place.half()))) {
+                    var s = p.serverLevel().getBlockState(q);
+                    if (!s.is(dev.endlessheavens.block.ModBlocks.NOTICE_BOARD.get())) continue;
+                    Vec3 front = Vec3.atLowerCornerOf(s.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).getNormal());
+                    look(p, Vec3.atCenterOf(q).add(front.scale(9)).add(front.z * 4, 6, -front.x * 4), Vec3.atCenterOf(q));
+                    return;
+                }
+                log("PROBLEM: no board in {}", place.town().kind());
+            }));
+            step(3, () -> { if (shown.size() > k) shot(mc, "d" + k + "_" + shown.get(k).town().kind() + "_board"); });
+        }
     }
 
     private static void roads(Minecraft mc) {

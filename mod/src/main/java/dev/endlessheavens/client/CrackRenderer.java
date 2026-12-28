@@ -32,15 +32,15 @@ class CrackRenderer extends EntityRenderer<SpaceCrack> {
         int glow = exit ? 0xFFE0A0 : 0xA468FF;
         SealPainter.layer(pose, buffers, "shade", high * 1.05F, -0.03F, 0, SealPainter.color(exit ? 0x402810 : 0x12061E, 0.85F * wide));
         pose.scale(Math.max(0.05F, wide) * (0.8F + shake), 1, 1);
-        SealPainter.layer(pose, buffers, "crack", high * 0.78F * 1.08F, 0, 0, SealPainter.color(glow, 0.75F + 0.25F * Mth.sin(time * 0.17F)));
-        SealPainter.layer(pose, buffers, "crack_core", high * 0.78F, 0.01F, 0, 0xFFFFFFFF);
+        SealPainter.deepLayer(pose, buffers, "crack", high * 0.78F * 1.08F, 0, 0, SealPainter.color(glow, 0.75F + 0.25F * Mth.sin(time * 0.17F)));
+        SealPainter.deepLayer(pose, buffers, "crack_core", high * 0.78F, 0.01F, 0, 0xFFFFFFFF);
         // Small cracks around it come and go
         for (int i = 0; i < 3; i++) {
             float t = (time * 0.012F + i / 3F) % 1, a = Mth.sin(t * Mth.PI);
             pose.pushPose();
             pose.translate(Mth.sin(i * 2.1F + (int) (time * 0.012F + i / 3F)) * high * 0.42F, Mth.cos(i * 1.7F) * high * 0.3F, 0.02F);
             pose.scale(0.5F, 1, 1);
-            SealPainter.layer(pose, buffers, "crack", high * 0.2F, 0, 40 * i - 30, SealPainter.color(glow, 0.8F * a * wide));
+            SealPainter.deepLayer(pose, buffers, "crack", high * 0.2F, 0, 40 * i - 30, SealPainter.color(glow, 0.8F * a * wide));
             pose.popPose();
         }
         pose.popPose();

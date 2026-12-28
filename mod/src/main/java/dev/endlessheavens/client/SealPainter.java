@@ -40,25 +40,31 @@ public final class SealPainter {
     private static final class Shard extends RenderStateShard {
         private Shard() { super("", () -> {}, () -> {}); }
 
-        static RenderType create(ResourceLocation picture) {
-            return RenderType.create("endlessheavens_seal", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false, RenderType.CompositeState.builder()
+        static RenderType create(ResourceLocation picture, boolean deep) {
+            return RenderType.create(deep ? "endlessheavens_seal_deep" : "endlessheavens_seal", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false, RenderType.CompositeState.builder()
                     .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER).setTextureState(new TextureStateShard(picture, true, false)).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                    .setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).setOverlayState(OVERLAY).createCompositeState(false));
+                    .setCullState(NO_CULL).setWriteMaskState(deep ? COLOR_DEPTH_WRITE : COLOR_WRITE).setOverlayState(OVERLAY).createCompositeState(false));
         }
     }
 
-    static RenderType type(String name) { return TYPES.computeIfAbsent(name, n -> Shard.create(picture(n))); }
+    static RenderType type(String name) { return TYPES.computeIfAbsent(name, n -> Shard.create(picture(n), false)); }
+    private static final Map<String, RenderType> DEEP = new HashMap<>();
+    /** Hides what is drawn later and lies behind it: clouds, water, rain. For seals that stand in the open. Draw the layer that is farthest away first. */
+    static RenderType deep(String name) { return DEEP.computeIfAbsent(name, n -> Shard.create(picture(n), true)); }
 
     static void vertex(VertexConsumer out, PoseStack.Pose pose, float x, float y, float z, float u, float v, int color) {
         out.addVertex(pose, x, y, z).setColor(color).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
     }
 
     /** A picture around the origin, upright, facing along z. angle is in degrees, with the clock for whoever stands in front (at +z). */
-    public static void layer(PoseStack pose, MultiBufferSource buffers, String name, float radius, float z, float angle, int color) {
+    public static void layer(PoseStack pose, MultiBufferSource buffers, String name, float radius, float z, float angle, int color) { layer(pose, buffers.getBuffer(type(name)), radius, z, angle, color); }
+    /** The same for a seal that stands in the open. */
+    public static void deepLayer(PoseStack pose, MultiBufferSource buffers, String name, float radius, float z, float angle, int color) { layer(pose, buffers.getBuffer(deep(name)), radius, z, angle, color); }
+
+    private static void layer(PoseStack pose, VertexConsumer out, float radius, float z, float angle, int color) {
         if (color >>> 24 < 4) return;
         pose.pushPose();
         pose.mulPose(Axis.ZP.rotationDegrees(-angle));
-        VertexConsumer out = buffers.getBuffer(type(name));
         PoseStack.Pose p = pose.last();
         vertex(out, p, -radius, -radius, z, 0, 1, color);
         vertex(out, p, radius, -radius, z, 1, 1, color);
@@ -115,19 +121,23 @@ public final class SealPainter {
             pose.pushPose();
             pose.translate(0.5, 0.5, 0.5);
             pose.mulPose(Axis.YP.rotationDegrees(-e.getBlockState().getValue(GateHeartBlock.FACING).toYRot()));
+            // The seal looks the same from both sides
+            var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(net.minecraft.world.phys.Vec3.atCenterOf(e.getBlockPos()));
+            var front = e.getBlockState().getValue(GateHeartBlock.FACING).getNormal();
+            float near = eye.x * front.getX() + eye.z * front.getZ() < 0 ? -1 : 1;
             // What lies behind: darkness, then a sky that turns
-            layer(pose, buffers, "disc", r + 0.9F, -0.05F, 0, mix(0xF00C0618, 0xE0103A4C, open));
-            layer(pose, buffers, "veil", r + 0.9F, -0.04F, time * (0.12F + 0.9F * open), mix(color(0x6A2CB4, 0.75F), color(0x7FE8F0, 0.95F), open));
-            layer(pose, buffers, "veil", r * 0.8F, -0.03F, -time * (0.2F + 1.4F * open), mix(color(0xA03CD8, 0.4F), color(0xFFF0C0, 0.75F), open));
+            deepLayer(pose, buffers, "disc", r + 0.9F, -0.05F * near, 0, mix(0xF00C0618, 0xE0103A4C, open));
+            deepLayer(pose, buffers, "veil", r + 0.9F, -0.04F * near, time * (0.12F + 0.9F * open), mix(color(0x6A2CB4, 0.75F), color(0x7FE8F0, 0.95F), open));
+            deepLayer(pose, buffers, "veil", r * 0.8F, -0.03F * near, -time * (0.2F + 1.4F * open), mix(color(0xA03CD8, 0.4F), color(0xFFF0C0, 0.75F), open));
             for (int i = 0; i < GateHeartBlock.Entity.RINGS; i++) {
                 float angle = Mth.rotLerp(partial, e.before[i], e.angle[i]), pulse = 0.82F + 0.18F * Mth.sin(time * 0.05F + i * 1.3F);
                 int color = mix(mix(color(0xB878FF, pulse), 0xFFFFD278, e.gold[i]), i % 2 == 0 ? 0xFFFFE6A8 : 0xFFA8F4EA, open);
                 // The rings come forward one after the other when the way opens
                 float z = open * (1.6F - 0.55F * i) + 0.02F * i;
-                layer(pose, buffers, "ring_" + (4 - i), r * (1 + 0.05F * flash), z, angle, color);
-                if (z > 0.3F) layer(pose, buffers, "ring_" + (4 - i), r, -z, angle, color(color, 0.7F));
+                if (z > 0.3F) layer(pose, buffers, "ring_" + (4 - i), r, -z * near, angle, color(color, 0.7F));
+                deepLayer(pose, buffers, "ring_" + (4 - i), r * (1 + 0.05F * flash), z * near, angle, color);
             }
-            layer(pose, buffers, "core", r * (1 + 0.6F * flash), 0.12F, -time * 0.4F, color(mix(0xE8CCFF, 0xFFFFFF, open) & 0xFFFFFF, 1 - 0.75F * open));
+            deepLayer(pose, buffers, "core", r * (1 + 0.6F * flash), 0.12F * near, -time * 0.4F, color(mix(0xE8CCFF, 0xFFFFFF, open) & 0xFFFFFF, 1 - 0.75F * open));
             for (int i = 0; i < 4; i++) if (e.chain[i] > 0.01F) chain(pose, buffers, i, e.chain[i], r, time);
             pose.popPose();
         }
@@ -135,7 +145,7 @@ public final class SealPainter {
         private static void chain(PoseStack pose, MultiBufferSource buffers, int i, float left, float r, float time) {
             BlockPos a = Gate.ANCHORS[i];
             float x0 = a.getX(), y0 = a.getY() + 1.5F, z0 = a.getZ(), x1 = HOOKS[i][0] * r, y1 = HOOKS[i][1] * r, z1 = 1.6F, length = Mth.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0));
-            VertexConsumer out = buffers.getBuffer(type("chain"));
+            VertexConsumer out = buffers.getBuffer(deep("chain"));
             PoseStack.Pose p = pose.last();
             int n = 18;
             float fall = (1 - left) * (1 - left) * 14, half = 0.42F;

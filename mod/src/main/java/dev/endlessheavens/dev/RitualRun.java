@@ -50,6 +50,34 @@ final class RitualRun {
         }
     }
 
+    /** Everything that stands open before the clouds: they are drawn last and must not show through. */
+    static void clouds(Minecraft mc) {
+        step(60, () -> server(mc, p -> {
+            mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.FANCY);
+            o = p.blockPosition().atY(168);
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.serverLevel().setDayTime(5000);
+            p.serverLevel().getStructureManager().getOrCreate(EndlessHeavens.id("sealed_gate")).placeInWorld(p.serverLevel(), o, o, new StructurePlaceSettings(), p.getRandom(), 2);
+            dev.endlessheavens.hidden.HiddenRealms.begin(p.serverLevel(), o.offset(-40, 14, 0), Realm.QI_AWAKENING, 1);
+            dev.endlessheavens.rift.SpaceCrack.open(p.serverLevel(), Vec3.atCenterOf(o.offset(-54, 15, 0)), 9999, 3, dev.endlessheavens.rift.SpaceCrack.Kind.MADE);
+            look(p, 27, 6, 40, 27, 15, 7);
+        }));
+        step(60, () -> { });
+        view(mc, "c0_front", 27, 5, 30, 27, 17, 7);
+        view(mc, "c1_left", 14, 4, 26, 27, 17, 7);
+        view(mc, "c2_back", 27, 6, -14, 27, 17, 7);
+        view(mc, "c3_far", 27, 2, 60, 27, 16, 7);
+        view(mc, "c4_realm", -38, 14, 8, -39.5, 17, 0.5);
+        view(mc, "c5_realm_side", -33, 14, 4, -39.5, 17, 0.5);
+        view(mc, "c6_realm_back", -39, 15, -7, -39.5, 17, 0.5);
+        step(5, () -> server(mc, p -> CultivationLogic.get(p).discover(Gate.OPENED)));
+        step(10, () -> { mc.options.hideGui = true; server(mc, p -> look(p, 27, 5, 30, 27, 17, 7)); });
+        step(80, () -> shot(mc, "c7_open"));
+        view(mc, "c8_open_back", 27, 6, -14, 27, 17, 7);
+    }
+
     static void plan(Minecraft mc) {
         step(60, () -> server(mc, p -> {
             o = p.blockPosition().atY(225);

@@ -172,7 +172,9 @@ def shop(w, d, style, kind, upper=False):
     out = Build(b.size[0], b.size[1], b.size[2] + 1, clear=False); out.paste(b, 0, 0, 0); c = CLOTH[SHOPS.index(kind)]
     out.set(2, 4, d + 2, c + "_wall_banner", facing="south"); out.set(w + 1, 4, d + 2, c + "_wall_banner", facing="south")
     return out
-def stall(b, x, y, z, color, seed=0):
+def stall(b, x, y, z, color, seed=0, north=False):
+    """north: the counter looks north instead of south."""
+    if north: t = Build(4, 8, 3, clear=False); Build.made -= 1; stall(t, 0, 0, 0, color, seed); b.paste(t, x, y, z, 2); return
     for a, c in ((x, z), (x + 3, z), (x, z + 2), (x + 3, z + 2)): b.fill(a, y + 1, c, a, y + 3, c, "spruce_fence")
     b.fill(x + 1, y + 1, z + 2, x + 2, y + 1, z + 2, "spruce_slab", type="top", waterlogged="false"); b.set(x + 1, y + 2, z + 2, ("cake", E + "wine_jars", "potted_azalea_bush", E + "porcelain_vase", "red_candle")[seed % 5], **({0: {"bites": "0"}, 1: {"facing": "south"}, 2: {}, 3: {"facing": "south"}, 4: {"candles": "3", "lit": "true", "waterlogged": "false"}}[seed % 5]))
     for i in range(4):

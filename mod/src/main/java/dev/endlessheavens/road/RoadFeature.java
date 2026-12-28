@@ -40,14 +40,17 @@ public class RoadFeature extends Feature<NoneFeatureConfiguration> {
         if (roads == null) return false;
         ChunkPos chunk = new ChunkPos(context.origin());
         List<Roads.Way> ways = roads.through(chunk);
-        for (Roads.Way way : ways) {
+        List<Roads.Way> trails = roads.trailsThrough(chunk);
+        // The paths first: where they meet a road, the road is what one sees
+        for (List<Roads.Way> some : List.of(trails, ways)) for (Roads.Way way : some) {
             for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) column(level, way, x, z);
         }
         for (Roads.Way way : ways) {
-            beside(level, way, chunk);
+            beside(level, way, chunk, List.of());
             for (Roads.Stop stop : way.stops) if (new ChunkPos(stop.pos()).equals(chunk)) house(level, stop);
         }
-        return !ways.isEmpty();
+        for (Roads.Way trail : trails) beside(level, trail, chunk, ways);
+        return !ways.isEmpty() || !trails.isEmpty();
     }
 
     // --- The road itself ---
@@ -85,9 +88,11 @@ public class RoadFeature extends Feature<NoneFeatureConfiguration> {
             bridge(level, way, i, x, z, off, road, land);
             return;
         }
+        // At the gates of a settlement the land is still as it was before anybody built there, so a path may need a high dam
+        int deep = way.a == way.b && i * Roads.STEP < 24 ? 26 : 8;
         if (inside) {
             clear(level, pos, x, z, road + 1, Math.max(road + 5, Math.min(land, road + 24)));
-            for (int k = road - 1; k > road - 8 && !level.getBlockState(pos.set(x, k, z)).isSolidRender(level, pos); k--) level.setBlock(pos, Blocks.DIRT.defaultBlockState(), 2);
+            for (int k = road - 1; k > road - deep && !level.getBlockState(pos.set(x, k, z)).isSolidRender(level, pos); k--) level.setBlock(pos, Blocks.DIRT.defaultBlockState(), 2);
             int gate = Math.min(i, way.x.length - 1 - i) * Roads.STEP;
             boolean paved = way.half > 2.4 || gate < 60 && dice(z, x) * 0.4 > gate - 30;
             level.setBlock(pos.set(x, road, z), surface(x, z, paved, off > way.half - 0.9).defaultBlockState(), 2);
@@ -101,7 +106,7 @@ public class RoadFeature extends Feature<NoneFeatureConfiguration> {
             BlockState top = level.getBlockState(pos.set(x, land, z));
             clear(level, pos, x, z, high + 1, Math.min(land + 2, high + 26));
             if (top.is(BlockTags.DIRT)) level.setBlock(pos.set(x, high, z), top, 2);
-        } else if (land < low && land > low - 9) {
+        } else if (land < low && land > low - (past < 3 ? deep + 1 : 9)) {
             for (int k = land + 1; k < low; k++) level.setBlock(pos.set(x, k, z), Blocks.DIRT.defaultBlockState(), 2);
             level.setBlock(pos.set(x, low, z), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
             if (level.getBlockState(pos.set(x, land, z)).is(Blocks.GRASS_BLOCK)) level.setBlock(pos, Blocks.DIRT.defaultBlockState(), 2);
@@ -145,16 +150,18 @@ public class RoadFeature extends Feature<NoneFeatureConfiguration> {
 
     // --- What stands beside it ---
 
-    private static void beside(WorldGenLevel level, Roads.Way way, ChunkPos chunk) {
+    private static void beside(WorldGenLevel level, Roads.Way way, ChunkPos chunk, List<Roads.Way> roads) {
+        boolean trail = way.a == way.b;
         int n = way.x.length;
         for (int i = FIRST; i < n - FIRST; i++) {
-            boolean stone = i == FIRST || i == n - 1 - FIRST || i % STONE == 0 && i > STONE / 2 && i < n - STONE / 2, lantern = i % LANTERN == 5;
+            boolean stone = !trail && (i == FIRST || i == n - 1 - FIRST || i % STONE == 0 && i > STONE / 2 && i < n - STONE / 2), lantern = i % LANTERN == 5;
             if (!stone && !lantern || !way.isBuilt(i) || way.bridge[i] || i > 1 && way.bridge[i - 1] || i + 1 < n && way.bridge[i + 1]) continue;
             double dx = way.x[i + 1] - way.x[i - 1], dz = way.z[i + 1] - way.z[i - 1], l = Math.hypot(dx, dz);
             int side = stone || i / LANTERN % 2 == 0 ? 1 : -1;
             if (lantern && !stone && i / LANTERN % 2 == 0 && (i - 1) % STONE < 3) side = -1;
             double far = way.half + 1.6;
             int x = (int) Math.floor(way.x[i] - dz / l * side * far), z = (int) Math.floor(way.z[i] + dx / l * side * far), y = (int) Math.round(way.y[i]);
+            if (roads.stream().anyMatch(w -> w.distance(x + 0.5, z + 0.5) < w.half + 1.5)) continue;
             BlockPos pos = new BlockPos(x, y, z);
             if (!new ChunkPos(pos).equals(chunk) || SiteStructure.isInside(level, pos) || way.stops.stream().anyMatch(s -> Math.abs(s.pos().getX() - x) < 8 && Math.abs(s.pos().getZ() - z) < 8)) continue;
             BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();

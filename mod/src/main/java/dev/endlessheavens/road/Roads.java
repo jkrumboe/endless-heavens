@@ -50,6 +50,8 @@ public final class Roads {
     private static final int SWIM = 84, CUT = 13;
     /** What is left of a road that would have to cross a sea or a mountain. */
     private static final int STUMP = 64;
+    /** Where the land around a settlement is as it always was. Paths go around it out there. */
+    private static final int TRAIL_OUT = 22;
     private static final Map<ServerLevel, Roads> ALL = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** A settlement as the roads see it. */
@@ -57,7 +59,21 @@ public final class Roads {
         public Spot spot(ServerLevel level) { return Spot.of(town, level.dimension().location().toString(), centre.getY()); }
         /** Where the road begins. */
         BlockPos gate(int out) { return centre.offset((int) Math.round(front.x * (half + out)), 0, (int) Math.round(front.z * (half + out))); }
+        /** The gates that are not the main one: at the sides, and at the back where there is no palace. The numbers belong to tools/sites.py. */
+        public List<Door> doors() {
+            int off = switch (town.kind()) { case "village" -> 3; case "town" -> 11; default -> 37; };
+            Vec3 right = new Vec3(front.z, 0, -front.x);
+            List<Door> all = new ArrayList<>();
+            for (int side = -1; side <= 1; side += 2) all.add(new Door(centre.offset((int) Math.round(right.x * side * half + front.x * off), 0, (int) Math.round(right.z * side * half + front.z * off)), right.scale(side)));
+            if (!town.kind().equals("city")) all.add(new Door(centre.offset((int) Math.round(-front.x * half), 0, (int) Math.round(-front.z * half)), front.scale(-1)));
+            return all;
+        }
         boolean isGreat() { return town.kind().equals("city") || town.kind().equals("capital"); }
+    }
+
+    /** A gate at the edge of a settlement, and where it looks. */
+    public record Door(BlockPos pos, Vec3 out) {
+        double[] at(int far) { return new double[] {pos.getX() + out.x * far, pos.getZ() + out.z * far}; }
     }
 
     public enum StopKind { TEAHOUSE, SHRINE, CAMP }
@@ -84,7 +100,7 @@ public final class Roads {
             this.bridge = bridge;
             this.whole = whole;
             this.stops = stops;
-            half = a.isGreat() && b.isGreat() ? 2.6F : a.isGreat() || b.isGreat() ? 2.1F : 1.6F;
+            half = a == b ? a.isGreat() ? 2.1F : 1.6F : a.isGreat() && b.isGreat() ? 2.6F : a.isGreat() || b.isGreat() ? 2.1F : 1.6F;
             minX = (int) Arrays.stream(x).min().orElse(0);
             maxX = (int) Arrays.stream(x).max().orElse(0);
             minZ = (int) Arrays.stream(z).min().orElse(0);
@@ -104,7 +120,7 @@ public final class Roads {
             return at(k).lerp(at(k + 1), Mth.clamp(i - k, 0, 1));
         }
         /** Whether there is a road at this point, or only the land. */
-        public boolean isBuilt(int i) { return whole || i * STEP < STUMP || (x.length - 1 - i) * STEP < STUMP; }
+        public boolean isBuilt(int i) { return whole || i * STEP < STUMP || a != b && (x.length - 1 - i) * STEP < STUMP; }
         public int nearest(double px, double pz) {
             int best = 0;
             double far = Double.MAX_VALUE;
@@ -135,7 +151,8 @@ public final class Roads {
     private final Map<Cell, Optional<Place>> places = new ConcurrentHashMap<>();
     private final Map<Pair, Optional<Way>> ways = new ConcurrentHashMap<>();
     private final Map<Long, CompletableFuture<List<Way>>> asked = new ConcurrentHashMap<>();
-    private final Map<Long, List<Way>> chunks = new ConcurrentHashMap<>();
+    private final Map<Long, List<Way>> chunks = new ConcurrentHashMap<>(), chunkTrails = new ConcurrentHashMap<>();
+    private final Map<BlockPos, List<Way>> trails = new ConcurrentHashMap<>();
 
     private Roads(ServerLevel level, List<StructureSet> sets) {
         this.level = level;
@@ -288,11 +305,68 @@ public final class Roads {
         return made;
     }
 
+    // --- From the other gates to the road ---
+
+    /** Paths from the gates at the sides and at the back. a and b are the same place, and nobody travels on them from town to town. */
+    public List<Way> trails(Place p) {
+        return trails.computeIfAbsent(p.centre, k -> {
+            List<Way> roads = new ArrayList<>(), all = new ArrayList<>();
+            for (Place q : placesNear(p.centre.getX(), p.centre.getZ(), FAR)) if (!q.centre.equals(p.centre)) (p.centre.compareTo(q.centre) > 0 ? way(q, p) : way(p, q)).ifPresent(roads::add);
+            for (Door door : p.doors()) {
+                double[] from = door.at(TRAIL_OUT);
+                double[] best = null;
+                double least = Double.MAX_VALUE;
+                for (Way w : roads) for (int i = 9; i < Math.min(45, w.x.length - 9); i++) {
+                    int n = w.a.centre.equals(p.centre) ? i : w.x.length - 1 - i;
+                    if (!w.isBuilt(n) || w.bridge[n] || w.bridge[n - 1] || w.bridge[n + 1]) continue;
+                    double far = Math.hypot(w.x[n] - from[0], w.z[n] - from[1]);
+                    for (int t = 1; t < 8; t++) // straight through the town is not a way
+                        if (Math.abs(Mth.lerp(t / 8.0, from[0], w.x[n]) - p.centre.getX()) < p.half + 8 && Math.abs(Mth.lerp(t / 8.0, from[1], w.z[n]) - p.centre.getZ()) < p.half + 8) far += p.half * 0.25;
+                    if (far >= least) continue;
+                    least = far;
+                    best = new double[] {w.x[n], w.z[n], w.y[n]};
+                }
+                Way way = best == null ? null : new Finder(p, door, best, roads).find();
+                if (way == null || !way.whole) { // around to the main gate
+                    BlockPos gate = p.gate(TRAIL_OUT);
+                    Way other = new Finder(p, door, new double[] {gate.getX(), gate.getZ(), p.centre.getY()}, roads).find();
+                    if (other != null && (way == null || other.whole)) way = other;
+                }
+                if (way != null) all.add(way);
+            }
+            return all;
+        });
+    }
+
+    /** The paths of all gates that run through one chunk. */
+    List<Way> trailsThrough(ChunkPos chunk) {
+        List<Way> known = chunkTrails.get(chunk.toLong());
+        if (known != null) return known;
+        if (chunkTrails.size() > 6000) chunkTrails.clear();
+        int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ();
+        List<Way> made = new ArrayList<>();
+        for (Place p : placesNear(x, z, 420)) if (Math.max(Math.abs(p.centre.getX() - x), Math.abs(p.centre.getZ() - z)) < p.half + 200)
+            for (Way w : trails(p)) if (w.touches(x - 28, z - 28, x + 28, z + 28) && w.distance(x, z) <= 28) made.add(w);
+        chunkTrails.put(chunk.toLong(), made);
+        return made;
+    }
+
+    private List<Way> everything(ChunkPos chunk) {
+        List<Way> trails = trailsThrough(chunk);
+        if (trails.isEmpty()) return through(chunk);
+        List<Way> all = new ArrayList<>(through(chunk));
+        all.addAll(trails);
+        return all;
+    }
+
+    /** All settlements around a place, for tests and pictures. Takes its time. */
+    public List<Place> settlements(BlockPos pos, double far) { return placesNear(pos.getX(), pos.getZ(), far); }
+
     /** During world generation: a road or its edge is here, and a settlement leaves it alone. */
     public static boolean crosses(ServerLevel level, ChunkPos chunk, int x, int z) {
         Roads roads = of(level);
         if (roads == null) return false;
-        for (Way w : roads.through(chunk)) if (w.distance(x + 0.5, z + 0.5) < w.half + 2.5 && w.isBuilt(w.nearest(x, z))) return true;
+        for (Way w : roads.everything(chunk)) if (w.distance(x + 0.5, z + 0.5) < w.half + 2.5 && w.isBuilt(w.nearest(x, z))) return true;
         return false;
     }
 
@@ -300,7 +374,7 @@ public final class Roads {
     public static boolean covers(ServerLevel level, BlockPos pos) {
         Roads roads = of(level);
         if (roads == null) return false;
-        for (Way w : roads.through(new ChunkPos(pos))) {
+        for (Way w : roads.everything(new ChunkPos(pos))) {
             int i = w.nearest(pos.getX() + 0.5, pos.getZ() + 0.5);
             if (pos.getY() > w.y[i] - 3 && w.isBuilt(i) && w.distance(pos.getX() + 0.5, pos.getZ() + 0.5) < w.half + 2.5) return true;
             for (Stop s : w.stops) if (Math.abs(s.pos.getX() - pos.getX()) < 9 && Math.abs(s.pos.getZ() - pos.getZ()) < 9 && pos.getY() > s.pos.getY() - 4) return true;
@@ -329,6 +403,11 @@ public final class Roads {
         private final BlockPos from, to;
         private final int sea = generator.getSeaLevel();
         private final List<Place> others;
+        private final int grid, margin;
+        /** For a path from a gate: the gate, where it meets the road (x, z, height), and the houses it goes around. */
+        @Nullable private final Door door;
+        private final double[] goal;
+        private final List<Stop> houses = new ArrayList<>();
 
         Finder(Place a, Place b) {
             this.a = a;
@@ -336,19 +415,36 @@ public final class Roads {
             from = a.gate(10);
             to = b.gate(10);
             others = placesNear((from.getX() + to.getX()) / 2.0, (from.getZ() + to.getZ()) / 2.0, flat(a, b));
+            grid = GRID;
+            margin = 5;
+            door = null;
+            goal = null;
+        }
+
+        Finder(Place p, Door door, double[] goal, List<Way> roads) {
+            a = b = p;
+            this.door = door;
+            this.goal = goal;
+            from = BlockPos.containing(door.at(TRAIL_OUT)[0], 0, door.at(TRAIL_OUT)[1]);
+            to = BlockPos.containing(goal[0], 0, goal[1]);
+            others = placesNear(p.centre.getX(), p.centre.getZ(), p.half + 400);
+            grid = GRID / 2;
+            margin = 17;
+            for (Way w : roads) houses.addAll(w.stops);
         }
 
         private record Node(int x, int z) {}
         private record Open(Node node, double total) {}
 
         private boolean blocked(int x, int z) {
-            for (Place p : others) if (Math.abs(x - p.centre.getX()) < p.half + 5 && Math.abs(z - p.centre.getZ()) < p.half + 5) return true;
+            for (Place p : others) if (Math.abs(x - p.centre.getX()) < p.half + margin && Math.abs(z - p.centre.getZ()) < p.half + margin) return true;
+            for (Stop s : houses) if (Math.abs(x - s.pos.getX()) < 14 && Math.abs(z - s.pos.getZ()) < 14) return true;
             return false;
         }
 
         @Nullable
         Way find() {
-            Node start = new Node(Math.floorDiv(from.getX(), GRID), Math.floorDiv(from.getZ(), GRID)), end = new Node(Math.floorDiv(to.getX(), GRID), Math.floorDiv(to.getZ(), GRID));
+            Node start = new Node(Math.floorDiv(from.getX(), grid), Math.floorDiv(from.getZ(), grid)), end = new Node(Math.floorDiv(to.getX(), grid), Math.floorDiv(to.getZ(), grid));
             Map<Node, Double> cost = new HashMap<>();
             Map<Node, Node> before = new HashMap<>();
             Set<Node> done = new HashSet<>();
@@ -360,16 +456,16 @@ public final class Roads {
                 Node n = open.poll().node;
                 if (n.equals(end)) break;
                 if (!done.add(n) || done.size() > 9000) continue;
-                int h = Math.max(height(n.x * GRID, n.z * GRID), sea);
-                boolean wet = height(n.x * GRID, n.z * GRID) < sea - 1;
+                int h = Math.max(height(n.x * grid, n.z * grid), sea);
+                boolean wet = height(n.x * grid, n.z * grid) < sea - 1;
                 for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
                     if (dx == 0 && dz == 0) continue;
                     Node m = new Node(n.x + dx, n.z + dz);
                     if (done.contains(m) || Math.hypot(m.x - start.x, m.z - start.z) + Math.hypot(m.x - end.x, m.z - end.z) > straight * 1.45 + 34) continue;
-                    if (blocked(m.x * GRID, m.z * GRID) && !m.equals(end) && !blocked(n.x * GRID, n.z * GRID)) continue;
+                    if (blocked(m.x * grid, m.z * grid) && !m.equals(end) && (door != null || !blocked(n.x * grid, n.z * grid))) continue;
                     double far = Math.hypot(dx, dz);
-                    int land = height(m.x * GRID, m.z * GRID);
-                    double steep = Math.abs(Math.max(land, sea) - h) / (far * GRID);
+                    int land = height(m.x * grid, m.z * grid);
+                    double steep = Math.abs(Math.max(land, sea) - h) / (far * grid);
                     double c = cost.get(n) + far * (1 + 14 * steep * steep + (steep > 0.8 ? 14 : 0) + (land < sea - 1 || wet ? 5 : 0));
                     if (c >= cost.getOrDefault(m, Double.MAX_VALUE)) continue;
                     cost.put(m, c);
@@ -379,9 +475,16 @@ public final class Roads {
             }
             if (!before.containsKey(end) && !start.equals(end)) return null;
             List<double[]> line = new ArrayList<>();
-            for (Node n = end; n != null; n = before.get(n)) line.addFirst(new double[] {n.x * GRID, n.z * GRID});
+            for (Node n = end; n != null; n = before.get(n)) line.addFirst(new double[] {n.x * grid, n.z * grid});
             line.removeFirst();
             if (!line.isEmpty()) line.removeLast();
+            if (door != null) {
+                line.addFirst(door.at(TRAIL_OUT));
+                line.addFirst(door.at(-3));
+                line.add(new double[] {goal[0], goal[1]});
+                for (int i = 0; i < 3; i++) line = soften(line);
+                return build(even(line));
+            }
             // Straight out of both gates
             line.addFirst(new double[] {a.gate(16).getX(), a.gate(16).getZ()});
             line.addFirst(new double[] {a.gate(-3).getX(), a.gate(-3).getZ()});
@@ -429,6 +532,10 @@ public final class Roads {
                 x[i] = line.get(i)[0];
                 z[i] = line.get(i)[1];
                 land[i] = height((int) Math.floor(x[i]), (int) Math.floor(z[i]));
+                if (door != null && i * STEP < 19) { // the settlement lets its land run out over 16 blocks, as in SiteStructure
+                    double t = Mth.clamp((i * STEP - 3) / 16.0, 0, 1);
+                    land[i] = Mth.lerp(t * t * (3 - 2 * t), a.centre.getY(), land[i]);
+                }
             }
             for (int i = 0; i < n; i++) {
                 double sum = 0;
@@ -437,8 +544,9 @@ public final class Roads {
                 y[i] = sum / count;
             }
             for (int i = 0; i < Math.min(8, n / 2); i++) { // level until the land of the settlement ends
-                y[i] = a.centre.getY();
-                y[n - 1 - i] = b.centre.getY();
+                if (door == null || i < 2) y[i] = a.centre.getY();
+                if (door == null) y[n - 1 - i] = b.centre.getY();
+                else if (i < 2) y[n - 1 - i] = goal[2];
             }
             // Nowhere steeper than one block in two: between the lowest road above and the highest road below that keep to it
             double max = STEP * 0.5;
@@ -466,7 +574,7 @@ public final class Roads {
         /** One house by the road if it is long enough, two if it is very long. */
         private List<Stop> stops(double[] x, double[] y, double[] z, boolean[] bridge, boolean whole) {
             int n = x.length;
-            if (!whole || n * STEP < 240) return List.of();
+            if (door != null || !whole || n * STEP < 240) return List.of();
             WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0));
             random.setLargeFeatureSeed(level.getSeed(), a.centre.getX() ^ b.centre.getZ(), a.centre.getZ() + 31 * b.centre.getX());
             List<Stop> all = new ArrayList<>();

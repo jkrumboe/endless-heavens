@@ -132,6 +132,24 @@ public class JianghuTests {
         });
     }
 
+    @GameTest(template = ARENA)
+    public static void everyGateHasAStreetToIt(GameTestHelper h) {
+        for (String site : List.of("village", "village_jade", "village_fort", "village_marsh", "town", "town_jade", "town_azure", "town_fort", "town_marsh", "great_city", "great_city_jade", "great_city_azure", "great_city_fort", "imperial_capital")) {
+            String kind = site.startsWith("village") ? "village" : site.startsWith("town") ? "town" : site.contains("capital") ? "capital" : "city";
+            dev.endlessheavens.world.Site plan = dev.endlessheavens.world.Site.get(site);
+            int half = 0;
+            while (plan.ground(0, half + 17) != null) half++; // the land goes on for 16 blocks behind the edge
+            Roads.Place place = new Roads.Place(new Settlement(kind, false, 1, 0, 0), BlockPos.ZERO, new Vec3(0, 0, 1), half);
+            h.assertTrue(place.doors().size() == (kind.equals("city") ? 2 : 3), site + " has " + place.doors().size() + " gates besides the main one");
+            for (Roads.Door door : place.doors()) for (int in = 0; in < 4; in++) {
+                BlockPos at = door.pos().subtract(BlockPos.containing(door.out().scale(in)));
+                var ground = plan.ground(at.getX(), at.getZ());
+                h.assertTrue(ground != null && !ground.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK), site + ": no street at the gate " + at.toShortString() + ", but " + ground);
+            }
+        }
+        h.succeed();
+    }
+
     private static Roads.Way road(GameTestHelper h) {
         BlockPos a = h.absolutePos(new BlockPos(4, 2, 4)).offset(20000, 0, 0), b = a.offset(600, 0, 0);
         return Roads.straight(new Roads.Place(new Settlement("town", false, 1, a.getX(), a.getZ()), a, new Vec3(1, 0, 0), 40), new Roads.Place(new Settlement("town", false, 1, b.getX(), b.getZ()), b, new Vec3(-1, 0, 0), 40));

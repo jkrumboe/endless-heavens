@@ -31,14 +31,27 @@ def estate(tier, style):
     e.set(px, py, pz, E + "house_plaque", {"id": E + "house_plaque", "Tier": tier, "Bounds": IntArray([px - (w - 1), px, -4, 20, -d, -1]), "Slots": {k: local(x, y, z) for k, ((x, z), y) in slots.items()}}, facing="south", sold="false")
     return e
 
+NATURAL = ("grass_block", "farmland", "clay", "sand", "podzol", "moss_block")
+def to_road(s, x, z):
+    """The side on which a road or a square lies open before x, z."""
+    wild = {i for i, n in enumerate(s.palette) if n.split(":")[-1] in NATURAL}; y = int(s.h[z, x]); score = {}
+    for f, (dx, dz) in (("south", (0, 1)), ("north", (0, -1)), ("west", (-1, 0)), ("east", (1, 0))):
+        score[f] = 0
+        for t in range(2, 13):
+            a, b = x + dx * t, z + dz * t
+            if not (0 <= a < s.size[0] and 0 <= b < s.size[2]) or s.blocks.get((a, y + 2, b), ("air",))[0] != "air": break
+            score[f] += sum(int(s.m[b + i * abs(dx), a + i * abs(dz)]) not in wild for i in (-1, 0, 1) if 0 <= a + i * abs(dz) < s.size[0] and 0 <= b + i * abs(dx) < s.size[2]) * (1 + (t < 6))
+    return max(score, key=score.get)
+
 def board(s, x, z, facing="south", reach=9):
     """A notice board on the free spot next to x, z, with room in front of it."""
     W, D_ = s.size[0], s.size[2]; dx, dz = {"south": (0, 1), "north": (0, -1), "east": (1, 0), "west": (-1, 0)}[facing]
     for a, b in sorted(((a, b) for a in range(max(3, x - reach), min(W - 3, x + reach + 1)) for b in range(max(3, z - reach), min(D_ - 3, z + reach + 1))), key=lambda q: (q[0] - x) ** 2 + (q[1] - z) ** 2):
         y = int(s.h[b, a]); cells = [(a + i, b + j) for i in (-1, 0, 1) for j in (-1, 0, 1)] + [(a + dx * 2, b + dz * 2)]
         if all(int(s.h[q, p]) == y and not any((p, y + k, q) in s.blocks and s.blocks[p, y + k, q][0] != "air" for k in range(1, 5)) for p, q in cells):
-            for i in (-1, 0, 1): s.set(a + (i if dx == 0 else 0), y, b + (i if dz == 0 else 0), E + "carved_flagstones")
-            s.set(a, y + 1, b, E + "notice_board", facing=facing); s.used[b, a] = True; return
+            along = to_road(s, a, b) in ("south", "north")
+            for i in (-1, 0, 1): s.set(a + (i if along else 0), y, b + (0 if along else i), E + "carved_flagstones")
+            s.set(a, y + 1, b, E + "notice_board", facing=to_road(s, a, b)); s.used[b, a] = True; return
     raise ValueError(f"no room for a notice board near {x}, {z}")
 
 # --- Seats of the great families ----------------------------------------------------------------

@@ -41,6 +41,13 @@ public final class Site {
     /** Brings its own island. */
     final boolean floating;
 
+    /** What the ground is made of, counted from the middle. Null outside of the plan. */
+    @Nullable
+    public BlockState ground(int x, int z) {
+        int i = index(x + width / 2, z + depth / 2);
+        return i < 0 || material[i] < 0 ? null : palette[material[i]];
+    }
+
     private Site(DataInputStream in) throws IOException {
         width = in.readInt();
         depth = in.readInt();
