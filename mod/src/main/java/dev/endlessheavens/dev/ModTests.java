@@ -33,7 +33,12 @@ import dev.endlessheavens.entity.RogueCultivator;
 import dev.endlessheavens.entity.SpiritBeast;
 import dev.endlessheavens.block.FormationBlock;
 import dev.endlessheavens.block.FormationEntity;
-import dev.endlessheavens.craft.Crafting;
+import dev.endlessheavens.craft.Artisan;
+import dev.endlessheavens.craft.Craft;
+import dev.endlessheavens.craft.Method;
+import dev.endlessheavens.craft.Recipe;
+import dev.endlessheavens.craft.Secret;
+import dev.endlessheavens.craft.Workshop;
 import dev.endlessheavens.craft.Minigame;
 import dev.endlessheavens.craft.Pill;
 import dev.endlessheavens.craft.Quality;
@@ -579,7 +584,7 @@ public class ModTests {
             for (String key : town.key().split("\\|")) h.assertTrue(texts.has(key), "missing name " + key);
             h.assertTrue(texts.has(((net.minecraft.network.chat.contents.TranslatableContents) town.kindName().getContents()).getKey()), "missing kind");
         }
-        h.assertTrue(texts.has("guide.endlessheavens.27.text") && !texts.has("guide.endlessheavens.28.text"), "the guide has another number of pages than its screen");
+        h.assertTrue(texts.has("guide.endlessheavens.31.text") && !texts.has("guide.endlessheavens.32.text"), "the guide has another number of pages than its screen");
         h.assertTrue(names.size() > 230, "only " + names.size() + " different names");
         h.succeed();
     }
@@ -594,7 +599,7 @@ public class ModTests {
             h.assertTrue(c.isUnborn(), "new characters should be asked");
             dev.endlessheavens.cultivation.Births.begin(p, b.ordinal());
             h.assertTrue(c.birth() == b && c.realm() == b.realm && c.stage() == b.stage, b + " has the wrong realm " + c.realm());
-            h.assertTrue(p.getInventory().countItem(ModItems.SPIRIT_STONE.get()) >= (int) (b.stones * 0.6) && p.getInventory().countItem(ModItems.SPIRIT_STONE.get()) <= Math.ceil(b.stones * 1.4), b + " has the wrong purse");
+            h.assertTrue(dev.endlessheavens.item.Purse.count(p) >= (int) (b.stones * 0.6) && dev.endlessheavens.item.Purse.count(p) <= Math.ceil(b.stones * 1.4), b + " has the wrong purse");
             for (ItemStack s : b.goods()) h.assertTrue(p.getInventory().countItem(s.getItem()) == s.getCount(), b + " lacks " + s);
             dev.endlessheavens.cultivation.Births.begin(p, 0);
             h.assertTrue(c.birth() == b, "nobody is born twice");
@@ -864,20 +869,30 @@ public class ModTests {
     @GameTest(template = ARENA)
     public static void refiningAPill(GameTestHelper h) {
         ServerPlayer p = player(h, 4.5, 2.5);
-        Crafting.openCauldron(p);
-        Dialogue.choose(p, Pill.HEALING.ordinal());
-        h.assertFalse(Dialogue.options(p).getFirst().enabled(), "refining without herbs");
+        BlockPos at = new BlockPos(4, 2, 4);
+        h.setBlock(at, ModBlocks.ALCHEMY_CAULDRON.get());
+        Artisan a = CultivationLogic.get(p).artisan;
+        Workshop.open(p, Craft.ALCHEMY, h.absolutePos(at));
+        Workshop.make(p, Pill.HEALING.ordinal(), Method.PROPER.ordinal());
+        Minigame.finish(p, 100, 0);
+        h.assertValueEqual(p.getInventory().countItem(ModItems.PILLS.get(Pill.HEALING).get()), 0, "pills refined without herbs");
         Pill.HEALING.cost.get().items().forEach(s -> p.getInventory().add(s.copy()));
-        Crafting.openCauldron(p);
-        Dialogue.choose(p, Pill.HEALING.ordinal());
-        answer(h, p, "option.refine");
+        Pill.NINE_TURNS.cost.get().items().forEach(s -> p.getInventory().add(s.copy()));
+        Workshop.make(p, Pill.NINE_TURNS.ordinal(), Method.PROPER.ordinal());
+        h.assertTrue(Pill.NINE_TURNS.cost.get().has(p), "far too hard for a beginner, nothing should be used up");
+        p.getInventory().clearContent();
+        Pill.HEALING.cost.get().items().forEach(s -> p.getInventory().add(s.copy()));
+        Workshop.make(p, Pill.HEALING.ordinal(), Method.PROPER.ordinal());
         h.assertFalse(Pill.HEALING.cost.get().has(p), "the herbs should be used up");
-        h.runAfterDelay(45, () -> {
-            Minigame.finish(p, 100);
+        h.runAfterDelay(85, () -> {
+            Minigame.finish(p, 100, 1 | 1 << 8);
             Item item = ModItems.PILLS.get(Pill.HEALING).get();
-            h.assertValueEqual(p.getInventory().countItem(item), 3, "heavenly pills");
-            Minigame.finish(p, 100); // a second report must not give anything
-            h.assertValueEqual(p.getInventory().countItem(item), 3, "pills after a second report");
+            int made = p.getInventory().countItem(item);
+            h.assertTrue(made == 3 || made == 4, "heavenly pills: " + made);
+            h.assertTrue(a.knows(Secret.BREATHING_FIRE) && a.hasTasted(Pill.HEALING.cost.get().items().getFirst().getItem()), "what was noticed should be remembered");
+            h.assertTrue(a.skill(Craft.ALCHEMY).xp > 15 && a.made("pill/healing") == 1, "experience: " + a.skill(Craft.ALCHEMY).xp);
+            Minigame.finish(p, 100, 0); // a second report must not give anything
+            h.assertValueEqual(p.getInventory().countItem(item), made, "pills after a second report");
             p.setHealth(4);
             Pill.HEALING.apply(p, Quality.HEAVENLY);
             h.assertTrue(p.getHealth() > 10 && CultivationLogic.get(p).deviation() == 0, "a heavenly pill heals without poison");
@@ -885,6 +900,140 @@ public class ModTests {
             h.assertTrue(CultivationLogic.get(p).ward > 0.3F && CultivationLogic.get(p).deviation() > 0, "ward and poison");
             done(h, p);
         });
+    }
+
+    /** Easy things must be easy, and hard things hard. Bots of three kinds play both games many times. */
+    @GameTest(template = ARENA)
+    public static void craftsAreFair(GameTestHelper h) {
+        int games = 120;
+        float[][][] mean = new float[2][3][9];
+        for (int craft = 0; craft < 2; craft++) for (CraftBots.Skill s : CraftBots.Skill.values()) {
+            StringBuilder line = new StringBuilder();
+            for (int d = 0; d <= 8; d++) {
+                int sum = 0, good = 0, failed = 0, ticks = 0;
+                for (int i = 0; i < games; i++) {
+                    var goods = Pill.values()[new int[] {1, 0, 2, 4, 6, 7, 8, 9, 9}[d]].cost.get().items();
+                    int score = craft == 0 ? CraftBots.brew(goods, d, s, false, 0, i * 31L + d) : CraftBots.smith(new int[] {2, 3, 3, 3, 2}, d, s, 0, i * 31L + d);
+                    sum += score;
+                    ticks += CraftBots.TICKS[0];
+                    if (score >= 80) good++;
+                    if (score < 35) failed++;
+                }
+                mean[craft][s.ordinal()][d] = (float) sum / games;
+                line.append(String.format(" %d(%d%%,-%d%%,%ds)", sum / games, good * 100 / games, failed * 100 / games, ticks / games / 20));
+            }
+            EndlessHeavens.LOGGER.info("BALANCE {} {}:{}", Craft.values()[craft], s, line);
+        }
+        for (int craft = 0; craft < 2; craft++) {
+            String what = Craft.values()[craft] + ": ";
+            h.assertTrue(mean[craft][0][0] >= 60, what + "a beginner fails at the easiest things: " + mean[craft][0][0]);
+            h.assertTrue(mean[craft][1][0] >= 82 && mean[craft][1][1] >= 78, what + "easy things are too hard: " + mean[craft][1][0] + ", " + mean[craft][1][1]);
+            h.assertTrue(mean[craft][1][6] < 82 && mean[craft][1][8] < 50, what + "hard things are too easy: " + mean[craft][1][5] + ", " + mean[craft][1][8]);
+            h.assertTrue(mean[craft][2][5] >= 72 && mean[craft][2][8] >= 25, what + "nobody can do hard things: " + mean[craft][2][5]);
+            for (int d = 3; d <= 8; d++) h.assertTrue(mean[craft][2][d] > mean[craft][0][d] + 5, what + "skill does not matter at " + d);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void craftsAreALife(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        BlockPos at = new BlockPos(4, 2, 4);
+        h.setBlock(at, ModBlocks.SPIRIT_FORGE.get());
+        Cultivation c = CultivationLogic.get(p);
+        Artisan a = c.artisan;
+        var skill = a.skill(Craft.SMITHING);
+        Recipe sword = new Recipe(Craft.SMITHING, WeaponItem.Kind.COMMON.indexOf(WeaponItem.Kind.SWORD));
+        float before = c.progress();
+        for (int i = 0; i < 6 && skill.rank == 0; i++) Workshop.done(p, sword, Method.PROPER, 90, 0, ItemStack.EMPTY);
+        h.assertValueEqual(skill.rank, 1, "rank after a few good swords");
+        h.assertTrue(c.progress() > before || c.stage() > 0, "smithing should move the cultivation forward");
+        // The next rank wants a masterpiece, not only patience.
+        Workshop.learn(p, Craft.SMITHING, 1000);
+        h.assertValueEqual(skill.rank, 1, "rank without a masterpiece");
+        Recipe saber = new Recipe(Craft.SMITHING, WeaponItem.Kind.COMMON.indexOf(WeaponItem.Kind.SABER));
+        Workshop.done(p, saber, Method.PROPER, 85, 0, ItemStack.EMPTY);
+        h.assertValueEqual(skill.rank, 2, "rank with a masterpiece");
+        // Known things go by themselves.
+        ItemStack held = p.getInventory().items.stream().filter(s -> s.is(ModItems.WEAPONS.get(WeaponItem.Kind.SWORD).get())).findFirst().orElseThrow();
+        h.assertTrue("test-player".equals(held.get(ModItems.MAKER.get())), "no maker");
+        p.getInventory().clearContent();
+        Workshop.open(p, Craft.SMITHING, h.absolutePos(at));
+        h.assertTrue(Workshop.canDoBlindly(p, sword), "should know swords by heart");
+        sword.cost(p).items().forEach(s -> p.getInventory().add(s.copy()));
+        Workshop.make(p, sword.id(), Method.ROUTINE.ordinal());
+        h.assertValueEqual(p.getInventory().countItem(held.getItem()), 1, "swords made by routine");
+        // Raising and refining what is in the hand
+        p.getInventory().clearContent();
+        p.setItemInHand(InteractionHand.MAIN_HAND, held);
+        h.assertValueEqual(new Recipe(Craft.SMITHING, Recipe.UPGRADE).problem(p), "unripe", "problem of a new weapon");
+        WeaponItem.feed(p, 500);
+        Workshop.done(p, new Recipe(Craft.SMITHING, Recipe.UPGRADE), Method.HIRED, 70, 0, held);
+        h.assertValueEqual(WeaponItem.soul(held).grade(), 1, "grade after hiring a smith");
+        float work = WeaponItem.soul(held).craft();
+        for (int i = 0; i < 40; i++) Workshop.done(p, new Recipe(Craft.SMITHING, Recipe.REFINE), Method.PROPER, 100, 0, held);
+        near(h, WeaponItem.soul(held).craft(), Recipe.limit(p), "limit of refining, before it was " + work);
+        // Orders take only what the player made, and only what is good enough.
+        skill.orders.clear();
+        skill.orders.add(new Artisan.Order(sword.id(), Quality.FINE.ordinal(), 1, 20, 0, false));
+        p.getInventory().clearContent();
+        ItemStack bought = WeaponItem.Kind.SWORD.stack();
+        bought.set(ModItems.QUALITY.get(), Quality.HEAVENLY);
+        p.getInventory().add(bought);
+        Workshop.deliver(p, 0);
+        h.assertValueEqual(dev.endlessheavens.item.Purse.count(p), 0, "stones for a bought sword");
+        Workshop.done(p, sword, Method.PROPER, 85, 0, ItemStack.EMPTY);
+        int left = dev.endlessheavens.item.Purse.count(p); // a stone of the materials is sometimes left over
+        Workshop.deliver(p, 0);
+        Workshop.deliver(p, 0);
+        h.assertValueEqual(dev.endlessheavens.item.Purse.count(p) - left, 20, "stones for my own sword, paid once");
+        h.assertValueEqual(p.getInventory().countItem(held.getItem()), 1, "swords left");
+        // Failing teaches as well.
+        for (int i = 0; i < 3; i++) Workshop.done(p, sword, Method.PROPER, 10, 0, ItemStack.EMPTY);
+        h.assertTrue(a.knows(Secret.VOICE_OF_CRACKS), "three failures should teach something");
+        p.setHealth(4);
+        Workshop.done(p, sword, Method.PROPER, 70, 0, ItemStack.EMPTY);
+        h.assertTrue(a.knows(Secret.BLOOD_OATH), "blood oath");
+        ItemStack flawed = Pill.HEALING.stack(Quality.FLAWED, 1);
+        flawed.set(ModItems.MAKER.get(), "test-player");
+        p.setItemInHand(InteractionHand.MAIN_HAND, flawed);
+        flawed.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        h.assertTrue(a.knows(Secret.BITTER_TONGUE), "bitter tongue");
+        // All of it is saved.
+        Artisan b = Cultivation.load(c.save()).artisan;
+        h.assertTrue(b.save().equals(a.save()) && b.skill(Craft.SMITHING).rank == skill.rank && b.bits() == a.bits() && b.skill(Craft.SMITHING).orders.getFirst().done(), "crafts lost when saving: " + a.save() + " / " + b.save());
+        // And the best pill of all brings its owner back once.
+        Pill.NINE_TURNS.apply(p, Quality.FINE);
+        p.invulnerableTime = 0;
+        p.setHealth(0);
+        p.die(h.getLevel().damageSources().generic()); // hurting does nothing in the first seconds of a player
+        h.assertTrue(p.isAlive() && !c.returns, "nine turns should save once");
+        p.invulnerableTime = 0;
+        p.removeAllEffects();
+        p.setHealth(0);
+        p.die(h.getLevel().damageSources().generic()); // hurting does nothing in the first seconds of a player
+        h.assertFalse(p.isAlive(), "but only once");
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA)
+    public static void craftTextsExist(GameTestHelper h) {
+        var texts = net.minecraft.locale.Language.getInstance();
+        ServerPlayer p = player(h, 4.5, 2.5);
+        p.setItemInHand(InteractionHand.MAIN_HAND, WeaponItem.Kind.SWORD.stack());
+        java.util.List<net.minecraft.network.chat.Component> all = new java.util.ArrayList<>();
+        for (Craft craft : Craft.values()) {
+            all.add(craft.displayName());
+            for (int i = 0; i <= Craft.LAST_RANK; i++) all.add(craft.rankName(i));
+            for (Recipe r : Recipe.all(craft, p)) {
+                all.add(r.title(p));
+                all.add(r.description(p));
+                h.assertTrue(r.cost(p).items().size() <= 8 && r.tier(p) >= 0 && r.tier(p) <= 5, r.key());
+            }
+        }
+        for (Secret s : Secret.values()) all.addAll(java.util.List.of(s.displayName(), s.effect(), s.riddle()));
+        for (var text : all) if (text.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) h.assertTrue(texts.has(t.getKey()), "missing " + t.getKey());
+        done(h, p);
     }
 
     @GameTest(template = ARENA)
@@ -1014,7 +1163,7 @@ public class ModTests {
         h.runAfterDelay(360, () -> {
             h.assertTrue(c.realm() == Realm.GOLDEN_CORE && c.core == Quality.FLAWED, "core should be flawed until the beats are done, realm " + c.realm());
             double before = p.getMaxHealth();
-            Minigame.finish(p, 100);
+            Minigame.finish(p, 100, 0);
             h.assertTrue(c.core == Quality.HEAVENLY && p.getMaxHealth() > before, "a perfect rhythm gives a heavenly core");
             h.assertTrue(Cultivation.load(c.save()).core == Quality.HEAVENLY, "core lost when saving");
             done(h, p);
@@ -1594,7 +1743,7 @@ public class ModTests {
             for (int left = city.price(); left > 0; left -= 64) p.getInventory().add(new ItemStack(ModItems.SPIRIT_STONE.get(), Math.min(64, left)));
             Trading.openTreasure(p, city);
             Shop.buy(p, 0, 1);
-            h.assertTrue(city.item().isEmpty() && p.getInventory().countItem(wanted.getItem()) >= 1 && p.getInventory().countItem(ModItems.SPIRIT_STONE.get()) == 0, "the treasure was not sold properly");
+            h.assertTrue(city.item().isEmpty() && p.getInventory().countItem(wanted.getItem()) >= 1 && dev.endlessheavens.item.Purse.count(p) == 0, "the treasure was not sold properly");
             done(h, p);
         });
     }

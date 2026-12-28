@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "T",
+    "C",
+    "R"
+  ],
+  "key": {
+    "T": {
+      "item": "endlessheavens:tomb_floor"
+    },
+    "C": {
+      "item": "minecraft:poisonous_potato"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:gas_trap",
+    "count": 1
+  }
+}

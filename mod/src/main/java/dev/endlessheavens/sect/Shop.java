@@ -39,7 +39,7 @@ public final class Shop {
 
     private Shop() {}
 
-    public static int balance(ServerPlayer p, Currency c) { return c == Currency.STONES ? p.getInventory().countItem(ModItems.SPIRIT_STONE.get()) : SectLogic.get(p).contribution; }
+    public static int balance(ServerPlayer p, Currency c) { return c == Currency.STONES ? dev.endlessheavens.item.Purse.count(p) : SectLogic.get(p).contribution; }
 
     public static Ware ware(ItemStack item, int price, int most) { return new Ware(item, price, most, Component.empty(), (p, n) -> { for (int i = 0; i < n; i++) SectLogic.give(p, item.copy()); }); }
     public static Ware closed(ItemStack item, int price, Component why) { return new Ware(item, price, 0, why, (p, n) -> {}); }
@@ -69,7 +69,7 @@ public final class Shop {
         }
         int n = Math.min(amount, Math.min(w.most, MOST));
         if (n < 1 || balance(p, s.counter.currency) < (long) w.price * n) return;
-        if (s.counter.currency == Currency.STONES) Cost.take(p, ModItems.SPIRIT_STONE.get(), w.price * n);
+        if (s.counter.currency == Currency.STONES) dev.endlessheavens.item.Purse.take(p, w.price * n);
         else {
             SectLogic.get(p).contribution -= w.price * n;
             CultivationLogic.get(p).markChanged();
@@ -92,7 +92,7 @@ public final class Shop {
             stack.shrink(take);
             left -= take;
         }
-        for (int stones = n * w.price; stones > 0; stones -= 64) SectLogic.give(p, new ItemStack(ModItems.SPIRIT_STONE.get(), Math.min(64, stones)));
+        dev.endlessheavens.item.Purse.give(p, n * w.price);
         done(p, s.counter);
     }
 

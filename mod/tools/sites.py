@@ -82,7 +82,7 @@ class Site(Build):
             t = np.clip(5 + np.minimum(deep * .75, 48) * (.55 + .8 * r) + np.maximum(0, h), 5, 250).astype(np.int32)
         folder = D + f"structure/site/{name}/"; os.makedirs(folder, exist_ok=True)
         for f in glob.glob(folder + "*.nbt"): os.remove(f)
-        tiles, info = {}, []
+        self.blocks = connect(self.blocks); tiles, info = {}, []
         for (x, y, z), b in self.blocks.items():
             if b[0] == "air": continue
             if b[0].startswith("minecraft:"): b = (b[0][10:], b[1])
@@ -258,10 +258,10 @@ def city(heaven=False, look=None, seed=12, realm=None):
     s.used[:9] = s.used[-9:] = True; s.used[:, :9] = s.used[:, -9:] = True; s.used[:16, :16] = s.used[:16, -16:] = s.used[-16:, :16] = s.used[-16:, -16:] = True
     s.land(6, 6, W - 7, W - 7, pave + ["grass_block"] * 3)
     g = Build(29, 40, 11, clear=False); gatehouse(g, 14, 7, 0, wall_)
-    for x, z, t in ((c - 14, W - 9, 0), (c - 14, -1, 2), (W - 10, 141 - 14, 3), (-1, 141 - 14, 1)): s.paste(g, x, 0, z, t)
+    for x, z, t in ((c - 14, W - 9, 0), (W - 10, 141 - 14, 3), (-1, 141 - 14, 1)): s.paste(g, x, 0, z, t)
     # streets
     s.land(c - 6, 95, c + 6, W - 1, pave, use=True); s.land(0, 137, W - 1, 145, pave, use=True); s.land(28, 10, 32, W - 10, pave, use=True); s.land(176, 10, 180, W - 10, pave, use=True); s.land(c - 27, 118, c + 27, 164, pave + [E + "carved_flagstones"], use=True)
-    s.land(c - 6, 0, c + 6, 9, pave, use=True); s.land(10, 77, W - 11, 82, pave, use=True); s.land(10, 94, W - 11, 97, pave, use=True)
+    s.land(10, 77, W - 11, 82, pave, use=True); s.land(10, 94, W - 11, 97, pave, use=True)
     canal(s, 10, 84, W - 11, 92, st)
     if heaven:                                                      # a tower that touches the clouds
         s.land(c - 40, 10, c + 40, 76, pave, use=True); s.fill(c - 24, 1, 14, c + 24, 3, 62, E + "white_marble"); s.ring(c - 24, 4, 14, c + 24, 62, E + "marble_balustrade"); s.fill(c - 6, 4, 62, c + 6, 4, 62, "air"); stairs_up(s, c - 6, c + 6, 63, 0, 3, HEAVEN)
@@ -276,6 +276,7 @@ def city(heaven=False, look=None, seed=12, realm=None):
         for x, z in ((c - 8, 60), (c + 8, 60), (c - 5, 70), (c + 5, 70)): citizen(s, x, 4 if z < 63 else 1, z, 1, 5)
     else: palace(s, c, 11, 74, 42, look.palace)
     for x, h in ((c, 6), (30, 2), (178, 2), (66, 2), (142, 2)): bridge(s, x, 84, 92, 0, h, st, 3 if h > 3 else 2)
+    boat(s, 58, -1, 86, "dragon"); boat(s, 128, -1, 86, "dragon")
     for i, x in enumerate((40, 78, 118, 152, 190)): boat(s, x if x < 190 else 182, -1, 85 + i * 3 % 6, CLOTH[i])
     # landmarks around the market
     s.place(auction_house(2 if heaven else 1, st), c + 28, 98); s.place(inn(21, 13, 4, SKY if heaven else TOWN), c - 28 - 22, 108, 3); s.place(shop(13, 9, st, "herbs", True), c - 28 - 15, 152, 3)
@@ -358,12 +359,13 @@ def metropolis(inner, W, look, seed, realm, gate_z=141, wall=12):
     g = Build(33, 44, 11, clear=False); gatehouse(g, 16, 7, 0, wall_, high=wall, opening=7)
     for x, z, t in ((c - 16, W - 9, 0), (c - 16, -1, 2), (W - 10, gz - 16, 3), (-1, gz - 16, 1)): s.paste(g, x, 0, z, t)
     # avenues from the outer to the inner gates
-    for z1, z2 in ((0, R - 1), (R + n, far)): s.land(c - 6, z1, c + 6, z2, pave, use=True)
+    # Nobody comes into the inner city from the north, the palace stands there: that road ends at the one around the moat.
+    for z1, z2 in ((0, R - 11), (R + n, far)): s.land(c - 6, z1, c + 6, z2, pave, use=True)
     for x1, x2 in ((0, R - 1), (R + n, far)): s.land(x1, gz - 5, x2, gz + 5, pave, use=True)
     # the moat, and a road along it
     a, b = R - 9, R + n + 8                                         # its outer edge
     for x1, z1, x2, z2 in ((a, a, b, a + 5), (a, b - 5, b, b), (a, a + 8, a + 5, b - 8), (b - 5, a + 8, b, b - 8)): canal(s, x1, z1, x2, z2, wall_)
-    for z in (a, b - 5): bridge(s, c, z, z + 5, 0, 6, wall_, 2)
+    bridge(s, c, b - 5, b, 0, 6, wall_, 2)
     for x in (a, b - 5): cross_bridge(s, x, x + 5, gz, 5, wall_, 2)
     rings = [a - 6] + ([a - 44] if R > 80 else [])
     for q in rings:

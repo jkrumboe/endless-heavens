@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/gas_trap_out.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/trap_gas",
+    "t": "endlessheavens:block/trap_gas",
+    "d": "endlessheavens:block/tomb_floor"
+  }
+}

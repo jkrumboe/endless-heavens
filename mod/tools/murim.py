@@ -118,29 +118,25 @@ def gatehouse(b, cx, z, y, style, high=9, thick=4, opening=5):
     b.fill(cx - w + 1, y + 1, z - thick - 2, cx - w + 1, y + high + 2, z - thick - 2, "ladder", facing="north", waterlogged="false"); b.set(cx - w + 1, y + high + 3, z - thick - 1, "air")
 
 def bridge(b, cx, z1, z2, y, half, style, arch=2):
-    """Over water between z1 and z2, half blocks wide to each side."""
-    n = z2 - z1
+    """A light arch over water between z1 and z2, half blocks wide to each side: half a block thick, on slim posts. Narrow ones are of red wood, wide ones of stone."""
+    n = z2 - z1; wood = half <= 3; deck, edge, fence = ("dark_oak", E + "vermilion_wall", E + "vermilion_railing") if wood else (style.base, full(style.base), rail(style))
+    arch = min(arch, (n + 6) * .15)                                 # never steeper than one can walk
     for z in range(z1 - 3, z2 + 4):
-        t = max(0, min(1, (z - z1 + 3) / (n + 6))); lift = arch * math.sin(math.pi * t); h = int(lift * 2 + .5) / 2
+        t = (z - z1 + 3) / (n + 6); h = int(arch * math.sin(math.pi * t) * 2 + .5) / 2; land = z <= z1 or z >= z2
         for x in range(cx - half, cx + half + 1):
-            edge = abs(x - cx) == half; yy = y + int(h)
-            if edge:
-                b.set(x, yy, z, full(style.base)); b.set(x, yy + 1, z, full(style.base)) if h % 1 else None; b.set(x, yy + 1 + (h % 1 > 0), z, rail(style))
-                if z % 5 == 0: b.set(x, yy + 2 + (h % 1 > 0), z, style.lamp, hanging="false", waterlogged="false")
-            else:
-                b.set(x, yy, z, full(style.base))
-                if h % 1: b.set(x, yy + 1, z, style.base + "_slab", type="bottom", waterlogged="false")
-            if z1 < z < z2 and arch > 1: b.set(x, yy - 1, z, full(style.base))
+            if land: b.fill(x, y, z, x, y + int(h), z, full(style.base))
+            if abs(x - cx) == half:                                 # the outer beam carries the railing
+                top = y + int(h + .5); b.set(x, top, z, edge if h % 1 or land else deck + "_slab", **({} if h % 1 or land else {"type": "double", "waterlogged": "false"})); b.set(x, top + 1, z, fence)
+                if z in (z1 - 2, z2 + 2): b.set(x, top + 2, z, style.lamp, hanging="false", waterlogged="false")
+            elif h % 1: b.set(x, y + int(h) + 1, z, deck + "_slab", type="bottom", waterlogged="false")
+            elif not land: b.set(x, y + int(h), z, deck + "_slab", type="top", waterlogged="false")
+    for z in (z1 + 1, z2 - 1):                                      # boats pass between the posts
+        t = (z - z1 + 3) / (n + 6); under = y + int(int(arch * math.sin(math.pi * t) * 2 + .5) / 2 + .5) - 1
+        for x in {cx - half, cx + half} | (set() if half < 5 else {cx - half // 2, cx + half // 2}): b.fill(x, y - 4, z, x, under, z, E + "vermilion_pillar" if wood else style.base + "_wall" if style.base in ("mud_brick", "stone_brick", "polished_blackstone_brick") else rail(style), **({"axis": "y"} if wood else {}))
 
 def boat(b, x, y, z, color="red", along="x"):
-    """A small covered boat; y is the height of the water."""
-    t = Build(9, 6, 3, clear=False)
-    for i in range(1, 8): t.set(i, 0, 1, "dark_oak_planks"); t.set(i, 1, 0, "dark_oak_trapdoor", facing="north", half="bottom", open="true", powered="false", waterlogged="false"); t.set(i, 1, 2, "dark_oak_trapdoor", facing="south", half="bottom", open="true", powered="false", waterlogged="false"); t.set(i, 0, 0, "dark_oak_slab", type="top", waterlogged="true"); t.set(i, 0, 2, "dark_oak_slab", type="top", waterlogged="true")
-    for i in (0, 8): t.stairs(i, 0, 1, "dark_oak_stairs", "west" if i == 0 else "east", half="top"); t.set(i, 1, 1, "dark_oak_slab", type="bottom", waterlogged="false")
-    for i in (3, 6):
-        for k in (0, 2): t.fill(i, 1, k, i, 2, k, "dark_oak_fence")
-    t.fill(2, 3, 0, 7, 3, 2, color + "_wool"); t.fill(3, 4, 1, 6, 4, 1, color + "_carpet"); t.lantern(8, 2, 1, E + "paper_lantern", False)
-    b.paste(t, x, y, z, 0 if along == "x" else 1)
+    """A real boat that can be taken for a ride; y is the height of the water."""
+    along = 90.0 if along == "x" else 0.0; b.mob(x + 4, y + 1, z + 1, E + ("dragon_boat" if color == "dragon" else "sampan"), Rotation=[along if b.rng.random() < .5 else along - 180, 0.0])
 
 # --- Plants ------------------------------------------------------------------------------------
 def willow(b, x, y, z):
@@ -226,7 +222,10 @@ def auction_house(grade, style, small=False):
                 h.fill(x0 + side * 3, y + 4, z, x0 + side * 3, y + 4, z + 4, E + "vermilion_railing"); h.fill(x0 + side * 3, y, z, x0 + side * 3, y + 2, z, style.pillar, axis="y")
                 h.fill(x0 + side, y + 4, z, x0 + side * 2, y + 5, z, style.accent); put(h, x0 + side, y + 4, z + 2, "tea_table"); put(h, x0, y + 4, z + 2, "official_chair", "east" if side > 0 else "west"); h.lantern(x0 + side * 2, y + 2, z + 2, style.lamp)
                 put(h, x0, y + 4, z + 1, "vase_stand"); citizen(h, x0 + side, y + 4, z + 3, 0, 1 + grade * 2)
-            h.fill(x0, y, z1 + 5, x0, y + 3, z1 + 5, "ladder", facing="east" if side > 0 else "west", waterlogged="false")
+            for k in range(2):                                      # stairs up to them along the wall
+                h.fill(x0 + side * k, y, z1 + 2, x0 + side * k, y + 5, z1 + 5, "air")
+                for i in range(4): h.fill(x0 + side * k, y, z1 + 2 + i, x0 + side * k, y + i, z1 + 2 + i, "dark_oak_planks"); h.stairs(x0 + side * k, y + i, z1 + 2 + i, "dark_oak_stairs", "south")
+            h.fill(x0 + side, y + 4, z1 + 6, x0 + side, y + 5, z1 + 6, "air")
         for x in (x1, x2): h.chest(x, y, z1, "auction")
         for x in (x1 + 1, x2 - 1): h.set(x, y, z1, E + "treasure_heap", facing="south")
         for x in range(m - 6, m + 7, 6):

@@ -94,6 +94,26 @@ def slab(name, full, side=None):
     model(name, t, parent="minecraft:block/slab"); model(name + "_top", t, parent="minecraft:block/slab_top")
     states(name, {"type=bottom": {"model": B + name}, "type=top": {"model": B + name + "_top"}, "type=double": {"model": B + full}}); item(name)
 
+def windows():
+    """Wooden lattice with a breath of oiled silk behind it. A full block shows it on all sides; between walls it is a thin panel."""
+    n, W2 = 32, (108, 48, 34)
+    def lattice(x, y):
+        """Nested frames joined by short bars. It fits together with its neighbours above and beside it."""
+        d = min(x, y, n - 1 - x, n - 1 - y); mid = x in (15, 16) or y in (15, 16)
+        bar = d in (6, 7) or mid and d < 6 or 11 <= x <= 20 and 11 <= y <= 20 and not (13 <= x <= 18 and 13 <= y <= 18) or mid and 8 <= d <= 11
+        if d < 2: return mul(W2, 1.15 if d == 0 else .9)
+        return mul(W2, 1.2 if (d == 6 or x == 15 or y == 15) else .92) if bar else None
+    tex("window_lattice", lattice, .05, n); tex("window_frame", lambda x, y: mul(W2, .85 + .3 * ((x + y * 3) % 5 == 0)), .05, 16)
+    tex("window_silk", lambda x, y: (255, 232, 176, 58 + 10 * ((x + y) % 2)), .01, 16); tex("window_glass", lambda x, y: (206, 226, 232, 34 + (26 if 5 < (x + y) % 17 < 8 else 0)), .01, 16)
+    f = lambda a, b: box(a, b, "#f"); pic = lambda a, b, faces, t="#l": el(a, b, {q: {"texture": t, "uv": [0, 0, 16, 16]} for q in faces})
+    panel = [f((0, 0, 5.5), (16, 1.2, 10.5)), f((0, 14.8, 5.5), (16, 16, 10.5)), f((0, 1.2, 5.5), (1.2, 14.8, 10.5)), f((14.8, 1.2, 5.5), (16, 14.8, 10.5)), pic((0, 0, 7.2), (16, 16, 7.2), ("north", "south")), pic((0, 0, 8.8), (16, 16, 8.8), ("north", "south"))]
+    shell = [pic((0, 0, 0), (16, 16, 16), ("north", "south", "east", "west"))] + [pic((.8, 0, .8), (15.2, 16, 15.2), ("north", "south", "east", "west"))] + [el((0, y, 0), (16, y + 1.2, 16), {q: {"texture": "#f", "uv": [0, 0, 16, 16] if q in ("up", "down") else [0, 0, 16, 1.2]} for q in ALL}) for y in (0, 14.8)]
+    for name, en, de, silk in (("lattice_window", "Lattice Window", "Gitterfenster", "window_silk"), ("dark_lattice_window", "Open Lattice Window", "Offenes Gitterfenster", "window_glass")):
+        t = {"f": B + "window_frame", "l": B + "window_lattice", "s": B + silk, "particle": B + "window_frame"}
+        for kind, wood, sheet in (("", shell, [pic((1, 1, 1), (15, 15, 15), ("north", "south", "east", "west"), "#s")]), ("_panel", panel, [pic((1, 1, 8), (15, 15, 8), ("north", "south"), "#s")])):
+            write_json(A + f"models/block/{name}{kind}.json", {"parent": "minecraft:block/block", "loader": "neoforge:composite", "textures": t, "children": {"wood": {"parent": "minecraft:block/block", "render_type": "minecraft:cutout_mipped", "textures": t, "elements": wood}, "silk": {"parent": "minecraft:block/block", "render_type": "minecraft:translucent", "textures": t, "elements": sheet}}})
+        states(name, {"axis=y": {"model": B + name}, "axis=x": {"model": B + name + "_panel"}, "axis=z": {"model": B + name + "_panel", "y": 90}}); item(name, B + name + "_panel"); named(name, en, de, AXE)
+
 # --- Roofs -------------------------------------------------------------------------------------
 def roofs():
     def rib(c):
@@ -176,16 +196,7 @@ def others():
         if q < 6.6: return (34, 108, 150)
         return (30, 122, 98) if (x + y) % 4 else (150, 214, 178)
     cube("painted_beam", "Painted Beam", "Bemalter Balken", beam, AXE, .03)
-    paper = (246, 222, 164)
-    def lattice(light):
-        def f(x, y):
-            frame = mul(WOOD, 1.1)
-            if x in (0, 15) or y in (0, 15): return frame
-            if x % 5 == 0 or y % 5 == 0: return mul(frame, .9)
-            if (x % 5, y % 5) in ((1, 1), (4, 4), (1, 4), (4, 1)) and (x // 5 + y // 5) % 2 == 0: return mul(frame, .95)
-            return mul(paper, 1.0 - .012 * math.hypot(x - 8, y - 9)) if light else mul((168, 150, 122), .9)
-        return f
-    cube("lattice_window", "Lit Lattice Window", "Erleuchtetes Gitterfenster", lattice(True), AXE, .02); cube("dark_lattice_window", "Lattice Window", "Gitterfenster", lattice(False), AXE, .02)
+    windows()
     plaster = (236, 228, 212)
     pl = lambda x, y: mul(plaster, .97 if (x * 5 + y * 3) % 13 < 2 else 1)
     cube("white_plaster", "White Plaster", "Weißer Putz", pl, noise=.025)

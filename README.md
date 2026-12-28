@@ -33,7 +33,10 @@ All keys can be changed in the controls menu.
 - **Building blocks** in their own creative tab: curved tile roofs in five colours, pillars, brackets, lanterns, marble, furniture, sect emblems and monuments
 - **Six sects** with trials, ranks, missions, libraries, tournaments and war
 - **Ranks you can see:** tokens, capes, crowns and the shining sign of the sect
-- **Alchemy, spirit weapons, talismans, formations, merchants and auctions**
+- **Alchemy and smithing** as ways of life: games that can be easy or very hard, six ranks, orders, masterpieces and secrets to find
+- **Talismans, formations, merchants and auctions**, paid with spirit stones of four grades
+- **Go and chess** against the people of a town, other players or alone, also for stones
+- **Tombs** below the ground, with traps and the bones of cultivators who still guard them
 - **The Spirit World** behind the Sealed Gate: floating islands, four regions, and people who find you weak
 - **Your own sect:** raise a banner, take in disciples, build five halls, survive raids, invite friends
 - English and German
@@ -50,6 +53,7 @@ All keys can be changed in the controls menu.
 |---|---|
 | `python tools/gen_assets.py` | Makes all textures, texts, buildings and world files |
 | `bash tools/check.sh` | Builds, runs the tests and a scripted playthrough with screenshots |
+| `bash tools/tests.sh` | Only builds and runs the tests, in about a minute |
 | `bash tools/multi.sh` | Two real games that play together |
 | `bash tools/worlds.sh <folder> <sheet.png> "<seed>:<places>" ...` | Tours several worlds at once. `find` as the place only measures distances |
 | `python tools/sites.py <name>` | Rebuilds one village, city or sect |

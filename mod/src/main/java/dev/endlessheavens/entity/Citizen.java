@@ -56,7 +56,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 /** The people of towns and cities. They walk about, know the way, and call the guards if somebody attacks them. */
 public class Citizen extends CultivatorMob {
     public enum Kind { CITIZEN, GUARD, MONK, CHILD, LORD, FAMILY, ACTOR }
-    public static final int LOOKS = 10, LINES = 12;
+    public static final int LOOKS = 20, LINES = 12;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.INT);
 
@@ -112,8 +112,16 @@ public class Citizen extends CultivatorMob {
             case MONK -> "monk";
             case LORD -> "city_lord";
             case ACTOR -> entityData.get(PART).isEmpty() ? "citizen_0" : entityData.get(PART);
-            default -> "citizen_" + Math.floorMod(entityData.get(LOOK), LOOKS);
+            case FAMILY -> "family_" + entityData.get(PART);
+            case CHILD -> look(entityData.get(LOOK) == 0 || entityData.get(LOOK) == 3 || entityData.get(LOOK) == 5 ? entityData.get(LOOK) + 1 : entityData.get(LOOK)); // no beards
+            default -> look(entityData.get(LOOK));
         };
+    }
+
+    /** The first ten are men, the others women. */
+    private static String look(int i) {
+        i = Math.floorMod(i, LOOKS);
+        return i < 10 ? "citizen_" + i : "citizen_woman_" + (i - 10);
     }
 
     private String birth = "";
@@ -124,11 +132,16 @@ public class Citizen extends CultivatorMob {
     /** Becomes whoever raised the people with this birth. */
     public void raise(Birth b) {
         birth = b.id();
+        entityData.set(PART, familyLook());
         setRealm(Realm.byIndex(b.above ? 3 : 1));
         setKind(Kind.FAMILY);
         setCustomName(b.text(".family"));
         restrictTo(blockPosition(), 5);
     }
+
+    /** Mothers, aunts and nurses look like it. The pictures come from tools/skins.py. */
+    private String familyLook() { return WOMEN.contains(birth) ? birth + "_woman" : birth; }
+    private static final java.util.Set<String> WOMEN = java.util.Set.of("farmer", "healer", "fallen", "clan");
 
     /** Comes to the player with something to say. */
     public void play(String look, Component name, Player partner) {
@@ -319,6 +332,7 @@ public class Citizen extends CultivatorMob {
         setKind(Kind.values()[Mth.clamp(tag.getInt("Kind"), 0, Kind.values().length - 1)]);
         entityData.set(LOOK, tag.getInt("Look"));
         birth = tag.getString("Birth");
+        if (getKind() == Kind.FAMILY) entityData.set(PART, familyLook());
         if (tag.contains("Home")) restrictTo(BlockPos.of(tag.getLong("Home")), getKind() == Kind.LORD ? 4 : getKind() == Kind.FAMILY ? 5 : getKind() == Kind.GUARD ? 12 : 22);
     }
 }

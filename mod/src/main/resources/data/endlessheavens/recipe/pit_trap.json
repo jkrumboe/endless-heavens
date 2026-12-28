@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "T",
+    "C",
+    "R"
+  ],
+  "key": {
+    "T": {
+      "item": "endlessheavens:tomb_floor"
+    },
+    "C": {
+      "item": "minecraft:gravel"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:pit_trap",
+    "count": 1
+  }
+}

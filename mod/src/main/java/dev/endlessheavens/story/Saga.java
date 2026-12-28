@@ -118,7 +118,7 @@ public final class Saga {
 
     public int grudge(Power p) { return grudge[p.ordinal()]; }
     void addGrudge(Power p, int amount) { grudge[p.ordinal()] = Mth.clamp(grudge(p) + amount, -100, 100); }
-    void addRenown(int amount) { renown = Mth.clamp(renown + amount, -100, 100); }
+    public void addRenown(int amount) { renown = Mth.clamp(renown + amount, -100, 100); }
     public boolean has(String mark) { return marks.contains(mark); }
     public boolean isDone(String scene) { return marks.contains("done/" + scene); }
 

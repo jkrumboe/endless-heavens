@@ -45,7 +45,7 @@ public final class Network {
     }
 
     /** What a key press or button asks for. The server decides whether it is allowed. */
-    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL, BUY, SELL, LEAVE_SHOP, STUDY, BIRTH }
+    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL, BUY, SELL, LEAVE_SHOP, STUDY, BIRTH, CRAFT, DELIVER, BOARD }
 
     public record ActionPayload(int action, int a, int b) implements CustomPacketPayload {
         public static final Type<ActionPayload> TYPE = new Type<>(EndlessHeavens.id("action"));
@@ -129,6 +129,48 @@ public final class Network {
         public Type<StoryPayload> type() { return TYPE; }
     }
 
+    /** Server to client: the player stands at a cauldron or a forge. */
+    public record WorkshopPayload(int craft, boolean inTown) implements CustomPacketPayload {
+        public static final Type<WorkshopPayload> TYPE = new Type<>(EndlessHeavens.id("workshop"));
+        public static final StreamCodec<ByteBuf, WorkshopPayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, WorkshopPayload::craft, ByteBufCodecs.BOOL, WorkshopPayload::inTown, WorkshopPayload::new);
+
+        @Override
+        public Type<WorkshopPayload> type() { return TYPE; }
+    }
+
+    /** Server to client: a game of Go or chess, as the list of everything played so far. side: 0, 1, or -1 for those who only watch. */
+    public record BoardPayload(net.minecraft.core.BlockPos pos, int game, int side, List<Integer> moves, Component first, Component second, int stake, int result, Component note) implements CustomPacketPayload {
+        public static final Type<BoardPayload> TYPE = new Type<>(EndlessHeavens.id("board"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, BoardPayload> CODEC = StreamCodec.of((buf, b) -> {
+            buf.writeBlockPos(b.pos).writeVarInt(b.game).writeVarInt(b.side + 1);
+            buf.writeCollection(b.moves, (o, n) -> o.writeVarInt(n));
+            ComponentSerialization.STREAM_CODEC.encode(buf, b.first);
+            ComponentSerialization.STREAM_CODEC.encode(buf, b.second);
+            buf.writeVarInt(b.stake).writeVarInt(b.result + 1);
+            ComponentSerialization.STREAM_CODEC.encode(buf, b.note);
+        }, buf -> new BoardPayload(buf.readBlockPos(), buf.readVarInt(), buf.readVarInt() - 1, buf.readList(o -> o.readVarInt()), ComponentSerialization.STREAM_CODEC.decode(buf),
+                ComponentSerialization.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt() - 1, ComponentSerialization.STREAM_CODEC.decode(buf)));
+
+        @Override
+        public Type<BoardPayload> type() { return TYPE; }
+    }
+
+    /** Server to client: the work begins. */
+    public record CraftPayload(int craft, int recipe, int method, float difficulty, int secrets, long seed, List<ItemStack> goods, List<Integer> shape) implements CustomPacketPayload {
+        public static final Type<CraftPayload> TYPE = new Type<>(EndlessHeavens.id("craft"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, CraftPayload> CODEC = StreamCodec.of((buf, c) -> {
+            buf.writeVarInt(c.craft).writeVarInt(c.recipe).writeVarInt(c.method);
+            buf.writeFloat(c.difficulty);
+            buf.writeVarInt(c.secrets);
+            buf.writeLong(c.seed);
+            ItemStack.OPTIONAL_LIST_STREAM_CODEC.encode(buf, c.goods);
+            buf.writeCollection(c.shape, (b, n) -> b.writeVarInt(n));
+        }, buf -> new CraftPayload(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readFloat(), buf.readVarInt(), buf.readLong(), ItemStack.OPTIONAL_LIST_STREAM_CODEC.decode(buf), buf.readList(b -> b.readVarInt())));
+
+        @Override
+        public Type<CraftPayload> type() { return TYPE; }
+    }
+
     /** Server to client: a new character may choose where to be born. */
     public record BirthPayload() implements CustomPacketPayload {
         public static final Type<BirthPayload> TYPE = new Type<>(EndlessHeavens.id("birth"));
@@ -139,9 +181,9 @@ public final class Network {
     }
 
     /** Server to client: starts a small skill game. */
-    public record MinigamePayload(int kind, int difficulty, Component title) implements CustomPacketPayload {
+    public record MinigamePayload(int difficulty, Component title) implements CustomPacketPayload {
         public static final Type<MinigamePayload> TYPE = new Type<>(EndlessHeavens.id("minigame"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, MinigamePayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, MinigamePayload::kind,
+        public static final StreamCodec<RegistryFriendlyByteBuf, MinigamePayload> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, MinigamePayload::difficulty, ComponentSerialization.STREAM_CODEC, MinigamePayload::title, MinigamePayload::new);
 
         @Override
@@ -150,13 +192,16 @@ public final class Network {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("12");
+        var registrar = event.registrar("14");
         registrar.playToClient(StoryPayload.TYPE, StoryPayload.CODEC, (payload, context) -> EndlessHeavensClient.openStory(payload));
         registrar.playToClient(BirthPayload.TYPE, BirthPayload.CODEC, (payload, context) -> EndlessHeavensClient.openBirth());
         registrar.playToClient(ShopPayload.TYPE, ShopPayload.CODEC, (payload, context) -> EndlessHeavensClient.openShop(payload));
         registrar.playToClient(CeremonyPayload.TYPE, CeremonyPayload.CODEC, (payload, context) -> EndlessHeavensClient.ceremony(payload));
         registrar.playToClient(RealmPayload.TYPE, RealmPayload.CODEC, (payload, context) -> EndlessHeavensClient.setRealm(payload));
         registrar.playToClient(FlightPayload.TYPE, FlightPayload.CODEC, (payload, context) -> EndlessHeavensClient.setFlying(payload));
+        registrar.playToClient(BoardPayload.TYPE, BoardPayload.CODEC, (payload, context) -> EndlessHeavensClient.openBoard(payload));
+        registrar.playToClient(WorkshopPayload.TYPE, WorkshopPayload.CODEC, (payload, context) -> EndlessHeavensClient.openWorkshop(payload));
+        registrar.playToClient(CraftPayload.TYPE, CraftPayload.CODEC, (payload, context) -> EndlessHeavensClient.openCraft(payload));
         registrar.playToClient(MinigamePayload.TYPE, MinigamePayload.CODEC, (payload, context) -> EndlessHeavensClient.openMinigame(payload));
         registrar.playToClient(DialoguePayload.TYPE, DialoguePayload.CODEC, (payload, context) -> EndlessHeavensClient.openDialogue(payload));
         registrar.playToClient(SyncPayload.TYPE, SyncPayload.CODEC, (payload, context) -> {
@@ -181,7 +226,10 @@ public final class Network {
             }
             case SOUL -> Soul.toggle(player);
             case FLY -> Flight.toggle(player);
-            case MINIGAME -> Minigame.finish(player, a);
+            case MINIGAME -> Minigame.finish(player, a, b);
+            case CRAFT -> dev.endlessheavens.craft.Workshop.make(player, a, b);
+            case BOARD -> dev.endlessheavens.board.BoardEntity.act(player, a);
+            case DELIVER -> dev.endlessheavens.craft.Workshop.deliver(player, a);
             case BUY -> Shop.buy(player, a, b);
             case SELL -> Shop.sell(player, a, b);
             case LEAVE_SHOP -> Shop.leave(player, a == 1);

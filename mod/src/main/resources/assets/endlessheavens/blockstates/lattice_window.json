@@ -1,7 +1,14 @@
 {
   "variants": {
-    "": {
+    "axis=y": {
       "model": "endlessheavens:block/lattice_window"
+    },
+    "axis=x": {
+      "model": "endlessheavens:block/lattice_window_panel"
+    },
+    "axis=z": {
+      "model": "endlessheavens:block/lattice_window_panel",
+      "y": 90
     }
   }
 }

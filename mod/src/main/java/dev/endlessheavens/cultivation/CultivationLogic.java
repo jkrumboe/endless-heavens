@@ -189,6 +189,7 @@ public final class CultivationLogic {
         seat.setYRot(player.getYRot());
         player.serverLevel().addFreshEntity(seat);
         player.startRiding(seat, true);
+        dev.endlessheavens.craft.Workshop.meditated(player);
     }
 
     // --- Training the three pillars ---
@@ -415,7 +416,7 @@ public final class CultivationLogic {
     /** Five beats of the heart decide what the core becomes. Someone who does not take part gets a flawed one. */
     private static void formCore(ServerPlayer player, Cultivation c) {
         c.core = Quality.FLAWED;
-        Minigame.start(player, Minigame.Kind.TIMING, 2, Component.translatable("screen.endlessheavens.form_core"), (p, score) -> {
+        Minigame.start(player, 2, Component.translatable("screen.endlessheavens.form_core"), (p, score) -> {
             Quality quality = Quality.of(score);
             get(p).core = quality == null ? Quality.FLAWED : quality;
             applyBonuses(p);

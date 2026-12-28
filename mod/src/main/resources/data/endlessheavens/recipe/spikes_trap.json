@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "T",
+    "C",
+    "R"
+  ],
+  "key": {
+    "T": {
+      "item": "endlessheavens:tomb_floor"
+    },
+    "C": {
+      "item": "minecraft:pointed_dripstone"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:spikes_trap",
+    "count": 1
+  }
+}

@@ -81,6 +81,16 @@ public class EndlessHeavens {
                     .sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8)
                     .build("rogue_cultivator"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.endlessheavens.entity.BoneCultivator>> BONE_CULTIVATOR =
+            ENTITIES.register("bone_cultivator", () -> EntityType.Builder.of(dev.endlessheavens.entity.BoneCultivator::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8).build("bone_cultivator"));
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.endlessheavens.entity.RiverBoat>> SAMPAN = boat("sampan", 1.7F), DRAGON_BOAT = boat("dragon_boat", 1.6F);
+
+    private static DeferredHolder<EntityType<?>, EntityType<dev.endlessheavens.entity.RiverBoat>> boat(String name, float width) {
+        return ENTITIES.register(name, () -> EntityType.Builder.<dev.endlessheavens.entity.RiverBoat>of(dev.endlessheavens.entity.RiverBoat::new, MobCategory.MISC)
+                .sized(width, 0.6F).eyeHeight(0.6F).clientTrackingRange(10).build(name));
+    }
+
     private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
     private static final DeferredRegister<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<?>> PLACEMENTS = DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, MODID);
@@ -155,6 +165,7 @@ public class EndlessHeavens {
 
     private static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(ROGUE_CULTIVATOR.get(), RogueCultivator.createAttributes().build());
+        event.put(BONE_CULTIVATOR.get(), dev.endlessheavens.entity.BoneCultivator.createAttributes().build());
         event.put(GATE_GUARDIAN.get(), GateGuardian.createAttributes().build());
         event.put(PLAYER_DOUBLE.get(), CultivatorMob.createAttributes().build());
         event.put(SKY_DRAGON.get(), SkyDragon.createAttributes().build());

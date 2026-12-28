@@ -104,6 +104,12 @@ public class EndlessHeavensClient {
         event.registerEntityRenderer(EndlessHeavens.CHAIR_SEAT.get(), NoopRenderer::new);
         event.registerBlockEntityRenderer(FurnitureBlocks.MONUMENT_ENTITY.get(), TreasureRenderers.Monument::new);
         event.registerBlockEntityRenderer(FurnitureBlocks.PEDESTAL_ENTITY.get(), TreasureRenderers.Pedestal::new);
+        event.registerBlockEntityRenderer(FurnitureBlocks.CHEST_ENTITY.get(), Shapes.Chest::new);
+        event.registerBlockEntityRenderer(FurnitureBlocks.CHIME_ENTITY.get(), Shapes.Chime::new);
+        event.registerBlockEntityRenderer(FurnitureBlocks.BOARD_ENTITY.get(), BoardRenderer::new);
+        event.registerEntityRenderer(EndlessHeavens.SAMPAN.get(), Shapes.Boats::new);
+        event.registerEntityRenderer(EndlessHeavens.DRAGON_BOAT.get(), Shapes.Boats::new);
+        event.registerEntityRenderer(EndlessHeavens.BONE_CULTIVATOR.get(), BonesRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.QI_PROJECTILE.get(), QiProjectileRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.ROGUE_CULTIVATOR.get(), c -> new CultivatorRenderer<>(c, dev.endlessheavens.entity.RogueCultivator::skin));
         event.registerEntityRenderer(EndlessHeavens.GATE_GUARDIAN.get(), c -> new CultivatorRenderer<>(c, e -> "gate_guardian"));
@@ -111,7 +117,7 @@ public class EndlessHeavensClient {
         event.registerEntityRenderer(EndlessHeavens.SKY_DRAGON.get(), DragonRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.MERCHANT.get(), c -> new CultivatorRenderer<>(c, e -> "merchant"));
         event.registerEntityRenderer(EndlessHeavens.CITIZEN.get(), c -> new CultivatorRenderer<>(c, dev.endlessheavens.entity.Citizen::skin));
-        event.registerEntityRenderer(EndlessHeavens.DISCIPLE.get(), c -> new CultivatorRenderer<>(c, e -> "disciple_" + e.color()));
+        event.registerEntityRenderer(EndlessHeavens.DISCIPLE.get(), c -> new CultivatorRenderer<>(c, e -> "disciple_" + (isWoman(e) ? "woman_" : "") + e.color()));
         event.registerEntityRenderer(EndlessHeavens.SECT_MEMBER.get(), c -> new CultivatorRenderer<>(c, EndlessHeavensClient::skin));
         EndlessHeavens.BEASTS.forEach((kind, type) -> event.registerEntityRenderer(type.get(), c -> new BeastRenderer(c, kind)));
     }
@@ -126,7 +132,10 @@ public class EndlessHeavensClient {
         };
     }
 
-    private static String skin(SectMember m) { return m.getSect().getSerializedName() + switch (m.getRole()) { case DISCIPLE -> ""; case ELDER -> "_elder"; case MASTER -> "_master"; }; }
+    private static String skin(SectMember m) { return m.getSect().getSerializedName() + switch (m.getRole()) { case DISCIPLE -> isWoman(m) ? "_woman" : ""; case ELDER -> "_elder"; case MASTER -> "_master"; }; }
+
+    /** Half of all disciples. It never changes for the same person. */
+    private static boolean isWoman(CultivatorMob m) { return (m.getUUID().getLeastSignificantBits() & 1) == 0; }
 
     public static void setFlying(Network.FlightPayload payload) {
         if (payload.flying()) FLYING.add(payload.player());
@@ -179,6 +188,16 @@ public class EndlessHeavensClient {
 
     public static void openMinigame(Network.MinigamePayload game) { Minecraft.getInstance().setScreen(new MinigameScreen(game)); }
 
+    public static void openWorkshop(Network.WorkshopPayload payload) { Minecraft.getInstance().setScreen(new dev.endlessheavens.client.screen.WorkshopScreen(payload)); }
+    public static void openCraft(Network.CraftPayload payload) {
+        Minecraft.getInstance().setScreen(payload.craft() == 0 ? new dev.endlessheavens.client.screen.BrewScreen(payload) : new dev.endlessheavens.client.screen.ForgeScreen(payload));
+    }
+
+    public static void openBoard(Network.BoardPayload board) {
+        if (Minecraft.getInstance().screen instanceof dev.endlessheavens.client.screen.BoardScreen s) s.update(board);
+        else if (!dev.endlessheavens.client.screen.BoardScreen.isDismissed(board)) Minecraft.getInstance().setScreen(new dev.endlessheavens.client.screen.BoardScreen(board));
+    }
+
     public static void openShop(Network.ShopPayload shop) {
         if (Minecraft.getInstance().screen instanceof ShopScreen s) s.update(shop);
         else Minecraft.getInstance().setScreen(new ShopScreen(shop));
@@ -201,9 +220,14 @@ public class EndlessHeavensClient {
     @SubscribeEvent
     static void registerModels(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(RankLayer.LAYER, RankLayer::create);
+        event.registerLayerDefinition(WomanLayer.LAYER, WomanLayer::create);
+        event.registerLayerDefinition(BonesRenderer.LAYER, BonesRenderer::create);
         event.registerLayerDefinition(DragonRenderer.LAYER, DragonRenderer::create);
         for (SpiritBeast.Kind kind : SpiritBeast.Kind.values()) event.registerLayerDefinition(BeastModel.layer(kind), () -> BeastModel.create(kind));
     }
+
+    @SubscribeEvent
+    static void registerShapes(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) { Shapes.register(event); }
 
     /** New worlds start on the Jianghu world type. It can still be changed on the World tab. */
     @SubscribeEvent

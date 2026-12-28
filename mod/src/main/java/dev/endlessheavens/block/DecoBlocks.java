@@ -49,8 +49,8 @@ public final class DecoBlocks {
         add("gilded_pillar", () -> new RotatedPillarBlock(wood.apply(MapColor.GOLD)));
         add("painted_beam", () -> new Block(wood.apply(MapColor.COLOR_CYAN)));
         add("bracket_set", () -> new OrnamentBlock(wood.apply(MapColor.COLOR_RED).noOcclusion(), false, 2, 0, 0, 14, 16, 16));
-        add("lattice_window", () -> new Block(wood.apply(MapColor.SAND).lightLevel(s -> 9)));
-        add("dark_lattice_window", () -> new Block(wood.apply(MapColor.COLOR_BROWN)));
+        add("lattice_window", () -> new WindowBlock(wood.apply(MapColor.SAND).noOcclusion().lightLevel(s -> 6)));
+        add("dark_lattice_window", () -> new WindowBlock(wood.apply(MapColor.COLOR_BROWN).noOcclusion()));
         add("vermilion_railing", () -> new FenceBlock(wood.apply(MapColor.COLOR_RED)));
         add("palace_door", () -> new DoorBlock(BlockSetType.OAK, wood.apply(MapColor.COLOR_RED).noOcclusion()));
         Function<MapColor, Properties> stone = c -> Properties.of().mapColor(c).requiresCorrectToolForDrops().strength(1.8F, 6F);

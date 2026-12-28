@@ -49,8 +49,8 @@ final class Act {
     void earn(int stones) { stones(Math.round(stones * (1 + 0.5F * realm()))); }
     /** Exactly this many. A negative number pays. */
     void stones(int count) {
-        if (count < 0) take(ModItems.SPIRIT_STONE.get(), -count);
-        for (int left = count; left > 0; left -= 64) give(new ItemStack(ModItems.SPIRIT_STONE.get(), Math.min(64, left)));
+        if (count < 0 && !p.isCreative()) dev.endlessheavens.item.Purse.take(p, Math.min(-count, dev.endlessheavens.item.Purse.count(p)));
+        if (count > 0) dev.endlessheavens.item.Purse.give(p, count);
     }
     void give(ItemStack stack) { SectLogic.give(p, stack); }
     void take(Item item, int count) { if (!p.isCreative()) Cost.take(p, item, count); }

@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/bronze_gong_hanging.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/bell_bronze",
+    "b": "endlessheavens:block/bell_bronze",
+    "k": "endlessheavens:block/brass",
+    "o": "endlessheavens:block/gong_bronze"
+  }
+}

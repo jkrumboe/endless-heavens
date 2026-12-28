@@ -15,6 +15,7 @@ def empty(h, x, y, z): return name(h, x, y, z) == "air" and (x, z) not in getatt
 def put(h, x, y, z, what, facing="south", **props):
     """Sets something if the place is free."""
     if not empty(h, x, y, z): return False
+    if what.endswith("_rug") and any(name(h, x + dx, y, z + dz).endswith("_rug") for dx in range(-2, 3) for dz in range(-2, 3)): return False   # they are three wide
     h.set(x, y, z, what if ":" in what or props.pop("plain", False) else M + what, facing=facing, **props); return True
 def solid(n): return n != "air" and not any(k in n for k in ("window", "lattice", "lantern", "bracket", "ladder"))
 def hang(h, x, y, z, what, facing="south"):
@@ -52,6 +53,7 @@ def great_bed(h, x, y, z, color="red"):
     if bed(h, x, y, z + 1, color) and bed(h, x - 1, y, z + 1, color): h.set(x, y + 1, z, M + "bed_canopy", facing="south")
 def tea(h, x, y, z, color="red", sides="we", what="tea_table"):
     """A low table with cushions around it."""
+    if what == "go_table" and h.rng.random() < .5: what = "chess_table"
     if not put(h, x, y, z, what): return
     for s, dx, dz, f in (("w", -1, 0, "east"), ("e", 1, 0, "west"), ("n", 0, -1, "south"), ("s", 0, 1, "north")):
         if s in sides: put(h, x + dx, y, z + dz, color + "_cushion", f)
@@ -266,7 +268,7 @@ def tower(color="red", sign=None, master=False, loot="town"):
         elif kind == "books": [put(h, x, y + k, z, "scroll_shelf", f_) for x, f_ in q for z in (c - 1, c, c + 1) for k in (0, 1)]; tea(h, m, y, c, color, "ns"); put(h, x1, y, z2, "vase_stand"); candle(h, x2, y, z2)
         elif kind == "tea": tea(h, m, y, c, color, "wens", "go_table"); put(h, x1, y, z2, "bonsai"); put(h, x2, y, z2, "blossom_vase"); [scroll(h, x, y, c, f_) for x, f_ in q]
         elif kind == "quiet": put(h, m, y, c, color + "_rug"); put(h, m, y, z2, "altar_table", "north"); [put(h, m + a, y, c, color + "_cushion", "south") for a in (-1, 1)]; candle(h, x1, y, z2); candle(h, x2, y, z2)
-        else: [put(h, x, y, z, "curio_shelf", f_) for x, f_ in q for z in (c, c + 1)]; put(h, m, y, c, "vase_stand"); barrel(h, x1, y, z2, loot); put(h, x2, y, z2, "bronze_bell") if w >= 7 else None
+        else: [put(h, x, y, z, "curio_shelf", f_) for x, f_ in q for z in (c, c + 1)]; put(h, m, y, c, "vase_stand"); barrel(h, x1, y, z2, loot); put(h, x2, y, z2, "bronze_gong") if w >= 7 else None
     return f
 
 def canopy(h, x1, y, z1, x2, z2, color):

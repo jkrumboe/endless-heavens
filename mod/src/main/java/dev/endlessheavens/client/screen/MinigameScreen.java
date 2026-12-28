@@ -1,6 +1,5 @@
 package dev.endlessheavens.client.screen;
 
-import dev.endlessheavens.craft.Minigame;
 import dev.endlessheavens.network.Network;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,24 +10,18 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
-/** Controlled with the space bar or the left mouse button. */
+/** The beats of the heart while a golden core forms. Controlled with the space bar or the left mouse button. */
 public class MinigameScreen extends Screen implements Ui.Framed {
-    private static final int W = 230, H = 150, WARMUP = 30, FLAME_TICKS = 220, STRIKES = 5;
-    private final Minigame.Kind kind;
+    private static final int W = 230, H = 150, WARMUP = 30, STRIKES = 5;
     private final int difficulty;
     private int time, left, top;
     private boolean pressed, sent;
 
-    // Flame: everything from 0 to 1
-    private float heat = 0.3F, lastHeat = 0.3F, speed, zone = 0.4F, lastZone = 0.4F, zoneGoal = 0.5F;
-    private int inside, counted;
-    // Timing
     private int strikes, lastPoints = -1, flash;
     private float points;
 
     public MinigameScreen(Network.MinigamePayload payload) {
         super(payload.title());
-        kind = Minigame.Kind.values()[payload.kind()];
         difficulty = payload.difficulty();
     }
 
@@ -38,27 +31,10 @@ public class MinigameScreen extends Screen implements Ui.Framed {
         top = (height - H) / 2;
     }
 
-    private float zoneSize() { return 0.36F - 0.03F * difficulty; }
-
     @Override
     public void tick() {
         time++;
         if (flash > 0) flash--;
-        if (time < WARMUP || kind == Minigame.Kind.TIMING) return;
-        lastHeat = heat;
-        lastZone = zone;
-        speed = Mth.clamp(speed + (pressed ? 0.004F : -0.004F), -0.035F, 0.035F);
-        heat += speed;
-        if (heat <= 0 || heat >= 1) {
-            heat = Mth.clamp(heat, 0, 1);
-            speed = 0;
-        }
-        if (Math.abs(zone - zoneGoal) < 0.02F) zoneGoal = 0.15F + minecraft.level.random.nextFloat() * 0.7F;
-        zone += Mth.clamp(zoneGoal - zone, -0.005F - 0.0012F * difficulty, 0.005F + 0.0012F * difficulty);
-        counted++;
-        if (Math.abs(heat - zone) <= zoneSize() / 2) inside++;
-        if (counted % 12 == 0) sound(SoundEvents.FIRE_AMBIENT, 0.8F + heat);
-        if (counted >= FLAME_TICKS) finish();
     }
 
     private void sound(net.minecraft.sounds.SoundEvent s, float pitch) { minecraft.getSoundManager().play(SimpleSoundInstance.forUI(s, pitch)); }
@@ -69,7 +45,7 @@ public class MinigameScreen extends Screen implements Ui.Framed {
     private void press() {
         if (pressed) return;
         pressed = true;
-        if (kind != Minigame.Kind.TIMING || time < WARMUP || flash > 4) return;
+        if (time < WARMUP || flash > 4) return;
         float miss = Math.abs(marker(minecraft.getTimer().getGameTimeDeltaPartialTick(false)));
         lastPoints = Math.round(100 * Mth.clamp(1.12F - miss * 1.6F, 0, 1));
         points += lastPoints;
@@ -79,7 +55,7 @@ public class MinigameScreen extends Screen implements Ui.Framed {
         if (strikes == STRIKES) finish();
     }
 
-    private int score() { return kind == Minigame.Kind.TIMING ? Math.round(points / STRIKES) : Math.round(100F * inside / FLAME_TICKS * 1.05F); }
+    private int score() { return Math.round(points / STRIKES); }
 
     private void finish() {
         if (sent) return;
@@ -124,26 +100,9 @@ public class MinigameScreen extends Screen implements Ui.Framed {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
         Ui.plate(g, title, left + W / 2, top - 8);
-        if (kind == Minigame.Kind.FLAME) flame(g, partial);
-        else timing(g, partial);
-        Component help = Component.translatable("screen.endlessheavens.minigame." + kind.name().toLowerCase(java.util.Locale.ROOT));
-        Ui.paragraph(g, help, left + (kind == Minigame.Kind.FLAME ? 74 : 14), top + (kind == Minigame.Kind.FLAME ? 32 : 104), kind == Minigame.Kind.FLAME ? W - 88 : W - 28, Ui.MUTED);
-    }
-
-    private void flame(GuiGraphics g, float partial) {
-        int x = left + 24, y = top + 28, h = 106;
-        Ui.inset(g, x, y, 34, h);
-        float z = Mth.lerp(partial, lastZone, zone), v = Mth.lerp(partial, lastHeat, heat);
-        int from = y + h - Math.round(h * Math.min(1, z + zoneSize() / 2)), to = y + h - Math.round(h * Math.max(0, z - zoneSize() / 2));
-        boolean good = Math.abs(heat - zone) <= zoneSize() / 2;
-        g.fill(x + 1, from, x + 33, to, good ? 0xB05FB760 : 0x805FB760);
-        int level = y + h - Math.round(h * v);
-        g.fillGradient(x + 11, level, x + 23, y + h - 1, 0xFFFFC04A, 0xFFB03A1E);
-        g.fill(x + 6, level - 1, x + 28, level + 1, 0xFFFFF0C0);
-        int tx = left + 74;
-        Ui.bar(g, tx, top + 92, W - 88, 7, (float) counted / FLAME_TICKS, 0xFF6E5A2E, null);
-        g.drawString(font, Component.translatable("screen.endlessheavens.time"), tx, top + 81, Ui.MUTED);
-        g.drawString(font, Component.translatable("screen.endlessheavens.purity", counted == 0 ? 0 : Math.min(100, 100 * inside / counted)), tx, top + 110, good ? 0xFF9FD87F : Ui.TEXT);
+        timing(g, partial);
+        Component help = Component.translatable("screen.endlessheavens.minigame.timing");
+        Ui.paragraph(g, help, left + 14, top + 104, W - 28, Ui.MUTED);
     }
 
     private void timing(GuiGraphics g, float partial) {

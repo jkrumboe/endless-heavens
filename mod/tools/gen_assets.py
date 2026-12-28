@@ -2,7 +2,7 @@
 import math, json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import beasts, crafts, deco, gui, lang, own, particles, regalia, saga, sigils, sites, skins, spirit, stories, structures, worldgen
+import artisan, beasts, crafts, deco, games, gui, lang, own, particles, pastimes, regalia, saga, sigils, sites, skins, spirit, stories, structures, worldgen
 from common import A, D, MC, write_json
 
 def shade(c, f):
@@ -70,34 +70,17 @@ def herbs():
     write_json(D + "tags/item/herbs.json", {"values": names})
 
 def ores():
-    rng = random.Random(5)
-    for name, base, dark in (("spirit_stone_ore", (126, 126, 126), (104, 104, 104)), ("deepslate_spirit_stone_ore", (80, 80, 86), (60, 60, 66))):
-        img, d = canvas()
-        for x in range(16):
-            for y in range(16): d.point((x, y), fill=shade(base if rng.random() < .65 else dark, rng.uniform(.93, 1.07)))
-        for x, y in ((3, 3), (10, 2), (6, 8), (12, 9), (3, 12), (9, 13)):
-            d.polygon(((x, y - 2), (x + 2, y), (x, y + 2), (x - 2, y)), fill=(38, 150, 170, 255)); d.line((x, y - 1, x + 1, y), fill=(190, 255, 250, 255)); d.point((x - 1, y), fill=(98, 224, 230, 255)); d.point((x, y), fill=(98, 224, 230, 255))
-        block_texture(name, img)
-        write_json(A + f"models/block/{name}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": "endlessheavens:block/" + name}})
-        write_json(A + f"blockstates/{name}.json", {"variants": {"": {"model": "endlessheavens:block/" + name}}})
-        write_json(A + f"models/item/{name}.json", {"parent": "endlessheavens:block/" + name})
+    for name, common, rare in (("spirit_stone_ore", "spirit_stone", None), ("deepslate_spirit_stone_ore", "spirit_stone", None), ("radiant_spirit_stone_ore", "middle_spirit_stone", "high_spirit_stone")):   # the pictures come from wonders.py
         silk = {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}
         write_json(D + f"loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:alternatives", "children": [
             {"type": "minecraft:item", "name": "endlessheavens:" + name, "conditions": [silk]},
-            {"type": "minecraft:item", "name": "endlessheavens:spirit_stone", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}},
-                {"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"}, {"function": "minecraft:explosion_decay"}]}]}]}]})
-    both = ["endlessheavens:spirit_stone_ore", "endlessheavens:deepslate_spirit_stone_ore"]
+            {"type": "minecraft:item", "name": "endlessheavens:" + common, "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}},
+                {"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"}, {"function": "minecraft:explosion_decay"}]}]}]}] + ([{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "endlessheavens:" + rare}], "conditions": [{"condition": "minecraft:random_chance", "chance": 0.16}, {"condition": "minecraft:inverted", "term": silk}]}] if rare else [])})
+    both = ["endlessheavens:spirit_stone_ore", "endlessheavens:deepslate_spirit_stone_ore", "endlessheavens:radiant_spirit_stone_ore"]
     write_json(MC + "tags/block/mineable/pickaxe.json", {"values": both + ["endlessheavens:" + n for n in ("alchemy_cauldron", "spirit_forge", "formation_core", "testing_stone", "chronicle_stele")] + DECO})
     write_json(MC + "tags/block/needs_iron_tool.json", {"values": both})
 
 def egg(name): write_json(A + f"models/item/{name}_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
-
-def spirit_stone():
-    img, d = canvas()
-    d.polygon(((7, 1), (12, 5), (11, 12), (7, 15), (3, 11), (3, 5)), fill=(44, 160, 180, 255))
-    d.polygon(((7, 1), (12, 5), (8, 7)), fill=(150, 244, 246, 255)); d.polygon(((7, 1), (3, 5), (8, 7)), fill=(210, 255, 252, 255)); d.polygon(((8, 7), (12, 5), (11, 12), (7, 15)), fill=(74, 204, 214, 255))
-    d.line((8, 7, 7, 14), fill=(30, 120, 146, 255))
-    return img
 
 def beast_core():
     img, d = canvas()
@@ -113,7 +96,6 @@ def letter():
 
 def items():
     item("sect_letter", letter())
-    item("spirit_stone", spirit_stone())
     item("beast_core", beast_core())
     for n in ("rogue_cultivator", "spirit_fox", "mist_tiger", "ironback_boar", "qilin"): egg(n)
 
@@ -155,7 +137,7 @@ def logo():
 
 if __name__ == "__main__":
     logo()
-    own.milestones(lang.add); stories.run(lang.add); saga.run(lang.add)
+    own.milestones(lang.add); stories.run(lang.add); saga.run(lang.add); artisan.run(lang.add); pastimes.run(lang.add); games.run(); egg("bone_cultivator")
     DECO = deco.run(lang.add)
     texts = lang.finish()
     for i, code in enumerate(("en_us", "de_de")):

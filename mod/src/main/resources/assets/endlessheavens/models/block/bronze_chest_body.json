@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/bronze_chest_body.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/chest_bronze_side",
+    "s": "endlessheavens:block/chest_bronze_side",
+    "f": "endlessheavens:block/chest_bronze_front",
+    "g": "endlessheavens:block/tomb_stone",
+    "i": "endlessheavens:block/chest_inside"
+  }
+}

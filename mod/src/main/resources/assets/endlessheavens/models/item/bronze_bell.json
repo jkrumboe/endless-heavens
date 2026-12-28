@@ -1,5 +1,5 @@
 {
-  "parent": "endlessheavens:block/bronze_bell",
+  "parent": "endlessheavens:block/bronze_bell_whole",
   "display": {
     "gui": {
       "rotation": [
@@ -9,13 +9,13 @@
       ],
       "translation": [
         0,
-        -2.78,
+        -2.6,
         0
       ],
       "scale": [
-        0.278,
-        0.278,
-        0.278
+        0.38,
+        0.38,
+        0.38
       ]
     }
   }

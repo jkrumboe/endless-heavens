@@ -23,6 +23,9 @@ public final class FurnitureBlocks {
     public static final String[] THRONES = {"dragon", "cloud", "shadow", "moon", "mountain", "lotus", "sun"};
     public static final Map<String, DeferredBlock<MonumentBlock>> MONUMENTS = new LinkedHashMap<>();
     public static final DeferredBlock<PedestalBlock> PEDESTAL;
+    public static final List<DeferredBlock<TreasureChestBlock>> CHESTS = new ArrayList<>();
+    public static final List<DeferredBlock<ChimeBlock>> CHIMES = new ArrayList<>();
+    public static final List<DeferredBlock<dev.endlessheavens.board.BoardBlock>> BOARDS = new ArrayList<>();
     /** Cannot be seen: gives giant blades something solid. */
     public static final DeferredBlock<Block> CORE = ModBlocks.BLOCKS.register("monument_core", () -> new CoreBlock(Properties.of().noOcclusion().strength(1F).noLootTable()
             .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false).pushReaction(PushReaction.BLOCK)));
@@ -43,14 +46,16 @@ public final class FurnitureBlocks {
 
         ornament("low_table", wood, 0, 0, 0, 16, 8, 16);
         ornament("tea_table", wood, 0, 0, 0, 16, 8, 16);
-        ornament("go_table", wood, 0, 0, 0, 16, 9, 16);
+        for (var game : dev.endlessheavens.board.BoardBlock.Game.values()) BOARDS.add(DecoBlocks.add(game.id() + "_table", () -> new dev.endlessheavens.board.BoardBlock(wood.get(), game)));
         for (String t : new String[] {"square_table", "feast_table", "writing_desk"}) ornament(t, wood, 0, 0, 0, 16, 16, 16);
         DecoBlocks.add("altar_table", () -> new OrnamentBlock(wood.get().lightLevel(s -> 9), true, 0, 0, 2, 16, 16, 14));
         ornament("shop_counter", wood, 0, 0, 0, 16, 16, 16);
         for (String s : new String[] {"scroll_shelf", "curio_shelf", "herb_cabinet"}) DecoBlocks.add(s, () -> new OrnamentBlock(Properties.of().mapColor(MapColor.COLOR_BROWN).strength(1.5F, 3F).sound(SoundType.CHISELED_BOOKSHELF).ignitedByLava(), false, 0, 0, 0, 16, 16, 16));
         ornament("weapon_rack", wood, 0, 0, 4, 16, 16, 13);
-        ornament("treasure_heap", metal, 0, 0, 1, 16, 8, 15);
-        DecoBlocks.add("spirit_stone_heap", () -> new OrnamentBlock(metal.get().sound(SoundType.AMETHYST_CLUSTER).lightLevel(s -> 9), false, 1, 0, 2, 15, 8, 14));
+        ornament("treasure_heap", metal, 0, 0, 1, 16, 6, 15);
+        for (TreasureChestBlock.Kind k : TreasureChestBlock.Kind.values()) CHESTS.add(DecoBlocks.add(k.id() + "_chest", () -> new TreasureChestBlock((k.ordinal() < 2 ? wood : stone).get().strength(2.5F, k == TreasureChestBlock.Kind.LACQUER ? 3 : 8), k)));
+        DecoBlocks.add("spirit_stone_heap", () -> new OrnamentBlock(metal.get().sound(SoundType.AMETHYST_CLUSTER).lightLevel(s -> 9), false, 1, 0, 1, 15, 14, 15));
+        DecoBlocks.add("radiant_spirit_stone_heap", () -> new OrnamentBlock(metal.get().sound(SoundType.AMETHYST_CLUSTER).lightLevel(s -> 13), false, 1, 0, 1, 15, 14, 15));
 
         ornament("porcelain_vase", pot, 3, 0, 3, 13, 13, 13);
         ornament("blossom_vase", pot, 3, 0, 3, 13, 14, 13);
@@ -64,8 +69,15 @@ public final class FurnitureBlocks {
         for (String c : COLORS) DecoBlocks.add(c + "_rug", () -> new OrnamentBlock(cloth.get(), false, 0, 0, 0, 16, 0.6, 16));
         DecoBlocks.add("bed_canopy", () -> new OrnamentBlock(cloth.get().noCollission(), false, 0, 8, 0, 16, 16, 16));
         DecoBlocks.add("stone_lantern", () -> new OrnamentBlock(stone.get().lightLevel(s -> 13), false, 2, 0, 2, 14, 16, 14));
-        ornament("war_drum", wood, 0, 0, 1, 16, 16, 15);
-        ornament("bronze_bell", metal, 1, 5, 1, 15, 16, 15);
+        CHIMES.add(DecoBlocks.add("war_drum", () -> new ChimeBlock(wood.get(), ChimeBlock.Kind.DRUM, 0, 0, 1, 16, 23, 15)));
+        CHIMES.add(DecoBlocks.add("bronze_bell", () -> new ChimeBlock(metal.get(), ChimeBlock.Kind.BELL, 0, 0, 3, 16, 28, 13)));
+        CHIMES.add(DecoBlocks.add("bronze_gong", () -> new ChimeBlock(metal.get(), ChimeBlock.Kind.GONG, 0, 0, 5, 16, 23, 11)));
+        ornament("skeleton_remains", stone, 2, 0, 0, 14, 4, 16);
+        ornament("sitting_skeleton", stone, 3, 0, 4, 13, 14, 15);
+        ornament("bone_pile", stone, 1, 0, 1, 15, 6, 15);
+        ornament("stone_coffin", stone, 0, 0, 0, 16, 14, 16);
+        DecoBlocks.add("tomb_floor", () -> new Block(stone.get()));
+        for (TrapBlock.Kind k : TrapBlock.Kind.values()) DecoBlocks.add(k.name().toLowerCase(java.util.Locale.ROOT) + "_trap", () -> new TrapBlock(stone.get().noLootTable(), k));
         PEDESTAL = DecoBlocks.add("treasure_pedestal", () -> new PedestalBlock(metal.get().strength(3F, 1200F).lightLevel(s -> 8)));
 
         for (String s : new String[] {"azure_cloud", "thousand_shadows", "crimson_moon", "iron_mountain", "hundred_herbs", "nine_heavens", "city", "treasure"})
@@ -79,6 +91,13 @@ public final class FurnitureBlocks {
             () -> BlockEntityType.Builder.of(MonumentEntity::new, MONUMENTS.values().stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PedestalEntity>> PEDESTAL_ENTITY = EndlessHeavens.BLOCK_ENTITIES.register("pedestal",
             () -> BlockEntityType.Builder.of(PedestalEntity::new, PEDESTAL.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TreasureChestBlock.Entity>> CHEST_ENTITY = EndlessHeavens.BLOCK_ENTITIES.register("treasure_chest",
+            () -> BlockEntityType.Builder.of(TreasureChestBlock.Entity::new, CHESTS.stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChimeBlock.Entity>> CHIME_ENTITY = EndlessHeavens.BLOCK_ENTITIES.register("chime",
+            () -> BlockEntityType.Builder.of(ChimeBlock.Entity::new, CHIMES.stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.endlessheavens.board.BoardEntity>> BOARD_ENTITY = EndlessHeavens.BLOCK_ENTITIES.register("board",
+            () -> BlockEntityType.Builder.of(dev.endlessheavens.board.BoardEntity::new, BOARDS.stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
 
     private FurnitureBlocks() {}
 

@@ -519,7 +519,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
 
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 28;
+    private static final int GUIDE_PAGES = 32;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);

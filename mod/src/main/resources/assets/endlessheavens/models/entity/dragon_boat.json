@@ -1,0 +1,19 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/entity/dragon_boat.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/boat_planks",
+    "h": "endlessheavens:block/boat_planks",
+    "g": "endlessheavens:block/wood_dark",
+    "p": "endlessheavens:block/boat_deck",
+    "m": "endlessheavens:block/reed_mat",
+    "w": "endlessheavens:block/wood_red",
+    "k": "endlessheavens:block/brass",
+    "l": "endlessheavens:block/flame",
+    "s": "endlessheavens:block/dragon_scales"
+  }
+}

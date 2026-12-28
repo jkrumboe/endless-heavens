@@ -36,7 +36,7 @@ public final class Trading {
     public record Offer(ItemStack item, int price) {}
 
     private static Component text(String key, Object... args) { return Component.translatable("dialogue.endlessheavens." + key, args); }
-    private static int stones(ServerPlayer p) { return p.getInventory().countItem(ModItems.SPIRIT_STONE.get()); }
+    private static int stones(ServerPlayer p) { return dev.endlessheavens.item.Purse.count(p); }
     private static Component count(ItemStack stack) { return Component.empty().append(stack.getCount() > 1 ? stack.getCount() + " \u00d7 " : "").append(stack.getHoverName()); }
 
     public static void talk(ServerPlayer p, Merchant m) {
@@ -62,7 +62,7 @@ public final class Trading {
         all.add(new Offer(new ItemStack(ModBlocks.ALCHEMY_CAULDRON.get()), 10));
         if (SpiritWorld.is(p.level())) { // better goods, and nobody sells the simple ones
             all.clear();
-            for (Pill pill : Pill.values()) all.add(new Offer(pill.stack(Quality.FINE, 2), 14));
+            for (Pill pill : Pill.values()) if (pill != Pill.NINE_TURNS) all.add(new Offer(pill.stack(Quality.FINE, 2), 14));
             all.add(new Offer(Pill.SPIRIT_ASCENT.stack(Quality.HEAVENLY, 1), 30));
             for (Technique t : new Technique[] {Technique.STAR_FALL, Technique.SWORD_ARRAY, Technique.SWORD_RAIN}) all.add(new Offer(ModItems.scroll(t), 60));
             for (Manual x : new Manual[] {Manual.NINE_PHOENIX, Manual.HEAVEN_SWALLOWING}) all.add(new Offer(ModItems.manual(x), 90));
@@ -196,7 +196,7 @@ public final class Trading {
                 boolean scared = q.getRandom().nextInt(100) < 60 * raise / lot.price;
                 if (mine < limit && !scared) return bidding(q, lot, mine + 1 + q.getRandom().nextInt(Math.max(1, lot.price / 10)), limit, rival(q), grade);
                 if (stones(q) < mine) return auction(q, grade);
-                Cost.take(q, ModItems.SPIRIT_STONE.get(), mine);
+                dev.endlessheavens.item.Purse.take(q, mine);
                 SectLogic.give(q, lot.item.copy());
                 return new Page(text("auction_won", count(lot.item), mine)).option("option.back", x -> auction(x, grade));
             });

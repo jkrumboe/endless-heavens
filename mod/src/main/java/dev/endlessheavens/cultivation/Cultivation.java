@@ -61,6 +61,10 @@ public class Cultivation {
 
     /** Choices, enemies and what is still to come. */
     public dev.endlessheavens.story.Saga saga = new dev.endlessheavens.story.Saga();
+    /** What this player has learned at the cauldron and the forge. */
+    public dev.endlessheavens.craft.Artisan artisan = new dev.endlessheavens.craft.Artisan();
+    /** The next death does not count. */
+    public boolean returns;
 
     /** Sect, rank, reputation and mission. */
     public Standing standing = new Standing();
@@ -161,6 +165,8 @@ public class Cultivation {
         tag.putIntArray("cooldowns", cooldowns.clone());
         tag.put("standing", standing.save());
         tag.put("saga", saga.save());
+        tag.put("artisan", artisan.save());
+        tag.putBoolean("returns", returns);
         tag.putFloat("ward", ward);
         if (core != null) tag.putInt("core", core.ordinal());
         tag.putLong("soulReady", soulReady);
@@ -215,6 +221,8 @@ public class Cultivation {
         }
         c.standing = Standing.load(tag.getCompound("standing"));
         c.saga = dev.endlessheavens.story.Saga.load(tag.getCompound("saga"));
+        c.artisan = dev.endlessheavens.craft.Artisan.load(tag.getCompound("artisan"));
+        c.returns = tag.getBoolean("returns");
         if (tag.getInt("version") < 2) c.upgradeFromFirstVersion();
         c.density = tag.contains("density") ? tag.getFloat("density") : 1;
         c.qi = Mth.clamp(tag.getFloat("qi"), 0, c.maxQi());

@@ -54,8 +54,10 @@ public final class Births {
         c.setInsight(Math.max(c.insight(), birth.insight));
         if (birth.knows != null && !c.knows(birth.knows)) Techniques.learn(p, birth.knows);
         CultivationLogic.applyBonuses(p);
+        if (birth == Birth.SMITH) c.artisan.skill(dev.endlessheavens.craft.Craft.SMITHING).rank = Math.max(1, c.artisan.skill(dev.endlessheavens.craft.Craft.SMITHING).rank); // learned at home
+        if (birth == Birth.HEALER) c.artisan.skill(dev.endlessheavens.craft.Craft.ALCHEMY).rank = Math.max(1, c.artisan.skill(dev.endlessheavens.craft.Craft.ALCHEMY).rank);
         for (ItemStack stack : birth.goods()) SectLogic.give(p, stack.copy());
-        for (int left = birth.purse(p.getRandom()); left > 0; left -= 64) SectLogic.give(p, new ItemStack(ModItems.SPIRIT_STONE.get(), Math.min(64, left)));
+        dev.endlessheavens.item.Purse.give(p, birth.purse(p.getRandom()));
 
         Settlement home = goHome(p, birth);
         if (home == null) p.sendSystemMessage(Component.translatable("message.endlessheavens.birth.lost").withStyle(ChatFormatting.GRAY));

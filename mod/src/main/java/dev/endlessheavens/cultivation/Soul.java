@@ -97,8 +97,11 @@ public final class Soul {
     public static boolean escapeDeath(ServerPlayer p) {
         Cultivation c = CultivationLogic.get(p);
         long now = p.serverLevel().getGameTime();
-        if (c.realm().ordinal() < Realm.NASCENT_SOUL.ordinal() || c.inTribulation() || now < c.soulReady) return false;
-        c.soulReady = now + RECOVERY;
+        if (c.inTribulation()) return false;
+        boolean pill = c.realm().ordinal() < Realm.NASCENT_SOUL.ordinal() || now < c.soulReady;
+        if (pill && !c.returns) return false;
+        if (pill) c.returns = false;
+        else c.soulReady = now + RECOVERY;
         p.setHealth(p.getMaxHealth() * 0.35F);
         p.removeAllEffects();
         p.clearFire();
@@ -109,7 +112,7 @@ public final class Soul {
         Qi.send(p.serverLevel(), Qi.of(Qi.Look.WISP, Qi.PALE, 1.8F), p.getX(), p.getY() + 1, p.getZ(), 90, 0.5, 1, 0.5, 0.12);
         Qi.burst(p.serverLevel(), p.getX(), p.getY(), p.getZ(), Qi.PALE, 30, 0.3);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1F, 0.7F);
-        p.sendSystemMessage(Component.translatable("message.endlessheavens.soul_saved").withStyle(ChatFormatting.LIGHT_PURPLE));
+        p.sendSystemMessage(Component.translatable("message.endlessheavens." + (pill ? "returned" : "soul_saved")).withStyle(ChatFormatting.LIGHT_PURPLE));
         CultivationLogic.applyBonuses(p);
         return true;
     }

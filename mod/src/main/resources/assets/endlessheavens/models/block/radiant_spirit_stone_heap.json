@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/radiant_spirit_stone_heap.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/crystal_2",
+    "c": "endlessheavens:block/crystal_2",
+    "r": "endlessheavens:block/crystal_rock",
+    "d": "endlessheavens:block/crystal_3"
+  }
+}

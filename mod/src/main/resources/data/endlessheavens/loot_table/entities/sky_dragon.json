@@ -34,15 +34,35 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "endlessheavens:spirit_stone",
+          "name": "endlessheavens:middle_spirit_stone",
           "weight": 1,
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
-                "min": 40,
-                "max": 64
+                "min": 20,
+                "max": 40
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:high_spirit_stone",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 3,
+                "max": 6
               }
             }
           ]

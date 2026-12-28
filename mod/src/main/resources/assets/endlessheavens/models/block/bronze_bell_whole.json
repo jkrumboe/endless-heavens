@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/bronze_bell_whole.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/wood_red",
+    "w": "endlessheavens:block/wood_red",
+    "c": "endlessheavens:block/carved_red",
+    "g": "endlessheavens:block/gilding",
+    "s": "endlessheavens:block/stone_gray",
+    "b": "endlessheavens:block/bell_bronze",
+    "k": "endlessheavens:block/brass",
+    "o": "endlessheavens:block/gong_bronze"
+  }
+}

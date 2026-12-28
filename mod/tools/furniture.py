@@ -82,11 +82,7 @@ def textures():
     for x in range(4):
         for y in range(5): a, b = x * 16, 1 + y * 12.6; d.rectangle((a + 1, b, a + 14, b + 10), fill=tuple(int(v * .86) for v in WOODS["pale"]), outline=tuple(int(v * .55) for v in WOODS["pale"])); d.rectangle((a + 4, b + 1.5, a + 11, b + 4), fill=(240, 230, 204)); d.line((a + 5, b + 3, a + 9, b + 3), fill=(60, 50, 50)); d.ellipse((a + 6, b + 6, a + 9, b + 9), fill=(222, 176, 80))
     save(img, "herb_cabinet")
-    img = Image.new("RGB", (64, 64), WOODS["dark"]); d = ImageDraw.Draw(img)        # go board, seen from above
-    d.rectangle((4, 4, 59, 59), fill=(222, 178, 108))
-    for i in range(10): d.line((8 + i * 5.3, 8, 8 + i * 5.3, 56), fill=(90, 60, 40)); d.line((8, 8 + i * 5.3, 56, 8 + i * 5.3), fill=(90, 60, 40))
-    for i in range(26): x, y = 8 + rr.randint(0, 9) * 5.3, 8 + rr.randint(0, 9) * 5.3; c = (246, 246, 240) if i % 2 else (30, 28, 34); d.ellipse((x - 2.4, y - 2.4, x + 2.4, y + 2.4), fill=c, outline=(20, 20, 24) if not i % 2 else (170, 170, 160))
-    save(img, "go_board")
+    rr2 = [rr.randint(0, 9) for _ in range(52)]                              # keeps the shelves below as they were
     for i, (w, h) in enumerate(((32, 64), (32, 64), (32, 64))):       # hanging scrolls: a landscape, bamboo, one large character
         img = Image.new("RGBA", (w, h), (166, 54, 48, 255)); d = ImageDraw.Draw(img); f = landscape(26, 48)
         for x in range(26):
@@ -156,7 +152,6 @@ def tables():
     cup = lambda x, y, z: [box((x, y, z), (x + 1.6, y + 1.3, z + 1.6), "#b")]
     put("low_table", "Low Table", "Niedriger Tisch", low, w)
     put("tea_table", "Tea Table", "Teetisch", low + [box((3, 8, 4), (13, 8.6, 12), "#c"), box((6, 8.6, 6), (10, 12, 10), "#b"), box((7, 12, 7), (9, 13, 9), "#b"), box((10, 9.6, 7.5), (12, 10.6, 8.5), "#b"), box((4.6, 9.4, 7.5), (6, 11.4, 8.5), "#b")] + cup(3.6, 8.6, 4.6) + cup(11, 8.6, 10) + cup(3.6, 8.6, 10), w)
-    put("go_table", "Go Table", "Go-Tisch", low + [el((1.5, 8, 1.5), (14.5, 9, 14.5), {"up": {"texture": "#o", "uv": [0, 0, 16, 16]}, **{f: {"texture": "#w", "uv": [0, 0, 13, 1]} for f in ("north", "south", "east", "west")}})], w)
     tall = [box((0, 13.6, 0), (16, 16, 16), "#w"), box((1, 11, 1), (15, 13.6, 15), "#c"), *[box((x, 0, z), (x + 2, 11, z + 2), "#w") for x in (.8, 13.2) for z in (.8, 13.2)]]
     put("square_table", "Square Table", "Quadratischer Tisch", tall, r)
     dish = lambda x, z, c: [box((x, 16, z), (x + 4.4, 16.8, z + 4.4), "#b"), box((x + .7, 16.8, z + .7), (x + 3.7, 18, z + 3.7), c)]
@@ -175,8 +170,6 @@ def storage():
     def sword(x, h): return [box((x, 6, 8), (x + 1.4, 6 + h, 8.8), "#k"), box((x - 1, 5, 7.6), (x + 2.4, 6, 9.2), "#g"), box((x + .1, 1.6, 7.9), (x + 1.3, 5, 8.9), "#s")]
     put("weapon_rack", "Weapon Rack", "Waffenständer", [box((-6, 0, 5), (-4, 22, 12), "#w", ("up",)), box((20, 0, 5), (22, 22, 12), "#w", ("up",)), box((-6, 0, 3), (22, 1.6, 14), "#w"), box((-4, 11, 10), (20, 13, 11.4), "#w"), box((-4, 19, 10), (20, 21, 11.4), "#w"), box((-7, 21, 5), (-3, 23, 12.4), "#g"), box((19, 21, 5), (23, 23, 12.4), "#g")]
         + sword(-1.6, 18) + sword(3, 15) + [box((8, 1.6, 8), (9, 27, 9), "#b"), box((7.4, 27, 8.1), (9.6, 31.6, 8.9), "#k"), box((7.5, 25, 7.5), (9.5, 27, 9.5), "#s")] + sword(12.6, 16) + [box((16.6, 1.6, 8), (17.6, 21, 9), "#b"), box((14.8, 21, 6.4), (19.4, 25.4, 10.6), "#k")], w)
-    put("treasure_heap", "Heap of Gold", "Goldhaufen", [box((0, 0, 1), (16, 3, 15), "#g"), box((2, 3, 3), (14, 6, 14), "#g"), box((4, 6, 5), (11, 9, 12), "#g"), box((5.5, 9, 7), (9, 11, 10), "#g"), box((11, 5.6, 9), (14, 8.4, 12), "#j"), box((1, 2.8, 10), (3.4, 5.4, 12.4), "#s"), box((9.4, 5.8, 3), (12, 7.6, 5), "#c"), box((3, 5.8, 11.6), (5, 8.6, 13.6), "#c"), box((12, 2.6, 2), (14.6, 4.6, 4.4), "#s")], {"g": "gilding", "j": "jade", "s": "ember", "c": "spirit_crystal"}, PICK)
-    put("spirit_stone_heap", "Heap of Spirit Stones", "Geiststeinhaufen", [box((1, 0, 2), (15, 3, 14), "#c"), *[box((x, 1, z), (x + s, h, z + s), "#c", rot={"origin": [x + s / 2, 4, z + s / 2], "axis": ax, "angle": an}, shade=False) for x, z, s, h, ax, an in ((2, 4, 3, 8, "z", 22.5), (6, 6, 4, 13, "y", 45), (10, 4, 3, 9, "z", -22.5), (9, 10, 3, 8, "x", 22.5), (4, 10, 3, 7, "x", 22.5))]], {"c": "spirit_crystal"}, PICK)
 
 def decor():
     w = {"w": "wood_red", "c": "carved_red", "g": "gilding", "b": "porcelain", "k": "bark", "f": "blossom", "l": "leaf", "s": "stone_gray", "j": "jade", "e": "ember", "i": "iron_black", "x": "flame"}
@@ -197,8 +190,6 @@ def decor():
     # Sits above two beds that stand side by side; the posts reach down to the floor. It is placed over the left headboard.
     put("bed_canopy", "Bed Canopy", "Betthimmel", [*[box((x, -16, z), (x + 2, 24, z + 2), "#w") for x in (-2, 30) for z in (14, -15)], box((-3, 24, -16), (32, 27, 17), "#c"), box((-2.4, 19, -15.6), (31.6, 24, -15), "#s"), box((-2.4, 17, 15.4), (31.6, 24, 16), "#s"), box((-2, -10, 15), (32, 2, 16.4), "#c"), *[box((x, -14, -14.4), (x + .8, 24, -8), "#s") for x in (-2, 30.6)], *[box((x, -14, 8), (x + .8, 24, 14), "#s") for x in (-2, 30.6)], box((13, 27, -1), (17, 30, 3), "#g")], dict(w, s="silk_red"))
     put("stone_lantern", "Stone Garden Lantern", "Steinlaterne", [box((3, 0, 3), (13, 2, 13), "#s"), box((6, 2, 6), (10, 9, 10), "#s"), box((4, 9, 4), (12, 11, 12), "#s"), box((5, 11, 5), (11, 16, 11), "#x", shade=False), *[box((x, 11, z), (x + 1.4, 16, z + 1.4), "#s") for x in (4.6, 10) for z in (4.6, 10)], box((1.6, 16, 1.6), (14.4, 18, 14.4), "#s"), box((4, 18, 4), (12, 20, 12), "#s"), box((6.8, 20, 6.8), (9.2, 22.6, 9.2), "#s")], w, PICK)
-    put("war_drum", "War Drum", "Kriegstrommel", [box((-3, 0, 4), (0, 16, 12), "#c"), box((16, 0, 4), (19, 16, 12), "#c"), box((-3, 0, 2), (19, 2, 14), "#w"), box((-1, 7, 2), (17, 25, 14), "#w"), box((2, 4, 2), (14, 28, 14), "#w"), box((1, 6, 1), (15, 26, 2), "#q"), box((0, 8, .9), (16, 24, 2), "#q"), box((1, 6, 14), (15, 26, 15), "#q"), box((6, 14, .5), (10, 18, 1), "#g")], dict(w, q="paper"))
-    put("bronze_bell", "Bronze Bell", "Bronzeglocke", [box((-8, 0, 5), (-5, 30, 11), "#w"), box((21, 0, 5), (24, 30, 11), "#w"), box((-10, 28, 5), (26, 31, 11), "#c"), box((-9, 0, 3), (-4, 2, 13), "#s"), box((20, 0, 3), (25, 2, 13), "#s"), box((1, 6, 1), (15, 9, 15), "#g"), box((2, 9, 2), (14, 22, 14), "#g"), box((3.4, 22, 3.4), (12.6, 25, 12.6), "#g"), box((7, 25, 7), (9, 28, 9), "#i"), box((1.6, 14, 1.6), (14.4, 15.4, 14.4), "#i")], w, PICK)
     # The pedestal carries a treasure; what floats above it is drawn by the game.
     put("treasure_pedestal", "Treasure Pedestal", "Schatzsockel", [box((1, 0, 1), (15, 2, 15), "#g"), box((2, 2, 2), (14, 4, 14), "#c"), box((3, 4, 3), (13, 11, 13), "#w"), box((2, 11, 2), (14, 13, 14), "#c"), box((1, 13, 1), (15, 14.4, 15), "#g"), box((3, 14.4, 3), (13, 15.4, 13), "#v")], dict(w, v="silk_violet"), PICK)
 
@@ -224,7 +215,11 @@ def recipes():
     r("drum_stool", ["PPP", " P ", "PPP"], 2, P=P); r("long_bench", ["PPP", "S S"], 2, P=P, S=S); r("scholar_chair", ["P ", "PP", "SS"], P=P, S=S); r("official_chair", ["P ", "WP", "SS"], P=P, S=S, W="red_wool")
     core = {"dragon": "gold_block", "cloud": "lapis_block", "shadow": "amethyst_block", "moon": "redstone_block", "mountain": "iron_block", "lotus": "emerald", "sun": "glowstone"}
     for n, c in core.items(): r(n + "_throne", ["G G", "GWG", "GCG"], G="gold_ingot", W="red_wool", C=c)
-    r("low_table", ["PPP", "P P"], 2, P=P); r("tea_table", ["B", "T"], B="flower_pot", T=M + "low_table"); r("go_table", ["C", "T"], C="clock", T=M + "low_table"); r("square_table", ["PPP", "P P", "P P"], 2, P=P); r("feast_table", ["B", "T"], B="bread", T=M + "square_table"); r("writing_desk", ["IF ", "PPP", "P P"], I="ink_sac", F="feather", P=P)
+    r("low_table", ["PPP", "P P"], 2, P=P); r("tea_table", ["B", "T"], B="flower_pot", T=M + "low_table"); r("go_table", ["C", "T"], C="clock", T=M + "low_table"); r("chess_table", ["C", "T"], C="chiseled_stone_bricks", T=M + "low_table"); r("bronze_gong", ["SPS", "SCS", "S S"], S="stick", P=P, C="copper_block"); r("radiant_spirit_stone_heap", ["SSS", "SSS"], S=M + "high_spirit_stone")
+    for n, a, c in (("lacquer", "red_dye", "gold_ingot"), ("iron", "iron_ingot", "iron_ingot"), ("bronze", "chiseled_stone_bricks", "copper_ingot"), ("jade", "emerald", "gold_ingot")): r(n + "_chest", ["AGA", "PCP", "AGA"], A=a, G=c, P=P, C="chest")
+    r("sampan", ["PWP", "PPP"], P=P, W="white_wool"); r("dragon_boat", ["GRG", "PPP", "PPP"], G="gold_ingot", R="red_wool", P=P)
+    r("skeleton_remains", ["BSB", " B "], B="bone", S="bone_block"); r("sitting_skeleton", ["S ", "BB"], B="bone", S="bone_block"); r("bone_pile", ["BBB", "BBB"], B="bone"); r("stone_coffin", ["SSS", "S S", "SSS"], S="stone_bricks"); r("tomb_floor", ["SS", "SS"], 4, S="stone_bricks")
+    for n, c in (("spikes", "pointed_dripstone"), ("arrows", "dispenser"), ("gas", "poisonous_potato"), ("bones", "bone_block"), ("pit", "gravel")): r(n + "_trap", ["T", "C", "R"], T=M + "tomb_floor", C=c, R="redstone"); r("square_table", ["PPP", "P P", "P P"], 2, P=P); r("feast_table", ["B", "T"], B="bread", T=M + "square_table"); r("writing_desk", ["IF ", "PPP", "P P"], I="ink_sac", F="feather", P=P)
     r("altar_table", ["CGC", "PPP", "P P"], C="candle", G="gold_ingot", P=P); r("shop_counter", ["PPP", "PNP", "PPP"], 2, N="gold_nugget", P=P); r("scroll_shelf", ["PPP", "AAA", "PPP"], 2, A="paper", P=P); r("curio_shelf", ["PPP", "FAF", "PPP"], 2, A="amethyst_shard", F="flower_pot", P=P); r("herb_cabinet", ["PPP", "HHH", "PPP"], 2, H="#" + M + "herbs", P=P)
     r("weapon_rack", ["S S", "PIP", "PPP"], S=S, I="iron_ingot", P=P); r("treasure_heap", ["GGG", "GDG"], G="gold_block", D="diamond"); r("spirit_stone_heap", ["SSS", "SSS"], S=M + "spirit_stone")
     r("porcelain_vase", ["B B", "BDB", "BBB"], B="brick", D="blue_dye"); r("blossom_vase", ["C", "V"], C="cherry_sapling", V=M + "porcelain_vase"); r("vase_stand", ["V", "P", "P"], V=M + "porcelain_vase", P=P); r("bonsai", ["L", "D", "B"], L="spruce_sapling", D="dirt", B="bowl"); r("candle_stand", ["CCC", " G ", " G "], C="candle", G="gold_ingot"); r("bronze_brazier", ["C C", "CFC"], C="copper_ingot", F="campfire")
@@ -235,4 +230,6 @@ def recipes():
     r("floating_crimson_moon", ["RAR", "ASA", "RAR"], R="redstone", A="amethyst_shard", S=M + "crimson_moon_emblem")
     for n, c in (("great_cloud_sword", "lapis_block"), ("great_shadow_fang", "amethyst_block"), ("great_moon_saber", "redstone_block"), ("great_mountain_hammer", "copper_block"), ("great_dawn_sword", "gold_block"), ("great_iron_sword", "iron_ingot")): r(n, ["III", "ICI", "DID"], I="iron_block", C=c, D="polished_deepslate")
 
-def run(): textures(); seats(); tables(); storage(); decor(); monuments(); recipes()
+def run():
+    import wonders
+    textures(); seats(); tables(); storage(); decor(); wonders.run(); monuments(); recipes()

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/skeleton_remains"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/skeleton_remains",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/skeleton_remains",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/skeleton_remains",
+      "y": 270
+    }
+  }
+}

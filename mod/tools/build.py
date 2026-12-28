@@ -45,7 +45,8 @@ class Build:
         self.fill(x1, y, z1, x1, y + height - 1, z2, name, **props); self.fill(x2, y, z1, x2, y + height - 1, z2, name, **props)
 
     def chest(self, x, y, z, loot, facing="south"):
-        self.set(x, y, z, "chest", {"id": "minecraft:chest", "LootTable": "endlessheavens:chests/" + loot}, facing=facing, type="single", waterlogged="false")
+        kind = "bronze" if loot == "tomb" else "iron" if loot in ("bandit", "battlefield", "smith") else "jade" if loot.startswith("spirit_") else "lacquer"
+        self.set(x, y, z, M + kind + "_chest", {"id": M + "treasure_chest", "LootTable": "endlessheavens:chests/" + loot}, facing=facing, type="single", waterlogged="false")
 
     def mob(self, x, y, z, id, **nbt):
         self.entities.append((x + .5, y, z + .5, {"id": id if ":" in id else "minecraft:" + id, "PersistenceRequired": Byte(1), **nbt}))
@@ -142,7 +143,7 @@ class Build:
             self.entities.append((x + rx, y + ey, z + rz, nbt))
 
     def save(self, path):
-        palette, index, out = [], {}, []
+        palette, index, out = [], {}, []; self.blocks = connect(self.blocks)
         for pos, (name, props) in sorted(self.blocks.items(), key=lambda e: (e[0][1], e[0][2], e[0][0])):
             key = (name, props)
             if key not in index:
@@ -156,6 +157,38 @@ class Build:
         body = _p(root)[:-1] + b"\x09\0\6blocks\x0a" + struct.pack(">i", len(out)) + b"".join(out) + b"\0"
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as f: f.write(gzip.compress(b"\x0a\0\0" + body, mtime=0))
+
+# --- What depends on the neighbours: structures are placed without asking them ---
+SIDES = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
+WALLS = ("city_brick_wall", "marble_balustrade")
+def _short(n): return n.split(":")[-1]
+def _fence(n): return n.endswith("fence") or n == "vermilion_railing"
+def _wall(n): return n in WALLS or n.endswith("_wall") and n not in ("vermilion_wall",) and "torch" not in n
+def _window(n): return n in ("lattice_window", "dark_lattice_window")
+def _sturdy(n): return n.endswith(("planks", "bricks", "_log", "_wood", "pillar", "plaster", "_block", "tiles", "beam", "marble", "stone", "andesite", "diorite", "granite", "deepslate", "vermilion_wall", "_wool", "terracotta", "concrete", "basalt", "blackstone", "bookshelf", "tuff", "obsidian"))
+def connect(blocks):
+    """Joins fences, walls and bars, and turns windows along the wall they stand in. Only blocks that say nothing about it themselves."""
+    out, at = {}, lambda x, y, z: _short(blocks.get((x, y, z), ("air", ()))[0])
+    for (x, y, z), (name, props) in blocks.items():
+        n = _short(name)
+        if _window(n) and not any(k == "axis" for k, _ in props):
+            def score(dx, dz):
+                sum_ = 0
+                for s in (-1, 1):                                  # past other windows until something else comes
+                    for i in range(1, 8):
+                        q = at(x + dx * s * i, y, z + dz * s * i)
+                        if not _window(q): sum_ += 3 + (i > 1) if _sturdy(q) else (i > 1); break
+                return sum_
+            props = (("axis", "x" if score(1, 0) >= score(0, 1) else "z"),)
+        elif not props and (_fence(n) or n.endswith("_pane") or n == "iron_bars" or _wall(n)):
+            wall, p = _wall(n), {}
+            for side, (dx, dz) in SIDES.items():
+                q = at(x + dx, y, z + dz); joined = _sturdy(q) or (_fence(q) if _fence(n) else _wall(q) or q == "iron_bars" or q.endswith("_pane")) or "fence_gate" in q
+                over = at(x, y + 1, z); p[side] = str(joined).lower() if not wall else "none" if not joined else "tall" if _sturdy(over) or _wall(over) and _wall(at(x + dx, y + 1, z + dz)) else "low"
+            if wall: a = [p[s] != "none" for s in ("north", "south", "west", "east")]; p["up"] = str(not (a[0] == a[1] and a[2] == a[3] and a[0] != a[2]) or at(x, y + 1, z) != "air").lower()
+            props = tuple(sorted({**p, "waterlogged": "false"}.items()))
+        out[x, y, z] = (name, props)
+    return out
 
 # --- Parts used by many buildings ---
 def full(name):

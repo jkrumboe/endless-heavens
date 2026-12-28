@@ -1,7 +1,7 @@
 package dev.endlessheavens.block;
 
 import dev.endlessheavens.EndlessHeavens;
-import dev.endlessheavens.craft.Crafting;
+import dev.endlessheavens.craft.Craft;
 import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.world.Gate;
 import java.util.ArrayList;
@@ -33,10 +33,14 @@ public final class ModBlocks {
     public static final DeferredBlock<Block> DEEPSLATE_SPIRIT_STONE_ORE = block("deepslate_spirit_stone_ore", () -> new DropExperienceBlock(UniformInt.of(2, 5),
             BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).requiresCorrectToolForDrops().strength(4.5F, 3F).lightLevel(s -> 5).sound(SoundType.DEEPSLATE)));
 
-    public static final DeferredBlock<StationBlock> ALCHEMY_CAULDRON = block("alchemy_cauldron", () -> new StationBlock(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.COLOR_ORANGE).requiresCorrectToolForDrops().strength(3F, 6F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 9), Block.box(1, 0, 1, 15, 15, 15), Crafting::openCauldron));
-    public static final DeferredBlock<StationBlock> SPIRIT_FORGE = block("spirit_forge", () -> new StationBlock(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops().strength(4F, 8F).sound(SoundType.NETHER_BRICKS).noOcclusion().lightLevel(s -> 11), Block.box(0, 0, 0, 16, 14, 16), Crafting::openForge));
+    /** Only in the Spirit World: middle stones, and sometimes a high one. */
+    public static final DeferredBlock<Block> RADIANT_ORE = block("radiant_spirit_stone_ore", () -> new DropExperienceBlock(UniformInt.of(4, 9),
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).requiresCorrectToolForDrops().strength(4F, 3F).lightLevel(s -> 8)));
+
+    public static final DeferredBlock<WorkshopBlock> ALCHEMY_CAULDRON = block("alchemy_cauldron", () -> new WorkshopBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_ORANGE).requiresCorrectToolForDrops().strength(3F, 6F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 9), Craft.ALCHEMY, 1, 0, 1, 15, 16, 15));
+    public static final DeferredBlock<WorkshopBlock> SPIRIT_FORGE = block("spirit_forge", () -> new WorkshopBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops().strength(4F, 8F).sound(SoundType.NETHER_BRICKS).noOcclusion().lightLevel(s -> 11), Craft.SMITHING, 0, 0, 0, 16, 14, 16));
     public static final DeferredBlock<FormationBlock> FORMATION_CORE = block("formation_core", () -> new FormationBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.GOLD).requiresCorrectToolForDrops().strength(2F, 6F).sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> s.getValue(FormationBlock.LIT) ? 10 : 2)));
 

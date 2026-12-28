@@ -1,4 +1,6 @@
 """All texts of the mod as key: (English, German). Run gen_assets.py to write the language files."""
+import artisan, pastimes
+
 T = {}
 
 def add(prefix, table):
@@ -221,12 +223,8 @@ add("message." + M, {"warded": ("A golden light settles over you. The heavens wi
     "weapon_level": ("%s grows stronger: level %s", "%s wird stärker: Stufe %s"), "weapon_ripe": ("%s has reached the limit of its grade (level %s). Take it to a spirit forge.", "%s hat die Grenze ihrer Stufe erreicht (Stufe %s). Bring sie zu einer Geistschmiede."),
     "weapon_awake": ("%s trembles in your hand. A spirit has awakened inside!", "%s zittert in deiner Hand. Ein Geist ist darin erwacht!"), "no_escape": ("There is nowhere to go.", "Es gibt keinen Ausweg."),
     "formation": ("%s formation, %s minutes of Qi left", "Formation: %s, Qi für %s Minuten")})
-add("screen." + M, {"minigame.flame": ("Hold Space or the mouse button to feed the fire. Keep the flame inside the green zone.", "Halte Leertaste oder Maustaste, um das Feuer zu schüren. Halte die Flamme im grünen Bereich."),
-    "minigame.timing": ("Press Space or click when the marker is in the middle. Five strikes.", "Drücke Leertaste oder klicke, wenn der Zeiger in der Mitte ist. Fünf Schläge."), "time": ("Time", "Zeit"), "purity": ("Purity: %s%%", "Reinheit: %s%%")})
-add("dialogue." + M, {"alchemy": ("The cauldron hums. What will you refine?", "Der Kessel summt. Was willst du herstellen?"), "forge": ("The forge glows. A spirit weapon never breaks, and it grows with you.", "Die Schmiede glüht. Eine Geistwaffe bricht nie und wächst mit dir."),
-    "upgrade": ("Raise it to %s.", "Erhöhe sie auf %s."), "option.refine": ("Light the fire", "Feuer entzünden"), "option.forge": ("Raise the hammer", "Hammer heben"), "option.upgrade": ("Raise the grade: %s", "Stufe erhöhen: %s"),
-    "option.weapon_unripe": ("(The weapon in your hand is level %s of %s)", "(Deine Waffe ist auf Stufe %s von %s)"), "option.weapon_last": ("(Your weapon cannot be improved further)", "(Deine Waffe ist vollendet)"),
-    "option.pill_hall": ("Show me the pill hall.", "Zeigt mir die Pillenhalle."), "elder.pill_hall": ("Take what you need, and no more.", "Nimm, was du brauchst, und nicht mehr."),
+add("screen." + M, {"minigame.timing": ("Press Space or click when the marker is in the middle. Five strikes.", "Drücke Leertaste oder klicke, wenn der Zeiger in der Mitte ist. Fünf Schläge."), "time": ("Time", "Zeit"), "purity": ("Purity: %s%%", "Reinheit: %s%%")})
+add("dialogue." + M, {"option.pill_hall": ("Show me the pill hall.", "Zeigt mir die Pillenhalle."), "elder.pill_hall": ("Take what you need, and no more.", "Nimm, was du brauchst, und nicht mehr."),
     "shop": ("Honest prices, friend! Well, prices. The goods change every day.", "Ehrliche Preise, Freund! Nun ja, Preise. Die Ware wechselt jeden Tag."), "option.price": ("%s: %s spirit stones", "%s: %s Geiststeine"),
     "option.sell": ("I have something to sell.", "Ich möchte etwas verkaufen."), "sell": ("Let me see what you found. You carry %s spirit stones.", "Zeig, was du gefunden hast. Du hast %s Geiststeine."), "option.sell_for": ("Sell %s for %s", "%s verkaufen für %s"),
     "auction": ("Welcome to the Golden Scale auction. %s lots are left today. You carry %s spirit stones.", "Willkommen zur Auktion der Goldenen Waage. Heute noch %s Lose. Du hast %s Geiststeine."), "auction_over": ("The last hammer has fallen today. Come back tomorrow.", "Für heute ist der letzte Hammer gefallen. Komm morgen wieder."),
@@ -483,10 +481,11 @@ GUIDE = [
         "Achte auf die Kleidung. Schüler tragen eine Marke am Gürtel, deren Farbe die Stufe zeigt. Älteste tragen Krone, Umhang und Schulterstücke. Wer eine Sekte führt, trägt eine hohe Krone, und dahinter leuchtet das Zeichen der Sekte. Vor den Namen stehen eine, zwei oder drei Rauten.\nWer eine Stadt beherrscht, sitzt auf einem Drachenthron. Sei höflich.")),
     (("Treasure Halls", "Schatzhallen"), ("Sects and cities keep their best pieces on pedestals. Use a pedestal to see what lies there and what it costs. Cities want spirit stones. A sect sells only to its own people, for contribution.\nWhat is sold is gone. In a few days something else lies in its place.",
         "Sekten und Städte zeigen ihre besten Stücke auf Podesten. Benutze ein Podest, um zu sehen, was dort liegt und was es kostet. Städte wollen Geiststeine. Eine Sekte verkauft nur an ihre eigenen Leute, für Beitrag.\nWas verkauft ist, ist weg. In einigen Tagen liegt dort etwas anderes.")),
-    (("Alchemy", "Alchemie"), ("Build an alchemy cauldron or use the one in a town. Pick a pill and keep the flame in the green zone: the purer the result, the stronger the pill and the less poison it leaves.\nPills cause Qi deviation. Meditate or take a Clear Mind Pill before it becomes dangerous.",
-        "Baue einen Alchemiekessel oder nutze den in einer Stadt. Wähle eine Pille und halte die Flamme im grünen Bereich: Je reiner, desto stärker die Pille und desto weniger Gift bleibt.\nPillen verursachen Qi-Abweichung. Meditiere oder nimm eine Pille des klaren Geistes, bevor es gefährlich wird.")),
-    (("Spirit Weapons", "Geistwaffen"), ("Forged at a spirit forge, they never break. Defeating worthy enemies raises their level, and a ripe weapon can be forged to a higher grade.\nHeld in the hand, they also strengthen techniques. At Heaven Grade their spirit awakens.",
-        "In einer Geistschmiede gefertigt, brechen sie nie. Besiegte würdige Gegner erhöhen ihre Stufe, und eine reife Waffe kann weiter veredelt werden.\nIn der Hand stärken sie auch Techniken. Auf Himmelsstufe erwacht ihr Geist.")),
+    (("Alchemy", "Alchemie"), ("Build an alchemy cauldron or use the one in a town. Every ingredient wants its own heat and leans to yin or yang. Add them in an order that keeps the balance, hold the fire, skim off what is impure, and close the ring at the end.\nThe purer the pill, the stronger it is and the less poison it leaves. Pills cause Qi deviation: meditate or take a Clear Mind Pill before it becomes dangerous.",
+        "Baue einen Alchemiekessel oder nutze den in einer Stadt. Jede Zutat will ihre eigene Hitze und neigt zu Yin oder Yang. Gib sie so hinein, dass das Gleichgewicht hält, führe das Feuer, schöpfe Unreines ab und schließe am Ende den Ring.\nJe reiner die Pille, desto stärker ist sie und desto weniger Gift bleibt. Pillen verursachen Qi-Abweichung: Meditiere oder nimm eine Pille des klaren Geistes, bevor es gefährlich wird.")),
+    (("Spirit Weapons", "Geistwaffen"), ("Made at a spirit forge, they never break. Heat the metal, strike each part as often as its marks say, and quench it at the right moment.\nDefeating worthy enemies raises a weapon's level. A ripe one can be forged to a higher grade, by you or, in a settlement, by a hired smith. Any weapon can be refined. At Heaven Grade its spirit awakens.",
+        "In einer Geistschmiede gefertigt, brechen sie nie. Erhitze das Metall, triff jedes Stück so oft, wie seine Zeichen sagen, und schrecke es im rechten Moment ab.\nBesiegte würdige Gegner erhöhen die Stufe einer Waffe. Eine reife kann weiter veredelt werden, von dir oder in einer Siedlung gegen Lohn. Jede Waffe lässt sich verfeinern. Auf Himmelsstufe erwacht ihr Geist.")),
+    *artisan.GUIDE,
     (("Talismans, Formations, Trade", "Talismane, Formationen, Handel"), ("Talismans hold a finished effect and need no Qi. A formation core runs on spirit stones: use it with an empty hand to choose between gathering Qi, protection and killing.\nMerchants in towns buy and sell for spirit stones, and the auction houses of the great cities offer five lots every day.",
         "Talismane enthalten eine fertige Wirkung und brauchen kein Qi. Ein Formationskern läuft mit Geiststeinen: Mit leerer Hand wählst du zwischen Qi-Sammlung, Schutz und Vernichtung.\nHändler in Städten handeln mit Geiststeinen, und die Auktionshäuser der großen Städte bieten jeden Tag fünf Lose.")),
     (("Golden Core", "Goldener Kern"), ("After Qi Transformation your Qi condenses into a core. When the tribulation ends, strike five times in rhythm: the better your timing, the better the core, forever.\nFrom then on you can ride your sword with [H]. Flying uses up Qi.",
@@ -549,6 +548,7 @@ add("dialogue." + M, {"crowd.body.0": ("Did you see that? Not only the root. The
     "crowd.body.2": ("Do not shake %s's hand. You do not know what it does.", "Gebt %s lieber nicht die Hand. Wer weiß, was sie tut.")})
 
 def finish():
+    GUIDE.extend(pastimes.GUIDE)
     for i, (title, text) in enumerate(GUIDE):
         T[f"guide.{M}{i}.title"] = title
         T[f"guide.{M}{i}.text"] = text

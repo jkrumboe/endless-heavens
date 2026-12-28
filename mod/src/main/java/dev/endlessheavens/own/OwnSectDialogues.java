@@ -147,11 +147,11 @@ public final class OwnSectDialogues {
 
     private static Page storehouse(ServerPlayer p, OwnSect s) {
         Page page = page("storehouse.text", s.stones, s.herbs);
-        int carried = p.getInventory().countItem(ModItems.SPIRIT_STONE.get());
+        int carried = dev.endlessheavens.item.Purse.count(p);
         for (int amount : new int[] {5, 64}) page.option(text("deposit", Math.min(amount, Math.max(carried, 1))), carried >= (amount == 5 ? 5 : 1), q -> {
-            int give = Math.min(amount, q.getInventory().countItem(ModItems.SPIRIT_STONE.get()));
+            int give = Math.min(amount, dev.endlessheavens.item.Purse.count(q));
             if (gone(q, s)) return null;
-            Cost.take(q, ModItems.SPIRIT_STONE.get(), give);
+            dev.endlessheavens.item.Purse.take(q, give);
             s.stones += give;
             OwnSects.changed(q.server, s);
             return storehouse(q, s);
@@ -160,7 +160,7 @@ public final class OwnSectDialogues {
             int take = Math.min(16, s.stones);
             if (gone(q, s) || take == 0) return null;
             s.stones -= take;
-            SectLogic.give(q, new ItemStack(ModItems.SPIRIT_STONE.get(), take));
+            dev.endlessheavens.item.Purse.give(q, take);
             OwnSects.changed(q.server, s);
             return storehouse(q, s);
         });

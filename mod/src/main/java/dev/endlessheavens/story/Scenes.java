@@ -164,7 +164,7 @@ public final class Scenes {
                 .result("averted_paid", a -> { a.mark("storm_averted"); a.saved(); a.renown(4); a.insight(5); })
                 .result("chief_lost", a -> { a.body(6); a.strikes(0.15); })
                 .result("strike", a -> strike(a, Task.Kind.BANDITS, 1));
-        outcomes(main(5, Realm.QI_AWAKENING, "plague", "healer").when(a -> way(a, 0) == 2)).variant(a -> a.has("foreseen") ? "foreseen" : "")
+        outcomes(main(5, Realm.QI_AWAKENING, "plague", "healer_woman").when(a -> way(a, 0) == 2)).variant(a -> a.has("foreseen") ? "foreseen" : "")
                 .choice("herbs", a -> a.bring(herb(3), a.has("foreseen") ? 8 : 14, 2, "averted", "strike"))
                 .choice("source", a -> a.task(Task.Kind.COURT, 4, 1.5, "source_done", "strike"))
                 .choice("pills", a -> { a.take(ModItems.PILLS.get(Pill.HEALING).get(), 4); a.result("averted"); }, pill(Pill.HEALING, 4))
@@ -209,7 +209,7 @@ public final class Scenes {
                 .choice("house", a -> a.grudge(HOUSE) <= 10, a -> { a.mark("ally_house"); a.grudge(HOUSE, -10); a.earn(10); })
                 .choice("secret", a -> { a.mark("alone"); a.insight(20); })
                 .choice("sell", a -> serves(a) || a.has("betrayed"), a -> { a.mark("traitor"); a.earn(60); a.renown(-15); a.grudge(COURT, -30); });
-        Scene night = main(9, Realm.QI_TRANSFORMATION, "lanterns", "lamplighter").variant(a -> a.has("traitor") ? "traitor" : "")
+        Scene night = main(9, Realm.QI_TRANSFORMATION, "lanterns", "lamplighter_woman").variant(a -> a.has("traitor") ? "traitor" : "")
                 .choice("hunt", a -> a.task(Task.Kind.COURT, a.has("clue") ? 5 : 7, 2, "averted", "strike"))
                 .choice("ambush", a -> a.has("ally_lord") || a.has("ally_house"), a -> { a.mark("ambush"); a.result("strike"); })
                 .choice("evacuate", a -> { a.mark("evacuated"); a.renown(5); a.strikes(0.8); }, renown(20))
@@ -295,14 +295,14 @@ public final class Scenes {
                 .result("caught", a -> { a.renown(8); a.earn(12); a.grudge(LAW, -8); })
                 .result("late", a -> { a.renown(-6); a.grudge(LAW, 12); })
                 .result("win", a -> { a.renown(-4); a.body(5); })
-                .result("lose", a -> { a.stones(-Math.min(12, a.p.getInventory().countItem(ModItems.SPIRIT_STONE.get()))); a.grudge(LAW, -15); });
-        city("child", "citizen_4").weight(5)
+                .result("lose", a -> { a.stones(-Math.min(12, dev.endlessheavens.item.Purse.count(a.p))); a.grudge(LAW, -15); });
+        city("child", "citizen_woman_4").weight(5)
                 .choice("herbs", a -> a.bring(herb(3), 6, 1, "healed", "late"))
                 .choice("pill", a -> { a.take(ModItems.PILLS.get(Pill.HEALING).get(), 1); a.result("healed"); }, pill(Pill.HEALING, 1))
                 .choice("cannot", a -> a.insight(2))
                 .result("healed", a -> { a.renown(12); a.insight(12); a.give(new ItemStack(Items.GOLDEN_CARROT, 6)); })
                 .result("late", a -> { a.renown(-4); a.insight(8); a.cultivation().setDeviation(a.cultivation().deviation() + 12); });
-        city("extort", "innkeeper").repeats().weight(3)
+        city("extort", "innkeeper_woman").repeats().weight(3)
                 .choice("drive", a -> a.task(Task.Kind.BANDITS, 4, 1, "driven", "strike"))
                 .choice("pay", a -> { a.stones(-15); a.renown(3); }, stones(15))
                 .choice("leave", a -> a.strikes(0.6))
@@ -320,7 +320,7 @@ public final class Scenes {
                 .choice("refuse", a -> { })
                 .result("trap", a -> a.assault(Task.Kind.BANDITS, 1, 0.7F, "trap_won", "trap_lost"))
                 .result("trap_won", a -> { a.earn(12); a.renown(3); })
-                .result("trap_lost", a -> { a.stones(-Math.min(10, a.p.getInventory().countItem(ModItems.SPIRIT_STONE.get()))); a.insight(6); })
+                .result("trap_lost", a -> { a.stones(-Math.min(10, dev.endlessheavens.item.Purse.count(a.p))); a.insight(6); })
                 .result("treasure", a -> { a.earn(20); if (a.chance(0.5)) scroll(a); else a.give(weapon(a)); })
                 .result("late", a -> a.insight(3));
         city("challenger", "challenger").repeats().when(a -> a.saga.renown >= 12 || a.realm() >= 1)
@@ -329,7 +329,7 @@ public final class Scenes {
                 .choice("decline", a -> a.renown(-4))
                 .result("win", a -> { a.renown(8); a.earn(8); a.insight(5); })
                 .result("lose", a -> { a.renown(-2); a.body(10); });
-        city("festival", "citizen_8").repeats().weight(3)
+        city("festival", "citizen_woman_8").repeats().weight(3)
                 .choice("strength", a -> { a.body(12); a.stones(-1); }, stones(1))
                 .choice("peace", a -> { a.cultivation().setDeviation(0); a.insight(6); a.stones(-1); }, stones(1))
                 .choice("others", a -> { a.renown(5); a.stones(-1); }, stones(1))
@@ -344,7 +344,7 @@ public final class Scenes {
                 .choice("refuse", a -> { a.grudge(LAW, 8); a.insight(3); })
                 .result("honour", a -> { a.earn(25); a.grudge(LAW, -15); a.renown(5); })
                 .result("poison", a -> { a.p.setHealth(Math.max(2, a.p.getHealth() * 0.4F)); a.cultivation().setDeviation(a.cultivation().deviation() + 25); a.mark("poisoned"); a.body(15); });
-        city("fortune", "fortune_teller").weight(5).when(a -> !a.has("storm_averted") && !a.has("storm_held") && !a.has("storm_fell") && !a.has("foreseen"))
+        city("fortune", "fortune_teller_woman").weight(5).when(a -> !a.has("storm_averted") && !a.has("storm_held") && !a.has("storm_fell") && !a.has("foreseen"))
                 .variant(a -> way(a, 0) == 0 ? "tide" : way(a, 0) == 1 ? "army" : "plague")
                 .choice("believe", a -> { a.stones(-2); a.mark("foreseen"); a.insight(6); }, stones(2))
                 .choice("doubt", a -> a.insight(2));
@@ -388,7 +388,7 @@ public final class Scenes {
                 .result("labour_done", a -> { a.grudge(LAW, -45); a.renown(3); a.body(10); })
                 .result("labour_late", a -> { a.grudge(LAW, 15); a.renown(-5); })
                 .result("win", a -> { a.grudge(LAW, 5); a.renown(-4); })
-                .result("lose", a -> { a.grudge(LAW, -45); a.stones(-Math.min(20, a.p.getInventory().countItem(ModItems.SPIRIT_STONE.get()))); });
+                .result("lose", a -> { a.grudge(LAW, -45); a.stones(-Math.min(20, dev.endlessheavens.item.Purse.count(a.p))); });
     }
 
     private static boolean hunted(Act a) { return a.grudge(HOUSE) >= 45 || a.grudge(COURT) >= 40; }

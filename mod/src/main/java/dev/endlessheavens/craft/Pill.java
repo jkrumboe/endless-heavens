@@ -3,7 +3,6 @@ package dev.endlessheavens.craft;
 import dev.endlessheavens.block.ModBlocks;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.CultivationLogic;
-import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.cultivation.RootTest;
 import dev.endlessheavens.cultivation.SpiritRoot;
 import dev.endlessheavens.item.ModItems;
@@ -18,25 +17,26 @@ import net.minecraft.world.item.Items;
 
 /** Every pill: who can refine it, how hard that is, its poison, and what goes into the cauldron. */
 public enum Pill {
-    QI_GATHERING(0, 0, 2, () -> Cost.of(herb(0, 3), stones(1))),
-    HEALING(0, 0, 2, () -> Cost.of(herb(3, 2), herb(0, 2))),
-    CLEAR_MIND(0, 1, 0, () -> Cost.of(herb(1, 2), herb(0, 2))),
-    BODY_TEMPERING(0, 1, 6, () -> Cost.of(herb(2, 2), core(1))),
-    SPIRIT_ASCENT(1, 2, 12, () -> Cost.of(herb(2, 2), herb(5, 1), core(1))),
-    RAGING_BLOOD(1, 1, 8, () -> Cost.of(herb(4, 2), herb(5, 2))),
-    HEAVEN_WARD(0, 2, 5, () -> Cost.of(herb(3, 2), herb(1, 2), core(2), stones(4))),
-    MARROW_CLEANSING(2, 3, 20, () -> Cost.of(herb(0, 4), herb(1, 2), herb(2, 2), herb(3, 2), herb(4, 2), herb(5, 2), core(3), new ItemStack(Items.DIAMOND))),
+    QI_GATHERING(0, 2, () -> Cost.of(herb(0, 3), stones(1))),
+    HEALING(0, 2, () -> Cost.of(herb(3, 2), herb(0, 2))),
+    CLEAR_MIND(1, 0, () -> Cost.of(herb(1, 2), herb(0, 2))),
+    BODY_TEMPERING(1, 6, () -> Cost.of(herb(2, 2), core(1))),
+    SPIRIT_ASCENT(3, 12, () -> Cost.of(herb(2, 2), herb(5, 1), core(1))),
+    RAGING_BLOOD(2, 8, () -> Cost.of(herb(4, 2), herb(5, 2))),
+    HEAVEN_WARD(2, 5, () -> Cost.of(herb(3, 2), herb(1, 2), core(2), stones(4))),
+    MARROW_CLEANSING(4, 20, () -> Cost.of(herb(0, 4), herb(1, 2), herb(2, 2), herb(3, 2), herb(4, 2), herb(5, 2), core(3), new ItemStack(Items.DIAMOND))),
     /** Gives the body another constitution, never a poorer one. */
-    BONE_FORGING(2, 3, 18, () -> Cost.of(herb(2, 6), herb(4, 4), herb(5, 4), core(6), new ItemStack(Items.NETHERITE_SCRAP)));
+    BONE_FORGING(4, 18, () -> Cost.of(herb(2, 6), herb(4, 4), herb(5, 4), core(6), new ItemStack(Items.NETHERITE_SCRAP))),
+    /** The work of a lifetime: whoever has swallowed it returns from death once. */
+    NINE_TURNS(5, 0, () -> Cost.of(herb(1, 4), herb(3, 6), herb(4, 4), herb(5, 4), core(8), stones(16), new ItemStack(Items.NETHERITE_SCRAP, 2)));
 
-    private final int realm;
-    public final int difficulty;
+    /** Which rank it is made for, 0 to 5. */
+    public final int tier;
     public final float poison;
     public final Supplier<Cost> cost;
 
-    Pill(int realm, int difficulty, float poison, Supplier<Cost> cost) {
-        this.realm = realm;
-        this.difficulty = difficulty;
+    Pill(int tier, float poison, Supplier<Cost> cost) {
+        this.tier = tier;
         this.poison = poison;
         this.cost = cost;
     }
@@ -45,7 +45,6 @@ public enum Pill {
     private static ItemStack stones(int count) { return new ItemStack(ModItems.SPIRIT_STONE.get(), count); }
     private static ItemStack core(int count) { return new ItemStack(ModItems.BEAST_CORE.get(), count); }
 
-    public Realm realm() { return Realm.byIndex(realm); }
     public String id() { return name().toLowerCase(Locale.ROOT); }
     public Component description() { return Component.translatable("pill.endlessheavens." + id()); }
 
@@ -84,6 +83,11 @@ public enum Pill {
                 RootTest.cleanse(p, quality == Quality.HEAVENLY);
             }
             case BONE_FORGING -> RootTest.reforge(p);
+            case NINE_TURNS -> {
+                c.returns = true;
+                p.heal(p.getMaxHealth());
+                CultivationLogic.hint(p, "nine_turns");
+            }
         }
         float poisoned = poison * quality.poison;
         if (poisoned > 0) CultivationLogic.addDeviation(p, poisoned);

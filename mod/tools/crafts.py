@@ -1,7 +1,7 @@
 """Pictures, models, recipes and drops for alchemy, forging, talismans and formations."""
 import math, random
 from PIL import Image, ImageDraw
-import weapons
+import weapons, workshop
 from common import A, D, write_json
 
 M = "endlessheavens:"
@@ -13,7 +13,7 @@ def run(item, canvas, shade, save, loot_self):
             d.ellipse((x - r, y - r, x + r, y + r), fill=shade(c, .5)); d.ellipse((x - r + 1, y - r + 1, x + r - 1, y + r - 1), fill=shade(c, 1)); d.ellipse((x - r + 1, y - r + 1, x, y), fill=shade(c, 1.25)); d.point((x - r + 2, y - r + 2), fill=(255, 255, 255, 255))
         d.arc((5, 3, 11, 9), 200, 20, fill=shade(c, 1.5))
         item(name + "_pill", img)
-    for n, c in (("qi_gathering", (70, 170, 210)), ("healing", (210, 74, 80)), ("clear_mind", (196, 190, 236)), ("body_tempering", (190, 112, 60)), ("spirit_ascent", (120, 200, 96)), ("raging_blood", (140, 18, 34)), ("heaven_ward", (232, 186, 66)), ("marrow_cleansing", (238, 236, 220)), ("bone_forging", (150, 96, 200))): pill(n, c)
+    for n, c in (("qi_gathering", (70, 170, 210)), ("healing", (210, 74, 80)), ("clear_mind", (196, 190, 236)), ("body_tempering", (190, 112, 60)), ("spirit_ascent", (120, 200, 96)), ("raging_blood", (140, 18, 34)), ("heaven_ward", (232, 186, 66)), ("marrow_cleansing", (238, 236, 220)), ("bone_forging", (150, 96, 200)), ("nine_turns", (255, 206, 84))): pill(n, c)
 
     def talisman(name, ink, symbol):
         img, d = canvas()
@@ -36,20 +36,6 @@ def run(item, canvas, shade, save, loot_self):
             for y in range(size): d.point((x, y), fill=shade(base, r.uniform(1 - var, 1 + var)))
         if extra: extra(d)
         save(img, f"textures/block/{name}.png")
-    def bronze(d):
-        d.line((0, 0, 15, 0), fill=(214, 168, 92, 255)); d.line((0, 15, 15, 15), fill=(84, 56, 30, 255))
-        for x in range(0, 16, 4): d.line((x, 5, x + 2, 5), fill=(96, 66, 36, 255)); d.point((x + 2, 6), fill=(96, 66, 36, 255)); d.point((x, 7), fill=(96, 66, 36, 255)); d.line((x, 8, x + 2, 8), fill=(212, 170, 96, 255))
-        for x, y in ((3, 11), (9, 12), (13, 3), (6, 2)): d.point((x, y), fill=(82, 142, 116, 255))
-    tex("cauldron_bronze", (156, 112, 58), bronze)
-    tex("cauldron_brew", (72, 186, 176), lambda d: [d.ellipse((x, y, x + 2, y + 2), outline=(190, 255, 240, 255)) for x, y in ((3, 4), (9, 2), (7, 9), (12, 10), (2, 11))])
-    def embers(d):
-        for x, y in ((2, 3), (5, 8), (9, 2), (12, 6), (7, 12), (13, 13), (3, 13), (10, 9)): d.rectangle((x, y, x + 2, y + 1), fill=(255, 176, 58, 255)); d.point((x + 1, y), fill=(255, 240, 170, 255))
-    tex("forge_embers", (176, 56, 20), embers, .2)
-    def brick(d):
-        for y in (0, 5, 10, 15): d.line((0, y, 15, y), fill=(30, 26, 32, 255))
-        for i, y in enumerate((1, 6, 11)): [d.line((x, y, x, y + 3), fill=(30, 26, 32, 255)) for x in ((3, 11) if i % 2 else (7, 15))]
-    tex("forge_brick", (74, 66, 76), brick)
-    tex("forge_anvil", (112, 118, 130), lambda d: (d.line((0, 0, 15, 0), fill=(186, 194, 206, 255)), d.line((2, 6, 6, 5), fill=(70, 74, 84, 255)), d.line((9, 10, 13, 11), fill=(70, 74, 84, 255))))
     def disc(color, symbol, lit):
         def draw(d):
             line = shade(color, 1.35 if lit else .7)
@@ -80,16 +66,7 @@ def run(item, canvas, shade, save, loot_self):
             e["faces"][f] = {"texture": "#" + (top if top and f == "up" else t), "uv": uv}
         if light: e["neoforge_data"] = {"block_light": 15, "sky_light": 15}
         return e
-    b = "bronze"
-    pot = [cube(2, 5, 2, 14, 6, 14, b), cube(1, 6, 1, 15, 12, 3, b), cube(1, 6, 13, 15, 12, 15, b), cube(1, 6, 3, 3, 12, 13, b), cube(13, 6, 3, 15, 12, 13, b), cube(3, 6, 3, 13, 10, 13, "brew", light=True),
-           cube(2, 0, 2, 4, 5, 4, b), cube(12, 0, 2, 14, 5, 4, b), cube(2, 0, 12, 4, 5, 14, b), cube(12, 0, 12, 14, 5, 14, b), cube(6, 12, 1, 10, 13, 2, b), cube(6, 14, 1, 10, 15, 2, b), cube(5, 12, 1, 6, 15, 2, b), cube(10, 12, 1, 11, 15, 2, b),
-           cube(6, 14, 14, 10, 15, 15, b), cube(5, 12, 14, 6, 15, 15, b), cube(10, 12, 14, 11, 15, 15, b), cube(5, 0, 5, 11, 2, 11, "fire", light=True)]
-    forge = [cube(0, 0, 0, 16, 7, 16, "brick"), cube(0, 7, 0, 16, 10, 2, "brick"), cube(0, 7, 2, 2, 10, 9, "brick"), cube(14, 7, 2, 16, 10, 9, "brick"), cube(2, 7, 2, 14, 8, 9, "fire", light=True),
-             cube(3, 7, 10, 13, 9, 15, "anvil"), cube(5, 9, 11, 11, 11, 14, "anvil"), cube(2, 11, 10, 14, 14, 15, "anvil")]
-    tx = {"bronze": M + "block/cauldron_bronze", "brew": M + "block/cauldron_brew", "fire": M + "block/forge_embers", "brick": M + "block/forge_brick", "anvil": M + "block/forge_anvil"}
-    for n, e, p in (("alchemy_cauldron", pot, "bronze"), ("spirit_forge", forge, "brick")):
-        write_json(A + f"models/block/{n}.json", {"parent": "minecraft:block/block", "textures": {**tx, "particle": "#" + p}, "elements": e})
-        write_json(A + f"blockstates/{n}.json", {"variants": {"": {"model": M + "block/" + n}}}); write_json(A + f"models/item/{n}.json", {"parent": M + "block/" + n})
+    workshop.run()
     for n in ("alchemy_cauldron", "spirit_forge", "formation_core"): loot_self(n)
     testing_stone(cube, tex, canvas, shade, save); chronicle(tex)
     write_json(D + "loot_table/blocks/chronicle_stele.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + "chronicle_stele"}],

@@ -109,6 +109,9 @@ final class WorldTour {
         return false;
     }
 
+    /** A place of the plan of a city that is 209 wide, in the world. */
+    private static Vec3 plan(double x, double y, double z) { return viewed.add(new Vec3(front.z, 0, -front.x).scale(x - 104)).add(front.scale(z - 104)).add(0, y, 0); }
+
     private static void places(Minecraft mc, String only, String[] places) {
         for (String place : places) {
             if (!place.matches(only + ".*")) continue;
@@ -120,7 +123,7 @@ final class WorldTour {
                 EndlessHeavens.LOGGER.info("SHOTRUN place {} at {}", place, found == null ? "NOWHERE" : found.getFirst().toShortString());
                 if (found != null) go(p, found.getFirst(), 0, 45);
             }));
-            step(dev.endlessheavens.world.Site.exists(place) ? isGiant(place) ? 1300 : place.contains("city") ? 700 : 320 : 120, () -> server(mc, p -> {
+            step(dev.endlessheavens.world.Site.exists(place) ? isGiant(place) ? 1300 : place.contains("city") ? 700 : 320 : 200, () -> server(mc, p -> {
                 var start = p.serverLevel().structureManager().startsForStructure(new net.minecraft.world.level.ChunkPos(target), s -> true).stream()
                         .filter(s -> p.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(s.getStructure()).getPath().equals(place)).findFirst();
                 if (start.isEmpty()) { EndlessHeavens.LOGGER.error("SHOTRUN {} is missing", place); return; }
@@ -146,6 +149,15 @@ final class WorldTour {
             step(5, () -> shot(mc, "p_" + place));
             step(dev.endlessheavens.world.Site.exists(place) ? 100 : 30, () -> server(mc, p -> look(p, dev.endlessheavens.world.Site.exists(place) ? viewed.add(front.scale(-half * 0.9)).add(half * 0.5 * front.z, half * 0.6 + 20, half * 0.5 * front.x) : viewed.add(-65, 45, -45), viewed)));
             step(5, () -> shot(mc, "p_" + place + "_above"));
+            if (place.startsWith("great_city")) { // bridges, the hall of auctions and the northern wall. The numbers are those of city() in tools/sites.py
+                double[][] views = {{88, 5, 97, 104, 2, 88}, {40, 3.5, 96, 30, 1.5, 88}, {54, 2.5, 95, 62, 0.5, 87}, {150, 7, 120, 137, 3.5, 104}, {152, 6, 106, 137, 4, 112}, {104, 24, -26, 104, 8, 12}};
+                for (int i = 0; i < views.length; i++) {
+                    double[] v = views[i];
+                    int n = i;
+                    step(30, () -> server(mc, p -> look(p, plan(v[0], v[1], v[2]), plan(v[3], v[4], v[5]))));
+                    step(5, () -> shot(mc, "p_" + place + "_part" + n));
+                }
+            }
             if (dev.endlessheavens.world.Site.exists(place)) { // on foot: before the gate, on the street, and from the side
                 for (int i = 0; i < 4; i++) {
                     int n = i;

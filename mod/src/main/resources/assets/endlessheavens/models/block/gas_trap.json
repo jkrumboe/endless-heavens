@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "endlessheavens:block/trap_gas",
+    "down": "endlessheavens:block/tomb_floor",
+    "up": "endlessheavens:block/trap_gas",
+    "north": "endlessheavens:block/tomb_floor",
+    "south": "endlessheavens:block/tomb_floor",
+    "east": "endlessheavens:block/tomb_floor",
+    "west": "endlessheavens:block/tomb_floor"
+  }
+}

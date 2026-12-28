@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "endlessheavens:high_spirit_stone"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:radiant_spirit_stone_heap",
+    "count": 1
+  }
+}

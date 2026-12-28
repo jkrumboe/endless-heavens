@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "AGA",
+    "PCP",
+    "AGA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:chiseled_stone_bricks"
+    },
+    "G": {
+      "item": "minecraft:copper_ingot"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "C": {
+      "item": "minecraft:chest"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:bronze_chest",
+    "count": 1
+  }
+}

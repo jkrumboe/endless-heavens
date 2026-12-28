@@ -29,11 +29,17 @@ public class PillItem extends Item {
         ItemStack stack = user.getItemInHand(hand);
         if (user instanceof ServerPlayer p) {
             pill.apply(p, quality(stack));
+            Workshop.swallowed(p, stack);
             stack.consume(1, p);
             ModItems.PILLS.values().forEach(i -> p.getCooldowns().addCooldown(i.get(), 100)); // one pill at a time
             level.playSound(null, p.blockPosition(), SoundEvents.PLAYER_BURP, p.getSoundSource(), 0.6F, 1.4F);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    static void maker(ItemStack stack, List<Component> lines) {
+        String name = stack.get(ModItems.MAKER.get());
+        if (name != null) lines.add(Component.translatable("tooltip.endlessheavens.maker", name).withStyle(ChatFormatting.DARK_AQUA));
     }
 
     @Override
@@ -45,5 +51,6 @@ public class PillItem extends Item {
         lines.add(q.displayName());
         lines.add(pill.description().copy().withStyle(ChatFormatting.GRAY));
         if (pill.poison * q.poison > 0) lines.add(Component.translatable("tooltip.endlessheavens.deviation", Math.round(pill.poison * q.poison)).withStyle(ChatFormatting.RED));
+        maker(stack, lines);
     }
 }

@@ -22,28 +22,54 @@ def shrine():
     cherry(b, 11, 11)
     return b
 
+DEEP = 13   # the ground is this high above the bottom of the tomb
 def tomb():
-    b = Build(17, 12, 25, clear=False)
-    # An overgrown mound with a passage, a trapped hall and a burial chamber.
-    for x in range(17):
-        for z in range(25):
-            top = min(9, int(3 + 6.5 * math.sin(math.pi * (x + .5) / 17) * math.sin(math.pi * min(z + 6, 24.5) / 26) + .5))
-            if z > 20: top = 0 if 6 <= x <= 10 else min(top, 25 - z)
-            for y in range(0, top + 1): b.set(x, y, z, "grass_block" if y == top else "dirt", **({"snowy": "false"} if y == top else {}))
-    b.fill(5, 0, 12, 11, 6, 21, STONES); b.fill(6, 1, 13, 10, 4, 24, "air"); b.fill(6, 0, 13, 10, 0, 24, STONES)
-    b.fill(2, 0, 1, 14, 7, 12, "deepslate_tiles"); b.fill(3, 1, 2, 13, 5, 11, "air")
-    b.fill(7, 1, 12, 9, 3, 12, "air")
-    for x in (4, 12):
-        for z in (3, 7, 10): b.fill(x, 1, z, x, 5, z, "polished_deepslate"); b.set(x, 3, z - 1 if z > 3 else z + 1, "soul_wall_torch", facing="north" if z > 3 else "south")
-    b.fill(7, 1, 3, 9, 1, 5, "polished_blackstone"); b.fill(7, 2, 3, 9, 2, 5, "polished_blackstone_slab", type="bottom", waterlogged="false")
-    b.chest(8, 1, 2, "tomb"); b.chest(6, 1, 2, "tomb"); b.chest(10, 1, 2, "tomb")
-    for z in (15, 18): b.set(8, 1, z, "stone_pressure_plate", powered="false"); b.set(8, 0, z, "tnt", unstable="false") if z == 18 else b.set(5, 2, z, "dispenser", {"id": "minecraft:dispenser", "Items": [{"Slot": Byte(4), "id": "minecraft:arrow", "count": 24}]}, facing="east", triggered="false")
-    b.set(6, 1, 15, "stone_pressure_plate", powered="false")
-    b.mob(8, 1, 7, M + "rogue_cultivator", Realm=2)
-    b.mob(6, 1, 9, "skeleton"); b.mob(10, 1, 9, "skeleton")
-    for x in (6, 10): b.fill(x, 1, 22, x, 4, 22, "chiseled_stone_bricks"); b.lantern(x, 5, 22, "soul_lantern", False)
-    b.fill(6, 5, 22, 10, 5, 22, "stone_brick_slab", type="bottom", waterlogged="false")
-    return b
+    """A mound with a gate, and below it: stairs, a trapped corridor, a hall of the guards and the chamber with the coffin. Every trap can be walked around."""
+    b = Build(25, DEEP + 12, 45, clear=False); G, F, m, r = DEEP, DEEP - 8, 12, b.rng
+    brick = ["deepslate_bricks", "deepslate_bricks", "deepslate_tiles", "cracked_deepslate_bricks", "polished_deepslate"]; floor = lambda x1, z1, x2, z2: b.fill(x1, F, z1, x2, F, z2, M + "tomb_floor")
+    trap = lambda x, z, kind: b.set(x, F, z, M + kind + "_trap", sprung="false")
+    for x in range(25):
+        for z in range(40):
+            t = 7.5 * math.sin(math.pi * (x + .5) / 25) ** .8 * math.sin(math.pi * min(z + 5, 44) / 46) ** .8; top = G + max(0, min(8, int(t + .5) - (1 if z > 36 else 0)))
+            for y in range(G - 3, top + 1): b.set(x, y, z, "grass_block" if y == top else "dirt", **({"snowy": "false"} if y == top else {}))
+    def room(x1, z1, x2, z2, high): b.fill(x1 - 1, F - 1, z1 - 1, x2 + 1, F + high + 1, z2 + 1, brick); b.fill(x1, F + 1, z1, x2, F + high, z2, "air"); floor(x1, z1, x2, z2)
+    room(2, 2, 22, 11, 6); room(3, 14, 21, 21, 5); room(10, 23, 14, 30, 4)
+    for z1, z2 in ((12, 13), (22, 22)): b.fill(m - 1, F + 1, z1, m + 1, F + 3, z2, "air"); floor(m - 1, z1, m + 1, z2)
+    # The gate and the stairs
+    for i in range(8):
+        z = 31 + i; b.fill(9, F + i, z, 15, F + i + 6, z, brick); b.fill(10, F + i + 1, z, 14, F + i + 5, z, "air")
+        for x in range(10, 15): b.stairs(x, F + 1 + i, z, "deepslate_brick_stairs", "south")
+    b.fill(9, G - 1, 39, 15, G, 44, STONES); b.fill(8, G + 1, 39, 16, G + 5, 39, brick); b.fill(10, G + 1, 38, 14, G + 4, 44, "air"); b.fill(10, G, 39, 14, G, 44, STONES)
+    for x in (8, 16): b.fill(x, G + 1, 40, x, G + 4, 40, M + "gilded_pillar" if False else "polished_deepslate"); b.set(x, G + 1, 42, M + "stone_lantern" if False else "chiseled_deepslate"); b.lantern(x, G + 2, 42, "soul_lantern", False)
+    b.fill(7, G + 5, 40, 17, G + 5, 40, "deepslate_tile_slab", type="bottom", waterlogged="false")
+    for x in (10, 14): b.set(x, F + 3, 30, "soul_wall_torch", facing="east" if x == 10 else "west"); b.set(x, F + 3, 24, "soul_wall_torch", facing="east" if x == 10 else "west")
+    # The corridor: arrows, then a floor that gives way over old stakes, with a ledge along one wall
+    trap(11, 29, "arrows"); trap(13, 28, "arrows"); b.fill(11, F - 4, 25, 13, F - 1, 26, "air"); b.fill(10, F - 5, 24, 14, F - 5, 27, brick)
+    for x, z in [(10, 25), (10, 26), (14, 25), (14, 26)] + [(x, z) for x in range(10, 15) for z in (24, 27)]: b.fill(x, F - 5, z, x, F - 1, z, brick)
+    for x in range(11, 14):
+        for z in (25, 26): trap(x, z, "pit"); (x + z) % 2 and b.set(x, F - 4, z, "pointed_dripstone", vertical_direction="up", thickness="tip", waterlogged="false")
+    b.set(11, F - 4, 26, M + "bone_pile", facing="east"); b.fill(13, F - 4, 25, 13, F - 1, 25, "ladder", facing="west", waterlogged="false"); b.set(13, F - 4, 25, "ladder", facing="west", waterlogged="false")
+    # The hall of the guards
+    for x in (7, 17):
+        for z in (16, 19): b.fill(x, F + 1, z, x, F + 5, z, "polished_deepslate"); b.set(x + (1 if x < m else -1), F + 3, z, "soul_wall_torch", facing="east" if x < m else "west")
+    for x, z, f in ((3, 15, "east"), (3, 18, "east"), (21, 17, "west"), (21, 20, "west")): b.set(x, F + 1, z, M + "sitting_skeleton", facing=f)
+    for x, z in ((5, 21), (19, 14), (9, 14)): b.set(x, F + 1, z, M + "bone_pile", facing=r.choice(("north", "east")))
+    b.set(16, F + 1, 21, M + "war_drum", facing="north"); b.set(8, F + 1, 21, M + "bronze_gong", facing="north"); b.chest(21, F + 1, 14, "tomb", "west")
+    for x, z in ((m, 20), (m - 1, 17), (m + 1, 17), (m, 14), (5, 17), (19, 18)): trap(x, z, "spikes")
+    trap(20, 15, "gas"); b.mob(6, F + 1, 18, M + "bone_cultivator", Realm=0); b.mob(18, F + 1, 17, M + "bone_cultivator", Realm=0)
+    # The burial chamber
+    b.fill(8, F + 1, 3, 16, F + 1, 7, "polished_deepslate"); [b.stairs(x, F + 1, 8, "polished_deepslate_stairs", "north") for x in range(8, 17)]
+    b.set(m, F + 2, 4, M + "stone_coffin", facing="north"); b.set(m, F + 2, 5, "barrier") if False else None
+    for x in (10, 14): b.set(x, F + 2, 6, M + "bronze_brazier", facing="south")
+    for x in (5, 19):
+        for z in (4, 9): b.fill(x, F + 1, z, x, F + 6, z, M + "lacquer_pillar", axis="y")
+    b.set(m, F + 5, 2, M + "landscape_scroll", facing="south") if False else None
+    for x, w in ((2, "treasure_heap"), (3, "spirit_stone_heap"), (22, "treasure_heap"), (21, "vase_stand")): b.set(x, F + 1, 2, M + w, facing="south")
+    b.chest(9, F + 2, 3, "tomb"); b.chest(15, F + 2, 3, "tomb"); b.chest(22, F + 1, 6, "tomb", "west"); b.set(2, F + 1, 6, M + "weapon_rack", facing="east")
+    b.set(7, F + 1, 10, M + "skeleton_remains", facing="north"); b.set(18, F + 1, 11, M + "bone_pile", facing="west"); b.set(3, F + 1, 11, M + "sitting_skeleton", facing="north")
+    trap(m, 10, "bones"); trap(m - 2, 9, "spikes"); trap(m + 2, 9, "spikes"); trap(21, 6, "gas"); trap(4, 3, "arrows"); trap(20, 3, "spikes")
+    for x in (7, 17): b.lantern(x, F + 6, 6, "soul_lantern")
+    b.mob(m, F + 2, 7, M + "bone_cultivator", Realm=2); return b
 
 def bandit_fort():
     b = Build(27, 16, 27)
@@ -54,7 +80,7 @@ def bandit_fort():
             b.fill(x, 1, z, x, t, z, "spruce_log", axis="y"); b.set(x, t + 1, z, "pointed_dripstone", vertical_direction="up", thickness="tip", waterlogged="false")
     b.fill(11, 1, 26, 15, 6, 26, "air"); b.fill(10, 5, 26, 16, 5, 26, "spruce_log", axis="x")
     for x, z in ((3, 3), (23, 3), (3, 23), (23, 23)):                      # watchtowers
-        for a, c in ((x - 1, z - 1), (x + 1, z - 1), (x - 1, z + 1), (x + 1, z + 1)): b.fill(a, 1, c, a, 8, c, "stripped_spruce_log", axis="y")
+        for a, c in ((x - 1, z - 1), (x + 1, z - 1), (x - 1, z + 1), (x + 1, z + 1)): b.fill(a, 1, c, a, 6, c, "stripped_spruce_log", axis="y")
         b.fill(x - 2, 7, z - 2, x + 2, 7, z + 2, "spruce_planks"); b.ring(x - 2, 8, z - 2, x + 2, z + 2, "spruce_fence")
         b.roof(x - 3, 10, z - 3, x + 3, z + 3, "spruce", lamps=False)
         for a, c in ((x - 2, z - 2), (x + 2, z - 2), (x - 2, z + 2), (x + 2, z + 2)): b.fill(a, 8, c, a, 9, c, "spruce_fence")
@@ -126,10 +152,10 @@ def sealed_gate():
     for x in (13, 41): b.fill(x, 1, 7, x, 20, 7, "polished_basalt", axis="y"); b.fill(x - 1, 21, 6, x + 1, 21, 8, "polished_blackstone_bricks"); b.set(x, 22, 7, "soul_soil"); b.set(x, 23, 7, "soul_fire")
     return b
 
-# name: (builder, spacing, separation, regions here, normal biomes, adaptation)
+# name: (builder, spacing, separation, regions here, normal biomes, adaptation, how far above the ground it starts)
 STRUCTURES = {
     "shrine": (shrine, 13, 5, ["plum_valley", "bamboo_sea", "jade_lakes", "cloud_pillars"], ["#minecraft:is_forest", "#minecraft:is_mountain"], "beard_thin"),
-    "tomb": (tomb, 26, 10, ["ashen_wasteland", "blood_marsh", "bamboo_sea", "jade_lakes"], ["minecraft:plains", "minecraft:meadow", "minecraft:savanna", "minecraft:swamp"], "beard_thin"),
+    "tomb": (tomb, 26, 10, ["ashen_wasteland", "blood_marsh", "bamboo_sea", "jade_lakes"], ["minecraft:plains", "minecraft:meadow", "minecraft:savanna", "minecraft:swamp"], "none", -DEEP),
     "bandit_fort": (bandit_fort, 24, 9, ["bamboo_sea", "ashen_wasteland", "blood_marsh", "plum_valley"], ["#minecraft:is_taiga", "minecraft:plains", "#minecraft:is_savanna"], "beard_thin"),
     "sealed_gate": (sealed_gate, 38, 16, ["ashen_wasteland", "blood_marsh"], ["minecraft:desert", "minecraft:badlands", "minecraft:plains"], "beard_thin"),
     "giant_sword": (giant_sword, 9, 4, ["ashen_wasteland"], ["#minecraft:is_badlands"], "none"),

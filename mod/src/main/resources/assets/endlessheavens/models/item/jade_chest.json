@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:block/jade_chest",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0.17,
+        0
+      ],
+      "scale": [
+        0.489,
+        0.489,
+        0.489
+      ]
+    }
+  }
+}

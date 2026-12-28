@@ -1,7 +1,20 @@
 {
   "variants": {
-    "": {
-      "model": "endlessheavens:block/alchemy_cauldron"
+    "facing=south": {
+      "model": "endlessheavens:block/alchemy_cauldron",
+      "y": 0
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/alchemy_cauldron",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "endlessheavens:block/alchemy_cauldron",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/alchemy_cauldron",
+      "y": 270
     }
   }
 }

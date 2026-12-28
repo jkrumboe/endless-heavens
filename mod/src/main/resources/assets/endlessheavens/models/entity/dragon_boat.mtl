@@ -1,0 +1,14 @@
+newmtl g
+map_Kd #g
+newmtl k
+map_Kd #k
+newmtl l
+map_Kd #l
+newmtl m
+map_Kd #m
+newmtl p
+map_Kd #p
+newmtl s
+map_Kd #s
+newmtl w
+map_Kd #w

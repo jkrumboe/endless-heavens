@@ -1,11 +1,13 @@
 package dev.endlessheavens.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.entity.CultivatorMob;
 import java.util.function.Function;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -13,19 +15,29 @@ import net.minecraft.resources.ResourceLocation;
 /** People who cultivate. Uses the player skin layout, so robes can stand out from the body. */
 class CultivatorRenderer<T extends CultivatorMob> extends HumanoidMobRenderer<T, PlayerModel<T>> {
     private final Function<T, String> skin;
+    private final PlayerModel<T> wide, slim;
 
     CultivatorRenderer(EntityRendererProvider.Context context, Function<T, String> skin) {
-        super(context, new Model<>(context.bakeLayer(ModelLayers.PLAYER)), 0.5F);
+        super(context, new Model<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
+        wide = model;
+        slim = new Model<>(context.bakeLayer(ModelLayers.PLAYER_SLIM), true);
         this.skin = skin;
+        addLayer(new WomanLayer<>(this, context.bakeLayer(WomanLayer.LAYER)));
         addLayer(new RankLayer<>(this, context.bakeLayer(RankLayer.LAYER)));
     }
 
     @Override
     public ResourceLocation getTextureLocation(T entity) { return EndlessHeavens.id("textures/entity/" + skin.apply(entity) + ".png"); }
 
+    @Override
+    public void render(T entity, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        model = WomanLayer.wears(skin.apply(entity)) ? slim : wide;
+        super.render(entity, yaw, partial, pose, buffers, light);
+    }
+
     /** Raises the right palm during the wind-up. */
     private static class Model<T extends CultivatorMob> extends PlayerModel<T> {
-        Model(ModelPart root) { super(root, false); }
+        Model(ModelPart root, boolean slim) { super(root, slim); }
 
         @Override
         public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch) {

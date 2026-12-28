@@ -206,6 +206,17 @@ public final class CultivationEvents {
             CultivationLogic.applyBonuses(player);
             return 1;
         }));
+        var crafts = Commands.literal("craft");
+        for (var craft : dev.endlessheavens.craft.Craft.values()) crafts.then(Commands.literal(craft.id()).then(Commands.argument("rank", IntegerArgumentType.integer(0, 5)).executes(ctx -> {
+            Cultivation c = CultivationLogic.get(ctx.getSource().getPlayerOrException());
+            var skill = c.artisan.skill(craft);
+            skill.rank = IntegerArgumentType.getInteger(ctx, "rank");
+            skill.xp = 0;
+            skill.orders.clear();
+            c.markChanged();
+            return 1;
+        })));
+        root.then(crafts);
         var roots = Commands.literal("root");
         for (SpiritRoot r : SpiritRoot.values()) {
             roots.then(Commands.literal(r.getSerializedName()).executes(ctx -> {

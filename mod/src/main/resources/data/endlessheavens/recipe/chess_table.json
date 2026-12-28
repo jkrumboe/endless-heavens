@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "C",
+    "T"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:chiseled_stone_bricks"
+    },
+    "T": {
+      "item": "endlessheavens:low_table"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:chess_table",
+    "count": 1
+  }
+}

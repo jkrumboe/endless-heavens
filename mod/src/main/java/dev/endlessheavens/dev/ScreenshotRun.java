@@ -68,6 +68,7 @@ public class ScreenshotRun {
         }
         if (mc.player == null || mc.level == null) return;
         if (mc.screen instanceof dev.endlessheavens.client.screen.BirthScreen && !birthWanted) mc.setScreen(null);
+        if (mc.screen instanceof dev.endlessheavens.client.screen.RollScreen && (TOUR || !System.getProperty("endlessheavens.only", "").isEmpty()) && !System.getProperty("endlessheavens.only", "").matches(".*(birth|story).*")) mc.setScreen(null); // it would cover the pictures
         if (steps.isEmpty()) {
             if (TOUR && System.getProperty("endlessheavens.only", "").contains("birth")) BirthRun.plan(mc);
             else if (TOUR && System.getProperty("endlessheavens.only", "").contains("story")) StoryRun.plan(mc);
@@ -75,6 +76,9 @@ public class ScreenshotRun {
             else if (MULTI.equals("host")) MultiRun.host(mc);
             else if (MULTI.equals("guest")) MultiRun.guest(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("techniques")) TechniqueGallery.plan(mc);
+            else if (System.getProperty("endlessheavens.only", "").equals("craft")) CraftRun.plan(mc);
+            else if (System.getProperty("endlessheavens.only", "").equals("wonders")) WonderRun.plan(mc);
+            else if (System.getProperty("endlessheavens.only", "").equals("tombs")) WonderRun.buildings(mc);
             else Walkthrough.plan(mc);
         }
         if (--wait > 0) return;

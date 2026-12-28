@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/bone_pile.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/old_bone",
+    "o": "endlessheavens:block/old_bone",
+    "k": "endlessheavens:block/skull",
+    "t": "endlessheavens:block/teeth",
+    "r": "endlessheavens:block/old_robe"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/stone_coffin.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/coffin_plain",
+    "p": "endlessheavens:block/coffin_plain",
+    "s": "endlessheavens:block/coffin_side",
+    "i": "endlessheavens:block/chest_inside"
+  }
+}

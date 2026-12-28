@@ -1,7 +1,20 @@
 {
   "variants": {
-    "": {
-      "model": "endlessheavens:block/spirit_forge"
+    "facing=south": {
+      "model": "endlessheavens:block/spirit_forge",
+      "y": 0
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/spirit_forge",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "endlessheavens:block/spirit_forge",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/spirit_forge",
+      "y": 270
     }
   }
 }

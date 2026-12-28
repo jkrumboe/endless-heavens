@@ -54,13 +54,23 @@ public final class ModItems {
             new Item.Properties().stacksTo(1));
     public static final DeferredItem<Item> ROGUE_CULTIVATOR_EGG = ITEMS.register("rogue_cultivator_spawn_egg",
             () -> new DeferredSpawnEggItem(EndlessHeavens.ROGUE_CULTIVATOR, 0x2B2B3A, 0x4FD8E8, new Item.Properties()));
+    public static final DeferredItem<Item> BONE_CULTIVATOR_EGG = ITEMS.register("bone_cultivator_spawn_egg",
+            () -> new DeferredSpawnEggItem(EndlessHeavens.BONE_CULTIVATOR, 0xE4D8BE, 0x4C4454, new Item.Properties()));
 
-    public static final DeferredItem<QiItem> SPIRIT_STONE = ITEMS.registerItem("spirit_stone", p -> new QiItem(p, 80, 0, 0));
+    public static final DeferredItem<QiItem> SPIRIT_STONE = ITEMS.registerItem("spirit_stone", p -> new StoneItem(p, 0, 80, 0)),
+            MIDDLE_STONE = ITEMS.registerItem("middle_spirit_stone", p -> new StoneItem(p, 1, 900, 6)),
+            HIGH_STONE = ITEMS.registerItem("high_spirit_stone", p -> new StoneItem(p, 2, 10000, 80), new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)),
+            SUPREME_STONE = ITEMS.registerItem("supreme_spirit_stone", p -> new StoneItem(p, 3, 120000, 1000), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC));
+    public static final DeferredItem<RiverBoatItem> SAMPAN = ITEMS.registerItem("sampan", p -> new RiverBoatItem(p, EndlessHeavens.SAMPAN), new Item.Properties().stacksTo(1)),
+            DRAGON_BOAT = ITEMS.registerItem("dragon_boat", p -> new RiverBoatItem(p, EndlessHeavens.DRAGON_BOAT), new Item.Properties().stacksTo(1));
     public static final DeferredItem<QiItem> BEAST_CORE = ITEMS.registerItem("beast_core", p -> new QiItem(p, 60, 15, 12));
     public static final DeferredItem<SoulLotusItem> SOUL_LOTUS = ITEMS.registerItem("soul_lotus", SoulLotusItem::new, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
     public static final DeferredItem<SectLetterItem> SECT_LETTER = ITEMS.registerItem("sect_letter", SectLetterItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Quality>> QUALITY =
             COMPONENTS.registerComponentType("quality", b -> b.persistent(Quality.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(Quality.CODEC)));
+    /** The name of the player who made it. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> MAKER =
+            COMPONENTS.registerComponentType("maker", b -> b.persistent(com.mojang.serialization.Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<WeaponSoul>> SOUL =
             COMPONENTS.registerComponentType("weapon_soul", b -> b.persistent(WeaponSoul.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(WeaponSoul.CODEC)));
     public static final DeferredItem<HandbookItem> HANDBOOK = ITEMS.registerItem("handbook", HandbookItem::new, new Item.Properties().stacksTo(1));

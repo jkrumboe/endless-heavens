@@ -90,6 +90,8 @@ def features():
     solid = {"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:solid", "offset": [0, -1, 0]}}
     write_json(pf + "crystal_spire.json", {"feature": M + "crystal_spire", "placement": [{"type": "minecraft:rarity_filter", "chance": 7}, square, {"type": "minecraft:count", "count": 14}, near, ground, here, solid]})
     write_json(pf + "spirit_stone_rich.json", {"feature": M + "spirit_stone_ore", "placement": [{"type": "minecraft:count", "count": 16}, square, {"type": "minecraft:height_range", "height": {"type": "minecraft:uniform", "min_inclusive": {"absolute": 24}, "max_inclusive": {"absolute": 180}}}, here]})
+    write_json(cf + "radiant_ore.json", {"type": "minecraft:ore", "config": {"size": 5, "discard_chance_on_air_exposure": 0.0, "targets": [{"target": {"predicate_type": "minecraft:tag_match", "tag": "minecraft:" + t}, "state": {"Name": M + "radiant_spirit_stone_ore"}} for t in ("stone_ore_replaceables", "deepslate_ore_replaceables")]}})
+    write_json(pf + "radiant_ore.json", {"feature": M + "radiant_ore", "placement": [{"type": "minecraft:count", "count": 7}, square, {"type": "minecraft:height_range", "height": {"type": "minecraft:uniform", "min_inclusive": {"absolute": 24}, "max_inclusive": {"absolute": 180}}}, here]})
 
 PLANTS = [M + x for x in ("maple_tree", "star_tree", "heaven_tree", "crystal_spire")] + ["minecraft:flower_cherry", "minecraft:flower_meadow", "minecraft:patch_tall_grass_2", "minecraft:patch_grass_plain", "minecraft:patch_large_fern", "minecraft:patch_waterlily"]
 
@@ -100,7 +102,7 @@ def regions():
                    "music": {"max_delay": 14000, "min_delay": 6000, "replace_current_music": False, "sound": "minecraft:music.overworld.cherry_grove"}}
         if particle: effects["particle"] = {"options": {"type": "minecraft:" + particle[0]}, "probability": particle[1]}
         write_json(D + f"worldgen/biome/{name}.json", {"has_precipitation": True, "temperature": temp, "downfall": 0.7, "effects": effects, "spawn_costs": {}, "carvers": {}, "features": [[], [M + "spirit_lake"], [], [], [], [],
-            ["minecraft:ore_iron_middle", "minecraft:ore_iron_small", "minecraft:ore_gold", "minecraft:ore_diamond_medium", M + "spirit_stone_rich"], [], ["minecraft:spring_water"], [p for p in PLANTS if p.split(":")[1] in plants] + [M + x for x in KINDS if x in herbs], []],
+            ["minecraft:ore_iron_middle", "minecraft:ore_iron_small", "minecraft:ore_gold", "minecraft:ore_diamond_medium", M + "spirit_stone_rich", M + "radiant_ore"], [], ["minecraft:spring_water"], [p for p in PLANTS if p.split(":")[1] in plants] + [M + x for x in KINDS if x in herbs], []],
             "spawners": {"ambient": [], "axolotls": [], "misc": [], "water_ambient": [], "underground_water_creature": [], "water_creature": [], "creature": [spawn(k, w, 2) for k, w in creatures],
                          "monster": [spawn("rogue_cultivator", 60, 2), spawn("mist_tiger", 40)]}})
     region("heavenly_plains", 0.7, 0x7EC8F5, 0xE6EEF8, 0x4FD0E0, 0x6FD8A8, 0x7FE0B0, ("heaven_tree", "crystal_spire", "flower_meadow", "flower_cherry", "patch_tall_grass_2", "patch_grass_plain"), ("spirit_grass", "moon_orchid", "cloud_ginseng"), (("spirit_fox", 6), ("qilin", 3)), ("cherry_leaves", 0.0006))
@@ -141,11 +143,11 @@ def heaven_gate():
 def buildings():
     heaven_gate().save(D + "structure/heaven_gate.nbt")
     pill = lambda n, w, lo=1, hi=2: entry(M + n + "_pill", w, lo, hi)
-    for n, pools in {"spirit_hall": [pool(3, 5, STONE(5, 6, 16), pill("spirit_ascent", 2), pill("heaven_ward", 2), entry("diamond", 2, 1, 3), HERB("cloud_ginseng", 3, 2, 5))],
-                     "spirit_ruin": [pool(3, 6, STONE(5, 8, 24), entry(M + "beast_core", 3, 2, 5), entry("diamond", 3, 2, 5), entry("netherite_scrap", 2, 1, 3), pill("marrow_cleansing", 1), pill("heaven_ward", 2)),
+    for n, pools in {"spirit_hall": [pool(3, 5, STONE(4, 6, 16), entry(M + "middle_spirit_stone", 3, 1, 4), pill("spirit_ascent", 2), pill("heaven_ward", 2), entry("diamond", 2, 1, 3), HERB("cloud_ginseng", 3, 2, 5))],
+                     "spirit_ruin": [pool(3, 6, STONE(3, 8, 24), entry(M + "middle_spirit_stone", 4, 2, 6), entry(M + "high_spirit_stone", 1), entry(M + "beast_core", 3, 2, 5), entry("diamond", 3, 2, 5), entry("netherite_scrap", 2, 1, 3), pill("marrow_cleansing", 1), pill("heaven_ward", 2)),
                                      pool(1, 1, entry("golden_apple", 5), *scrolls(3, "star_fall", "sword_array"), *manuals(1, "nine_heavens", "nine_phoenix")), {**pool(1, 1, entry(M + "soul_lotus")), "conditions": [{"condition": "minecraft:random_chance", "chance": .12}]}]}.items():
         write_json(D + f"loot_table/chests/{n}.json", {"type": "minecraft:chest", "pools": pools})
-    write_json(D + "loot_table/entities/sky_dragon.json", {"type": "minecraft:entity", "pools": [pool(1, 1, entry(M + "cultivation_manual", 1, component={M + "manual": "nine_heavens"})), pool(1, 1, entry(M + "soul_lotus")), pool(1, 1, STONE(1, 40, 64)), pool(1, 1, entry(M + "beast_core", 1, 12, 20)), pool(2, 2, *scrolls(1, "star_fall", "sword_array"))]})
+    write_json(D + "loot_table/entities/sky_dragon.json", {"type": "minecraft:entity", "pools": [pool(1, 1, entry(M + "cultivation_manual", 1, component={M + "manual": "nine_heavens"})), pool(1, 1, entry(M + "soul_lotus")), pool(1, 1, entry(M + "middle_spirit_stone", 1, 20, 40)), pool(1, 1, entry(M + "high_spirit_stone", 1, 3, 6)), pool(1, 1, entry(M + "beast_core", 1, 12, 20)), pool(2, 2, *scrolls(1, "star_fall", "sword_array"))]})
 
 # --- The dragon's texture ----------------------------------------------------------------------
 def dragon():

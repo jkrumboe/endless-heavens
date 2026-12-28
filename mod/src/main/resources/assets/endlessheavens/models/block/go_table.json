@@ -4,13 +4,8 @@
     "particle": "endlessheavens:block/wood_dark",
     "w": "endlessheavens:block/wood_dark",
     "c": "endlessheavens:block/carved_dark",
-    "g": "endlessheavens:block/gilding",
-    "p": "endlessheavens:block/paper",
     "b": "endlessheavens:block/porcelain",
-    "s": "endlessheavens:block/silk_red",
-    "j": "endlessheavens:block/jade",
-    "o": "endlessheavens:block/go_board",
-    "k": "endlessheavens:block/iron_black"
+    "o": "endlessheavens:block/go_board"
   },
   "elements": [
     {

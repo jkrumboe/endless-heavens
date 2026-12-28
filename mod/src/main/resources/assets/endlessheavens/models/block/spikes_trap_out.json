@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/spikes_trap_out.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/trap_spikes",
+    "t": "endlessheavens:block/trap_spikes",
+    "d": "endlessheavens:block/tomb_floor",
+    "i": "endlessheavens:block/chest_iron"
+  }
+}
