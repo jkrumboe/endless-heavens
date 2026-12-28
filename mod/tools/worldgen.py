@@ -1,5 +1,5 @@
 """Writes the Jianghu world type: terrain, regions, plants and ores. Run through gen_assets.py."""
-import copy, json, os
+import copy, glob, json, os, zipfile
 from common import D, MC, write_json
 M = "endlessheavens:"
 
@@ -17,6 +17,12 @@ def spline(coordinate, *points):
 HEAT, WET, HILLS, PILLARS, RIVER = (M + "jianghu/" + n for n in ("heat", "wet", "hills", "pillars", "river"))
 T1, T2, V0 = -0.22, 0.24, 0.0      # borders between the regions
 EDGE = 0.045                       # half width of the blend
+
+def normal_world():
+    """The settings of the normal world, read from the game that Gradle unpacks. They are not part of this project."""
+    jars = glob.glob("build/moddev/artifacts/*client-extra*.jar")
+    if not jars: raise SystemExit("Run ./gradlew createMinecraftArtifacts first: the settings of the normal world come from the game.")
+    with zipfile.ZipFile(jars[0]) as z: return json.loads(z.read("data/minecraft/worldgen/noise_settings/overworld.json"))
 
 def terrain():
     df = D + "worldgen/density_function/jianghu/"
@@ -40,7 +46,7 @@ def terrain():
     write_json(df + "offset.json", flat(low(land, river)))
     write_json(df + "depth.json", add({"type": "minecraft:y_clamped_gradient", "from_y": -64, "to_y": 320, "from_value": 3.0, "to_value": -3.0}, M + "jianghu/offset"))
 
-    ns = json.load(open("tools/vanilla/noise_settings_overworld.json", encoding="utf8"))
+    ns = normal_world()
     r = ns["noise_router"]
     r["temperature"], r["vegetation"], r["depth"] = HEAT, WET, M + "jianghu/depth"
     r["initial_density_without_jaggedness"] = add(-0.703125, {"type": "minecraft:clamp", "input": mul(4.0, M + "jianghu/depth"), "min": -64.0, "max": 64.0})
