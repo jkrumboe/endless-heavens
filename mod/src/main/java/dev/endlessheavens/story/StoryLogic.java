@@ -199,7 +199,10 @@ public final class StoryLogic {
     /** Asking around makes things happen sooner. */
     public static Page news(ServerPlayer p) {
         Saga s = saga(p);
-        if (!Config.STORY.get() || s.fate < 0 || s.actor != null || s.fight != null || now(p) < s.nextEvent - 5000) return Page.of("news.none." + p.getRandom().nextInt(3)).leave();
+        if (!Config.STORY.get() || s.fate < 0 || s.actor != null || s.fight != null || now(p) < s.nextEvent - 5000) {
+            Component heard = dev.endlessheavens.city.News.rumour(p);
+            return heard != null ? Page.of("road.news", heard).leave() : Page.of("news.none." + p.getRandom().nextInt(3)).leave();
+        }
         s.nextEvent = now(p) + 60;
         return Page.of("news.some." + p.getRandom().nextInt(3)).leave();
     }
@@ -272,6 +275,8 @@ public final class StoryLogic {
     public static Page open(ServerPlayer p, String scene) { return page(new Act(p, Scenes.get(scene), spot(p))); }
     public static Page open(ServerPlayer p, String scene, Clan clan) { return page(new Act(p, Scenes.get(scene), spot(p), clan)); }
     /** Nothing else is going on with this player. */
+    /** In the middle of a scene or a duel. */
+    public static boolean isBusy(ServerPlayer p) { return saga(p).fight != null || saga(p).actor != null; }
     public static boolean isFree(ServerPlayer p) { return saga(p).fate >= 0 && saga(p).fight == null && saga(p).actor == null; }
     /** Somebody of a family comes right now. */
     public static void visit(ServerPlayer p, String scene, Clan clan) { stage(new Act(p, Scenes.get(scene), spot(p), clan)); }
@@ -409,7 +414,7 @@ public final class StoryLogic {
     public static boolean counts(Task.Kind kind, LivingEntity victim) {
         return switch (kind) {
             case BEASTS -> victim instanceof SpiritBeast b && b.kind() != SpiritBeast.Kind.QILIN;
-            case BANDITS -> victim instanceof RogueCultivator r && !r.look().equals("court_agent");
+            case BANDITS -> victim instanceof RogueCultivator r && !r.look().equals("court_agent") && !r.isDuel() && !r.getTags().contains(dev.endlessheavens.road.Travellers.INNOCENT);
             case COURT -> victim instanceof RogueCultivator r && r.look().equals("court_agent");
             default -> false;
         };

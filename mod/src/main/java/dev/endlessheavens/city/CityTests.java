@@ -117,6 +117,7 @@ public class CityTests {
         Spot here = CityLogic.here(p);
         RandomSource r = RandomSource.create(4);
         for (Job.Type type : Job.Type.values()) {
+            if (type == Job.Type.ESCORT) continue; // needs a road, see JianghuTests
             p.getInventory().clearContent();
             Job j = Jobs.make(p, here, type, r);
             if (type == Job.Type.LETTER) { // the test world has no other town

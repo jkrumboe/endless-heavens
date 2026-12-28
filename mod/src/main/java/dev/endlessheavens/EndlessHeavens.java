@@ -99,6 +99,10 @@ public class EndlessHeavens {
             ENTITIES.register("sky_lantern", () -> EntityType.Builder.<dev.endlessheavens.city.SkyLantern>of(dev.endlessheavens.city.SkyLantern::new, MobCategory.MISC)
                     .sized(0.6F, 0.9F).noSave().clientTrackingRange(12).updateInterval(10).build("sky_lantern"));
 
+    /** Never saved: see Travellers and Caravans. */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.endlessheavens.road.Traveller>> TRAVELLER =
+            ENTITIES.register("traveller", () -> EntityType.Builder.of(dev.endlessheavens.road.Traveller::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F).eyeHeight(1.74F).noSave().clientTrackingRange(8).build("traveller"));
     /** People of the great families. */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.endlessheavens.clan.ClanMember>> CLAN_MEMBER =
             ENTITIES.register("clan_member", () -> EntityType.Builder.of(dev.endlessheavens.clan.ClanMember::new, MobCategory.MISC)
@@ -107,6 +111,8 @@ public class EndlessHeavens {
             ENTITIES.register("realm_gate", () -> EntityType.Builder.<dev.endlessheavens.hidden.RealmGate>of(dev.endlessheavens.hidden.RealmGate::new, MobCategory.MISC)
                     .sized(3.4F, 4.4F).fireImmune().clientTrackingRange(16).updateInterval(20).build("realm_gate"));
 
+    private static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, MODID);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, dev.endlessheavens.road.RoadFeature> ROADS = FEATURES.register("roads", dev.endlessheavens.road.RoadFeature::new);
     private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
     private static final DeferredRegister<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<?>> PLACEMENTS = DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, MODID);
@@ -164,6 +170,7 @@ public class EndlessHeavens {
         ENTITIES.register(modBus);
         dev.endlessheavens.effect.Qi.TYPES.register(modBus);
         BLOCK_ENTITIES.register(modBus);
+        FEATURES.register(modBus);
         STRUCTURES.register(modBus);
         dev.endlessheavens.craft.FoundQuality.MODIFIERS.register(modBus);
         PLACEMENTS.register(modBus);
@@ -174,6 +181,7 @@ public class EndlessHeavens {
         modBus.addListener(EndlessHeavens::registerAttributes);
         modBus.addListener(EndlessHeavens::registerSpawns);
         container.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, Config.CLIENT_SPEC);
     }
 
     public static ResourceLocation id(String path) {
@@ -187,6 +195,7 @@ public class EndlessHeavens {
         event.put(PLAYER_DOUBLE.get(), CultivatorMob.createAttributes().build());
         event.put(SKY_DRAGON.get(), SkyDragon.createAttributes().build());
         event.put(MERCHANT.get(), Merchant.createAttributes().build());
+        event.put(TRAVELLER.get(), dev.endlessheavens.road.Traveller.createAttributes().build());
         event.put(CITIZEN.get(), Citizen.createAttributes().build());
         event.put(DISCIPLE.get(), Disciple.createAttributes().build());
         event.put(CLAN_MEMBER.get(), SectMember.createAttributes().build());

@@ -283,6 +283,7 @@ public final class Trials {
         }
         Cultivation c = CultivationLogic.get(p);
         c.discover(HiddenRealms.HEART);
+        dev.endlessheavens.city.News.add(p.server, "realm_heart", p.getDisplayName(), what.getHoverName());
         c.discover("hidden_heart/" + HiddenRealms.kind(p.serverLevel()).id());
         if (Stream.of(HiddenKind.values()).allMatch(k -> c.hasDiscovered("hidden_heart/" + k.id()))) c.discover("hidden_all");
         c.markChanged();

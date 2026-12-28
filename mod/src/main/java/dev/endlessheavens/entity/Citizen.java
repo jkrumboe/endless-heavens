@@ -4,6 +4,7 @@ import dev.endlessheavens.city.CityLogic;
 import dev.endlessheavens.city.Festival;
 import dev.endlessheavens.city.Festivals;
 import dev.endlessheavens.city.HouseEntity;
+import dev.endlessheavens.city.Hours;
 import dev.endlessheavens.city.Houses;
 import dev.endlessheavens.city.Jobs;
 import dev.endlessheavens.cultivation.Realm;
@@ -117,7 +118,54 @@ public class Citizen extends CultivatorMob {
         Qi.send(level, Qi.of(Qi.Look.RUNE, Qi.BLOOD, 0.9F, 12), getX(), getY() + getBbHeight() + 0.65, getZ(), 1, 0, 0, 0, 0);
     }
 
-    public Citizen(EntityType<? extends Citizen> type, Level level) { super(type, level); }
+    public Citizen(EntityType<? extends Citizen> type, Level level) {
+        super(type, level);
+        if (getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation g) g.setCanOpenDoors(true);
+    }
+
+    // --- Day and night ---
+
+    @Nullable private BlockPos bed;
+    /** Game time until which somebody stays up who was woken. */
+    private long awake;
+    @Nullable private ServerPlayer visitor;
+
+    @Nullable BlockPos bed() { return bed; }
+    void setBed(@Nullable BlockPos pos) { bed = pos; }
+    void hold(ItemStack item) { setItemSlot(EquipmentSlot.MAINHAND, item); setDropChance(EquipmentSlot.MAINHAND, 0); }
+
+    boolean followsRoutine() {
+        return Hours.count(level()) && getKind() != Kind.ACTOR && getKind() != Kind.LORD && getTarget() == null && !isNoAi() && level().getGameTime() >= awake && (getLastHurtByMob() == null || tickCount - getLastHurtByMobTimestamp() > 200);
+    }
+
+    /** Gets up, and goes to whoever is asking. False if somebody was awake anyway. */
+    public boolean rouse(int ticks, @Nullable ServerPlayer who) {
+        if (getKind() == Kind.ACTOR || getKind() == Kind.GUARD || !Hours.count(level()) || !isSleeping()) return false;
+        awake = level().getGameTime() + ticks;
+        if (isSleeping()) stopSleeping();
+        visitor = who;
+        return true;
+    }
+
+    private void routine(ServerLevel level) {
+        if (tickCount % 20 == 3 && getKind() == Kind.GUARD) {
+            boolean lamp = Hours.count(level) && Hours.isDark(level);
+            if (lamp == getOffhandItem().isEmpty()) {
+                setItemSlot(EquipmentSlot.OFFHAND, lamp ? new ItemStack(dev.endlessheavens.block.DecoBlocks.ALL.get("paper_lantern").get()) : ItemStack.EMPTY);
+                setDropChance(EquipmentSlot.OFFHAND, 0);
+            }
+        }
+        if (tickCount % 20 == 5 && tickCount > 40 && isSleeping() && goalSelector.getAvailableGoals().stream().noneMatch(g -> g.isRunning() && g.getGoal() instanceof Routine)) stopSleeping();
+        if (visitor == null) return;
+        if (visitor.isRemoved() || visitor.level() != level || level.getGameTime() > awake || distanceToSqr(visitor) < 9) visitor = null;
+        else if (tickCount % 10 == 0) getNavigation().moveTo(visitor, 0.75);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (bed != null && level() instanceof ServerLevel level && level.getPoiManager().existsAtPosition(net.minecraft.world.entity.ai.village.poi.PoiTypes.HOME, bed)) level.getPoiManager().release(bed);
+    }
 
     @Override
     protected void registerGoals() {
@@ -129,7 +177,8 @@ public class Citizen extends CultivatorMob {
         goalSelector.addGoal(1, new CastGoal(Technique.QI_PALM, 0, 0, 4, 20, 100));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.1, false));
         goalSelector.addGoal(3, new OpenDoorGoal(this, true));
-        goalSelector.addGoal(4, new MoveTowardsRestrictionGoal(this, 0.7));
+        goalSelector.addGoal(4, new Routine(this));
+        goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 0.7));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.55));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6F));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Citizen.class, 5F));
@@ -215,7 +264,10 @@ public class Citizen extends CultivatorMob {
     protected void customServerAiStep() {
         super.customServerAiStep();
         CityLogic.showWish(this);
-        if (getKind() != Kind.ACTOR) return;
+        if (getKind() != Kind.ACTOR) {
+            routine((ServerLevel) level());
+            return;
+        }
         if (leaving > 0 && --leaving == 0) {
             Qi.vanish((ServerLevel) level(), this, 18);
             discard();
@@ -300,7 +352,8 @@ public class Citizen extends CultivatorMob {
     // --- Talking ---
 
     private void catchThem(ServerPlayer p) {
-        Page page = Jobs.touch(p, this);
+        Page page = dev.endlessheavens.city.NightLife.caught(p, this);
+        if (page == null) page = Jobs.touch(p, this);
         if (page != null) Dialogue.open(p, this, getName(), page);
     }
 
@@ -321,6 +374,7 @@ public class Citizen extends CultivatorMob {
                 if (page != null) Dialogue.open(p, this, getName(), page);
                 return InteractionResult.CONSUME;
             }
+            woken = rouse(1200, null);
             Dialogue.open(p, this, Component.translatable("role.endlessheavens." + getKind().name().toLowerCase(java.util.Locale.ROOT)), greet(p));
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
@@ -349,6 +403,8 @@ public class Citizen extends CultivatorMob {
         return b.wealth == Birth.Wealth.COMMON ? null : b.wealth.name().toLowerCase(java.util.Locale.ROOT);
     }
 
+    private boolean woken;
+
     private Page greet(ServerPlayer p) {
         Page city = CityLogic.greet(p, this);
         if (city != null) return city;
@@ -373,6 +429,7 @@ public class Citizen extends CultivatorMob {
         if (origin != null && getKind() == Kind.CITIZEN && random.nextInt(4) == 0) page = Page.of("birth." + origin + "." + random.nextInt(2));
         String fame = getKind() == Kind.CITIZEN || getKind() == Kind.GUARD ? StoryLogic.fame(p) : null;
         if (fame != null && random.nextInt(fame.equals("fell") ? 2 : 3) == 0) page = Page.of("fame." + fame + "." + random.nextInt(2));
+        if (woken) page = Page.of((getKind() == Kind.CHILD ? "citizen.woken.child." : "citizen.woken.") + random.nextInt(getKind() == Kind.CHILD ? 2 : 4));
         CityLogic.options(p, this, page);
         if (getKind() == Kind.CHILD) return page.leave();
         if (getKind() == Kind.LORD && StoryLogic.canOpen(p, "audience")) page.option("option.audience", q -> StoryLogic.open(q, "audience"));
@@ -407,6 +464,7 @@ public class Citizen extends CultivatorMob {
         tag.putInt("Look", entityData.get(LOOK));
         if (!birth.isEmpty()) tag.putString("Birth", birth);
         tag.putLong("Home", getRestrictCenter().asLong());
+        if (bed != null) tag.putLong("Bed", bed.asLong());
     }
 
     @Override
@@ -416,6 +474,8 @@ public class Citizen extends CultivatorMob {
         entityData.set(LOOK, tag.getInt("Look"));
         birth = tag.getString("Birth");
         if (getKind() == Kind.FAMILY) entityData.set(PART, familyLook());
+        bed = tag.contains("Bed") ? BlockPos.of(tag.getLong("Bed")) : null;
+        if (getKind() != Kind.GUARD) setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY); // whatever was used for work
         if (tag.contains("Home")) restrictTo(BlockPos.of(tag.getLong("Home")), getKind() == Kind.LORD ? 4 : getKind() == Kind.FAMILY ? 5 : getKind() == Kind.GUARD ? 12 : 22);
     }
 }

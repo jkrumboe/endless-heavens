@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/traveller",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_sword"
+    },
+    "title": {
+      "translate": "path.endlessheavens.road_duel"
+    },
+    "description": {
+      "translate": "path.endlessheavens.road_duel.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

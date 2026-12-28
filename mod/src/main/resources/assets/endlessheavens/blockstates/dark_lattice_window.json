@@ -1,12 +1,22 @@
 {
   "variants": {
-    "axis=y": {
-      "model": "endlessheavens:block/dark_lattice_window"
-    },
-    "axis=x": {
+    "axis=x,lit=false": {
       "model": "endlessheavens:block/dark_lattice_window_panel"
     },
-    "axis=z": {
+    "axis=x,lit=true": {
+      "model": "endlessheavens:block/dark_lattice_window_panel"
+    },
+    "axis=y,lit=false": {
+      "model": "endlessheavens:block/dark_lattice_window"
+    },
+    "axis=y,lit=true": {
+      "model": "endlessheavens:block/dark_lattice_window"
+    },
+    "axis=z,lit=false": {
+      "model": "endlessheavens:block/dark_lattice_window_panel",
+      "y": 90
+    },
+    "axis=z,lit=true": {
       "model": "endlessheavens:block/dark_lattice_window_panel",
       "y": 90
     }

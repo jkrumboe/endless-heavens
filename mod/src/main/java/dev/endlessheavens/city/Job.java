@@ -23,7 +23,8 @@ public final class Job {
         /** Somebody small is hiding somewhere and wants to be brought home. */ CHILD(6, 9, "minecraft:rabbit_foot"),
         /** Has to be caught, not killed. */ THIEF(7, 9, "minecraft:leather_boots"),
         /** A walk along four posts. One of them is not as quiet as the others. */ WATCH(8, 8, "endlessheavens:paper_lantern"),
-        BEASTS(8, 8, "endlessheavens:beast_core"), BANDITS(10, 10, "endlessheavens:iron_dao");
+        BEASTS(8, 8, "endlessheavens:beast_core"), BANDITS(10, 10, "endlessheavens:iron_dao"),
+        /** Along with a caravan to the next town. Not on the board every day: there has to be a road. */ ESCORT(16, 12, "minecraft:lead");
 
         final int stones, repute;
         final String icon;
@@ -57,6 +58,8 @@ public final class Job {
     final List<BlockPos> posts = new ArrayList<>();
     /** Which post is the dangerous one. */
     int trouble = -1;
+    /** The number of the caravan. */
+    int trip = -1;
     /** The child comes along. */
     public boolean found;
 
@@ -84,6 +87,7 @@ public final class Job {
         Component what = switch (type) {
             case HERBS, MEDICINE, GOODS -> Component.translatable("job.endlessheavens.bring", item().getDescription(), town.displayName());
             case LETTER -> Component.translatable(type.key(), to.name().isEmpty() ? Component.translatable("job.endlessheavens.elsewhere") : to.displayName());
+            case ESCORT -> Component.translatable(type.key(), to.displayName());
             case CHILD -> Component.translatable(found ? "job.endlessheavens.child.home" : type.key());
             default -> Component.translatable(type.key());
         };
@@ -121,6 +125,7 @@ public final class Job {
         tag.putInt("trouble", trouble);
         if (clan >= 0) tag.putInt("clan", clan);
         tag.putBoolean("found", found);
+        if (trip >= 0) tag.putInt("trip", trip);
         return tag;
     }
 
@@ -135,6 +140,7 @@ public final class Job {
         for (long l : tag.getLongArray("posts")) j.posts.add(BlockPos.of(l));
         j.trouble = tag.getInt("trouble");
         j.found = tag.getBoolean("found");
+        if (tag.contains("trip")) j.trip = tag.getInt("trip");
         if (tag.contains("clan")) j.clan = tag.getInt("clan");
         return j;
     }

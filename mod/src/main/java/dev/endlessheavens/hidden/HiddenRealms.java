@@ -231,6 +231,7 @@ public final class HiddenRealms {
         d.number = Math.max(d.number + 1, number);
         d.active = true;
         d.place = at;
+        dev.endlessheavens.city.News.add(server, "realm_opens", d.kind().displayName(), at.getX() / 100 * 100, at.getZ() / 100 * 100);
         d.world = level.dimension().location().toString();
         d.opens = now + WARNING;
         d.closes = d.opens + OPEN;

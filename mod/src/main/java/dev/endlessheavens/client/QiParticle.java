@@ -270,7 +270,14 @@ public class QiParticle extends TextureSheetParticle {
     static class Registration {
         @SubscribeEvent
         static void register(RegisterParticleProvidersEvent event) {
-            Qi.HOLDERS.values().forEach(type -> event.registerSpriteSet(type.get(), sprites -> (o, level, x, y, z, vx, vy, vz) -> new QiParticle(level, x, y, z, vx, vy, vz, o, sprites)));
+            Qi.HOLDERS.values().forEach(type -> event.registerSpriteSet(type.get(), sprites -> (o, level, x, y, z, vx, vy, vz) -> isLoose(o.look()) && level.random.nextFloat() >= dev.endlessheavens.Config.PARTICLES.get() ? null : new QiParticle(level, x, y, z, vx, vy, vz, o, sprites)));
+        }
+        /** Everything that is only there to be beautiful. Rings, seals and beams show where something happens. */
+        private static boolean isLoose(Look look) {
+            return switch (look) {
+                case WISP, MOTE, GATHER, RUNE, EMBER, DROP, LEAF, METAL, PEBBLE, SPARK, FROST, PETAL, INK, MIST -> true;
+                default -> false;
+            };
         }
     }
 }

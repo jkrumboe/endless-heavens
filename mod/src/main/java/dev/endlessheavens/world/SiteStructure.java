@@ -171,11 +171,15 @@ public class SiteStructure extends Structure {
     }
 
     /** During world generation: whether a settlement will stand here. Ores and caves far below are not affected. */
-    public static boolean isBuiltUp(WorldGenLevel level, BlockPos pos) {
+    public static boolean isBuiltUp(WorldGenLevel level, BlockPos pos) { return covers(level, pos, 12); }
+    /** The same without the slope around it, where a road may already begin. */
+    public static boolean isInside(WorldGenLevel level, BlockPos pos) { return covers(level, pos, 1); }
+
+    private static boolean covers(WorldGenLevel level, BlockPos pos, int edge) {
         if (!(level instanceof net.minecraft.server.level.WorldGenRegion region)) return false;
         // Only the chunk in the middle may be asked: the starts of its neighbours can be out of reach.
         for (var start : region.getLevel().structureManager().forWorldGenRegion(region).startsForStructure(region.getCenter(), s -> s instanceof SiteStructure)) {
-            if (start.getPieces().getFirst() instanceof Land land && land.covers(pos)) return true;
+            if (start.getPieces().getFirst() instanceof Land land && land.covers(pos, edge)) return true;
         }
         return false;
     }
@@ -228,11 +232,11 @@ public class SiteStructure extends Structure {
             return s.index(local.getX() + s.width / 2, local.getZ() + s.depth / 2);
         }
 
-        boolean covers(BlockPos pos) {
+        boolean covers(BlockPos pos, int edge) {
             if (pos.getY() < centre.getY() - 24) return false;
             Site s = Site.get(site);
             int i = index(s, pos.getX(), pos.getZ());
-            return i >= 0 && s.material[i] >= 0 && s.blend[i] < 12;
+            return i >= 0 && s.material[i] >= 0 && s.blend[i] < edge;
         }
 
         public BlockPos centre() { return centre; }
@@ -256,7 +260,7 @@ public class SiteStructure extends Structure {
             for (int x = Math.max(box.minX(), boundingBox.minX()); x <= Math.min(box.maxX(), boundingBox.maxX()); x++) {
                 for (int z = Math.max(box.minZ(), boundingBox.minZ()); z <= Math.min(box.maxZ(), boundingBox.maxZ()); z++) {
                     int i = index(s, x, z);
-                    if (i < 0 || s.material[i] < 0) continue;
+                    if (i < 0 || s.material[i] < 0 || s.blend[i] > 0 && dev.endlessheavens.road.Roads.crosses(level.getLevel(), chunk, x, z)) continue;
                     column(level, s, i, x, z, min, pos);
                 }
             }

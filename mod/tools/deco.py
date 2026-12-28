@@ -104,6 +104,7 @@ def windows():
         if d < 2: return mul(W2, 1.15 if d == 0 else .9)
         return mul(W2, 1.2 if (d == 6 or x == 15 or y == 15) else .92) if bar else None
     tex("window_lattice", lattice, .05, n); tex("window_frame", lambda x, y: mul(W2, .85 + .3 * ((x + y * 3) % 5 == 0)), .05, 16)
+    before = R.getstate(); tex("window_silk_lit", lambda x, y: (255, 214 - 3 * abs(8 - y), 120 - 4 * abs(8 - x), 205), .01, 16); R.setstate(before)   # all other pictures stay as they are
     tex("window_silk", lambda x, y: (255, 232, 176, 58 + 10 * ((x + y) % 2)), .01, 16); tex("window_glass", lambda x, y: (206, 226, 232, 34 + (26 if 5 < (x + y) % 17 < 8 else 0)), .01, 16)
     f = lambda a, b: box(a, b, "#f"); pic = lambda a, b, faces, t="#l": el(a, b, {q: {"texture": t, "uv": [0, 0, 16, 16]} for q in faces})
     panel = [f((0, 0, 5.5), (16, 1.2, 10.5)), f((0, 14.8, 5.5), (16, 16, 10.5)), f((0, 1.2, 5.5), (1.2, 14.8, 10.5)), f((14.8, 1.2, 5.5), (16, 14.8, 10.5)), pic((0, 0, 7.2), (16, 16, 7.2), ("north", "south")), pic((0, 0, 8.8), (16, 16, 8.8), ("north", "south"))]
@@ -112,7 +113,12 @@ def windows():
         t = {"f": B + "window_frame", "l": B + "window_lattice", "s": B + silk, "particle": B + "window_frame"}
         for kind, wood, sheet in (("", shell, [pic((1, 1, 1), (15, 15, 15), ("north", "south", "east", "west"), "#s")]), ("_panel", panel, [pic((1, 1, 8), (15, 15, 8), ("north", "south"), "#s")])):
             write_json(A + f"models/block/{name}{kind}.json", {"parent": "minecraft:block/block", "loader": "neoforge:composite", "textures": t, "children": {"wood": {"parent": "minecraft:block/block", "render_type": "minecraft:cutout_mipped", "textures": t, "elements": wood}, "silk": {"parent": "minecraft:block/block", "render_type": "minecraft:translucent", "textures": t, "elements": sheet}}})
-        states(name, {"axis=y": {"model": B + name}, "axis=x": {"model": B + name + "_panel"}, "axis=z": {"model": B + name + "_panel", "y": 90}}); item(name, B + name + "_panel"); named(name, en, de, AXE)
+        if silk == "window_silk":                                   # somebody is at home: the silk shines by itself
+            for kind, wood, sheet in (("", shell, pic((1, 1, 1), (15, 15, 15), ("north", "south", "east", "west"), "#s")), ("_panel", panel, pic((1, 1, 8), (15, 15, 8), ("north", "south"), "#s"))):
+                u = dict(t, s=B + "window_silk_lit"); sheet = dict(sheet, neoforge_data={"block_light": 15, "sky_light": 15, "ambient_occlusion": False})
+                write_json(A + f"models/block/{name}_lit{kind}.json", {"parent": "minecraft:block/block", "loader": "neoforge:composite", "textures": u, "children": {"wood": {"parent": "minecraft:block/block", "render_type": "minecraft:cutout_mipped", "textures": u, "elements": wood}, "silk": {"parent": "minecraft:block/block", "render_type": "minecraft:translucent", "textures": u, "elements": [sheet]}}})
+        lit = lambda on: name + ("_lit" if on and silk == "window_silk" else "")
+        states(name, {f"axis={a},lit={str(on).lower()}": dict({"model": B + lit(on) + ("" if a == "y" else "_panel")}, **({"y": 90} if a == "z" else {})) for a in "xyz" for on in (False, True)}); item(name, B + name + "_panel"); named(name, en, de, AXE)
 
 # --- Roofs -------------------------------------------------------------------------------------
 def roofs():

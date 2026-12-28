@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/traveller",
+  "display": {
+    "icon": {
+      "id": "minecraft:campfire"
+    },
+    "title": {
+      "translate": "path.endlessheavens.fireside"
+    },
+    "description": {
+      "translate": "path.endlessheavens.fireside.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

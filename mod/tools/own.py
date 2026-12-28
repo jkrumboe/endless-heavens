@@ -128,6 +128,12 @@ def milestones(add):
         ("hidden_entered", "qi_awakening", M + "trial_stone_heart", "task", ("Not Your Sky", "Enter a secret realm"), ("Nicht dein Himmel", "Betritt ein geheimes Reich"), None),
         ("hidden_heart", "hidden_entered", M + "realm_heart", "goal", ("Only One Thing", "Take a treasure from the heart of a secret realm"), ("Nur eines", "Nimm einen Schatz aus dem Herzen eines geheimen Reiches"), None),
         ("hidden_all", "hidden_heart", M + "star_marrow", "challenge", ("Four Other Skies", "Open the hearts of all four secret realms"), ("Vier andere Himmel", "Öffne die Herzen aller vier geheimen Reiche"), None),
+        ("traveller", "first_breath", M + "milestone", "task", ("Well Met", "Talk to somebody on the way"), ("Sei gegrüßt", "Sprich unterwegs mit jemandem"), None),
+        ("fireside", "traveller", "minecraft:campfire", "task", ("A Circle of Light", "Sit by a stranger's fire"), ("Ein Kreis aus Licht", "Setz dich an ein fremdes Feuer"), None),
+        ("road_duel", "traveller", "minecraft:iron_sword", "task", ("Exchanging Pointers", "Win a friendly fight on the road"), ("Unter Kundigen", "Gewinne unterwegs einen freundschaftlichen Kampf"), None),
+        ("escort", "city_job", "minecraft:lead", "goal", ("Every Single Bale", "Bring a caravan safely to its town"), ("Jeder einzelne Ballen", "Bringe eine Karawane sicher in ihre Stadt"), None),
+        ("met_master", "traveller", M + "tea_table", "goal", ("One of the Ten", "Meet a great cultivator"), ("Eine Person von den Zehn", "Triff eine große Berühmtheit"), None),
+        ("among_the_ten", "met_master", "minecraft:nether_star", "challenge", ("It Is Windy Up There", "Take the place of a great cultivator"), ("Es ist windig dort oben", "Nimm einen der zehn großen Plätze ein"), None),
         ("rift", "qi_transformation", M + "void_shard", "challenge", ("Between the Worlds", "Find your way out of broken space"), ("Zwischen den Welten", "Finde den Weg aus dem zerbrochenen Raum"), None),
         ("manual", "first_breath", M + "cultivation_manual", "task", ("A Better Path", "Find a cultivation manual"), ("Ein besserer Weg", "Finde eine Kultivierungsschrift"), have(M + "cultivation_manual")),
     ]

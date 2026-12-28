@@ -29,7 +29,14 @@ public class SeatBlock extends OrnamentBlock {
     @Override
     protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return simpleCodec(p -> new SeatBlock(p, height, cushion, box)); }
 
-    public static boolean isTaken(Level level, BlockPos pos) { return !level.getEntitiesOfClass(MeditationSeat.class, new AABB(pos)).isEmpty(); }
+    public double height() { return height; }
+    /** Benches, stools and chairs, but no cushions and no thrones. */
+    public boolean isPlain() { return !cushion && height < 0.6; }
+
+    public static boolean isTaken(Level level, BlockPos pos) {
+        AABB box = new AABB(pos).deflate(0.2);
+        return !level.getEntitiesOfClass(MeditationSeat.class, new AABB(pos)).isEmpty() || !level.getEntitiesOfClass(dev.endlessheavens.entity.CultivatorMob.class, box, m -> m.resting() == dev.endlessheavens.entity.CultivatorMob.Rest.SIT).isEmpty();
+    }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {

@@ -10,7 +10,14 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import dev.endlessheavens.block.DecoBlocks;
 
 /** People who cultivate. Uses the player skin layout, so robes can stand out from the body. */
 class CultivatorRenderer<T extends CultivatorMob> extends HumanoidMobRenderer<T, PlayerModel<T>> {
@@ -22,6 +29,13 @@ class CultivatorRenderer<T extends CultivatorMob> extends HumanoidMobRenderer<T,
         wide = model;
         slim = new Model<>(context.bakeLayer(ModelLayers.PLAYER_SLIM), true);
         this.skin = skin;
+        layers.removeIf(l -> l instanceof ItemInHandLayer);
+        addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()) { // a lantern lights itself
+            @Override
+            protected void renderArmWithItem(LivingEntity e, ItemStack item, ItemDisplayContext how, HumanoidArm arm, PoseStack pose, MultiBufferSource buffers, int light) {
+                super.renderArmWithItem(e, item, how, arm, pose, buffers, item.is(DecoBlocks.ALL.get("paper_lantern").get().asItem()) ? LightTexture.FULL_BRIGHT : light);
+            }
+        });
         addLayer(new WomanLayer<>(this, context.bakeLayer(WomanLayer.LAYER)));
         addLayer(new RankLayer<>(this, context.bakeLayer(RankLayer.LAYER)));
     }
@@ -51,7 +65,24 @@ class CultivatorRenderer<T extends CultivatorMob> extends HumanoidMobRenderer<T,
             young = false; // the usual way only shrinks the body itself, not the clothes on it
             float big = entity.isBaby() ? 1.32F : 1;
             head.xScale = head.yScale = head.zScale = big;
+            CultivatorMob.Rest rest = entity.resting();
+            if (rest == CultivatorMob.Rest.SIT || rest == CultivatorMob.Rest.CAMP) riding = true;
             super.setupAnim(entity, limbSwing, limbSwingAmount, age, headYaw, headPitch);
+            if (rest == CultivatorMob.Rest.DOZE) {
+                head.xRot = 0.75F + 0.05F * net.minecraft.util.Mth.sin(age * 0.06F);
+                head.yRot = 0.1F;
+                hat.copyFrom(head);
+            } else if (rest == CultivatorMob.Rest.CAMP) { // cross-legged
+                rightLeg.yRot = 0.75F;
+                leftLeg.yRot = -0.75F;
+                rightLeg.xRot = leftLeg.xRot = -1.5F;
+                rightPants.copyFrom(rightLeg);
+                leftPants.copyFrom(leftLeg);
+            } else if (entity.getOffhandItem().is(DecoBlocks.ALL.get("paper_lantern").get().asItem())) { // held out in front
+                leftArm.xRot = -1.05F + 0.06F * net.minecraft.util.Mth.sin(age * 0.09F);
+                leftArm.zRot = -0.08F;
+                leftSleeve.copyFrom(leftArm);
+            }
             if (entity.isCharging()) {
                 rightArm.xRot = (float) -Math.PI / 2 + head.xRot;
                 rightArm.yRot = head.yRot;

@@ -8,6 +8,8 @@
 3. **Your choices show.** Two players in the same realm should fight differently.
 4. **There is always someone stronger**, and you can meet them before you are ready.
 5. **Own names and stories.** The genre is free to use; characters and names from existing novels are not.
+6. **The world does not wait for you.** People work, travel, sleep, quarrel and win things while you are elsewhere, and you hear about it.
+7. **Extend, never replace.** What is there and liked stays. A new idea first has to fit into a system that exists. No new bar on the screen if an old one can do the job.
 
 ---
 
@@ -16,14 +18,14 @@
 ### Three things you train
 | Pillar | How you train it | What it gives |
 |---|---|---|
-| **Body** | Taking and dealing damage, medicinal baths, weighted training | Health, defence, surviving tribulations |
+| **Body** | Taking and dealing damage, pills; medicinal baths come in 1.9 | Health, defence, surviving tribulations |
 | **Qi** | Meditation, spirit stones, places with dense Qi | Qi pool, technique damage |
 | **Insight** | Beating stronger enemies, manuals, discovering places, watching masters | Mastering techniques, unlocking breakthroughs |
 
 A stage needs Qi progress. A **breakthrough** should have all three pillars at a minimum, plus the trial of that realm. Whoever tries earlier pays with risk: harder lightning, a worse foundation, a greater loss.
 
 ### Realms
-The first three exist in 0.1. Each has stages I to III.
+The first six exist. Each has stages I to III.
 
 | # | Realm | World | New ability | Breakthrough into it |
 |---|---|---|---|---|
@@ -55,7 +57,7 @@ Eleven bodies, seen by the testing stone together with the root. The root decide
 Your main art decides your style, for example fast but unstable, slow but solid, or gaining Qi from combat. Grades: Mortal, Earth, Heaven, Divine. Switching costs part of your progress.
 
 ### Qi in the world
-Every area has a Qi density. High peaks, old forests and **spirit veins** are strong, villages are weak. Good spots are worth finding and fighting over. Formations raise the density of your home.
+Every area has a Qi density. High peaks, old forests and **spirit veins** are strong, villages are weak. Good spots are worth finding, and from 1.9 on worth fighting over. Formations raise the density of your home.
 
 ### Qi deviation
 A hidden risk that rises with too many pills, broken meditation and clashing arts. High risk brings visions, damage and failed breakthroughs. Calm meditation and certain pills lower it.
@@ -85,7 +87,7 @@ A new **world type** you choose when creating a world, so normal worlds and modp
 
 **Places:** walled towns with an inn, smith and auction house; sect mountains with gate, training yard, library and elder hall; roadside shrines; ancient tombs with traps; bandit forts; **secret realms** that open only for a short time.
 
-**Creatures:** spirit beasts with their own realms and beast cores, some of which can become companions.
+**Creatures:** spirit beasts with their own realms and beast cores, some of which can become companions (1.9).
 
 ### Look
 One building language for the whole mod, taken from murim comics and old Chinese architecture. **The roof colour tells you who lives there.**
@@ -129,9 +131,9 @@ Each new world should be larger than the last. In the Star Sea a single city sho
 **Life in a sect**
 1. Pass the entrance trial.
 2. Rise: Servant, Outer Disciple, Inner Disciple, Core Disciple, Elder, Sect Master.
-3. Earn contribution through missions: hunting, herbs, escorts, defending the gate.
+3. Earn contribution through missions: hunting, herbs, defending the gate, and escorts (1.8).
 4. Spend it in the library, pill hall and training chambers.
-5. Meet rivals, a master, and yearly **tournaments**.
+5. Meet rivals, win **tournaments**, and find a master of your own (1.10).
 6. Reputation with each power decides who trades with you and who attacks you.
 
 **Your own sect:** claim a mountain, recruit disciples, train them, build halls, defend it. It also works as a guild in multiplayer.
@@ -169,7 +171,74 @@ Each version is playable, and is tested by you before the next one starts.
 | **1.5 Arrays and Broken Space** | Seals to solve, meridian rituals, breakthrough risk, arrays as a third craft, teleportation, cracks in space, visible quality | Built, balance needs real play |
 | **1.6 City Life** | Jobs and requests from citizens, city reputation, bidding rivals who come after you, property in a city, festivals | Built, balance needs real play |
 | **1.7 Clans and Secret Realms** | Family clans in cities, secret realms that open for a short time, young masters as rivals | Built, balance needs real play |
-| **Later** | Star Sea, Open Heaven, realms 7 and 8 | |
+| **1.8 The Living Jianghu** | Days and nights for the people, roads between the places, travellers and caravans, news | Built, balance needs real play |
+| **1.9 The Wild** | Companions, new spirit beasts, herbs that age, veins with owners, medicinal baths | Next |
+| **1.10 Master and Intent** | A master of your own, weapon intent, inner demons, rank exams for crafts | |
+| **2.0 The Star Sea** | Third world, realm 7 | |
+| **3.0 Open Heaven** | Fourth world, realm 8, your own small world | |
+
+### Where the mod stands
+Compared in December 2026 with a long list of what makes murim and cultivation stories feel whole. Most of it is there. What is missing is less a system than **movement between the systems**.
+
+| Part of the genre | State | What is missing |
+|---|---|---|
+| Realms, breakthroughs, foundation, deviation | Strong | Nothing for now. Realms 7 and 8 come with their worlds |
+| Meridians, roots, constitutions, manuals | Strong | Nothing. Bloodlines are covered by the constitutions |
+| Techniques, mastery, domains | Strong | A step between mastery and domain: intent |
+| Alchemy, smithing, arrays, talismans | Strong | Exams that make a rank official |
+| Cities, clans, sects, own sect, story | Strong | Nothing for now |
+| Secret realms, cracks, tombs, Spirit World | Strong | Nothing for now |
+| Roads and travel | Strong | Roads in the Spirit World |
+| People outside of towns | Strong | Friends one meets again |
+| Beasts | Weak | Four kinds and a dragon. None can be a companion |
+| Herbs | Weak | Six kinds without age, and no way to grow them on purpose |
+| Mind and heart | Weak | Insight is only a number. The inner demon comes once |
+
+### Notes for 1.8: The Living Jianghu
+**The aim:** stand on a hill in the evening and see lanterns on the road, a caravan hurrying to the gate, and windows lighting up. In this order, each step playable by itself:
+
+1. **Days and nights.** Citizens work or shop by day, meet at the inn in the evening, and go home at night. Stalls close, the night watch walks with lanterns, and thieves have better chances. Whoever has to be found for work, story or a shop stays reachable, with a bell or a knock at the door. This works in old worlds too.
+2. **People on the way.** Wandering cultivators get a temper: friendly, proud, greedy or hostile. Some trade, ask for directions, offer a friendly duel, or sit by a fire and share an insight. Monks, healers and hermits travel too. Only the greedy and hostile ones attack.
+3. **Roads.** Paths from gate to gate, with milestones that name the next place, lanterns, tea houses and small shrines. Where every place stands already follows from the world seed, so a road can be worked out without searching the world. *This is the riskiest part and is tried first on a small scale. If rivers and cliffs win, there will be a stretch of road at every gate and milestones that point the way.*
+4. **Caravans and escorts.** Merchants travel between towns. You can go along as a guard, for the town, a clan or a sect. Bandits choose their moment. What arrives shows in the shops, what is lost makes prices rise.
+5. **News.** Taverns and notice boards tell what really happened: who won the auction, which heir lost a duel, where a gate opened, what became of a caravan, and what you did. A few of the great cultivators of a world have names, rise and fall over the weeks, and can be met.
+
+**Not built yet:** escorts are hired by towns and on the road. Clans and sects do not hire any so far.
+
+**Done when:** ten minutes in a town and on the road show at least five things that happen without the player, and a full town does not cost noticeably more time per tick than today.
+
+### Notes for 1.9: The Wild
+- **Companions:** win a beast by feeding, healing or besting it, not with a single click. It has its own realm and grows with you, one at your side at a time. If it falls, it goes home to rest and is not lost. The larger ones can be ridden.
+- **More beasts, and peaceful ones:** about six new kinds, among them one for the water, one for the air and a herd. Nests and territories. Now and then a beast tide, with a warning beforehand.
+- **Herbs with age:** ten, a hundred, a thousand years, counted in days of the game. Older herbs make better pills. They can be planted where Qi is dense, and picking them young is a waste. The six kinds stay, and three or four join them.
+- **Veins with owners:** a strong vein belongs to a sect, a clan, a beast or nobody. Take it, hold it, or pay for the right to sit there.
+- **Medicinal baths** for the body, brewed at the cauldron. Planned since the beginning and never built.
+
+### Notes for 1.10: Master and Intent
+- **A master:** one of the strong takes you on, after a test of character and not of strength. Lessons are small scenes and tasks, and a master can also be disappointed, get into danger, or need you.
+- **Intent:** between mastery and domain. Whoever has a technique group at One With It and enough insight finds an intent, such as the mountain, the river or the falling leaf. One per character, changing how the techniques behave and not only their damage.
+- **Inner demons** that remember: broken promises, betrayed friends and murdered innocents from your story come back during breakthroughs. Good deeds help against them.
+- **Exams** for alchemists, smiths and array masters in great cities, with a badge people react to.
+
+### Notes for 2.0 and 3.0
+- **Star Sea:** island stars, each with its own sky, weight and city, reached by star ship. Own beasts, materials and powers, realm 7. The people there have never heard of you.
+- **Open Heaven:** realm 8 and a small world of your own, built from what you collected in the others.
+- **Old worlds stay useful:** herbs, disciples, clans and your sect at home supply what the next world does not have.
+
+### Left out on purpose
+Good ideas that would make the mod larger but not better:
+- Separate bars for mind, soul, vitality and Dao. Body, Qi and Insight already carry all of that.
+- Bloodlines beside constitutions, further grades, and further currencies.
+- A lifespan that runs out, lost realms, and other punishments that last for good.
+- More professions such as fortune telling, puppets or cooking, before the three existing ones feel finished.
+- Moving everything into data files. It would cost a full version and nobody would see it.
+
+### Rules for the code
+- **Old saves always load.** Realms, qualities and types of work are saved by their position in a list, so new ones may only be added at the end. Before 2.0 adds realm 7 this changes to names, and old numbers are still understood.
+- **The server decides** everything that counts. The game of a player only says what they want to do.
+- **Life costs little.** Travellers only exist near players, never load land, and have a limit per player. Far away they are only a time and a place.
+- **Settings:** each new thing that comes to the player by itself can be made rarer or turned off. 1.8 also brings a setting for fewer particles.
+- **Each version is tested** in old and new worlds, alone, with two players and on a server of its own.
 
 ### Notes for 1.2: spirit roots
 - **Grades:** Waste, Yellow, Black, Earth, Heaven. The grade sets the speed, never the limit.
@@ -185,6 +254,7 @@ Each version is playable, and is tested by you before the next one starts.
 
 ## Hard parts
 - **Large buildings** made by code look plain. A sect you build yourself will look much better.
-- **Fight animations** may need an extra library that players also install. Decide in 0.3.
-- **Sect characters** that feel alive are the biggest single task, so 0.5 starts with three sects.
+- **Fight animations** may need an extra library that players also install. So far it works without.
+- **People that feel alive** are the biggest task, now for the whole world. Hundreds of them must not slow the game down.
+- **Roads** across rivers and cliffs, see the notes for 1.8.
 - **Balance** with other mods: suppression can make their bosses too easy or too hard. Settings for this exist already.

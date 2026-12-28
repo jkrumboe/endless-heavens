@@ -75,6 +75,7 @@ public class ChimeBlock extends OrnamentBlock implements EntityBlock {
                 level.playSound(null, pos, SoundEvents.WARDEN_HEARTBEAT, SoundSource.BLOCKS, 2, 0.9F);
             }
         }
+        dev.endlessheavens.city.Hours.wake(level, pos, 26, 1200, null);
         Qi.send(level, Qi.of(Qi.Look.RING, kind == Kind.DRUM ? 0xD8443A : Qi.GOLD, 1.6F), x, y, z, 1, 0, 0, 0, 0);
         AABB around = new AABB(pos).inflate(kind == Kind.GONG ? 28 : 18);
         int found = 0;

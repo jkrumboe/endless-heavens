@@ -117,6 +117,8 @@ public class HouseEntity extends BlockEntity {
 
     /** The house that somebody owns at this place, or null. */
     @Nullable
+    public static HouseEntity ownedAt(Level level, BlockPos pos) { return owned(level, pos); }
+    @Nullable
     static HouseEntity owned(Level level, BlockPos pos) {
         for (HouseEntity e : LOADED.getOrDefault(level, Map.of()).values()) if (e.owner != null && !e.isRemoved() && e.contains(pos)) return e;
         return null;

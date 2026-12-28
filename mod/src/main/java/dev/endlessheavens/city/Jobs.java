@@ -88,6 +88,7 @@ public final class Jobs {
     public static List<Job> offers(ServerPlayer p, Spot town) {
         RandomSource r = RandomSource.create(CityLife.key(town).hashCode() * 31L ^ CityLogic.day(p) * 7919L ^ p.getUUID().getLeastSignificantBits());
         List<Job.Type> open = new ArrayList<>(List.of(Job.Type.values()));
+        open.remove(Job.Type.ESCORT);
         if (town.radius() < 50) open.removeAll(List.of(Job.Type.PARCEL, Job.Type.WATCH, Job.Type.THIEF)); // everybody knows everybody
         List<Job> all = new ArrayList<>();
         for (int i = 0, n = town.radius() < 50 ? 3 : town.radius() < 100 ? 4 : 5; i < n; i++) all.add(make(p, town, open.remove(r.nextInt(open.size())), r));
@@ -111,7 +112,7 @@ public final class Jobs {
         CityLife.Town t = today(p, town);
         if (t.tier() < 0) return Page.of("board.unwelcome", town.displayName()).leave();
         List<Job> offers = offers(p, town);
-        Page page = Page.of(t.taken == (1 << offers.size()) - 1 ? "board.empty" : "board", town.displayName(), CityLogic.tierName(t.tier()));
+        Page page = Page.of((t.taken & ESCORT - 1) == (1 << offers.size()) - 1 ? "board.empty" : "board", town.displayName(), CityLogic.tierName(t.tier()));
         handIn(p, town, page);
         for (int i = 0; i < offers.size(); i++) {
             if ((t.taken & 1 << i) != 0) continue;
@@ -126,7 +127,63 @@ public final class Jobs {
                 }).option("option.back", x -> board(x, town));
             });
         }
+        var road = (t.taken & ESCORT) != 0 ? null : Caravans.road(p, town);
+        if (road != null) {
+            Job j = make(p, town, Job.Type.ESCORT, RandomSource.create(CityLogic.day(p)));
+            j.to = Caravans.other(p, road, town);
+            page.option(line(j), true, new ItemStack(j.icon()), q -> new Page(Component.translatable("job.endlessheavens.escort.text", j.to.displayName())).option(Component.translatable("dialogue.endlessheavens.option.take_job"), true, x -> {
+                if (life(x).jobs.stream().anyMatch(o -> o.type == Job.Type.ESCORT)) return Page.of("caravan.one_is_enough").leave();
+                if (!canTake(x)) return Page.of("job.too_many", MOST).leave();
+                today(x, town).taken |= ESCORT;
+                j.trip = Caravans.hire(x, road, town).id;
+                j.place = BlockPos.containing(Caravans.trip(x.server, j.trip).place());
+                return accept(x, j);
+            }).option("option.back", x -> board(x, town)));
+        }
+        if (dev.endlessheavens.Config.NEWS.get()) page.option("option.board_news", q -> News.page(q).option("option.back", x -> board(x, town)).leave());
         return page.leave();
+    }
+
+    // --- Caravans ---
+
+    private static final int ESCORT = 1 << 12;
+    static boolean canTake(ServerPlayer p) { return life(p).jobs.size() < MOST && life(p).jobs.stream().noneMatch(j -> j.type == Job.Type.ESCORT); }
+
+    /** Met on the road, and hired there. */
+    static void join(ServerPlayer p, Caravans.Trip t) {
+        Job j = make(p, t.start, Job.Type.ESCORT, p.getRandom());
+        j.to = t.end;
+        j.trip = t.id;
+        j.place = p.blockPosition();
+        accept(p, j);
+    }
+
+    private static void escort(ServerPlayer p, Job j) {
+        Caravans.Trip t = Caravans.trip(p.server, j.trip);
+        if (t == null || t.escort == null) { // gone while the player was away
+            fail(p, j, "late");
+            return;
+        }
+        BlockPos now = BlockPos.containing(t.place());
+        if (!now.closerThan(j.place, 5)) {
+            j.place = now;
+            changed(p);
+        }
+    }
+
+    /** The caravan has come to its end, one way or the other. */
+    static void escorted(ServerPlayer p, Caravans.Trip t, boolean good) {
+        for (Job j : List.copyOf(life(p).jobs)) {
+            if (j.type != Job.Type.ESCORT || j.trip != t.id) continue;
+            if (!good) {
+                fail(p, j, "caravan");
+                continue;
+            }
+            CityLogic.addRepute(p, t.end, 8);
+            CultivationLogic.get(p).discover("escort");
+            News.add(p.server, "caravan_guarded", p.getDisplayName(), t.start.displayName(), t.end.displayName());
+            done(p, j);
+        }
     }
 
     /** What was asked for in this town and is now in the player's bag. */
@@ -269,6 +326,7 @@ public final class Jobs {
                 case WATCH -> watch(p, j);
                 case BEASTS, BANDITS -> den(p, j);
                 case LETTER -> { }
+                case ESCORT -> escort(p, j);
             }
         }
     }

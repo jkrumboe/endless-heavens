@@ -58,6 +58,10 @@ public class ScreenshotRun {
             mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             if (Boolean.getBoolean("endlessheavens.tour")) mc.options.renderDistance().set(15);
             mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
+            if (System.getProperty("endlessheavens.only", "").startsWith("old_")) { // a copy of a world from an older version lies there already
+                mc.createWorldOpenFlows().openWorld("shots", () -> EndlessHeavens.LOGGER.error("SHOTRUN PROBLEM: the old world does not open"));
+                return;
+            }
             GameRules rules = new GameRules();
             rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
             rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
@@ -66,12 +70,20 @@ public class ScreenshotRun {
                     r -> r.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(TOUR ? ResourceKey.create(Registries.WORLD_PRESET, EndlessHeavens.id("jianghu")) : WorldPresets.FLAT).createWorldDimensions(), mc.screen);
             return;
         }
+        if (mc.level == null && mc.screen != null && System.getProperty("endlessheavens.only", "").startsWith("old_")) { // the questions before an older world opens
+            var buttons = mc.screen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.Button b && b.active).map(c -> (net.minecraft.client.gui.components.Button) c).toList();
+            if (mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen || buttons.size() < 2) return;
+            EndlessHeavens.LOGGER.info("SHOTRUN asked: {} {}", mc.screen.getTitle().getString(), buttons.stream().map(b -> b.getMessage().getString()).toList());
+            buttons.get(mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen ? 1 : 0).onPress();
+            return;
+        }
         if (mc.player == null || mc.level == null) return;
         if (mc.screen instanceof dev.endlessheavens.client.screen.BirthScreen && !birthWanted) mc.setScreen(null);
         if (mc.screen instanceof dev.endlessheavens.client.screen.RollScreen && (TOUR || !System.getProperty("endlessheavens.only", "").equals("rituals")) && !System.getProperty("endlessheavens.only", "").matches(".*(birth|story).*")) mc.setScreen(null); // it would cover the pictures
         if (steps.isEmpty()) {
             if (TOUR && System.getProperty("endlessheavens.only", "").contains("birth")) BirthRun.plan(mc);
             else if (TOUR && System.getProperty("endlessheavens.only", "").contains("story")) StoryRun.plan(mc);
+            else if (TOUR && System.getProperty("endlessheavens.only", "").matches("(nights|roads|road_life|old_).*")) JianghuRun.plan(mc, System.getProperty("endlessheavens.only", ""));
             else if (TOUR) WorldTour.plan(mc);
             else if (MULTI.equals("host")) MultiRun.host(mc);
             else if (MULTI.equals("guest")) MultiRun.guest(mc);

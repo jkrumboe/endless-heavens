@@ -75,6 +75,9 @@ public final class ModBlocks {
     /** Where the people of a settlement ask for help. */
     public static final DeferredBlock<dev.endlessheavens.city.NoticeBoardBlock> NOTICE_BOARD = block("notice_board", () -> new dev.endlessheavens.city.NoticeBoardBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.WOOD).strength(2.5F, 1200F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.BLOCK)));
+    /** Stands by the road and names the places at both ends. */
+    public static final DeferredBlock<dev.endlessheavens.road.MilestoneBlock> MILESTONE = block("milestone", () -> new dev.endlessheavens.road.MilestoneBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(2.5F, 1200F).sound(SoundType.STONE).noOcclusion().pushReaction(PushReaction.BLOCK)));
     /** Whoever breaks it does not get rid of the owner. */
     public static final DeferredBlock<dev.endlessheavens.city.HousePlaque> HOUSE_PLAQUE = block("house_plaque", () -> new dev.endlessheavens.city.HousePlaque(BlockBehaviour.Properties.of()
             .mapColor(MapColor.WOOD).strength(-1F, 3600000F).noLootTable().sound(SoundType.WOOD).noOcclusion().noCollission().pushReaction(PushReaction.BLOCK)));

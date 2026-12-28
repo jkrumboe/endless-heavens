@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/city_job",
+  "display": {
+    "icon": {
+      "id": "minecraft:lead"
+    },
+    "title": {
+      "translate": "path.endlessheavens.escort"
+    },
+    "description": {
+      "translate": "path.endlessheavens.escort.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

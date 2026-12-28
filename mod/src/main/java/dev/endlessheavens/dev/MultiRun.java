@@ -56,6 +56,20 @@ final class MultiRun {
             }
         }));
         step(20, () -> { if (mc.getSingleplayerServer().getPlayerCount() < 2) again(); });
+        step(20, () -> both(mc, (host, guest) -> { // both talk to the same person on the road, and each of them can sit down once
+            var t = dev.endlessheavens.road.Travellers.create(host.serverLevel(), guest.blockPosition().offset(2, 0, 0), 5, Realm.BODY_TEMPERING);
+            t.camp();
+            for (ServerPlayer p : java.util.List.of(host, guest)) {
+                p.teleportTo(t.getX() + 1, t.getY(), t.getZ() + 1);
+                dev.endlessheavens.road.Travellers.talk(p, t);
+                var fire = dev.endlessheavens.sect.Dialogue.options(p).stream().filter(o -> o.text().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents c && c.getKey().endsWith("option.sit_down")).findFirst();
+                check("a place at the fire for " + p.getGameProfile().getName(), fire.isPresent());
+                if (fire.isPresent()) dev.endlessheavens.sect.Dialogue.choose(p, dev.endlessheavens.sect.Dialogue.options(p).indexOf(fire.get()));
+            }
+            dev.endlessheavens.city.Ranking.turn(host.server);
+            check("both hear the news", dev.endlessheavens.city.News.rumour(host) != null && dev.endlessheavens.city.News.rumour(guest) != null);
+            t.discard();
+        }));
         step(60, () -> both(mc, (host, guest) -> {
             CultivationLogic.advance(host, Realm.GOLDEN_CORE, 0);
             CultivationLogic.advance(guest, Realm.QI_AWAKENING, 1);

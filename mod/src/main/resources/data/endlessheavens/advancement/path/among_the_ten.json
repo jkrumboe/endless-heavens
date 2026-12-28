@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/met_master",
+  "display": {
+    "icon": {
+      "id": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "path.endlessheavens.among_the_ten"
+    },
+    "description": {
+      "translate": "path.endlessheavens.among_the_ten.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -38,7 +38,33 @@ public final class Config {
             .comment("Whether the story is told: chapters, events in the cities, and enemies who remember.")
             .define("story", true);
 
+    public static final ModConfigSpec.BooleanValue DAYS_AND_NIGHTS = BUILDER
+            .comment("Whether the people of towns have a day of their own: work, the inn in the evening, and a bed at night. false: they walk about all the time, and shops never close.")
+            .define("daysAndNights", true);
+    public static final ModConfigSpec.DoubleValue NIGHT_THIEVES = BUILDER
+            .comment("How often somebody reaches for a purse in the streets of a town at night. 2.0 is twice as often, 0 never.")
+            .defineInRange("nightThieves", 1.0, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue TRAVELLERS = BUILDER
+            .comment("How many people are on the way outside of towns. 2.0 is twice as many, 0 nobody.")
+            .defineInRange("travellers", 1.0, 0.0, 10.0);
+    public static final ModConfigSpec.BooleanValue ROADS = BUILDER
+            .comment("Whether new land gets roads between its settlements. Land that is already there never changes.")
+            .define("roads", true);
+    public static final ModConfigSpec.DoubleValue CARAVANS = BUILDER
+            .comment("How many caravans travel between the towns. 2.0 is twice as many, 0 none.")
+            .defineInRange("caravans", 1.0, 0.0, 10.0);
+    public static final ModConfigSpec.BooleanValue NEWS = BUILDER
+            .comment("Whether people tell what happens in the world, and whether its great cultivators rise and fall.")
+            .define("news", true);
+
     static final ModConfigSpec SPEC = BUILDER.build();
+
+    private static final ModConfigSpec.Builder CLIENT_BUILDER = new ModConfigSpec.Builder();
+    /** Only what one player sees, so everybody has their own. */
+    public static final ModConfigSpec.DoubleValue PARTICLES = CLIENT_BUILDER
+            .comment("How much of the loose Qi in the air is shown. 1.0 all of it, 0 none. Signs that matter in a fight are always shown.")
+            .defineInRange("particles", 1.0, 0.0, 1.0);
+    static final ModConfigSpec CLIENT_SPEC = CLIENT_BUILDER.build();
 
     private Config() {}
 }

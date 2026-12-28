@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/first_breath",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:milestone"
+    },
+    "title": {
+      "translate": "path.endlessheavens.traveller"
+    },
+    "description": {
+      "translate": "path.endlessheavens.traveller.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

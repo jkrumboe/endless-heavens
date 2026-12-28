@@ -16,7 +16,20 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class WindowBlock extends RotatedPillarBlock {
     private static final VoxelShape X = Block.box(0, 0, 5.5, 16, 16, 10.5), Z = Block.box(5.5, 0, 0, 10.5, 16, 16);
 
-    public WindowBlock(Properties properties) { super(properties); }
+    /** Somebody is at home. Only windows with silk in them. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty LIT = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+
+    public WindowBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(defaultBlockState().setValue(LIT, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(LIT);
+    }
+    public boolean glows() { return this == DecoBlocks.ALL.get("lattice_window").get(); }
 
     @Override
     public MapCodec<? extends RotatedPillarBlock> codec() { return simpleCodec(WindowBlock::new); }

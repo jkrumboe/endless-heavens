@@ -48,6 +48,14 @@ public final class Trading {
             Dialogue.open(p, m, name, Page.of("shop.unwelcome").leave());
             return;
         }
+        if (m.isClosed()) {
+            Dialogue.open(p, m, name, Page.of("shop.closed." + p.getRandom().nextInt(3)).option("option.wake_merchant", q -> {
+                m.rouse(2400);
+                shop(q, m, name);
+                return null;
+            }).leave());
+            return;
+        }
         if (!m.isAuctioneer()) {
             shop(p, m, name);
             return;
@@ -81,12 +89,13 @@ public final class Trading {
             all.add(new Offer(new ItemStack(ModItems.VOID_SHARD.get(), 2), 26));
         }
         RandomSource random = RandomSource.create(m.getUUID().getLeastSignificantBits() ^ SectLogic.day(p) * 7919);
-        while (all.size() > GOODS) all.remove(random.nextInt(all.size()));
+        int most = GOODS + (dev.endlessheavens.city.Caravans.isStocked(p.server, CityLogic.here(p)) ? 4 : 0);
+        while (all.size() > most) all.remove(random.nextInt(all.size()));
         return all;
     }
 
     private static void shop(ServerPlayer p, Merchant m, Component name) {
-        Shop.open(p, new Shop.Counter(m, name, text(CityLogic.tier(p) > 1 ? "shop.friend" : "shop"), Shop.Currency.STONES, q -> goods(q, m).stream().map(o -> Shop.ware(o.item, CityLogic.price(q, o.price), Shop.MOST)).toList(), Trading::wanted, null));
+        Shop.open(p, new Shop.Counter(m, name, text(m.isGrumpy() ? "shop.night" : dev.endlessheavens.city.Caravans.prices(p.server, CityLogic.here(p)) > 0 ? "shop.scarce" : dev.endlessheavens.city.Caravans.isStocked(p.server, CityLogic.here(p)) ? "shop.plenty" : CityLogic.tier(p) > 1 ? "shop.friend" : "shop"), Shop.Currency.STONES, q -> goods(q, m).stream().map(o -> Shop.ware(o.item, CityLogic.price(q, m.isGrumpy() ? (o.price * 5 + 3) / 4 : o.price), Shop.MOST)).toList(), Trading::wanted, null));
     }
 
     /** Everything in the player's bag that the merchant wants. */
@@ -215,6 +224,7 @@ public final class Trading {
                 if (stones(q) < mine) return auction(q, room.grade);
                 dev.endlessheavens.item.Purse.take(q, mine);
                 SectLogic.give(q, lot.item.copy());
+                dev.endlessheavens.city.News.add(q.server, "auction", q.getDisplayName(), count(lot.item), mine);
                 Page won = new Page(Component.empty().append(text("auction_won", count(lot.item), mine)).append(resent(q, lot, mine, room) ? Component.literal("\n\n").append(text("bidder.angry." + temper(room.who), bidder(room.who))) : Component.empty()));
                 return won.option("option.back", x -> auction(x, room.grade));
             });

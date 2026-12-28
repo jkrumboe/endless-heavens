@@ -396,6 +396,7 @@ public final class CultivationLogic {
             Qi.send(level, Qi.of(Qi.Look.RUNE, c.realm().color, 1.4F, 70), player.getX(), player.getY() + 1.2, player.getZ(), 16, 1.6, 0.8, 1.6, 0.01);
         }
         player.sendSystemMessage(Component.translatable("message.endlessheavens.advanced", c.title()));
+        if (newRealm && c.level() > 0) dev.endlessheavens.city.News.add(player.server, "advanced", player.getDisplayName(), c.realm().displayName());
         if (newRealm) player.sendSystemMessage(Component.translatable("message.endlessheavens.realm." + realm.ordinal()).withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
     }
 

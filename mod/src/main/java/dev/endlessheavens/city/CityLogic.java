@@ -97,7 +97,7 @@ public final class CityLogic {
     public static int price(ServerPlayer p, int price) {
         Spot here = here(p);
         if (here == Spot.NOWHERE) return price;
-        int off = 5 * Math.max(0, tier(p, here)) + (Festival.today(p, here) != null ? 10 : 0);
+        int off = 5 * Math.max(0, tier(p, here)) + (Festival.today(p, here) != null ? 10 : 0) - Caravans.prices(p.server, here);
         return Math.max(1, (price * (100 - off) + 99) / 100);
     }
 
@@ -152,6 +152,7 @@ public final class CityLogic {
         Jobs.tick(p);
         Spot here = here(p);
         Festivals.tick(p, here);
+        NightLife.tick(p, here);
         if (here != Spot.NOWHERE && p.tickCount % 100 == 13 && !p.isCreative()) {
             CityLife.Town t = life(p).towns.get(CityLife.key(here));
             if (t != null && t.repute <= HUNTED) for (Citizen g : p.serverLevel().getEntitiesOfClass(Citizen.class, p.getBoundingBox().inflate(14, 6, 14), g -> g.getKind() == Citizen.Kind.GUARD && g.getTarget() == null)) g.setTarget(p);

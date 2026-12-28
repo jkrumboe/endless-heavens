@@ -38,6 +38,10 @@ public abstract class CultivatorMob extends PathfinderMob {
     /** Only for the aura. */
     private static final EntityDataAccessor<Integer> ELEMENT = SynchedEntityData.defineId(CultivatorMob.class, EntityDataSerializers.INT);
 
+    /** What somebody does who neither walks nor fights. SIT: on a seat. DOZE: standing, with the head down. CAMP: on the ground, at a fire of their own. */
+    public enum Rest { NONE, SIT, DOZE, CAMP }
+    private static final EntityDataAccessor<Integer> REST = SynchedEntityData.defineId(CultivatorMob.class, EntityDataSerializers.INT);
+
     // One entry per realm. Subclasses scale them.
     private static final double[] HEALTH = {24, 50, 110, 220, 420, 800};
     private static final double[] DAMAGE = {4, 7, 12, 18, 27, 40};
@@ -78,10 +82,28 @@ public abstract class CultivatorMob extends PathfinderMob {
         builder.define(REALM, 0);
         builder.define(CHARGING, false);
         builder.define(ELEMENT, 0);
+        builder.define(REST, 0);
     }
 
     public Realm getRealm() { return Realm.byIndex(entityData.get(REALM)); }
     public boolean isCharging() { return entityData.get(CHARGING); }
+    public Rest resting() { return Rest.values()[Mth.clamp(entityData.get(REST), 0, Rest.values().length - 1)]; }
+
+    /** Never saved, so nobody is found inside of a bench after the world was closed. */
+    protected void rest(Rest rest, @Nullable net.minecraft.core.BlockPos seat) {
+        Rest before = resting();
+        entityData.set(REST, rest.ordinal());
+        noPhysics = rest == Rest.SIT;
+        setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        if (before == Rest.SIT && rest == Rest.NONE) setPos(getX(), getY() + 0.65, getZ());
+    }
+    @Override
+    public boolean isNoGravity() { return entityData != null && resting() == Rest.SIT || super.isNoGravity(); }
+    @Override
+    public boolean isPushable() { return resting() != Rest.SIT && !isSleeping() && super.isPushable(); }
+    @Override
+    public void travel(net.minecraft.world.phys.Vec3 way) { if (resting() != Rest.SIT) super.travel(way); }
+
     protected void setCharging(boolean charging) { entityData.set(CHARGING, charging); }
     public float techniqueDamage() { return (float) (TECHNIQUE_DAMAGE[getRealm().ordinal()] * damageFactor()); }
 
@@ -128,7 +150,7 @@ public abstract class CultivatorMob extends PathfinderMob {
     public void aiStep() {
         updateSwingTime();
         super.aiStep();
-        if (level().isClientSide && isAlive() && !isInvisible()) Qi.aura(level(), this, auraRealm(), SpiritRoot.values()[Mth.clamp(entityData.get(ELEMENT), 0, SpiritRoot.values().length - 1)], isLeader());
+        if (level().isClientSide && isAlive() && !isInvisible() && !isSleeping()) Qi.aura(level(), this, auraRealm(), SpiritRoot.values()[Mth.clamp(entityData.get(ELEMENT), 0, SpiritRoot.values().length - 1)], isLeader());
         if (!(level() instanceof ServerLevel level) || !isAlive()) return;
         int realm = getRealm().ordinal();
         if (tickCount % 20 == 1) entityData.set(ELEMENT, element().ordinal());

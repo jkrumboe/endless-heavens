@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/traveller",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:tea_table"
+    },
+    "title": {
+      "translate": "path.endlessheavens.met_master"
+    },
+    "description": {
+      "translate": "path.endlessheavens.met_master.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

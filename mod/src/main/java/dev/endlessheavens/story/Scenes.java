@@ -450,6 +450,7 @@ public final class Scenes {
         a.bond().wins++;
         a.renown(renown);
         a.cultivation().discover("heir_beaten");
+        if (a.clan != null) dev.endlessheavens.city.News.add(a.p.server, "heir", a.p.getDisplayName(), a.clan.heir());
     }
     private static void lost(Act a) {
         a.bond().losses++;
