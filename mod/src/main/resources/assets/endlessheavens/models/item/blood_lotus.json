@@ -2,5 +2,25 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "endlessheavens:block/blood_lotus"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "endlessheavens:age": 0.1
+      },
+      "model": "endlessheavens:item/blood_lotus_1"
+    },
+    {
+      "predicate": {
+        "endlessheavens:age": 0.2
+      },
+      "model": "endlessheavens:item/blood_lotus_2"
+    },
+    {
+      "predicate": {
+        "endlessheavens:age": 0.3
+      },
+      "model": "endlessheavens:item/blood_lotus_3"
+    }
+  ]
 }

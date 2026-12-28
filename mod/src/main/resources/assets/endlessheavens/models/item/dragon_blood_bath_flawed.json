@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/dragon_blood_bath",
+  "textures": {
+    "layer0": "endlessheavens:item/dragon_blood_bath_flawed"
+  }
+}

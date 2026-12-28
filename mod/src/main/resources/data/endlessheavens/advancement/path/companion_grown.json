@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/companion",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:beast_core"
+    },
+    "title": {
+      "translate": "path.endlessheavens.companion_grown"
+    },
+    "description": {
+      "translate": "path.endlessheavens.companion_grown.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

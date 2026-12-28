@@ -28,7 +28,14 @@ public enum Pill {
     /** Gives the body another constitution, never a poorer one. */
     BONE_FORGING(4, 18, () -> Cost.of(herb(2, 6), herb(4, 4), herb(5, 4), core(6), new ItemStack(Items.NETHERITE_SCRAP))),
     /** The work of a lifetime: whoever has swallowed it returns from death once. */
-    NINE_TURNS(5, 0, () -> Cost.of(herb(1, 4), herb(3, 6), herb(4, 4), herb(5, 4), core(8), stones(16), new ItemStack(Items.NETHERITE_SCRAP, 2)));
+    NINE_TURNS(5, 0, () -> Cost.of(herb(1, 4), herb(3, 6), herb(4, 4), herb(5, 4), core(8), stones(16), new ItemStack(Items.NETHERITE_SCRAP, 2))),
+    // Not swallowed but poured into a tub, see wild/Baths
+    /** Hard work for the body. */
+    IRON_BONE_BATH(1, 0, () -> Cost.of(herb(2, 2), herb(7, 2), core(1))),
+    /** Washes away what does not belong in a body. */
+    SNOW_LOTUS_BATH(2, 0, () -> Cost.of(herb(6, 3), herb(1, 2), stones(3))),
+    /** Twice as much, for those who can bear it. */
+    DRAGON_BLOOD_BATH(3, 0, () -> Cost.of(herb(8, 3), herb(4, 3), herb(5, 1), core(3)));
 
     /** Which rank it is made for, 0 to 5. */
     public final int tier;
@@ -45,6 +52,9 @@ public enum Pill {
     private static ItemStack stones(int count) { return new ItemStack(ModItems.SPIRIT_STONE.get(), count); }
     private static ItemStack core(int count) { return new ItemStack(ModItems.BEAST_CORE.get(), count); }
 
+    public boolean isBath() { return ordinal() > NINE_TURNS.ordinal(); }
+    /** The name of its item. */
+    public String item() { return isBath() ? id() : id() + "_pill"; }
     public String id() { return name().toLowerCase(Locale.ROOT); }
     public Component description() { return Component.translatable("pill.endlessheavens." + id()); }
 
@@ -88,6 +98,7 @@ public enum Pill {
                 p.heal(p.getMaxHealth());
                 CultivationLogic.hint(p, "nine_turns");
             }
+            case IRON_BONE_BATH, SNOW_LOTUS_BATH, DRAGON_BLOOD_BATH -> {}
         }
         float poisoned = poison * quality.poison;
         if (poisoned > 0) CultivationLogic.addDeviation(p, poisoned);

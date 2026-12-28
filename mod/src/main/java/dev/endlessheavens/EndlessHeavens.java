@@ -113,6 +113,7 @@ public class EndlessHeavens {
 
     private static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, MODID);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, dev.endlessheavens.road.RoadFeature> ROADS = FEATURES.register("roads", dev.endlessheavens.road.RoadFeature::new);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, dev.endlessheavens.wild.NestFeature> NESTS = FEATURES.register("nest", dev.endlessheavens.wild.NestFeature::new);
     private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
     private static final DeferredRegister<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<?>> PLACEMENTS = DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, MODID);
@@ -158,6 +159,12 @@ public class EndlessHeavens {
         beast(SpiritBeast.Kind.MIST_TIGER, MobCategory.MONSTER, 1.2F, 1.3F);
         beast(SpiritBeast.Kind.IRONBACK_BOAR, MobCategory.CREATURE, 1.2F, 1.3F);
         beast(SpiritBeast.Kind.QILIN, MobCategory.CREATURE, 1.1F, 1.8F);
+        beast(SpiritBeast.Kind.MIRROR_TORTOISE, MobCategory.CREATURE, 1.4F, 1F);
+        beast(SpiritBeast.Kind.CLOUD_CRANE, MobCategory.CREATURE, 0.8F, 1.6F);
+        beast(SpiritBeast.Kind.STAR_DEER, MobCategory.CREATURE, 0.9F, 1.6F);
+        beast(SpiritBeast.Kind.MOON_HARE, MobCategory.CREATURE, 0.5F, 0.6F);
+        beast(SpiritBeast.Kind.FROST_WOLF, MobCategory.CREATURE, 0.9F, 1.2F);
+        beast(SpiritBeast.Kind.MARSH_SERPENT, MobCategory.CREATURE, 1.1F, 0.9F);
     }
 
     private static void beast(SpiritBeast.Kind kind, MobCategory category, float width, float height) {

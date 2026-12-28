@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/pill",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:bath_tub"
+    },
+    "title": {
+      "translate": "path.endlessheavens.bath"
+    },
+    "description": {
+      "translate": "path.endlessheavens.bath.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

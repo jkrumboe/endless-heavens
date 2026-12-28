@@ -134,6 +134,13 @@ def milestones(add):
         ("escort", "city_job", "minecraft:lead", "goal", ("Every Single Bale", "Bring a caravan safely to its town"), ("Jeder einzelne Ballen", "Bringe eine Karawane sicher in ihre Stadt"), None),
         ("met_master", "traveller", M + "tea_table", "goal", ("One of the Ten", "Meet a great cultivator"), ("Eine Person von den Zehn", "Triff eine große Berühmtheit"), None),
         ("among_the_ten", "met_master", "minecraft:nether_star", "challenge", ("It Is Windy Up There", "Take the place of a great cultivator"), ("Es ist windig dort oben", "Nimm einen der zehn großen Plätze ein"), None),
+        ("companion", "first_breath", M + "beast_whistle", "goal", ("It Chose You", "Win the trust of a spirit beast"), ("Es hat dich gewählt", "Gewinne das Vertrauen einer Geistbestie"), None),
+        ("ride", "companion", "minecraft:saddle", "task", ("No Saddle Needed", "Ride on the back of your beast"), ("Kein Sattel nötig", "Reite auf dem Rücken deiner Bestie"), None),
+        ("companion_grown", "companion", M + "beast_core", "goal", ("Side by Side", "Be there when your beast reaches a new realm"), ("Seite an Seite", "Sei dabei, wenn deine Bestie ein neues Reich erreicht"), None),
+        ("tide", "companion", "minecraft:goat_horn", "challenge", ("Like a Rock", "Stop a beast tide"), ("Wie ein Fels", "Halte eine Bestienflut auf"), None),
+        ("old_herbs", "pill", M + "purple_lingzhi", "goal", ("Worth the Wait", "Brew pills from old herbs"), ("Das Warten wert", "Braue Pillen aus alten Kräutern"), None),
+        ("bath", "pill", M + "bath_tub", "task", ("Soup of the Day", "Sit in a medicinal bath"), ("Suppe des Tages", "Sitz in einem medizinischen Bad"), None),
+        ("vein", "qi_awakening", M + "vein_stone", "goal", ("This Is My Spot", "Hold a spirit vein of your own"), ("Das ist mein Platz", "Halte eine eigene Geistader"), None),
         ("rift", "qi_transformation", M + "void_shard", "challenge", ("Between the Worlds", "Find your way out of broken space"), ("Zwischen den Welten", "Finde den Weg aus dem zerbrochenen Raum"), None),
         ("manual", "first_breath", M + "cultivation_manual", "task", ("A Better Path", "Find a cultivation manual"), ("Ein besserer Weg", "Finde eine Kultivierungsschrift"), have(M + "cultivation_manual")),
     ]

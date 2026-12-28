@@ -43,6 +43,8 @@ All keys can be changed in the controls menu.
 - **Clans**: six great families with manors, stores and lessons, and heirs who become rivals, friends or enemies
 - **Secret realms**: every few days a gate to one of four hidden lands opens for a quarter of an hour, with three trials and a treasure to choose
 - **A world that does not wait**: people who work, meet at the inn and sleep, a night watch with lanterns, roads with milestones and tea houses, travellers with tempers, caravans to guard, news of what really happened, and ten great cultivators who rise and fall
+- **Beasts that choose you**: win their trust, ride them, fly with a crane; nests, and beast tides with a warning
+- **Herbs that grow old**, medicinal baths, and strong spirit veins that belong to somebody, perhaps to you
 - **Cracks in space** that lead to broken land between the worlds, for ten minutes
 - **The Spirit World** behind that gate: floating islands, four regions, and people who find you weak
 - **Your own sect:** raise a banner, take in disciples, build five halls, survive raids, invite friends
@@ -53,7 +55,7 @@ All keys can be changed in the controls menu.
 - `/cultivation set <realm 1-6> <stage 1-3>`, `fill`, `root <element>`, `grade <grade>`, `birth` (choose a new life), `story` (what is waiting happens now), `story <scene>`, `realm <garden|swords|moon|star>` (its gate opens next to you), `reset` are for testing and need cheats.
 
 ## Settings
-`serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage, and how new characters are born (`RANDOM`, `CHOOSE`, `OFF`), whether the story is told, how often space cracks, how many days lie between two secret realms, whether towns have days and nights and thieves, how many travellers and caravans are on the way, whether new land gets roads, and whether there are news. `config/endlessheavens-client.toml` holds what only concerns you: how many particles are shown.
+`serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage, and how new characters are born (`RANDOM`, `CHOOSE`, `OFF`), whether the story is told, how often space cracks, how many days lie between two secret realms, whether towns have days and nights and thieves, how many travellers and caravans are on the way, whether new land gets roads, whether there are news, how many beasts roam, how many days lie between two beast tides, how fast herbs grow old, and whether strong veins have owners. `config/endlessheavens-client.toml` holds what only concerns you: how many particles are shown.
 
 ## For development
 | Script (in `mod/`) | Does |

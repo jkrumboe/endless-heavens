@@ -41,7 +41,8 @@ import net.minecraft.world.phys.Vec3;
 /** Somebody on the way from one place to another. Never saved: the road is never empty, but it is never the same people either. */
 public class Traveller extends CultivatorMob {
     public enum Kind {
-        WANDERER, TRADER, MONK, HEALER, HERMIT, /** Of a caravan. */ LEADER, GUARD, /** One of the great names of this world. */ MASTER;
+        WANDERER, TRADER, MONK, HEALER, HERMIT, /** Of a caravan. */ LEADER, GUARD, /** One of the great names of this world. */ MASTER, /** Stands at a spirit vein. */ KEEPER;
+        public boolean stays() { return this == MASTER || this == KEEPER; }
         public boolean isCaravan() { return this == LEADER || this == GUARD; }
     }
     public enum Temper { FRIENDLY, PROUD, GREEDY }
@@ -62,6 +63,8 @@ public class Traveller extends CultivatorMob {
     final Set<UUID> served = new HashSet<>();
     /** Number of the caravan, or of the great cultivator. */
     public int number = -1;
+    /** The stone of the vein a keeper watches. */
+    @Nullable public net.minecraft.core.BlockPos post;
     /** How many of each of their goods a trader has sold. */
     final int[] sold = new int[8];
     /** Stands still until this tick, to talk. */
@@ -132,7 +135,7 @@ public class Traveller extends CultivatorMob {
         Walk() { setFlags(EnumSet.of(Flag.MOVE)); }
 
         @Override
-        public boolean canUse() { return !kind().isCaravan() && kind() != Kind.MASTER && resting() == Rest.NONE && !isTalking() && mark == null && getTarget() == null; }
+        public boolean canUse() { return !kind().isCaravan() && !kind().stays() && resting() == Rest.NONE && !isTalking() && mark == null && getTarget() == null; }
         @Override
         public void stop() { getNavigation().stop(); }
 
@@ -199,7 +202,7 @@ public class Traveller extends CultivatorMob {
                 return;
             }
             if (resting() == Rest.CAMP && Hours.time(level) > 23600 | Hours.time(level) < 11000 && !isTalking()) rest(Rest.NONE, null);
-            if (resting() == Rest.NONE && onGround() && getTarget() == null && !isTalking() && tickCount > 200 && kind() != Kind.MASTER && Hours.time(level) > 14200 && Hours.time(level) < 21000 && getId() % 3 != 0) camp();
+            if (resting() == Rest.NONE && onGround() && getTarget() == null && !isTalking() && tickCount > 200 && !kind().stays() && Hours.time(level) > 14200 && Hours.time(level) < 21000 && getId() % 3 != 0) camp();
             Travellers.watch(this);
         }
         boolean lamp = Hours.isDark(level) && resting() == Rest.NONE && kind() != Kind.LEADER;

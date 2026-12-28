@@ -1,0 +1,11 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "endlessheavens:heavenly_plains",
+    "endlessheavens:maple_sea",
+    "endlessheavens:star_forest",
+    "endlessheavens:thunder_peaks"
+  ],
+  "features": "endlessheavens:nest",
+  "step": "vegetal_decoration"
+}

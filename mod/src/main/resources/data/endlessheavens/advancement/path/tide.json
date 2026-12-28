@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/companion",
+  "display": {
+    "icon": {
+      "id": "minecraft:goat_horn"
+    },
+    "title": {
+      "translate": "path.endlessheavens.tide"
+    },
+    "description": {
+      "translate": "path.endlessheavens.tide.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

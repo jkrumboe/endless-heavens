@@ -89,7 +89,7 @@ def terrain():
     write_json(MC + "tags/worldgen/world_preset/normal.json", {"values": [M + "jianghu"]})
 
 # --- Plants, trees and ores --------------------------------------------------------------------
-HERBS = {"spirit_grass": 5, "moon_orchid": 9, "jade_shoot": 7, "cloud_ginseng": 7, "blood_lotus": 7, "fire_lily": 7}   # one patch per this many chunks
+HERBS = {"spirit_grass": 5, "moon_orchid": 9, "jade_shoot": 7, "cloud_ginseng": 7, "blood_lotus": 7, "fire_lily": 7, "snow_lotus": 8, "purple_lingzhi": 8, "dragonbeard_fern": 8}   # one patch per this many chunks
 
 def features():
     cf, pf = D + "worldgen/configured_feature/", D + "worldgen/placed_feature/"
@@ -159,10 +159,10 @@ def regions():
                          ["minecraft:" + o for o in ORES], [], ["minecraft:spring_water", "minecraft:spring_lava"], [p for p in PLANTS if p.split(":")[1] in plants or p == "minecraft:glow_lichen"] + [M + x for x in HERBS if x in plants and x != "spirit_grass"], ["minecraft:freeze_top_layer"]],
             "spawners": {"ambient": [], "axolotls": [], "misc": [], "water_ambient": [], "underground_water_creature": [], "water_creature": [],
                          "creature": creatures, "monster": [{"type": "minecraft:" + t, "weight": w, "minCount": a, "maxCount": b} for t, w, a, b in monsters] + (beasts(mist_tiger=tigers) if tigers else [])}})
-    region("cloud_pillars", 0.45, 0.8, 0x9CC4E4, 0xD9E6EC, 0x5AA6B8, 0x6FA05A, 0x4F8A4A, ("cliff_pine", "patch_grass_plain", "patch_tall_grass_2", "flower_meadow", "cloud_ginseng"), animals("goat") + beasts(spirit_fox=5, qilin=1))
-    region("bamboo_sea", 0.85, 0.9, 0x8FD0C0, 0xCDE8D0, 0x4FA88C, 0x5FBF4F, 0x54B048, ("bamboo_forest", "patch_grass_plain", "jade_shoot"), animals("panda", "chicken") + beasts(spirit_fox=4), tigers=60)
+    region("cloud_pillars", 0.45, 0.8, 0x9CC4E4, 0xD9E6EC, 0x5AA6B8, 0x6FA05A, 0x4F8A4A, ("cliff_pine", "patch_grass_plain", "patch_tall_grass_2", "flower_meadow", "cloud_ginseng", "snow_lotus"), animals("goat") + beasts(spirit_fox=5, qilin=1))
+    region("bamboo_sea", 0.85, 0.9, 0x8FD0C0, 0xCDE8D0, 0x4FA88C, 0x5FBF4F, 0x54B048, ("bamboo_forest", "patch_grass_plain", "jade_shoot", "purple_lingzhi"), animals("panda", "chicken") + beasts(spirit_fox=4), tigers=60)
     region("plum_valley", 0.6, 0.7, 0x8AC6F0, 0xF2DDE8, 0x5FB7E0, 0x8FC06A, 0xB0CF80, ("plum_trees", "flower_cherry", "patch_grass_plain", "patch_tall_grass_2", "patch_sugar_cane", "seagrass_river", "moon_orchid"), animals("sheep", "rabbit", "cow", "horse") + beasts(spirit_fox=6, ironback_boar=3), music="cherry_grove")
-    region("jade_lakes", 0.7, 0.8, 0x7FC8EA, 0xC8E8E4, 0x3FC7A6, 0x6CC26A, 0x72C470, ("lake_willow", "flower_meadow", "patch_grass_plain", "patch_tall_grass_2", "patch_waterlily", "patch_sugar_cane", "seagrass_river", "moon_orchid"), animals("cow", "chicken", "sheep") + beasts(ironback_boar=4, qilin=1))
+    region("jade_lakes", 0.7, 0.8, 0x7FC8EA, 0xC8E8E4, 0x3FC7A6, 0x6CC26A, 0x72C470, ("lake_willow", "flower_meadow", "patch_grass_plain", "patch_tall_grass_2", "patch_waterlily", "patch_sugar_cane", "seagrass_river", "moon_orchid", "dragonbeard_fern"), animals("cow", "chicken", "sheep") + beasts(ironback_boar=4, qilin=1))
     region("ashen_wasteland", 0.8, 0.1, 0x8C8480, 0xA09690, 0x5A6468, 0x7A7462, 0x7A7462, ("patch_dead_bush", "fire_lily"), beasts(ironback_boar=5), ("white_ash", 0.02), "desert", 20)
     region("blood_marsh", 0.75, 0.9, 0x8A5A5C, 0x7A3E42, 0x8E1F2A, 0x6A4A3A, 0x7A3A34, ("blood_tree", "patch_dead_bush", "patch_waterlily", "patch_grass_plain", "blood_lotus"), [], ("crimson_spore", 0.01), "swamp", 60)
     everywhere = ["ashen_wasteland", "blood_marsh", "cloud_pillars", "bamboo_sea", "plum_valley", "jade_lakes"]

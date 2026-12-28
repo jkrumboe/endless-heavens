@@ -161,6 +161,7 @@ public class EndlessHeavensClient {
         var kind = EndlessHeavens.id("kind");
         event.enqueueWork(() -> {
             for (var item : ModItems.ITEMS.getEntries()) if (ModItems.isCrafted(item.get())) net.minecraft.client.renderer.item.ItemProperties.register(item.get(), EndlessHeavens.id("quality"), (stack, level, user, seed) -> dev.endlessheavens.craft.Quality.of(stack).picture());
+            for (var herb : dev.endlessheavens.block.ModBlocks.HERBS) net.minecraft.client.renderer.item.ItemProperties.register(herb.asItem(), EndlessHeavens.id("age"), (stack, level, user, seed) -> dev.endlessheavens.block.HerbBlock.age(stack) / 10F);
             net.minecraft.client.renderer.item.ItemProperties.register(ModItems.TECHNIQUE_SCROLL.get(), kind, (stack, level, user, seed) -> dev.endlessheavens.item.ScrollItem.technique(stack).ordinal() / 100F);
             net.minecraft.client.renderer.item.ItemProperties.register(ModItems.CULTIVATION_MANUAL.get(), kind, (stack, level, user, seed) -> dev.endlessheavens.item.ManualItem.manual(stack).ordinal() / 100F);
         });
@@ -391,7 +392,7 @@ public class EndlessHeavensClient {
             return;
         }
         if (player == null || !(event.getEntity() instanceof CultivatorMob enemy)) return;
-        if (DialogueScreen.drawingPortrait) {
+        if (DialogueScreen.drawingPortrait || enemy instanceof SpiritBeast && enemy.isVehicle()) { // nobody reads a name through the back of a rider
             event.setCanRender(TriState.FALSE);
             return;
         }

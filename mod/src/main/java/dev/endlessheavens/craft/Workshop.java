@@ -32,6 +32,8 @@ import net.minecraft.world.item.ItemStack;
 public final class Workshop {
     /** So many of a kind are made at once when the hands know the way. */
     private static final int CUSTOMERS = 6;
+    /** Added to the method: the oldest herbs go into the cauldron, not the youngest. */
+    public static final int OLD_HERBS = 16;
     private static final Map<ServerPlayer, Place> OPEN = new WeakHashMap<>();
     private record Place(Craft craft, BlockPos pos) {}
 
@@ -63,7 +65,8 @@ public final class Workshop {
     // --- Making things ---
 
     /** The player has chosen what to make and how. */
-    public static void make(ServerPlayer p, int id, int how) {
+    public static void make(ServerPlayer p, int id, int choice) {
+        int how = choice & ~OLD_HERBS;
         if (!isThere(p) || Minigame.isPlaying(p) || how < 0 || how >= Method.values().length) return;
         Craft craft = OPEN.get(p).craft;
         Method method = Method.values()[how];
@@ -85,17 +88,18 @@ public final class Workshop {
             return;
         }
         Cost cost = r.cost(p);
-        if (!cost.take(p)) return;
+        float age = cost.take(p, (choice & OLD_HERBS) != 0);
+        if (age < 0) return;
         ItemStack held = p.getMainHandItem();
         if (method == Method.ROUTINE) {
-            done(p, r, method, 70, 0, held);
+            done(p, r, method, 70, 0, held, age);
             show(p);
             return;
         }
         long seed = p.getRandom().nextLong();
         int tier = r.tier(p);
         Minigame.start(p, 80 + 10 * tier, (q, score, extra) -> {
-            done(q, r, method, score, extra, held);
+            done(q, r, method, score, extra, held, age);
             if (isThere(q)) show(q);
         });
         Network.send(p, new Network.CraftPayload(craft.ordinal(), id, how, r.difficulty(p, method), a.bits(), seed, cost.items(), IntStream.of(r.shape(p)).boxed().toList()));
@@ -105,7 +109,9 @@ public final class Workshop {
     public static boolean canDoBlindly(Player p, Recipe r) { return r.id() != Recipe.UPGRADE && artisan(p).practice(r.key()) >= 2 && artisan(p).skill(r.craft()).rank >= r.tier(p); }
 
     /** score: 0 to 100. extra: bits 0 to 3 are noticed secrets, bit 4 says that there is more than usual, from bit 8 on ingredients that are understood. */
-    public static void done(ServerPlayer p, Recipe r, Method method, int score, int extra, ItemStack held) {
+    public static void done(ServerPlayer p, Recipe r, Method method, int score, int extra, ItemStack held) { done(p, r, method, score, extra, held, 0); }
+    /** age: how old the herbs were, 0 to 3. They forgive mistakes, and there is more in them. */
+    public static void done(ServerPlayer p, Recipe r, Method method, int score, int extra, ItemStack held, float age) {
         Artisan a = artisan(p);
         Craft craft = r.craft();
         Skill skill = a.skill(craft);
@@ -117,7 +123,7 @@ public final class Workshop {
             List<Secret> own = Secret.of(craft);
             for (int i = 0; i < 4; i++) if ((extra >> i & 1) != 0) discover(p, own.get(i));
         }
-        Quality quality = Quality.of(Math.min(score + (method == Method.DARING ? 4 : 0), method.best));
+        Quality quality = Quality.of(Math.min(score + (method == Method.DARING ? 4 : 0) + Math.round(6 * age), Math.min(100, method.best + Math.round(5 * age))));
         if (quality == null) {
             fail(p, craft, tier, goods, method);
             return;
@@ -125,7 +131,9 @@ public final class Workshop {
         Component product = r.title(p);
         if (craft == Craft.ALCHEMY) {
             int n = 2 + (quality == Quality.HEAVENLY ? 1 : 0) + (method.isPlayed() && (extra >> 4 & 1) != 0 ? 1 : 0) + (method == Method.DARING ? 1 : 0) + (p.getRandom().nextInt(100) < a.thrift(craft, r.key()) ? 1 : 0);
-            if (r.pill() == Pill.NINE_TURNS) n = quality == Quality.HEAVENLY ? 2 : 1;
+            n += age >= 2.5F ? 2 : age >= 1 ? 1 : 0;
+            if (r.pill() == Pill.NINE_TURNS || r.pill().isBath()) n = quality == Quality.HEAVENLY || age >= 2 ? 2 : 1;
+            if (age >= 1) CultivationLogic.get(p).discover("old_herbs");
             ItemStack made = r.pill().stack(quality, n);
             made.set(ModItems.MAKER.get(), p.getGameProfile().getName());
             p.sendSystemMessage(Component.translatable("message.endlessheavens.pill_made", n, made.getHoverName(), quality.displayName()));

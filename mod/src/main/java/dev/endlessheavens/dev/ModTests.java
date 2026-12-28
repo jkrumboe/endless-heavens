@@ -682,7 +682,7 @@ public class ModTests {
             for (String key : town.key().split("\\|")) h.assertTrue(texts.has(key), "missing name " + key);
             h.assertTrue(texts.has(((net.minecraft.network.chat.contents.TranslatableContents) town.kindName().getContents()).getKey()), "missing kind");
         }
-        h.assertTrue(texts.has("guide.endlessheavens.49.text") && !texts.has("guide.endlessheavens.50.text"), "the guide has another number of pages than its screen");
+        h.assertTrue(texts.has("guide.endlessheavens.53.text") && !texts.has("guide.endlessheavens.54.text"), "the guide has another number of pages than its screen");
         h.assertTrue(names.size() > 230, "only " + names.size() + " different names");
         h.succeed();
     }

@@ -94,15 +94,17 @@ public final class ModItems {
     public static final Map<WeaponItem.Kind, DeferredItem<WeaponItem>> WEAPONS = new EnumMap<>(WeaponItem.Kind.class);
     /** What people without a spirit weapon fight with. */
     public static final DeferredItem<SwordItem> IRON_JIAN = iron("iron_jian", 3, -2.4F), IRON_DAO = iron("iron_dao", 4, -2.6F), IRON_QIANG = iron("iron_qiang", 4.5F, -2.8F);
+    /** Calls the beasts that have chosen its owner. */
+    public static final DeferredItem<dev.endlessheavens.wild.WhistleItem> BEAST_WHISTLE = ITEMS.registerItem("beast_whistle", dev.endlessheavens.wild.WhistleItem::new, new Item.Properties().stacksTo(1));
     public static final TagKey<Item> HERBS = TagKey.create(Registries.ITEM, EndlessHeavens.id("herbs"));
 
     static {
         for (Hall hall : Hall.values()) BLUEPRINTS.put(hall, ITEMS.registerItem("blueprint_" + hall.id(), p -> new BlueprintItem(p, hall)));
-        for (Pill pill : Pill.values()) PILLS.put(pill, ITEMS.registerItem(pill.id() + "_pill", p -> new PillItem(p, pill), new Item.Properties().stacksTo(16)));
+        for (Pill pill : Pill.values()) PILLS.put(pill, ITEMS.registerItem(pill.item(), p -> new PillItem(p, pill), new Item.Properties().stacksTo(16)));
         for (TalismanItem.Kind kind : TalismanItem.Kind.values()) TALISMANS.put(kind, ITEMS.registerItem(kind.id(), p -> new TalismanItem(p, kind), new Item.Properties().stacksTo(16)));
         for (WeaponItem.Kind kind : WeaponItem.Kind.values()) WEAPONS.put(kind, ITEMS.registerItem(kind.id(), p -> new WeaponItem(p, kind)));
         for (ArrayKind kind : ArrayKind.values()) ARRAYS.put(kind, ITEMS.registerItem(kind.id() + "_array", p -> new ArrayItem(p, kind), new Item.Properties().stacksTo(16)));
-        int[][] eggs = {{0xF4EFE6, 0xE8743A}, {0xDDE4E8, 0x3A4654}, {0x6B5140, 0x9AA3AD}, {0x3F9C8C, 0xE8C860}};
+        int[][] eggs = {{0xF4EFE6, 0xE8743A}, {0xDDE4E8, 0x3A4654}, {0x6B5140, 0x9AA3AD}, {0x3F9C8C, 0xE8C860}, {0x46605C, 0xCEE8E2}, {0xF8F8F4, 0xCE2C30}, {0x4A5480, 0xFAF0BE}, {0xF2F4FA, 0xEEBAC4}, {0x5C7296, 0xE6F0FF}, {0x92222A, 0xE2B05C}};
         for (SpiritBeast.Kind kind : SpiritBeast.Kind.values()) {
             int[] colors = eggs[kind.ordinal()];
             ITEMS.register(kind.id() + "_spawn_egg", () -> new DeferredSpawnEggItem(EndlessHeavens.BEASTS.get(kind), colors[0], colors[1], new Item.Properties()));
@@ -112,6 +114,7 @@ public final class ModItems {
                     for (Manual m : Manual.values()) if (m != Manual.BREATHING_BASICS) out.accept(manual(m));
                     for (Technique t : Technique.values()) if (t != Technique.QI_PALM && !t.isFused()) out.accept(scroll(t));
                     ITEMS.getEntries().forEach(e -> { if (!DecoBlocks.ITEMS.contains(e) && e.get() != CULTIVATION_MANUAL.get() && e.get() != TECHNIQUE_SCROLL.get() && !isCrafted(e.get())) out.accept(e.get()); });
+                    for (var herb : dev.endlessheavens.block.ModBlocks.HERBS) for (int age = 1; age <= dev.endlessheavens.block.HerbBlock.OLDEST; age++) out.accept(dev.endlessheavens.block.HerbBlock.aged(new ItemStack(herb.get()), age));
                 }).build());
         TABS.register("crafts", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.endlessheavens.crafts")).withTabsBefore(EndlessHeavens.id("main"))
                 .icon(() -> Quality.HEAVENLY.on(new ItemStack(PILLS.get(Pill.QI_GATHERING).get()))).displayItems((params, out) -> ITEMS.getEntries().stream().filter(e -> isCrafted(e.get())).forEach(e -> {

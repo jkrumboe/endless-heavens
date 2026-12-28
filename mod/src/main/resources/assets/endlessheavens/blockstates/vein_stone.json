@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "owned=false": {
+      "model": "endlessheavens:block/vein_stone"
+    },
+    "owned=true": {
+      "model": "endlessheavens:block/vein_stone_owned"
+    }
+  }
+}

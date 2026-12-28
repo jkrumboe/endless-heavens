@@ -34,11 +34,20 @@ public final class ModBlocks {
     public static final List<DeferredBlock<HerbBlock>> HERBS = new ArrayList<>();
 
     static {
-        for (String herb : new String[] {"spirit_grass", "moon_orchid", "jade_shoot", "cloud_ginseng", "blood_lotus", "fire_lily"}) {
-            HERBS.add(block(herb, () -> new HerbBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().instabreak()
-                    .sound(SoundType.GRASS).lightLevel(s -> 4).pushReaction(PushReaction.DESTROY).offsetType(BlockBehaviour.OffsetType.XZ))));
+        for (String herb : new String[] {"spirit_grass", "moon_orchid", "jade_shoot", "cloud_ginseng", "blood_lotus", "fire_lily", "snow_lotus", "purple_lingzhi", "dragonbeard_fern"}) {
+            HERBS.add(herb(herb, () -> new HerbBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().instabreak()
+                    .sound(SoundType.GRASS).lightLevel(s -> 4 + 2 * HerbBlock.age(s)).randomTicks().pushReaction(PushReaction.DESTROY).offsetType(BlockBehaviour.OffsetType.XZ))));
         }
     }
+
+    /** Where a strong beast sleeps, and hides what it has gathered. */
+    public static final DeferredBlock<dev.endlessheavens.wild.NestBlock> BEAST_NEST = block("beast_nest", () -> new dev.endlessheavens.wild.NestBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.WOOD).strength(1F).sound(SoundType.AZALEA).randomTicks().noOcclusion().pushReaction(PushReaction.DESTROY)));
+    /** Stands on a strong spirit vein. Only hands can move the vein, not picks. */
+    public static final DeferredBlock<dev.endlessheavens.wild.VeinStone> VEIN_STONE = block("vein_stone", () -> new dev.endlessheavens.wild.VeinStone(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.STONE).strength(-1F, 3600000F).sound(SoundType.STONE).lightLevel(s -> 9).noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK)));
+    public static final DeferredBlock<TubBlock> BATH_TUB = block("bath_tub", () -> new TubBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.WOOD).strength(2F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.BLOCK)));
 
     public static final DeferredBlock<Block> SPIRIT_STONE_ORE = block("spirit_stone_ore", () -> new DropExperienceBlock(UniformInt.of(2, 5),
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(3F, 3F).lightLevel(s -> 5)));
@@ -120,6 +129,11 @@ public final class ModBlocks {
     private ModBlocks() {}
 
     /** Registers a block together with its item. */
+    private static DeferredBlock<HerbBlock> herb(String name, Supplier<HerbBlock> block) {
+        DeferredBlock<HerbBlock> result = BLOCKS.register(name, block);
+        ModItems.ITEMS.register(name, () -> new dev.endlessheavens.item.HerbItem(result.get(), new net.minecraft.world.item.Item.Properties()));
+        return result;
+    }
     private static <B extends Block> DeferredBlock<B> block(String name, Supplier<B> block) {
         DeferredBlock<B> b = BLOCKS.register(name, block);
         ModItems.ITEMS.registerSimpleBlockItem(b);

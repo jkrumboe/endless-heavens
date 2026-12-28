@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "full=false": {
+      "model": "endlessheavens:block/beast_nest"
+    },
+    "full=true": {
+      "model": "endlessheavens:block/beast_nest_full"
+    }
+  }
+}

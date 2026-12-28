@@ -2,5 +2,25 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "endlessheavens:block/moon_orchid"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "endlessheavens:age": 0.1
+      },
+      "model": "endlessheavens:item/moon_orchid_1"
+    },
+    {
+      "predicate": {
+        "endlessheavens:age": 0.2
+      },
+      "model": "endlessheavens:item/moon_orchid_2"
+    },
+    {
+      "predicate": {
+        "endlessheavens:age": 0.3
+      },
+      "model": "endlessheavens:item/moon_orchid_3"
+    }
+  ]
 }

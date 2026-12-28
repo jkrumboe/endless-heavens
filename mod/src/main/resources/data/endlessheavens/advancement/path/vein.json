@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/qi_awakening",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:vein_stone"
+    },
+    "title": {
+      "translate": "path.endlessheavens.vein"
+    },
+    "description": {
+      "translate": "path.endlessheavens.vein.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

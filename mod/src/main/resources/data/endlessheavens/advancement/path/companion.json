@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/first_breath",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:beast_whistle"
+    },
+    "title": {
+      "translate": "path.endlessheavens.companion"
+    },
+    "description": {
+      "translate": "path.endlessheavens.companion.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

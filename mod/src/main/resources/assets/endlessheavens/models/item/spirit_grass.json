@@ -2,5 +2,25 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "endlessheavens:block/spirit_grass"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "endlessheavens:age": 0.1
+      },
+      "model": "endlessheavens:item/spirit_grass_1"
+    },
+    {
+      "predicate": {
+        "endlessheavens:age": 0.2
+      },
+      "model": "endlessheavens:item/spirit_grass_2"
+    },
+    {
+      "predicate": {
+        "endlessheavens:age": 0.3
+      },
+      "model": "endlessheavens:item/spirit_grass_3"
+    }
+  ]
 }

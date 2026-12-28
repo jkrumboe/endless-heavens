@@ -67,6 +67,8 @@ public class Cultivation {
     public dev.endlessheavens.clan.ClanLife clans = new dev.endlessheavens.clan.ClanLife();
     /** What this player has learned at the cauldron and the forge. */
     public dev.endlessheavens.craft.Artisan artisan = new dev.endlessheavens.craft.Artisan();
+    /** The beasts that go with this player. */
+    public dev.endlessheavens.wild.Herd herd = new dev.endlessheavens.wild.Herd();
     /** The next death does not count. */
     public boolean returns;
 
@@ -180,6 +182,7 @@ public class Cultivation {
         tag.put("city", city.save());
         tag.put("clans", clans.save());
         tag.put("artisan", artisan.save());
+        tag.put("herd", herd.save());
         tag.putBoolean("returns", returns);
         tag.putFloat("ward", ward);
         if (core != null) tag.putInt("core", core.ordinal());
@@ -250,6 +253,7 @@ public class Cultivation {
         c.city = dev.endlessheavens.city.CityLife.load(tag.getCompound("city"));
         c.clans = dev.endlessheavens.clan.ClanLife.load(tag.getCompound("clans"));
         c.artisan = dev.endlessheavens.craft.Artisan.load(tag.getCompound("artisan"));
+        c.herd = dev.endlessheavens.wild.Herd.load(tag.getCompound("herd"));
         c.returns = tag.getBoolean("returns");
         if (tag.getInt("version") < 2) c.upgradeFromFirstVersion();
         c.density = tag.contains("density") ? tag.getFloat("density") : 1;

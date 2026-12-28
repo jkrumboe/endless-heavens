@@ -25,6 +25,7 @@ public class WorkshopScreen extends Screen implements Ui.Framed {
     /** Remembered while the game runs, so that the page looks the same after the work. */
     private static final int[] CHOSEN = new int[Craft.values().length];
     private static Method method = Method.PROPER;
+    private static boolean oldHerbs;
     private static Tab tab = Tab.WORK;
 
     private final Craft craft;
@@ -71,6 +72,8 @@ public class WorkshopScreen extends Screen implements Ui.Framed {
         }
     }
 
+    private static int choice(Method m) { return m.ordinal() + (oldHerbs ? Workshop.OLD_HERBS : 0); }
+
     private void work() {
         Recipe r = chosen();
         Artisan a = artisan();
@@ -88,11 +91,20 @@ public class WorkshopScreen extends Screen implements Ui.Framed {
             b.setTooltip(Tooltip.create(text("method." + m.id() + ".text")));
             addRenderableWidget(b);
         }
-        InkButton begin = new InkButton(x, top + H - 32, 98, 20, text("begin." + craft.id()), InkButton.Look.MAIN, () -> Network.send(Network.Action.CRAFT, r.id(), method.ordinal()));
+        if (r.cost(minecraft.player).items().stream().anyMatch(dev.endlessheavens.block.HerbBlock::isHerb)) {
+            InkButton old = new InkButton(x + 86, top + 121, 64, 16, text("old_herbs"), () -> {
+                oldHerbs = !oldHerbs;
+                rebuildWidgets();
+            });
+            old.selected = oldHerbs;
+            old.setTooltip(Tooltip.create(text("old_herbs.text")));
+            addRenderableWidget(old);
+        }
+        InkButton begin = new InkButton(x, top + H - 32, 98, 20, text("begin." + craft.id()), InkButton.Look.MAIN, () -> Network.send(Network.Action.CRAFT, r.id(), choice(method)));
         begin.active = problem == null && paid;
         addRenderableWidget(begin);
         boolean hire = r.id() == Recipe.UPGRADE;
-        InkButton other = new InkButton(x + 101, top + H - 32, 49, 20, text(hire ? "hire" : "routine"), () -> Network.send(Network.Action.CRAFT, r.id(), (hire ? Method.HIRED : Method.ROUTINE).ordinal()));
+        InkButton other = new InkButton(x + 101, top + H - 32, 49, 20, text(hire ? "hire" : "routine"), () -> Network.send(Network.Action.CRAFT, r.id(), choice(hire ? Method.HIRED : Method.ROUTINE)));
         int stones = hire ? r.cost(minecraft.player).items().stream().filter(s -> s.is(ModItems.SPIRIT_STONE.get())).mapToInt(ItemStack::getCount).sum() + r.wage(minecraft.player) : 0;
         other.active = paid && (hire ? inTown && (problem == null || problem.equals("rank")) && (minecraft.player.isCreative() || dev.endlessheavens.item.Purse.count(minecraft.player) >= stones)
                 : problem == null && Workshop.canDoBlindly(minecraft.player, r));

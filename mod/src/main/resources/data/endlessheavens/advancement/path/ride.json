@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/companion",
+  "display": {
+    "icon": {
+      "id": "minecraft:saddle"
+    },
+    "title": {
+      "translate": "path.endlessheavens.ride"
+    },
+    "description": {
+      "translate": "path.endlessheavens.ride.text"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

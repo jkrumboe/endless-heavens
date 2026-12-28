@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "endlessheavens:item/iron_bone_bath"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "endlessheavens:quality": 0.05
+      },
+      "model": "endlessheavens:item/iron_bone_bath_flawed"
+    },
+    {
+      "predicate": {
+        "endlessheavens:quality": 0.15
+      },
+      "model": "endlessheavens:item/iron_bone_bath_fine"
+    },
+    {
+      "predicate": {
+        "endlessheavens:quality": 0.25
+      },
+      "model": "endlessheavens:item/iron_bone_bath_heavenly"
+    }
+  ]
+}

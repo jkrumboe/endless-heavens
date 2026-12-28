@@ -18,7 +18,7 @@
 ### Three things you train
 | Pillar | How you train it | What it gives |
 |---|---|---|
-| **Body** | Taking and dealing damage, pills; medicinal baths come in 1.9 | Health, defence, surviving tribulations |
+| **Body** | Taking and dealing damage, pills; medicinal baths | Health, defence, surviving tribulations |
 | **Qi** | Meditation, spirit stones, places with dense Qi | Qi pool, technique damage |
 | **Insight** | Beating stronger enemies, manuals, discovering places, watching masters | Mastering techniques, unlocking breakthroughs |
 
@@ -57,7 +57,7 @@ Eleven bodies, seen by the testing stone together with the root. The root decide
 Your main art decides your style, for example fast but unstable, slow but solid, or gaining Qi from combat. Grades: Mortal, Earth, Heaven, Divine. Switching costs part of your progress.
 
 ### Qi in the world
-Every area has a Qi density. High peaks, old forests and **spirit veins** are strong, villages are weak. Good spots are worth finding, and from 1.9 on worth fighting over. Formations raise the density of your home.
+Every area has a Qi density. High peaks, old forests and **spirit veins** are strong, villages are weak. Good spots are worth finding, and worth fighting over. Formations raise the density of your home.
 
 ### Qi deviation
 A hidden risk that rises with too many pills, broken meditation and clashing arts. High risk brings visions, damage and failed breakthroughs. Calm meditation and certain pills lower it.
@@ -87,7 +87,7 @@ A new **world type** you choose when creating a world, so normal worlds and modp
 
 **Places:** walled towns with an inn, smith and auction house; sect mountains with gate, training yard, library and elder hall; roadside shrines; ancient tombs with traps; bandit forts; **secret realms** that open only for a short time.
 
-**Creatures:** spirit beasts with their own realms and beast cores, some of which can become companions (1.9).
+**Creatures:** spirit beasts with their own realms and beast cores, and all of them can become companions.
 
 ### Look
 One building language for the whole mod, taken from murim comics and old Chinese architecture. **The roof colour tells you who lives there.**
@@ -172,7 +172,7 @@ Each version is playable, and is tested by you before the next one starts.
 | **1.6 City Life** | Jobs and requests from citizens, city reputation, bidding rivals who come after you, property in a city, festivals | Built, balance needs real play |
 | **1.7 Clans and Secret Realms** | Family clans in cities, secret realms that open for a short time, young masters as rivals | Built, balance needs real play |
 | **1.8 The Living Jianghu** | Days and nights for the people, roads between the places, travellers and caravans, news | Built, balance needs real play |
-| **1.9 The Wild** | Companions, new spirit beasts, herbs that age, veins with owners, medicinal baths | Next |
+| **1.9 The Wild** | Companions, new spirit beasts, herbs that age, veins with owners, medicinal baths | Built, balance needs real play |
 | **1.10 Master and Intent** | A master of your own, weapon intent, inner demons, rank exams for crafts | |
 | **2.0 The Star Sea** | Third world, realm 7 | |
 | **3.0 Open Heaven** | Fourth world, realm 8, your own small world | |
@@ -190,8 +190,8 @@ Compared in December 2026 with a long list of what makes murim and cultivation s
 | Secret realms, cracks, tombs, Spirit World | Strong | Nothing for now |
 | Roads and travel | Strong | Roads in the Spirit World |
 | People outside of towns | Strong | Friends one meets again |
-| Beasts | Weak | Four kinds and a dragon. None can be a companion |
-| Herbs | Weak | Six kinds without age, and no way to grow them on purpose |
+| Beasts | Strong | Nothing for now |
+| Herbs | Strong | Nothing for now |
 | Mind and heart | Weak | Insight is only a number. The inner demon comes once |
 
 ### Notes for 1.8: The Living Jianghu
@@ -212,7 +212,9 @@ Compared in December 2026 with a long list of what makes murim and cultivation s
 - **More beasts, and peaceful ones:** about six new kinds, among them one for the water, one for the air and a herd. Nests and territories. Now and then a beast tide, with a warning beforehand.
 - **Herbs with age:** ten, a hundred, a thousand years, counted in days of the game. Older herbs make better pills. They can be planted where Qi is dense, and picking them young is a waste. The six kinds stay, and three or four join them.
 - **Veins with owners:** a strong vein belongs to a sect, a clan, a beast or nobody. Take it, hold it, or pay for the right to sit there.
-- **Medicinal baths** for the body, brewed at the cauldron. Planned since the beginning and never built.
+- **Medicinal baths** for the body, brewed at the cauldron. Planned since the beginning.
+
+**Built.** To be watched in real play: how often tides and vein challengers come, how fast companions grow, and how much stronger old herbs make pills.
 
 ### Notes for 1.10: Master and Intent
 - **A master:** one of the strong takes you on, after a test of character and not of strength. Lessons are small scenes and tasks, and a master can also be disappointed, get into danger, or need you.

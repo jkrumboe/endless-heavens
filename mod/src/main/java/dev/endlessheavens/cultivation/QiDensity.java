@@ -17,7 +17,7 @@ import net.minecraft.world.level.biome.Biome;
 public final class QiDensity {
     /** The world is split into squares of this many chunks, and each one hides a spirit vein. */
     private static final int CELL = 14;
-    private static final int VEIN_RADIUS = 36;
+    public static final int VEIN_RADIUS = 36;
 
     private static final TagKey<Biome> THIN = TagKey.create(Registries.BIOME, EndlessHeavens.id("thin_qi"));
     /** Plenty of Qi, but meditating here disturbs the mind. */

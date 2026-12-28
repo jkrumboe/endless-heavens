@@ -1,0 +1,84 @@
+{
+  "variants": {
+    "bath=0,facing=south": {
+      "model": "endlessheavens:block/bath_tub",
+      "y": 180
+    },
+    "bath=0,facing=west": {
+      "model": "endlessheavens:block/bath_tub",
+      "y": 270
+    },
+    "bath=0,facing=north": {
+      "model": "endlessheavens:block/bath_tub",
+      "y": 0
+    },
+    "bath=0,facing=east": {
+      "model": "endlessheavens:block/bath_tub",
+      "y": 90
+    },
+    "bath=1,facing=south": {
+      "model": "endlessheavens:block/bath_tub_water",
+      "y": 180
+    },
+    "bath=1,facing=west": {
+      "model": "endlessheavens:block/bath_tub_water",
+      "y": 270
+    },
+    "bath=1,facing=north": {
+      "model": "endlessheavens:block/bath_tub_water",
+      "y": 0
+    },
+    "bath=1,facing=east": {
+      "model": "endlessheavens:block/bath_tub_water",
+      "y": 90
+    },
+    "bath=2,facing=south": {
+      "model": "endlessheavens:block/bath_tub_iron_bone",
+      "y": 180
+    },
+    "bath=2,facing=west": {
+      "model": "endlessheavens:block/bath_tub_iron_bone",
+      "y": 270
+    },
+    "bath=2,facing=north": {
+      "model": "endlessheavens:block/bath_tub_iron_bone",
+      "y": 0
+    },
+    "bath=2,facing=east": {
+      "model": "endlessheavens:block/bath_tub_iron_bone",
+      "y": 90
+    },
+    "bath=3,facing=south": {
+      "model": "endlessheavens:block/bath_tub_snow_lotus",
+      "y": 180
+    },
+    "bath=3,facing=west": {
+      "model": "endlessheavens:block/bath_tub_snow_lotus",
+      "y": 270
+    },
+    "bath=3,facing=north": {
+      "model": "endlessheavens:block/bath_tub_snow_lotus",
+      "y": 0
+    },
+    "bath=3,facing=east": {
+      "model": "endlessheavens:block/bath_tub_snow_lotus",
+      "y": 90
+    },
+    "bath=4,facing=south": {
+      "model": "endlessheavens:block/bath_tub_dragon_blood",
+      "y": 180
+    },
+    "bath=4,facing=west": {
+      "model": "endlessheavens:block/bath_tub_dragon_blood",
+      "y": 270
+    },
+    "bath=4,facing=north": {
+      "model": "endlessheavens:block/bath_tub_dragon_blood",
+      "y": 0
+    },
+    "bath=4,facing=east": {
+      "model": "endlessheavens:block/bath_tub_dragon_blood",
+      "y": 90
+    }
+  }
+}

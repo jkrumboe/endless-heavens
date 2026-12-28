@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#endlessheavens:vanilla_is_snowy",
+  "features": [
+    "endlessheavens:snow_lotus"
+  ],
+  "step": "vegetal_decoration"
+}

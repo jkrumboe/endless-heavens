@@ -63,7 +63,9 @@ public final class Travellers {
     private static final int MOST = 3, RIDDLES = 6;
 
     /** A friendly fight on the road. rank: the place of a great cultivator, or -1. */
-    private record Duel(UUID player, String look, Component name, int stake, int master, BlockPos place, long until, Realm realm) {}
+    private record Duel(UUID player, String look, Component name, int stake, int master, BlockPos place, long until, Realm realm, Traveller.Kind kind, @Nullable BlockPos post, @Nullable Outcome then) {}
+    /** What comes of a duel that was about something. */
+    public interface Outcome { @Nullable Page after(ServerPlayer p, boolean won); }
     private static final Map<UUID, Duel> DUELS = new HashMap<>();
 
     private Travellers() {}
@@ -94,7 +96,7 @@ public final class Travellers {
         boolean road = !Roads.near(level, p.blockPosition(), 40).isEmpty();
         if (road && Config.NEWS.get()) greet(p);
         if (level.random.nextDouble() * (road ? 6 : 16) > often) return;
-        if (level.getEntitiesOfClass(Traveller.class, p.getBoundingBox().inflate(100), t -> !t.kind().isCaravan()).size() >= MOST) return;
+        if (level.getEntitiesOfClass(Traveller.class, p.getBoundingBox().inflate(100), t -> !t.kind().isCaravan() && t.kind() != Traveller.Kind.KEEPER).size() >= MOST) return;
         arrive(p);
     }
 
@@ -219,6 +221,7 @@ public final class Travellers {
         Page page = switch (t.kind()) {
             case LEADER, GUARD -> dev.endlessheavens.city.Caravans.talk(p, t);
             case MASTER -> master(p, t);
+            case KEEPER -> dev.endlessheavens.wild.Veins.talk(p, t);
             default -> page(p, t);
         };
         Dialogue.open(p, t, t.getDisplayName(), page);
@@ -426,15 +429,18 @@ public final class Travellers {
 
     /** To the point where one of the two has had enough. stake: spirit stones. */
     @Nullable
-    static Page duel(ServerPlayer p, Traveller t, int stake) {
-        if (StoryLogic.isBusy(p) || DUELS.values().stream().anyMatch(d -> d.player.equals(p.getUUID()))) return Page.of("road.duel.busy").leave();
+    static Page duel(ServerPlayer p, Traveller t, int stake) { return duel(p, t, stake, null); }
+    public static boolean isInDuel(ServerPlayer p) { return DUELS.values().stream().anyMatch(d -> d.player.equals(p.getUUID())); }
+    @Nullable
+    public static Page duel(ServerPlayer p, Traveller t, int stake, @Nullable Outcome then) {
+        if (StoryLogic.isBusy(p) || isInDuel(p)) return Page.of("road.duel.busy").leave();
         ServerLevel level = p.serverLevel();
         RogueCultivator foe = rogue(level, t.skin(), t.getCustomName(), p.getUUID(), true, t.getRealm(), t.blockPosition());
         foe.setItemSlot(EquipmentSlot.MAINHAND, t.getMainHandItem().copy());
         foe.setDropChance(EquipmentSlot.MAINHAND, 0);
         foe.addTag(StoryLogic.TAG);
         foe.setPersistenceRequired();
-        DUELS.put(foe.getUUID(), new Duel(p.getUUID(), t.skin(), t.getCustomName(), stake, t.kind() == Traveller.Kind.MASTER ? t.number : -1, t.blockPosition(), level.getGameTime() + 4800, t.getRealm()));
+        DUELS.put(foe.getUUID(), new Duel(p.getUUID(), t.skin(), t.getCustomName(), stake, t.kind() == Traveller.Kind.MASTER ? t.number : -1, t.blockPosition(), level.getGameTime() + 4800, t.getRealm(), t.kind(), t.post, then));
         t.discard();
         foe.setTarget(p);
         level.playSound(null, p.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1F, 1.3F);
@@ -461,9 +467,10 @@ public final class Travellers {
         Traveller t = EndlessHeavens.TRAVELLER.get().create(level);
         t.moveTo(foe.getX(), foe.getY(), foe.getZ(), foe.getYRot(), 0);
         t.setRealm(d.realm);
-        t.set(d.master >= 0 ? Traveller.Kind.MASTER : Traveller.Kind.WANDERER, d.stake > 0 ? Traveller.Temper.PROUD : Traveller.Temper.FRIENDLY, d.look, d.name);
+        t.set(d.then != null ? d.kind : d.master >= 0 ? Traveller.Kind.MASTER : Traveller.Kind.WANDERER, d.stake > 0 ? Traveller.Temper.PROUD : Traveller.Temper.FRIENDLY, d.look, d.name);
         t.hold(EquipmentSlot.MAINHAND, foe.getMainHandItem().copy());
         t.number = d.master;
+        t.post = d.then != null && won ? null : d.post; // whoever loses their vein walks away
         t.served.add(p.getUUID());
         foe.discard();
         level.addFreshEntity(t);
@@ -483,6 +490,11 @@ public final class Travellers {
             if (paid > 0) Purse.take(p, paid);
         }
         c.markChanged();
+        if (d.then != null) {
+            Page page = d.then.after(p, won);
+            if (page != null) Dialogue.open(p, t, t.getDisplayName(), page);
+            return;
+        }
         Dialogue.open(p, t, t.getDisplayName(), Page.of("road.duel." + kind + (won ? ".won" : ".lost"), paid).leave());
     }
 

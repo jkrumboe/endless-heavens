@@ -75,7 +75,7 @@ public final class CultivationLogic {
         }
         if (player.tickCount % 20 != 0) return;
 
-        float density = QiDensity.at(player.serverLevel(), player.blockPosition()) + (c.atHome ? 0.6F : 0) + OwnSects.homeQi(player);
+        float density = QiDensity.at(player.serverLevel(), player.blockPosition()) + (c.atHome ? 0.6F : 0) + OwnSects.homeQi(player) + dev.endlessheavens.wild.Veins.homeQi(player);
         if (Math.abs(density - c.density) > 0.02F) {
             c.density = density;
             c.markChanged();
@@ -92,6 +92,7 @@ public final class CultivationLogic {
                 c.setDeviation(c.deviation() - 0.4F);
             }
             showMeditation(player, c, density);
+            dev.endlessheavens.wild.Baths.second(player, c);
         } else {
             if (!c.flying && c.bodyPlace == null) c.setQi(c.qi() + (1 + c.maxQi() * 0.004F) * regen);
         }

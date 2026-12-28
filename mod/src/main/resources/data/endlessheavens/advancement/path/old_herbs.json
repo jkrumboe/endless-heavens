@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/pill",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:purple_lingzhi"
+    },
+    "title": {
+      "translate": "path.endlessheavens.old_herbs"
+    },
+    "description": {
+      "translate": "path.endlessheavens.old_herbs.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

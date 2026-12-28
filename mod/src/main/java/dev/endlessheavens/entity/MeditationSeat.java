@@ -27,7 +27,7 @@ public class MeditationSeat extends Entity {
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
-        return position();
+        return level().getBlockState(blockPosition()).getBlock() instanceof dev.endlessheavens.block.TubBlock ? position().add(0, 0.7, 0) : position(); // out over the rim
     }
 
     @Override

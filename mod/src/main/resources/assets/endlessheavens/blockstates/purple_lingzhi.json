@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "endlessheavens:block/purple_lingzhi"
+    },
+    "age=1": {
+      "model": "endlessheavens:block/purple_lingzhi_1"
+    },
+    "age=2": {
+      "model": "endlessheavens:block/purple_lingzhi_2"
+    },
+    "age=3": {
+      "model": "endlessheavens:block/purple_lingzhi_3"
+    }
+  }
+}

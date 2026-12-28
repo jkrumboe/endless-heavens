@@ -2,5 +2,25 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "endlessheavens:block/cloud_ginseng"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "endlessheavens:age": 0.1
+      },
+      "model": "endlessheavens:item/cloud_ginseng_1"
+    },
+    {
+      "predicate": {
+        "endlessheavens:age": 0.2
+      },
+      "model": "endlessheavens:item/cloud_ginseng_2"
+    },
+    {
+      "predicate": {
+        "endlessheavens:age": 0.3
+      },
+      "model": "endlessheavens:item/cloud_ginseng_3"
+    }
+  ]
 }

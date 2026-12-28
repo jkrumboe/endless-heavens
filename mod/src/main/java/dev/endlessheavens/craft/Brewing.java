@@ -27,9 +27,9 @@ public final class Brewing {
         Ingredient(ItemStack stack) {
             this.stack = stack;
             Item i = stack.getItem();
-            heat = i == herb(1) ? 0.22F : i == Items.DIAMOND ? 0.3F : i == herb(0) ? 0.38F : i == herb(2) ? 0.46F : i == ModItems.SPIRIT_STONE.get() ? 0.54F : i == herb(3) ? 0.6F
+            heat = i == herb(6) ? 0.16F : i == herb(1) ? 0.22F : i == herb(7) ? 0.5F : i == herb(8) ? 0.64F : i == Items.DIAMOND ? 0.3F : i == herb(0) ? 0.38F : i == herb(2) ? 0.46F : i == ModItems.SPIRIT_STONE.get() ? 0.54F : i == herb(3) ? 0.6F
                     : i == herb(4) ? 0.68F : i == ModItems.BEAST_CORE.get() ? 0.74F : 0.8F;
-            nature = i == herb(1) || i == Items.DIAMOND || i == Items.NETHERITE_SCRAP ? -2 : i == herb(2) || i == herb(4) ? -1 : i == herb(0) ? 0 : i == herb(5) ? 2 : 1;
+            nature = i == herb(6) || i == herb(1) || i == Items.DIAMOND || i == Items.NETHERITE_SCRAP ? -2 : i == herb(2) || i == herb(4) ? -1 : i == herb(0) ? 0 : i == herb(5) || i == herb(8) ? 2 : 1;
         }
         private static Item herb(int i) { return ModBlocks.HERBS.get(i).get().asItem(); }
     }

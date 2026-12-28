@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/iron_bone_bath",
+  "textures": {
+    "layer0": "endlessheavens:item/iron_bone_bath_heavenly"
+  }
+}

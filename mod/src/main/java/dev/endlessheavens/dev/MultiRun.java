@@ -109,7 +109,17 @@ final class MultiRun {
         step(20, () -> press(GLFW.GLFW_KEY_H)); // the guest should see the sword
         step(20, () -> both(mc, (host, guest) -> check("host flies", CultivationLogic.get(host).flying)));
         step(5, () -> shot(mc, "m3_host_flying"));
-        step(140, () -> { });
+        step(60, () -> { });
+        step(60, () -> both(mc, (host, guest) -> { // a beast carries the guest through the air
+            CultivationLogic.get(guest).set(Realm.GOLDEN_CORE, 0);
+            var crane = dev.endlessheavens.wild.Wilds.create(host.serverLevel(), dev.endlessheavens.entity.SpiritBeast.Kind.CLOUD_CRANE, Realm.QI_AWAKENING, guest.blockPosition());
+            host.serverLevel().addFreshEntity(crane);
+            dev.endlessheavens.wild.Companions.bind(guest, crane);
+            guest.startRiding(crane, true);
+        }));
+        step(5, () -> both(mc, (host, guest) -> check("the server knows that the crane flies", guest.getVehicle() != null && guest.getVehicle().isNoGravity() && guest.getY() > host.getY() + 2 && !dev.endlessheavens.wild.Companions.herd(guest).all.isEmpty() && dev.endlessheavens.wild.Companions.herd(host).all.isEmpty())));
+        step(200, () -> shot(mc, "m6_host_sees_crane"));
+        step(20, () -> check("the crane has left with the guest", mc.getSingleplayerServer().overworld().getEntitiesOfClass(dev.endlessheavens.entity.SpiritBeast.class, mc.player.getBoundingBox().inflate(150), b -> b.master() != null).isEmpty()));
         step(5, () -> check("guest left in peace", mc.getSingleplayerServer().getPlayerCount() == 1));
     }
 
@@ -126,7 +136,7 @@ final class MultiRun {
 
     static void guest(Minecraft mc) {
         step(5, () -> { if (mc.player.getData(EndlessHeavens.CULTIVATION).realm() != Realm.QI_AWAKENING) again(); }); // until the host has set things up
-        step(30, () -> { });
+        step(30, () -> mc.setScreen(null)); // the talk at the fire is over
         step(40, () -> press(GLFW.GLFW_KEY_V));
         step(5, () -> { log(mc); shot(mc, "m2_guest_meditating"); });
         step(3, () -> { if (!(mc.screen instanceof DialogueScreen)) again(); });
@@ -139,5 +149,8 @@ final class MultiRun {
             mc.player.setXRot(-25);
         });
         step(5, () -> shot(mc, "m5_guest_sees_flight"));
+        step(5, () -> { if (!(mc.player.getVehicle() instanceof dev.endlessheavens.entity.SpiritBeast)) again(); });
+        step(110, () -> { mc.player.setXRot(-20); mc.options.keyUp.setDown(true); mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); });
+        step(5, () -> { shot(mc, "m7_guest_on_crane"); check("the guest rides far: " + mc.player.blockPosition().toShortString(), mc.player.getVehicle() != null); mc.options.keyUp.setDown(false); });
     }
 }

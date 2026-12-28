@@ -57,6 +57,19 @@ public final class Config {
             .comment("Whether people tell what happens in the world, and whether its great cultivators rise and fall.")
             .define("news", true);
 
+    public static final ModConfigSpec.DoubleValue BEASTS = BUILDER
+            .comment("How many spirit beasts roam the open land, besides those that live there anyway. 2.0 is twice as many, 0 none.")
+            .defineInRange("beasts", 1.0, 0.0, 10.0);
+    public static final ModConfigSpec.DoubleValue BEAST_TIDES = BUILDER
+            .comment("Days between two beast tides for one player, on average. 0: there are none.")
+            .defineInRange("beastTides", 10.0, 0.0, 1000.0);
+    public static final ModConfigSpec.DoubleValue HERB_GROWTH = BUILDER
+            .comment("How fast planted herbs grow old. 2.0 is twice as fast, 0 never.")
+            .defineInRange("herbGrowth", 1.0, 0.0, 1000.0);
+    public static final ModConfigSpec.BooleanValue VEIN_OWNERS = BUILDER
+            .comment("Whether strong spirit veins belong to somebody. false: everybody may sit everywhere.")
+            .define("veinOwners", true);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     private static final ModConfigSpec.Builder CLIENT_BUILDER = new ModConfigSpec.Builder();

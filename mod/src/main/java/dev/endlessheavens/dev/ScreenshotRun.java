@@ -83,8 +83,10 @@ public class ScreenshotRun {
         if (steps.isEmpty()) {
             if (TOUR && System.getProperty("endlessheavens.only", "").contains("birth")) BirthRun.plan(mc);
             else if (TOUR && System.getProperty("endlessheavens.only", "").contains("story")) StoryRun.plan(mc);
+            else if (TOUR && System.getProperty("endlessheavens.only", "").startsWith("wild") || TOUR && System.getProperty("endlessheavens.only", "").equals("old_wild")) WildRun.tour(mc);
             else if (TOUR && System.getProperty("endlessheavens.only", "").matches("(nights|roads|road_life|old_).*")) JianghuRun.plan(mc, System.getProperty("endlessheavens.only", ""));
             else if (TOUR) WorldTour.plan(mc);
+            else if (System.getProperty("endlessheavens.only", "").equals("wild")) WildRun.plan(mc);
             else if (MULTI.equals("host")) MultiRun.host(mc);
             else if (MULTI.equals("guest")) MultiRun.guest(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("techniques")) TechniqueGallery.plan(mc);

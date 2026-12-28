@@ -148,7 +148,7 @@ public final class Trading {
 
     /** What the merchant pays, for how many of it. Null if it is of no interest. */
     private static Offer worth(ItemStack s) {
-        if (s.is(ModItems.HERBS)) return new Offer(s.copyWithCount(6), 1);
+        if (s.is(ModItems.HERBS)) return switch (dev.endlessheavens.block.HerbBlock.age(s)) { case 0 -> new Offer(s.copyWithCount(6), 1); case 1 -> new Offer(s.copyWithCount(1), 1); case 2 -> new Offer(s.copyWithCount(1), 5); default -> new Offer(s.copyWithCount(1), 24); };
         if (s.is(ModItems.BEAST_CORE.get())) return new Offer(s.copyWithCount(1), 2);
         if (s.is(Items.EMERALD)) return new Offer(s.copyWithCount(2), 1);
         if (s.is(Items.DIAMOND)) return new Offer(s.copyWithCount(1), 4);

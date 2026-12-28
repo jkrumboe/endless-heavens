@@ -22,6 +22,7 @@ public class PillItem extends Item {
         this.pill = pill;
     }
 
+    public Pill pill() { return pill; }
     private static Quality quality(ItemStack stack) { return Quality.of(stack); }
 
     @Override
@@ -30,6 +31,10 @@ public class PillItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
+        if (pill.isBath()) {
+            if (user instanceof ServerPlayer p) p.displayClientMessage(Component.translatable("message.endlessheavens.bath_not_drunk"), true);
+            return InteractionResultHolder.fail(stack);
+        }
         if (user instanceof ServerPlayer p) {
             pill.apply(p, quality(stack));
             Workshop.swallowed(p, stack);

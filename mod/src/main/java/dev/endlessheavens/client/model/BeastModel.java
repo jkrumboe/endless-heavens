@@ -71,6 +71,13 @@ public class BeastModel extends HierarchicalModel<SpiritBeast> {
         return out;
     }
 
+    private static final String[] LEGS = {"leg_front_left", "leg_front_right", "leg_back_left", "leg_back_right"};
+    /** Not every beast has four legs. */
+    private void turn(String name, float angle) {
+        ModelPart part = parts.get(name);
+        if (part != null) part.xRot += angle;
+    }
+
     @Override
     public ModelPart root() { return root; }
 
@@ -81,11 +88,43 @@ public class BeastModel extends HierarchicalModel<SpiritBeast> {
         head.yRot += headYaw * Mth.DEG_TO_RAD;
         head.xRot += headPitch * Mth.DEG_TO_RAD + (beast.isCharging() ? 0.5F : 0);
         float swing = Mth.cos(walk * 0.6662F) * 1.2F * speed;
-        parts.get("leg_front_left").xRot += swing;
-        parts.get("leg_back_right").xRot += swing;
-        parts.get("leg_front_right").xRot -= swing;
-        parts.get("leg_back_left").xRot -= swing;
-        if (beast.isCharging()) parts.get("leg_front_left").xRot -= Math.max(0, Mth.sin(age * 0.9F)) * 0.8F;
+        boolean air = !beast.onGround() && !beast.isInWater(), lies = beast.isLying(), crane = beast.kind() == SpiritBeast.Kind.CLOUD_CRANE;
+        if (beast.kind() == SpiritBeast.Kind.MOON_HARE) { // hops: both legs of a pair at once
+            turn("leg_front_left", swing);
+            turn("leg_front_right", swing);
+            turn("leg_back_left", -swing);
+            turn("leg_back_right", -swing);
+        } else {
+            turn("leg_front_left", swing);
+            turn("leg_back_right", swing);
+            turn("leg_front_right", -swing);
+            turn("leg_back_left", -swing);
+        }
+        if (beast.isCharging()) turn("leg_front_left", -Math.max(0, Mth.sin(age * 0.9F)) * 0.8F);
+        ModelPart left = parts.get("wing_left"), right = parts.get("wing_right"), folded = parts.get("folded");
+        if (left != null && right != null && folded != null) {
+            left.visible = right.visible = air;
+            folded.visible = !air;
+            boolean climbs = beast.getDeltaMovement().y > -0.03;
+            float beat = climbs ? Mth.sin(age * 0.45F) * 0.7F : -0.15F + Mth.sin(age * 0.08F) * 0.08F;
+            left.zRot += beat;
+            right.zRot -= beat;
+        }
+        if (crane && air) for (String leg : LEGS) turn(leg, 1.3F); // stretched out behind
+        if (beast.kind() == SpiritBeast.Kind.MARSH_SERPENT) for (int i = 0; i < 7; i++) {
+            ModelPart seg = parts.get("seg" + i);
+            if (seg != null) seg.x += Mth.sin(walk * 0.5F + age * 0.05F - i * 0.9F) * (0.5F + 0.35F * i) * (0.4F + Math.min(1, speed));
+        }
+        if (lies && !air) {
+            float down = beast.kind() == SpiritBeast.Kind.STAR_DEER || beast.kind() == SpiritBeast.Kind.QILIN || crane ? 8 : beast.kind() == SpiritBeast.Kind.MOON_HARE || beast.kind() == SpiritBeast.Kind.MARSH_SERPENT || beast.kind() == SpiritBeast.Kind.MIRROR_TORTOISE ? 1 : 5;
+            parts.forEach((name, part) -> {
+                if (!name.startsWith("leg")) part.y += down;
+                else {
+                    part.y = Math.min(part.y + down, 22.5F);
+                    part.xRot = name.startsWith("leg_front") ? -1.5F : 1.5F;
+                }
+            });
+        }
         int tails = Math.min(TAILS, 1 + 2 * beast.getRealm().ordinal());
         for (int i = 0; i < TAILS; i++) {
             ModelPart tail = parts.get("tail" + i);

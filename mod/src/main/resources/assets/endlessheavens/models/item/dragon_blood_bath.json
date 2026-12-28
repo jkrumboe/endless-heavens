@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "endlessheavens:item/dragon_blood_bath"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "endlessheavens:quality": 0.05
+      },
+      "model": "endlessheavens:item/dragon_blood_bath_flawed"
+    },
+    {
+      "predicate": {
+        "endlessheavens:quality": 0.15
+      },
+      "model": "endlessheavens:item/dragon_blood_bath_fine"
+    },
+    {
+      "predicate": {
+        "endlessheavens:quality": 0.25
+      },
+      "model": "endlessheavens:item/dragon_blood_bath_heavenly"
+    }
+  ]
+}
