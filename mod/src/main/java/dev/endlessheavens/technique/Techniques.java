@@ -81,7 +81,7 @@ public final class Techniques {
         c.setCooldown(t, (int) (t.cooldown * flow.cooldown() * (1 - Math.min(0.6, c.stat(Stat.COOLDOWN)))));
         int hits = cast(new Cast(player, t, (float) (playerDamage(c, t) * flow.damage() * (1 + WeaponItem.techniqueBonus(player.getMainHandItem()) + dev.endlessheavens.craft.RobeItem.techniqueBonus(player))), c.root(), c.form(t)));
         // Space itself does not bear the greatest blows
-        if (c.realm() == dev.endlessheavens.cultivation.Realm.DOMAIN_LORD && t.damage >= 5 && player.getRandom().nextInt(10) == 0) {
+        if (c.realm().atLeast(dev.endlessheavens.cultivation.Realm.DOMAIN_LORD) && t.damage >= 5 && player.getRandom().nextInt(10) == 0) {
             var at = player.pick(9, 1, false).getLocation();
             dev.endlessheavens.rift.SpaceCrack.open(player.serverLevel(), at.subtract(player.getLookAngle().scale(0.8)), 110, 0.7F, dev.endlessheavens.rift.SpaceCrack.Kind.WOUND).setOwner(player);
         }
@@ -150,6 +150,7 @@ public final class Techniques {
                 return strike(cast, range, t -> inCone(user, t, look), 1.2, 0);
             }
             case FLASH_STEP -> {
+                if (user instanceof ServerPlayer p && dev.endlessheavens.star.StarStep.take(p, cast)) return 0;
                 Vec3 direction = user.getDeltaMovement().multiply(1, 0, 1);
                 if (user instanceof ServerPlayer p) direction = p.getKnownMovement().multiply(1, 0, 1); // where they are walking
                 direction = direction.lengthSqr() < 0.002 ? look.multiply(1, 0, 1) : direction;

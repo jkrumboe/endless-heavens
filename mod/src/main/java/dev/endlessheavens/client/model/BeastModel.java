@@ -110,6 +110,11 @@ public class BeastModel extends HierarchicalModel<SpiritBeast> {
             left.zRot += beat;
             right.zRot -= beat;
         }
+        if (beast.kind() == SpiritBeast.Kind.VOID_RAY && left != null && right != null) { // its wings never fold, they only grow slower
+            float beat = Mth.sin(age * (air ? 0.16F : 0.07F)) * (air ? 0.42F : 0.14F);
+            left.zRot += beat;
+            right.zRot -= beat;
+        }
         if (crane && air) for (String leg : LEGS) turn(leg, 1.3F); // stretched out behind
         if (beast.kind() == SpiritBeast.Kind.MARSH_SERPENT) for (int i = 0; i < 7; i++) {
             ModelPart seg = parts.get("seg" + i);

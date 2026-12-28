@@ -42,15 +42,8 @@ class HiddenSky extends DimensionSpecialEffects {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         float[] heights = {99.9F, 90, 34, 6, -10, -90, -99.9F};
         int[] colors = {c[0], c[0], c[1], c[2], c[3], SealPainter.mix(c[3], 0, 0.3F), SealPainter.mix(c[3], 0, 0.35F)};
-        BufferBuilder out = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        for (int i = 0; i < 24; i++) for (int k = 0; k < heights.length - 1; k++) {
-            dome(out, view, i, heights[k], colors[k]);
-            dome(out, view, i + 1, heights[k], colors[k]);
-            dome(out, view, i + 1, heights[k + 1], colors[k + 1]);
-            dome(out, view, i, heights[k + 1], colors[k + 1]);
-        }
-        BufferUploader.drawWithShader(out.buildOrThrow());
-        if (kind != HiddenKind.GARDEN) stars(view, time, kind == HiddenKind.MOON ? 700 : 260);
+        dome(view, heights, colors);
+        if (kind != HiddenKind.GARDEN) stars(view, time, kind == HiddenKind.MOON ? 700 : 260, 1, false);
         switch (kind) {
             case MOON -> { // above the northern hall
                 disc(view, 0, 34, -92, 34, 0x9FC0FF, 0x000000FF, 0.35F, time);
@@ -74,6 +67,18 @@ class HiddenSky extends DimensionSpecialEffects {
         return true;
     }
 
+    /** Everything around the camera, from the highest height to the lowest. */
+    static void dome(Matrix4f view, float[] heights, int[] colors) {
+        BufferBuilder out = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 0; i < 24; i++) for (int k = 0; k < heights.length - 1; k++) {
+            dome(out, view, i, heights[k], colors[k]);
+            dome(out, view, i + 1, heights[k], colors[k]);
+            dome(out, view, i + 1, heights[k + 1], colors[k + 1]);
+            dome(out, view, i, heights[k + 1], colors[k + 1]);
+        }
+        BufferUploader.drawWithShader(out.buildOrThrow());
+    }
+
     private static void dome(BufferBuilder out, Matrix4f m, int i, float y, int color) {
         double a = Math.PI * 2 * i / 24;
         float r = Mth.sqrt(Math.max(1, FAR * FAR - y * y));
@@ -81,9 +86,10 @@ class HiddenSky extends DimensionSpecialEffects {
     }
 
     /** A round light that looks at the middle. If the outer colour has no alpha of its own, it fades out. */
-    private static void disc(Matrix4f m, float x, float y, float z, float r, int inside, int outside, float alpha, float time) {
+    private static void disc(Matrix4f m, float x, float y, float z, float r, int inside, int outside, float alpha, float time) { disc(m, x, y, z, r, inside, outside, alpha, time, r >= 25); }
+
+    static void disc(Matrix4f m, float x, float y, float z, float r, int inside, int outside, float alpha, float time, boolean fades) {
         Vec3 way = new Vec3(x, y, z).normalize(), side = way.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(way);
-        boolean fades = r >= 25;
         BufferBuilder out = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
         out.addVertex(m, x, y, z).setColor(SealPainter.color(inside, alpha));
         for (int i = 0; i <= 40; i++) {
@@ -106,13 +112,14 @@ class HiddenSky extends DimensionSpecialEffects {
         BufferUploader.drawWithShader(out.buildOrThrow());
     }
 
-    private static void stars(Matrix4f m, float time, int count) {
+    /** all: also below the horizon. */
+    static void stars(Matrix4f m, float time, int count, float bright, boolean all) {
         Random r = new Random(7);
         BufferBuilder out = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (int i = 0; i < count; i++) {
-            Vec3 way = new Vec3(r.nextGaussian(), Math.abs(r.nextGaussian()) + 0.08, r.nextGaussian()).normalize(), side = way.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(way), at = way.scale(96);
+            Vec3 way = new Vec3(r.nextGaussian(), all ? r.nextGaussian() : Math.abs(r.nextGaussian()) + 0.08, r.nextGaussian()).normalize(), side = way.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(way), at = way.scale(96);
             double s = 0.12 + 0.22 * r.nextDouble();
-            int color = SealPainter.color(r.nextInt(5) == 0 ? 0xFFD8A8 : 0xE8F0FF, 0.45F + 0.4F * r.nextFloat() + 0.15F * Mth.sin(time * 0.06F + i));
+            int color = SealPainter.color(r.nextInt(5) == 0 ? 0xFFD8A8 : 0xE8F0FF, bright * (0.45F + 0.4F * r.nextFloat() + 0.15F * Mth.sin(time * 0.06F + i)));
             for (int k = 0; k < 4; k++) {
                 Vec3 p = at.add(side.scale(k == 0 || k == 3 ? -s : s)).add(up.scale(k < 2 ? -s : s));
                 out.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(color);

@@ -1,0 +1,18 @@
+{
+  "type": "endlessheavens:site",
+  "biomes": "#endlessheavens:has_structure/star_harbour",
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "site": "star_harbour",
+  "rough": 40,
+  "lowest": 64,
+  "floating": false,
+  "kind": "city",
+  "world": "stars"
+}

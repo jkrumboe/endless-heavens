@@ -43,10 +43,10 @@ public abstract class CultivatorMob extends PathfinderMob {
     private static final EntityDataAccessor<Integer> REST = SynchedEntityData.defineId(CultivatorMob.class, EntityDataSerializers.INT);
 
     // One entry per realm. Subclasses scale them.
-    private static final double[] HEALTH = {24, 50, 110, 220, 420, 800};
-    private static final double[] DAMAGE = {4, 7, 12, 18, 27, 40};
-    private static final float[] TECHNIQUE_DAMAGE = {5, 9, 15, 22, 32, 46};
-    private static final int[] XP = {8, 20, 50, 120, 250, 500};
+    private static final double[] HEALTH = {24, 50, 110, 220, 420, 800, 1300};
+    private static final double[] DAMAGE = {4, 7, 12, 18, 27, 40, 56};
+    private static final float[] TECHNIQUE_DAMAGE = {5, 9, 15, 22, 32, 46, 62};
+    private static final int[] XP = {8, 20, 50, 120, 250, 500, 900};
     private static final double AURA_RANGE = 8;
 
     private int nextDodge;
@@ -131,7 +131,7 @@ public abstract class CultivatorMob extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("Realm", getRealm().ordinal());
+        getRealm().save(tag, "Realm");
     }
 
     @Override
@@ -139,7 +139,7 @@ public abstract class CultivatorMob extends PathfinderMob {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Realm")) {
             float health = getHealth();
-            setRealm(Realm.byIndex(tag.getInt("Realm")));
+            setRealm(Realm.load(tag, "Realm"));
             if (tag.contains("Health")) setHealth(health);
         }
     }

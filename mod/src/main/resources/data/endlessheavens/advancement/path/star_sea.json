@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/domain_lord",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:star_ship"
+    },
+    "title": {
+      "translate": "path.endlessheavens.star_sea"
+    },
+    "description": {
+      "translate": "path.endlessheavens.star_sea.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

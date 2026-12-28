@@ -114,6 +114,13 @@ public class EndlessHeavens {
     private static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, MODID);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, dev.endlessheavens.road.RoadFeature> ROADS = FEATURES.register("roads", dev.endlessheavens.road.RoadFeature::new);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, dev.endlessheavens.wild.NestFeature> NESTS = FEATURES.register("nest", dev.endlessheavens.wild.NestFeature::new);
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, dev.endlessheavens.star.StarFeature> STAR_THINGS = FEATURES.register("star_things", dev.endlessheavens.star.StarFeature::new);
+    private static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.levelgen.DensityFunction>> DENSITIES = DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, MODID);
+    static { DENSITIES.register("stars", () -> dev.endlessheavens.star.StarDensity.DATA); }
+    /** Never saved: whoever leaves the game on board wakes up at a dock. */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.endlessheavens.star.StarShip>> STAR_SHIP =
+            ENTITIES.register("star_ship", () -> EntityType.Builder.<dev.endlessheavens.star.StarShip>of(dev.endlessheavens.star.StarShip::new, MobCategory.MISC)
+                    .sized(3, 1.4F).noSave().fireImmune().clientTrackingRange(16).updateInterval(1).build("star_ship"));
     private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
     private static final DeferredRegister<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<?>> PLACEMENTS = DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, MODID);
@@ -165,6 +172,8 @@ public class EndlessHeavens {
         beast(SpiritBeast.Kind.MOON_HARE, MobCategory.CREATURE, 0.5F, 0.6F);
         beast(SpiritBeast.Kind.FROST_WOLF, MobCategory.CREATURE, 0.9F, 1.2F);
         beast(SpiritBeast.Kind.MARSH_SERPENT, MobCategory.CREATURE, 1.1F, 0.9F);
+        beast(SpiritBeast.Kind.VOID_RAY, MobCategory.CREATURE, 1.4F, 0.7F);
+        beast(SpiritBeast.Kind.ASTRAL_LION, MobCategory.CREATURE, 1.3F, 1.5F);
     }
 
     private static void beast(SpiritBeast.Kind kind, MobCategory category, float width, float height) {
@@ -178,6 +187,7 @@ public class EndlessHeavens {
         dev.endlessheavens.effect.Qi.TYPES.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         FEATURES.register(modBus);
+        DENSITIES.register(modBus);
         STRUCTURES.register(modBus);
         dev.endlessheavens.craft.FoundQuality.MODIFIERS.register(modBus);
         PLACEMENTS.register(modBus);

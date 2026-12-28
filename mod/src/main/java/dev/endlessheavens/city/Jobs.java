@@ -280,7 +280,7 @@ public final class Jobs {
                 j.trouble = 1 + r.nextInt(j.amount - 1);
             }
             case BEASTS, BANDITS -> { // outside the walls; above there is nothing outside the walls
-                double angle = r.nextDouble() * Math.PI * 2, far = SpiritWorld.is(level) ? j.town.radius() * 0.6 : j.town.radius() * 1.2 + 45;
+                double angle = r.nextDouble() * Math.PI * 2, far = SpiritWorld.is(level) ? j.town.radius() * 0.6 : dev.endlessheavens.star.StarSea.is(level) ? j.town.radius() + 30 : j.town.radius() * 1.2 + 45;
                 j.place = j.town.centre().offset((int) (Math.cos(angle) * far), 0, (int) (Math.sin(angle) * far));
             }
             default -> update(p, j);

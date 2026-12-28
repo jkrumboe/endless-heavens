@@ -188,7 +188,7 @@ public final class Companions {
         if (b.canCarry(p) && !p.isSecondaryUseActive()) {
             b.waits = f.waits = false;
             p.startRiding(b);
-            if (CultivationLogic.get(p).discover("ride")) say(p, ChatFormatting.GRAY, f.kind == SpiritBeast.Kind.CLOUD_CRANE ? "ride_crane" : "ride");
+            if (CultivationLogic.get(p).discover("ride")) say(p, ChatFormatting.GRAY, f.kind.flies() ? "ride_crane" : "ride");
             return true;
         }
         Dialogue.open(p, b, f.title(), page(p, f).leave());
@@ -349,7 +349,8 @@ public final class Companions {
             case IRONBACK_BOAR -> { if (p.getHealth() < p.getMaxHealth() * 0.5F) effect(p, MobEffects.DAMAGE_RESISTANCE, 0); }
             case QILIN -> c.setDeviation(c.deviation() - 0.4F);
             case MIRROR_TORTOISE -> { if (p.isUnderWater()) effect(p, MobEffects.WATER_BREATHING, 0); }
-            case CLOUD_CRANE -> { if (!p.onGround() && p.fallDistance > 4 && !p.isPassenger()) effect(p, MobEffects.SLOW_FALLING, 0); }
+            case ASTRAL_LION -> { if (!level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(14), e -> e instanceof Enemy && e.isAlive()).isEmpty()) effect(p, MobEffects.DAMAGE_BOOST, 0); }
+            case CLOUD_CRANE, VOID_RAY -> { if (!p.onGround() && p.fallDistance > 4 && !p.isPassenger()) effect(p, MobEffects.SLOW_FALLING, 0); }
             case STAR_DEER -> { if (b.getTarget() == null) effect(p, MobEffects.MOVEMENT_SPEED, 0); }
             case MOON_HARE -> sniff(p, b);
             case FROST_WOLF -> level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(20), e -> e instanceof Enemy && e.isAlive()).stream().limit(6)

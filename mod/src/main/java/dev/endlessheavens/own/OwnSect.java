@@ -93,7 +93,7 @@ public final class OwnSect {
         tag.putUUID("id", id);
         tag.putString("name", name);
         tag.putUUID("leader", leader);
-        tag.putInt("leaderRealm", leaderRealm.ordinal());
+        leaderRealm.save(tag, "leaderRealm");
         tag.putString("world", world.location().toString());
         tag.putLong("centre", centre.asLong());
         tag.putInt("stones", stones);
@@ -120,7 +120,7 @@ public final class OwnSect {
     static OwnSect load(CompoundTag tag) {
         OwnSect s = new OwnSect(tag.getUUID("id"), tag.getString("name"), tag.getUUID("leader"),
                 ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(tag.getString("world"))), BlockPos.of(tag.getLong("centre")));
-        s.leaderRealm = Realm.byIndex(tag.getInt("leaderRealm"));
+        s.leaderRealm = Realm.load(tag, "leaderRealm");
         s.stones = tag.getInt("stones");
         s.herbs = tag.getInt("herbs");
         s.fame = tag.getInt("fame");

@@ -45,7 +45,7 @@ public final class Flight {
         if (!c.flying) return;
         if (!p.getAbilities().flying || !p.isAlive() || p.isPassenger()) stop(p, false); // landed
         else {
-            c.setQi(c.qi() - COST_PER_TICK);
+            c.setQi(c.qi() - COST_PER_TICK * dev.endlessheavens.star.StarSea.drain(p));
             if (c.qi() <= 0) stop(p, true);
         }
     }

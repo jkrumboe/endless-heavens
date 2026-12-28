@@ -39,6 +39,7 @@ public final class Shapes {
         name("block/bronze_gong_hanging");
         name("entity/sampan");
         name("entity/dragon_boat");
+        name("entity/star_ship");
         name("block/piece_stone_white");
         name("block/piece_stone_black");
         for (String p : PIECES) for (String c : new String[] {"jade", "red"}) name("block/piece_" + p + "_" + c);
@@ -111,6 +112,25 @@ public final class Shapes {
 
         @Override
         public AABB getRenderBoundingBox(ChimeBlock.Entity e) { return new AABB(e.getBlockPos()).expandTowards(0, 1, 0); }
+    }
+
+    static class StarShips extends EntityRenderer<dev.endlessheavens.star.StarShip> {
+        StarShips(EntityRendererProvider.Context context) { super(context); }
+
+        @Override
+        public ResourceLocation getTextureLocation(dev.endlessheavens.star.StarShip ship) { return TextureAtlas.LOCATION_BLOCKS; }
+        @Override
+        public boolean shouldRender(dev.endlessheavens.star.StarShip ship, net.minecraft.client.renderer.culling.Frustum view, double x, double y, double z) { return true; }
+
+        @Override
+        public void render(dev.endlessheavens.star.StarShip ship, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            float time = ship.tickCount + partial;
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));
+            pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.031F) * 0.8F));
+            draw("entity/star_ship", pose, buffers, net.minecraft.client.renderer.LightTexture.pack(13, net.minecraft.client.renderer.LightTexture.sky(light))); // lit by its own lanterns
+            pose.popPose();
+        }
     }
 
     static class Boats extends EntityRenderer<RiverBoat> {

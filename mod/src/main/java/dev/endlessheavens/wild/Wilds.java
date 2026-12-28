@@ -34,6 +34,14 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class Wilds {
     private static final int MOST = 8;
     /** Peaceful ones and their usual number, by region. */
+    private static final Map<String, List<Kind>> STARS = Map.of(
+            "star_harbour", List.of(Kind.VOID_RAY),
+            "star_verdant", List.of(Kind.STAR_DEER, Kind.VOID_RAY, Kind.MOON_HARE, Kind.CLOUD_CRANE),
+            "star_ember", List.of(Kind.IRONBACK_BOAR, Kind.ASTRAL_LION, Kind.VOID_RAY),
+            "star_frost", List.of(Kind.FROST_WOLF, Kind.VOID_RAY),
+            "star_iron", List.of(Kind.ASTRAL_LION, Kind.VOID_RAY, Kind.IRONBACK_BOAR),
+            "star_broken", List.of(Kind.VOID_RAY, Kind.VOID_RAY, Kind.ASTRAL_LION),
+            "star_void", List.of());
     private static final Map<String, List<Kind>> PEACE = Map.of(
             "cloud_pillars", List.of(Kind.CLOUD_CRANE, Kind.STAR_DEER, Kind.CLOUD_CRANE, Kind.FROST_WOLF),
             "bamboo_sea", List.of(Kind.MOON_HARE, Kind.CLOUD_CRANE, Kind.MOON_HARE, Kind.STAR_DEER),
@@ -56,6 +64,7 @@ public final class Wilds {
     public static List<Kind> living(ServerLevel level, BlockPos pos) {
         Holder<Biome> biome = level.getBiome(pos);
         List<Kind> own = PEACE.get(region(biome));
+        if (own == null) own = STARS.get(region(biome));
         if (own != null) return own;
         if (biome.is(Tags.Biomes.IS_SWAMP)) return List.of(Kind.MARSH_SERPENT, Kind.MIRROR_TORTOISE);
         if (biome.is(BiomeTags.IS_RIVER) || biome.is(BiomeTags.IS_BEACH)) return List.of(Kind.MIRROR_TORTOISE, Kind.CLOUD_CRANE);
@@ -71,6 +80,8 @@ public final class Wilds {
         Holder<Biome> biome = level.getBiome(pos);
         boolean other = (Mth.getSeed(pos) >> 11 & 1) == 0;
         return switch (region(biome)) {
+            case "star_harbour", "star_verdant", "star_ember", "star_iron", "star_broken" -> Kind.ASTRAL_LION;
+            case "star_frost" -> Kind.FROST_WOLF;
             case "cloud_pillars", "thunder_peaks" -> other ? Kind.FROST_WOLF : Kind.CLOUD_CRANE;
             case "bamboo_sea", "star_forest" -> other ? Kind.MIST_TIGER : Kind.CLOUD_CRANE;
             case "blood_marsh" -> Kind.MARSH_SERPENT;

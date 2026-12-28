@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "IBI",
+    "PIP"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "I": {
+      "item": "endlessheavens:star_iron"
+    },
+    "B": {
+      "item": "endlessheavens:dragon_boat"
+    },
+    "P": {
+      "item": "endlessheavens:void_pearl"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:star_ship",
+    "count": 1
+  }
+}

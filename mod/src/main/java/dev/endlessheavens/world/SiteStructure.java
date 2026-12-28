@@ -41,6 +41,7 @@ public class SiteStructure extends Structure {
             Codec.INT.optionalFieldOf("lowest", 64).forGetter(s -> s.lowest),
             Codec.BOOL.optionalFieldOf("floating", false).forGetter(s -> s.floating),
             Codec.STRING.optionalFieldOf("kind", "").forGetter(s -> s.kind),
+            Codec.STRING.optionalFieldOf("world", "").forGetter(s -> s.world),
             SpreadPlacement.Grid.MAP.codec().optionalFieldOf("grid").forGetter(s -> s.grid)).apply(i, SiteStructure::new));
 
     private final String site;
@@ -50,16 +51,19 @@ public class SiteStructure extends Structure {
     private final boolean floating;
     /** village, town, city or capital. Empty for everything where no citizens live. */
     private final String kind;
+    /** Only set where it does not follow from whether it floats. */
+    private final String world;
     /** Only for places that are too large for one start. */
     private final Optional<SpreadPlacement.Grid> grid;
 
-    public SiteStructure(StructureSettings settings, String site, int rough, int lowest, boolean floating, String kind, Optional<SpreadPlacement.Grid> grid) {
+    public SiteStructure(StructureSettings settings, String site, int rough, int lowest, boolean floating, String kind, String world, Optional<SpreadPlacement.Grid> grid) {
         super(settings);
         this.site = site;
         this.rough = rough;
         this.lowest = lowest;
         this.floating = floating;
         this.kind = kind;
+        this.world = world;
         this.grid = grid;
     }
 
@@ -90,7 +94,8 @@ public class SiteStructure extends Structure {
         List<Rotation> rotations = Util.toShuffledList(Arrays.stream(Rotation.values()), dice);
         Rotation best = rotations.getFirst();
         int bestStep = Integer.MAX_VALUE;
-        if (!floating) for (Rotation r : rotations) {
+        if (sphere() == Settlement.STARS) best = Rotation.NONE; // the dock is always in the south
+        else if (!floating) for (Rotation r : rotations) {
             BlockPos front = chosen.offset(new BlockPos(0, 0, s.depth / 2 + 6).rotate(r));
             int high = Math.abs(ground(c, front.getX(), front.getZ()) - base);
             if (high < bestStep) {
@@ -154,7 +159,9 @@ public class SiteStructure extends Structure {
 
     public String site() { return site; }
     public String kind() { return kind; }
-    public boolean isAbove() { return floating; }
+    public boolean isAbove() { return sphere() == Settlement.SKY; }
+    /** Which world this belongs to: Settlement.EARTH, SKY or STARS. */
+    public int sphere() { return world.equals("stars") ? Settlement.STARS : floating ? Settlement.SKY : Settlement.EARTH; }
     /** How many chunks lie between the starts of a giant place, 0 for all others. */
     public int starts() { return grid.map(SpreadPlacement.Grid::step).orElse(0); }
 

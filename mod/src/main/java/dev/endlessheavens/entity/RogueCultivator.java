@@ -77,7 +77,7 @@ public class RogueCultivator extends CultivatorMob implements Enemy {
         goalSelector.addGoal(1, new CastGoal(Technique.STAR_FALL, 4, 8, 26, 26, 360));
         goalSelector.addGoal(0, new CastGoal(Technique.DOMAIN, 4, 0, 12, 30, 700) {
             @Override
-            public boolean canUse() { return (lord || getRealm() == Realm.DOMAIN_LORD) && super.canUse(); }
+            public boolean canUse() { return (lord || getRealm().atLeast(Realm.DOMAIN_LORD)) && super.canUse(); }
         });
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));

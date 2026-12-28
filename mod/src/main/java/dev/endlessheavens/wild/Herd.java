@@ -14,7 +14,7 @@ import net.minecraft.util.Mth;
 /** The beasts that have chosen a player, and which of them is at their side. */
 public final class Herd {
     /** What is needed to rise from one realm to the next. */
-    private static final int[] NEEDED = {120, 300, 700, 1400, 2600};
+    private static final int[] NEEDED = {120, 300, 700, 1400, 2600, 4200};
 
     /** One beast. Its body in the world comes and goes, this stays. */
     public static final class Friend {
@@ -44,7 +44,7 @@ public final class Herd {
             CompoundTag tag = new CompoundTag();
             tag.putString("kind", kind.id());
             tag.putString("name", name);
-            tag.putInt("realm", realm.ordinal());
+            realm.save(tag, "realm");
             tag.putFloat("growth", growth);
             tag.putLong("rests", rests);
             tag.putFloat("health", health);
@@ -81,7 +81,7 @@ public final class Herd {
     public static Herd load(CompoundTag tag) {
         Herd h = new Herd();
         for (Tag t : tag.getList("all", Tag.TAG_COMPOUND)) for (SpiritBeast.Kind k : SpiritBeast.Kind.values()) if (t instanceof CompoundTag one && k.id().equals(one.getString("kind"))) {
-            Friend f = new Friend(k, Realm.byIndex(one.getInt("realm")));
+            Friend f = new Friend(k, Realm.load(one, "realm"));
             f.name = one.getString("name");
             f.growth = one.getFloat("growth");
             f.rests = one.getLong("rests");

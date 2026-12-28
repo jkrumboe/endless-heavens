@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/star_sea",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:void_pearl"
+    },
+    "title": {
+      "translate": "path.endlessheavens.saint"
+    },
+    "description": {
+      "translate": "path.endlessheavens.saint.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

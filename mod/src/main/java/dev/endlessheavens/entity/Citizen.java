@@ -208,7 +208,7 @@ public class Citizen extends CultivatorMob {
     public Kind getKind() { return Kind.values()[Mth.clamp(entityData.get(KIND), 0, Kind.values().length - 1)]; }
     public String skin() {
         return switch (getKind()) {
-            case GUARD -> SpiritWorld.is(level()) ? "heaven_guard" : "city_guard";
+            case GUARD -> dev.endlessheavens.star.StarSea.isAbove(level()) ? "heaven_guard" : "city_guard";
             case MONK -> "monk";
             case LORD -> "city_lord";
             case ACTOR -> entityData.get(PART).isEmpty() ? "citizen_0" : entityData.get(PART);
@@ -416,7 +416,8 @@ public class Citizen extends CultivatorMob {
             if (here != null) family.option("option.ask_history", q -> history(here, 0));
             return family.leave();
         }
-        String place = SpiritWorld.is(level()) ? "spirit" : "jianghu";
+        boolean stars = dev.endlessheavens.star.StarSea.is(level()); // nobody here knows what happens below
+        String place = stars ? "stars" : SpiritWorld.is(level()) ? "spirit" : "jianghu";
         Page page = Page.of(switch (getKind()) {
             case GUARD -> "citizen.guard." + random.nextInt(4);
             case MONK -> "citizen.monk." + random.nextInt(4);
@@ -425,13 +426,13 @@ public class Citizen extends CultivatorMob {
             default -> "citizen." + place + "." + random.nextInt(LINES / 2);
         });
         String mood = RootTest.mood(CultivationLogic.get(p)); // word gets around
-        if (!mood.isEmpty() && !mood.equals("plain") && random.nextInt(3) == 0) page = Page.of("root.citizen." + mood + "." + random.nextInt(2));
+        if (!stars && !mood.isEmpty() && !mood.equals("plain") && random.nextInt(3) == 0) page = Page.of("root.citizen." + mood + "." + random.nextInt(2));
         String origin = origin(own, SpiritWorld.is(level()));
-        if (origin != null && getKind() == Kind.CITIZEN && random.nextInt(4) == 0) page = Page.of("birth." + origin + "." + random.nextInt(2));
+        if (!stars && origin != null && getKind() == Kind.CITIZEN && random.nextInt(4) == 0) page = Page.of("birth." + origin + "." + random.nextInt(2));
         String fame = getKind() == Kind.CITIZEN || getKind() == Kind.GUARD ? StoryLogic.fame(p) : null;
-        if (fame != null && random.nextInt(fame.equals("fell") ? 2 : 3) == 0) page = Page.of("fame." + fame + "." + random.nextInt(2));
+        if (!stars && fame != null && random.nextInt(fame.equals("fell") ? 2 : 3) == 0) page = Page.of("fame." + fame + "." + random.nextInt(2));
         var pride = CultivationLogic.get(p).heart.pride();
-        if (pride != null && getKind() == Kind.CITIZEN && random.nextInt(5) == 0) page = Page.of("badge." + pride.id() + "." + random.nextInt(2));
+        if (!stars && pride != null && getKind() == Kind.CITIZEN && random.nextInt(5) == 0) page = Page.of("badge." + pride.id() + "." + random.nextInt(2));
         if (woken) page = Page.of((getKind() == Kind.CHILD ? "citizen.woken.child." : "citizen.woken.") + random.nextInt(getKind() == Kind.CHILD ? 2 : 4));
         CityLogic.options(p, this, page);
         if (getKind() == Kind.CHILD) return page.leave();

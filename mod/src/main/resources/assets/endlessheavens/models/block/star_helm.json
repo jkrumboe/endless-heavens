@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/star_helm.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/star_planks",
+    "d": "endlessheavens:block/star_planks",
+    "g": "endlessheavens:block/ingot_gold",
+    "l": "endlessheavens:block/flame",
+    "s": "endlessheavens:block/crystal_0"
+  }
+}

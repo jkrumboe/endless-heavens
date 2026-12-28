@@ -58,6 +58,13 @@ public final class ModBlocks {
     public static final DeferredBlock<Block> RADIANT_ORE = block("radiant_spirit_stone_ore", () -> new DropExperienceBlock(UniformInt.of(4, 9),
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).requiresCorrectToolForDrops().strength(4F, 3F).lightLevel(s -> 8)));
 
+    /** Only on the stars, most of it on the heavy ones. */
+    public static final DeferredBlock<Block> STAR_IRON_ORE = block("star_iron_ore", () -> new DropExperienceBlock(UniformInt.of(5, 11),
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).requiresCorrectToolForDrops().strength(5F, 9F).sound(SoundType.DEEPSLATE).lightLevel(s -> 6)));
+    /** Stands on every star dock and calls the ships. */
+    public static final DeferredBlock<StationBlock> STAR_HELM = block("star_helm", () -> new StationBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(-1F, 3600000F).noLootTable()
+            .sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 12).pushReaction(PushReaction.BLOCK), Block.box(1, 0, 1, 15, 28, 15), dev.endlessheavens.star.StarSea::helm));
+
     public static final DeferredBlock<WorkshopBlock> ALCHEMY_CAULDRON = block("alchemy_cauldron", () -> new WorkshopBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_ORANGE).requiresCorrectToolForDrops().strength(3F, 6F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 9), Craft.ALCHEMY, 1, 0, 1, 15, 16, 15));
     public static final DeferredBlock<WorkshopBlock> SPIRIT_FORGE = block("spirit_forge", () -> new WorkshopBlock(BlockBehaviour.Properties.of()

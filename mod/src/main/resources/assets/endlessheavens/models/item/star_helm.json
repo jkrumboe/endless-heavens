@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:block/star_helm",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -1.9,
+        0
+      ],
+      "scale": [
+        0.392,
+        0.392,
+        0.392
+      ]
+    }
+  }
+}

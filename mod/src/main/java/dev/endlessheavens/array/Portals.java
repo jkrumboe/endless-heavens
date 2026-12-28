@@ -76,7 +76,7 @@ public final class Portals extends SavedData {
     public static List<Place> known(ServerPlayer p, @Nullable BlockPos except) {
         Cultivation c = CultivationLogic.get(p);
         OwnSect sect = OwnSects.of(p);
-        return get(p.server).all.stream().filter(q -> !q.isAt(p.level().dimension(), except) && (q.dimension != SpiritWorld.KEY || c.hasDiscovered(SpiritWorld.ARRIVED))
+        return get(p.server).all.stream().filter(q -> !q.isAt(p.level().dimension(), except) && (q.dimension != dev.endlessheavens.star.StarSea.KEY || c.hasDiscovered(dev.endlessheavens.star.StarSea.ARRIVED)) && (q.dimension != SpiritWorld.KEY || c.hasDiscovered(SpiritWorld.ARRIVED))
                         && (p.getUUID().equals(q.owner) || q.owner != null && sect != null && sect.members.containsKey(q.owner) || q.open && c.hasDiscovered(q.key())))
                 .sorted(Comparator.comparing((Place q) -> !q.dimension.equals(p.level().dimension())).thenComparingDouble(q -> q.pos.distSqr(p.blockPosition()))).toList();
     }
@@ -180,7 +180,7 @@ public final class Portals extends SavedData {
             int price = price(p, q);
             Component name = Component.Serializer.fromJson(q.name, p.registryAccess());
             Component where = q.dimension.equals(p.level().dimension()) ? Component.translatable("dialogue.endlessheavens.portal.blocks", Math.round(Math.sqrt(q.pos.distSqr(p.blockPosition()))))
-                    : Component.translatable(q.dimension == SpiritWorld.KEY ? "place.endlessheavens.spirit_world" : "dialogue.endlessheavens.portal.below");
+                    : Component.translatable(q.dimension == dev.endlessheavens.star.StarSea.KEY ? "place.endlessheavens.star_sea" : q.dimension == SpiritWorld.KEY ? "place.endlessheavens.spirit_world" : "dialogue.endlessheavens.portal.below");
             if (!CultivationLogic.get(p).hasDiscovered(q.key()) && !p.getUUID().equals(q.owner)) where = Component.translatable("dialogue.endlessheavens.portal.new", where);
             Component far = where;
             page.option(Component.translatable("dialogue.endlessheavens.portal.go", name, far, price), p.isCreative() || Purse.count(p) >= price, at.kind().stack(), r -> {

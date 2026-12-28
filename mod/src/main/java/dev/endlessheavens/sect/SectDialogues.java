@@ -203,7 +203,7 @@ public final class SectDialogues {
             String problem = CultivationLogic.breakthroughProblem(CultivationLogic.get(q));
             return new Page(Component.translatable("message.endlessheavens." + (problem == null ? "ready" : problem))).option("option.back", r -> start(r, npc)).leave();
         });
-        if (CultivationLogic.get(p).realm().ordinal() >= Realm.GOLDEN_CORE.ordinal() && !SpiritWorld.is(p.level())) page.option("option.gate", q -> Page.of(Gate.track(q) ? "master.gate" : "letter.nothing").leave());
+        if (CultivationLogic.get(p).realm().ordinal() >= Realm.GOLDEN_CORE.ordinal() && !dev.endlessheavens.star.StarSea.isAbove(p.level())) page.option("option.gate", q -> Page.of(Gate.track(q) ? "master.gate" : "letter.nothing").leave());
         return page.leave();
     }
 

@@ -4,7 +4,10 @@ import dev.endlessheavens.Config;
 import dev.endlessheavens.EndlessHeavens;
 import dev.endlessheavens.entity.CultivatorMob;
 import dev.endlessheavens.world.SpiritWorld;
+import dev.endlessheavens.star.StarSea;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +20,8 @@ public enum Realm {
     QI_TRANSFORMATION("qi_transformation", 0xC58BFF),
     GOLDEN_CORE("golden_core", 0xFFD24A),
     NASCENT_SOUL("nascent_soul", 0xFF9AD5),
-    DOMAIN_LORD("domain_lord", 0xFF6A4D);
+    DOMAIN_LORD("domain_lord", 0xFF6A4D),
+    SAINT("saint", 0x8FA8FF);
 
     public static final int STAGES = 3;
     private static final Realm[] VALUES = values();
@@ -34,6 +38,18 @@ public enum Realm {
         return VALUES[Math.clamp(index, 0, VALUES.length - 1)];
     }
 
+    /** Saved by name, so that nobody loses anything when the list of realms changes. */
+    public void save(CompoundTag tag, String name) { tag.putString(name, key); }
+
+    /** Also understands the numbers that were saved before version 2.0. */
+    public static Realm load(CompoundTag tag, String name) {
+        if (!tag.contains(name, Tag.TAG_STRING)) return byIndex(tag.getInt(name));
+        for (Realm r : VALUES) if (r.key.equals(tag.getString(name))) return r;
+        return BODY_TEMPERING;
+    }
+
+    public boolean atLeast(Realm other) { return ordinal() >= other.ordinal(); }
+
     public boolean isLast() {
         return ordinal() == VALUES.length - 1;
     }
@@ -46,6 +62,7 @@ public enum Realm {
     public static Realm inTheWild(ServerLevelAccessor level, BlockPos pos) {
         double distance = Math.sqrt(pos.distSqr(level.getLevel().getSharedSpawnPos().atY(pos.getY())));
         double luck = level.getRandom().nextDouble() - Math.min(distance / 12000, 0.45);
+        if (StarSea.is(level.getLevel())) return luck < -0.1 ? SAINT : luck < 0.4 ? DOMAIN_LORD : NASCENT_SOUL;
         if (SpiritWorld.is(level.getLevel())) return luck < 0.04 ? DOMAIN_LORD : luck < 0.34 ? NASCENT_SOUL : GOLDEN_CORE; // here, this is the bottom
         return luck < -0.36 ? GOLDEN_CORE : luck < 0.02 ? QI_TRANSFORMATION : luck < 0.32 ? QI_AWAKENING : BODY_TEMPERING;
     }

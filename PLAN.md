@@ -175,7 +175,7 @@ Each version is playable, and is tested by you before the next one starts.
 | **1.9 The Wild** | Companions, new spirit beasts, herbs that age, veins with owners, medicinal baths | Built, balance needs real play |
 | **1.10 Master and Intent** | A master of your own, weapon intent, inner demons, rank exams for crafts | Built, balance needs real play |
 | **1.11 Steel and Silk** | Weapons as real shapes, auras by grade, spirit armor | Built, balance needs real play |
-| **2.0 The Star Sea** | Third world, realm 7 | |
+| **2.0 The Star Sea** | Third world, realm 7 | Built, balance needs real play |
 | **3.0 Open Heaven** | Fourth world, realm 8, your own small world | |
 
 ### Where the mod stands
@@ -246,7 +246,7 @@ Good ideas that would make the mod larger but not better:
 - Moving everything into data files. It would cost a full version and nobody would see it.
 
 ### Rules for the code
-- **Old saves always load.** Realms, qualities and types of work are saved by their position in a list, so new ones may only be added at the end. Before 2.0 adds realm 7 this changes to names, and old numbers are still understood.
+- **Old saves always load.** Realms, qualities and types of work are saved by their position in a list, so new ones may only be added at the end. Since 2.0 realms are saved by name, and old numbers are still understood.
 - **The server decides** everything that counts. The game of a player only says what they want to do.
 - **Life costs little.** Travellers only exist near players, never load land, and have a limit per player. Far away they are only a time and a place.
 - **Settings:** each new thing that comes to the player by itself can be made rarer or turned off. 1.8 also brings a setting for fewer particles.

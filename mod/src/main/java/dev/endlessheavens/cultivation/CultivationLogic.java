@@ -69,8 +69,12 @@ public final class CultivationLogic {
         Soul.tick(player, c);
         SpiritWorld.tick(player);
         dev.endlessheavens.rift.Rift.tick(player, c);
-        if (c.above != SpiritWorld.is(player.level())) {
-            c.above = !c.above;
+        dev.endlessheavens.star.StarSea.tick(player, c);
+        boolean stars = dev.endlessheavens.star.StarSea.is(player.level()), above = stars || SpiritWorld.is(player.level());
+        if (c.above != above || c.amongStars != stars) {
+            c.above = above;
+            c.amongStars = stars;
+            if (stars) c.starSeed = dev.endlessheavens.star.StarSea.map(player.serverLevel()).seed();
             c.markChanged();
         }
         if (player.tickCount % 20 != 0) return;
@@ -223,7 +227,7 @@ public final class CultivationLogic {
     public static void addBody(ServerPlayer player, float amount) {
         Cultivation c = get(player);
         int before = (int) c.body() / 20, step = Constitution.step(c.body());
-        c.setBody(c.body() + amount * (float) (1 + c.stat(Stat.BODY_GAIN)) * speed());
+        c.setBody(c.body() + amount * (float) (1 + c.stat(Stat.BODY_GAIN)) * speed() * dev.endlessheavens.star.StarSea.training(player));
         if ((int) c.body() / 20 != before) applyBonuses(player);
         if (Constitution.step(c.body()) > step) Constitution.stirred(player, Constitution.step(c.body()));
     }
@@ -383,7 +387,7 @@ public final class CultivationLogic {
         if (c.level() >= 1 && !c.knows(Technique.FLASH_STEP)) Techniques.learn(player, Technique.FLASH_STEP);
         while (c.foundations().size() < realm.ordinal()) c.foundations().add(Foundation.SOLID); // only commands skip breakthroughs
         if (realm.ordinal() >= Realm.GOLDEN_CORE.ordinal() && c.core == null) c.core = Quality.COMMON;
-        if (realm == Realm.DOMAIN_LORD && !c.knows(Technique.DOMAIN)) Techniques.learn(player, Technique.DOMAIN);
+        if (realm.atLeast(Realm.DOMAIN_LORD) && !c.knows(Technique.DOMAIN)) Techniques.learn(player, Technique.DOMAIN);
         c.setQi(c.maxQi());
         applyBonuses(player);
         player.setHealth(player.getMaxHealth());
@@ -429,6 +433,7 @@ public final class CultivationLogic {
     public static String breakthroughProblem(Cultivation c) {
         if (c.realm().isLast()) return c.isLastStage() && c.isProgressFull() ? "world_limit" : "not_ready";
         if (!c.isLastStage() || !c.isProgressFull()) return "not_ready";
+        if (c.realm() == Realm.DOMAIN_LORD && !c.amongStars) return "need_star_sea";
         if (c.realm().ordinal() >= Realm.GOLDEN_CORE.ordinal() && !c.above) return "need_spirit_world";
         if (c.body() < c.trainingNeeded()) return "need_body";
         if (c.insight() < c.trainingNeeded()) return "need_insight";
@@ -442,6 +447,7 @@ public final class CultivationLogic {
     public static String breakthroughBarrier(Cultivation c) {
         if (!c.isLastStage() || c.progress() < c.requiredProgress() * EARLIEST) return "not_ready";
         if (c.realm().isLast()) return "world_limit";
+        if (c.realm() == Realm.DOMAIN_LORD && !c.amongStars) return "need_star_sea";
         return c.realm().ordinal() >= Realm.GOLDEN_CORE.ordinal() && !c.above ? "need_spirit_world" : null;
     }
 
@@ -476,11 +482,18 @@ public final class CultivationLogic {
         c.strikesLeft = 3 + c.realm().ordinal() + c.breakRisk / 20 + (c.deviation() >= DANGEROUS_DEVIATION ? 2 : 0);
         c.strikeTimer = STRIKE_INTERVAL;
         c.tribulationDamage = 0;
+        c.marks = new double[0][];
         dev.endlessheavens.heart.Masters.tribulation(player, c.heart);
         player.sendSystemMessage(Component.translatable("message.endlessheavens.tribulation", c.strikesLeft)
                 .withStyle(ChatFormatting.RED));
+        if (c.realm() == Realm.DOMAIN_LORD) player.sendSystemMessage(Component.translatable("message.endlessheavens.tribulation_area").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 2F, 0.5F);
     }
+
+    /** Where the next wave will strike, for StarStorm. */
+    public static double[][] marks(Cultivation c) { return c.marks; }
+    public static int strikes(Cultivation c) { return c.strikesLeft; }
+    public static void marks(Cultivation c, double[][] marks) { c.marks = marks; }
 
     /** How much less the lightning hurts somebody who endures it in meditation. */
     public static final float CALM_MIND = 0.15F;
@@ -494,27 +507,34 @@ public final class CultivationLogic {
             dev.endlessheavens.heart.Demons.tick(player, c);
             return;
         }
-        if (--c.strikeTimer > 0) return;
+        c.strikeTimer--;
+        if (c.realm() == Realm.DOMAIN_LORD && c.strikeTimer == dev.endlessheavens.star.StarStorm.WARNING) dev.endlessheavens.star.StarStorm.mark(player, c);
+        if (c.strikeTimer > 0) return;
         c.strikeTimer = STRIKE_INTERVAL;
         ServerLevel level = player.serverLevel();
-        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
-        if (bolt != null) {
-            bolt.moveTo(player.position());
-            bolt.setVisualOnly(true); // no fire and no harm to anything nearby
-            level.addFreshEntity(bolt);
-        }
-        float before = player.getHealth(), left = dev.endlessheavens.heart.Masters.bolt(player, c.heart);
-        player.hurt(level.damageSources().lightningBolt(), left *
-                (Config.TRIBULATION_DAMAGE.get().floatValue() + 2 * c.realm().ordinal()) * (1 + 0.012F * c.breakRisk) * (1 - c.ward) * (isMeditating(player) ? 1 - CALM_MIND : 1));
+        float before = player.getHealth(), force = (Config.TRIBULATION_DAMAGE.get().floatValue() + 2 * c.realm().ordinal()) * (1 + 0.012F * c.breakRisk);
+        boolean hit = true;
+        if (c.realm() == Realm.DOMAIN_LORD) hit = dev.endlessheavens.star.StarStorm.strike(player, c, force);
+        else thunder(level, player.position());
+        if (hit) player.hurt(level.damageSources().lightningBolt(), dev.endlessheavens.heart.Masters.bolt(player, c.heart) * force * (1 - c.ward) * (isMeditating(player) ? 1 - CALM_MIND : 1));
         c.tribulationDamage += Math.max(0, before - player.getHealth());
         // Death is handled by failTribulation, which has already ended it.
         if (player.isAlive() && c.inTribulation() && --c.strikesLeft == 0 && !dev.endlessheavens.heart.Demons.begin(player, c)) afterStorm(player);
     }
 
+    /** A bolt that does no harm by itself and sets nothing on fire. */
+    public static void thunder(ServerLevel level, net.minecraft.world.phys.Vec3 at) {
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+        if (bolt == null) return;
+        bolt.moveTo(at);
+        bolt.setVisualOnly(true);
+        level.addFreshEntity(bolt);
+    }
+
     /** The lightning is over, and whatever spoke after it is silent. */
     public static void afterStorm(ServerPlayer player) {
         Cultivation c = get(player);
-        if (c.realm().ordinal() >= Realm.GOLDEN_CORE.ordinal()) {
+        if (c.realm().ordinal() >= Realm.GOLDEN_CORE.ordinal() && c.realm() != Realm.DOMAIN_LORD) { // a Saint's rival is the sky itself
             if (isMeditating(player)) player.stopRiding(); // this one has to be fought
             Soul.summonFoe(player, c);
         }

@@ -113,7 +113,7 @@ final class Act {
     private void task(Task.Kind kind, String item, int amount, double days, String done, String failed) {
         BlockPos place = null;
         if (kind != Task.Kind.GATHER && kind != Task.Kind.SECT) { // outside the walls; above there is nothing outside the walls
-            double angle = p.getRandom().nextDouble() * Math.PI * 2, far = SpiritWorld.is(p.level()) ? spot.radius() * 0.6 : spot.radius() * 1.2 + 45;
+            double angle = p.getRandom().nextDouble() * Math.PI * 2, far = SpiritWorld.is(p.level()) ? spot.radius() * 0.6 : dev.endlessheavens.star.StarSea.is(p.level()) ? spot.radius() + 30 : spot.radius() * 1.2 + 45;
             BlockPos from = spot.name().isEmpty() ? p.blockPosition() : spot.centre();
             place = from.offset((int) (Math.cos(angle) * far), 0, (int) (Math.sin(angle) * far));
         }

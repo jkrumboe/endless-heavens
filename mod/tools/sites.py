@@ -21,12 +21,15 @@ JADE_RICH = Style(E + "jade_tile", E + "vermilion_pillar", E + "white_plaster", 
 AZURE_RICH = Style(E + "azure_tile", E + "vermilion_pillar", E + "white_plaster", "dark_oak", base=MARBLE, floor="polished_andesite", banner="light_blue")
 MARSH = Style(E + "gray_tile", "stripped_mangrove_log", "mangrove_planks", "mangrove", base="mud_brick", floor="mangrove_planks", lamp="soul_lantern", banner="red", beam="stripped_dark_oak_log")
 
+STAR = Style(E + "azure_tile", E + "gilded_pillar", E + "white_plaster", "dark_oak", base=MARBLE, floor="polished_andesite", lamp=E + "palace_lantern", banner="blue", beam="stripped_warped_hyphae", pave=[E + "white_marble", E + "white_marble", E + "white_marble", "polished_diorite", "polished_andesite"])
+
 class Look:
     """What a settlement is built of. st: the best houses, wall: walls and gates, mix: everybody else, trees: replaces willow and blossom."""
     def __init__(self, st, wall, mix, trees=None, palace=PALACE): self.st, self.wall, self.mix, self.trees, self.palace = st, wall, mix, trees or {}, palace
 LOOKS = {"plain": Look(RICH, TOWN, [TOWN, HOUSE, TOWN, RICH, HOUSE]), "jade": Look(JADE_RICH, TOWN, [HERBS, JADE_RICH, HERBS, HOUSE], {"willow": "blossom"}), "azure": Look(AZURE_RICH, TOWN, [AZURE, AZURE_RICH, HOUSE, AZURE], {"blossom": "maple"}),
          "fort": Look(FORT_RICH, FORT, [FORT, FORT, FORT_RICH, HOUSE], {"willow": "pine", "blossom": "pine"}), "marsh": Look(MARSH, FORT, [MARSH, MARSH, HOUSE], {"willow": "ghost", "blossom": "blood"}),
-         "sky": Look(HEAVEN, HEAVEN, [SKY, SKY, HEAVEN, SKY], palace=HEAVEN), "sky_gold": Look(HEAVEN, HEAVEN, [HEAVEN, HEAVEN, SKY], {"willow": "maple", "blossom": "maple"}, HEAVEN)}
+         "sky": Look(HEAVEN, HEAVEN, [SKY, SKY, HEAVEN, SKY], palace=HEAVEN), "sky_gold": Look(HEAVEN, HEAVEN, [HEAVEN, HEAVEN, SKY], {"willow": "maple", "blossom": "maple"}, HEAVEN),
+         "star": Look(STAR, STAR, [STAR, AZURE_RICH, STAR, SKY], {"willow": "blossom"}, HEAVEN)}
 
 class Site(Build):
     """w and d are odd. Coordinates are those of the inner area; the land blends into the world outside of it."""
@@ -203,9 +206,9 @@ def village(HOUSE=HOUSE, trees=None, seed=4):
     chronicle(s, c - 4, 31); board(s, c + 5, 40); crowd(s, 6, 32, 58, 38, 9); citizen(s, c, 1, 57, 1, 0); [s.mob(x, 1, 44, k) for x, k in ((28, "pig"), (36, "chicken"), (29, "chicken"))]
     return s
 
-def town(heaven=False, look=None, seed=8):
+def town(heaven=False, look=None, seed=8, realm=None):
     W = 105; s = Site(W, W, seed=seed); s.floating = heaven; c = W // 2
-    st = SKY if heaven else TOWN; mix = [SKY, SKY, HEAVEN] if heaven else [TOWN, HOUSE, HOUSE]; realm = 2 if heaven else 0
+    st = SKY if heaven else TOWN; mix = [SKY, SKY, HEAVEN] if heaven else [TOWN, HOUSE, HOUSE]; realm = realm if realm is not None else 2 if heaven else 0
     if look: st, mix, s.swap = LOOKS[look].st, LOOKS[look].mix, LOOKS[look].trees
     canal(s, 6, 27, W - 7, 33, st)
     low_wall(s, 1, 1, W - 2, W - 2, 0, st, 4)
@@ -686,7 +689,10 @@ ABOVE = {"nine_heavens": (nine_heavens, 3, SKY_LAND, [], 90, ""), "sky_market": 
 GIANTS = {"imperial_capital": ((lambda: metropolis(city(seed=61), 305, "plain", 62, 0), 1, ["plum_valley", "jade_lakes", "bamboo_sea"], MEADOWS + ["minecraft:savanna"], 60, "capital"), 84, 44, 7),
           "sky_city": ((lambda: metropolis(city(True, seed=63), 305, "sky", 64, 3), 1, SKY_LAND, [], 120, "city"), 58, 40, 7),
           "sky_capital": ((lambda: metropolis(city(True, "sky_gold", 65, 3), 401, "sky_gold", 66, 4, wall=16), 1, SKY_LAND, [], 140, "capital"), 104, 60, 9)}
-ALL = {**PLACES, **ABOVE, **{n: v[0] for n, v in GIANTS.items()}}
+# In the Star Sea. One star in every 64 chunks, always in the middle of its square, so the grid leaves nothing to chance. name: (as above, site file, floating)
+STARS = {"star_harbour": ((lambda: city(look="star", seed=71, realm=3), 1, ["star_harbour"], [], 40, "city"), "star_harbour", False), "star_ruin": ((None, 1, ["star_broken"], [], 90, ""), "fallen_palace", True)}
+BUILT = {n: v[0] for n, v in STARS.items() if v[0][0]}
+ALL = {**PLACES, **ABOVE, **{n: v[0] for n, v in STARS.items()}, **{n: v[0] for n, v in GIANTS.items()}}
 
 def make(name):
     Build.made = 0
@@ -695,11 +701,11 @@ def make(name):
 def hidden_names(): return ["hidden_" + n for n in ("garden", "swords", "moon", "star")]
 
 def data(salt):
-    def structure(n, floating, grid=None):
+    def structure(n, floating, grid=None, site=None, world=None):
         _, _, ours, normal, rough, kind = ALL[n]
         write_json(D + f"tags/worldgen/biome/has_structure/{n}.json", {"values": [E + b for b in ours] + normal})
         write_json(D + f"worldgen/structure/{n}.json", {"type": E + "site", "biomes": f"#{E}has_structure/{n}", "step": "top_layer_modification", "terrain_adaptation": "none", "spawn_overrides": {"monster": {"bounding_box": "full", "spawns": []}},
-                   "site": n, "rough": rough, "lowest": 100 if floating else 64, "floating": floating, "kind": kind, **({"grid": grid} if grid else {})})
+                   "site": site or n, "rough": rough, "lowest": 100 if floating else 64, "floating": floating, "kind": kind, **({"world": world} if world else {}), **({"grid": grid} if grid else {})})
     def places(name, grid, avoid, entries):
         write_json(D + f"worldgen/structure_set/{name}.json", {"placement": {"type": E + "spread", **grid, "avoid": [{"other_set": E + o, "chunk_count": n} for o, n in avoid]}, "structures": [{"structure": E + n, "weight": w} for n, w in entries]})
     # large ones first: whatever is smaller keeps out of their way
@@ -711,10 +717,12 @@ def data(salt):
         for n in group_: structure(n, floating)
         places(group, {"spacing": spacing, "separation": separation, "salt": salt(group)}, around, [(n, v[1]) for n, v in group_.items()] + extra)
 
+    for n, (_, site, floating) in STARS.items(): structure(n, floating, site=site, world="stars"); places(n, {"spacing": 64, "separation": 63, "salt": salt(n)}, [], [(n, 1)])
+
 def run(only=()):
     """Builds only what has changed since the last time."""
     here = os.path.dirname(os.path.abspath(__file__)); key = hashlib.sha1(b"".join(open(os.path.join(here, f), "rb").read() for f in ("sites.py", "murim.py", "estates.py", "build.py", "structures.py", "interiors.py", "hidden.py"))).hexdigest(); stamp = "build/sites.txt"
-    names = list(only) or [*ALL, *hidden_names()]
+    names = list(only) or [*(n for n in ALL if ALL[n][0]), *hidden_names()]
     if not only and os.path.exists(stamp) and open(stamp).read() == key and all(os.path.exists(D + f"site/{n}.bin") for n in names): return
     with ProcessPoolExecutor(min(8, len(names))) as pool:
         for line in pool.map(make, names): print(line)

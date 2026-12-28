@@ -265,6 +265,11 @@ public class HeartTests {
     @GameTest(template = ARENA)
     public static void masterCanBeSaved(GameTestHelper h) {
         ServerPlayer p = player(h, Realm.QI_TRANSFORMATION);
+        var here = new net.minecraft.world.level.ChunkPos(p.blockPosition()); // the enemies may come from the next chunk
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) h.getLevel().setChunkForced(here.x + x, here.z + z, true);
+        h.runAfterDelay(30, () -> masterCanBeSaved(h, p));
+    }
+    private static void masterCanBeSaved(GameTestHelper h, ServerPlayer p) {
         Heart heart = Hearts.of(p);
         Masters.accept(p, 5);
         Dialogue.open(p, null, Component.literal("slip"), Masters.slip(p));

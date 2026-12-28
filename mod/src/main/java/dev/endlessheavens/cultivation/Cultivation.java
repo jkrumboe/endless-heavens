@@ -36,7 +36,7 @@ public class Cultivation {
 
     /** Seconds of plain meditation needed to finish each stage. */
     private static final double[] CORE_BONUS = {0, 0.05, 0.11, 0.2};
-    private static final int[] REQUIRED = {60, 90, 120, 180, 240, 300, 360, 420, 480, 660, 780, 900, 1050, 1200, 1400, 1650, 1900, 2200};
+    private static final int[] REQUIRED = {60, 90, 120, 180, 240, 300, 360, 420, 480, 660, 780, 900, 1050, 1200, 1400, 1650, 1900, 2200, 2550, 2900, 3300};
 
     private Realm realm = Realm.BODY_TEMPERING;
     private int stage;
@@ -96,6 +96,13 @@ public class Cultivation {
     public long riftEnds;
     /** Standing in the Spirit World. Kept here so the screen knows. */
     boolean above;
+    /** In the Star Sea, where Domain Lords become Saints. */
+    boolean amongStars;
+    public void amongStars(boolean there) { amongStars = above = there; }
+    /** Where the next wave of a Saint's tribulation will strike: x and z. */
+    double[][] marks = {};
+    /** Lets the client draw the right stars in the sky. Only sent, never needed again. */
+    public long starSeed;
     /** The last enemy of a breakthrough. Not saved. */
     @Nullable UUID foe;
     int foeMissing;
@@ -150,7 +157,7 @@ public class Cultivation {
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("version", 2);
-        tag.putInt("realm", realm.ordinal());
+        realm.save(tag, "realm");
         tag.putInt("stage", stage);
         tag.putFloat("qi", qi);
         tag.putFloat("progress", progress);
@@ -191,6 +198,8 @@ public class Cultivation {
         if (core != null) tag.putInt("core", core.ordinal());
         tag.putLong("soulReady", soulReady);
         tag.putBoolean("above", above);
+        tag.putBoolean("amongStars", amongStars);
+        if (amongStars) tag.putLong("starSeed", starSeed);
         if (mortalGate != null) tag.putLong("mortalGate", mortalGate.asLong());
         if (!riftWorld.isEmpty() && riftFrom != null) {
             tag.putDouble("riftX", riftFrom.x);
@@ -211,7 +220,7 @@ public class Cultivation {
 
     public static Cultivation load(CompoundTag tag) {
         Cultivation c = new Cultivation();
-        c.realm = Realm.byIndex(tag.getInt("realm"));
+        c.realm = Realm.load(tag, "realm");
         c.stage = Mth.clamp(tag.getInt("stage"), 0, Realm.STAGES - 1);
         c.body = tag.getFloat("body");
         c.insight = tag.getFloat("insight");
@@ -240,6 +249,8 @@ public class Cultivation {
         if (tag.contains("core")) c.core = Quality.values()[Mth.clamp(tag.getInt("core"), 0, 3)];
         c.soulReady = tag.getLong("soulReady");
         c.above = tag.getBoolean("above");
+        c.amongStars = tag.getBoolean("amongStars");
+        c.starSeed = tag.getLong("starSeed");
         if (tag.contains("mortalGate")) c.mortalGate = BlockPos.of(tag.getLong("mortalGate"));
         if (tag.contains("riftWorld")) {
             c.riftFrom = new Vec3(tag.getDouble("riftX"), tag.getDouble("riftY"), tag.getDouble("riftZ"));

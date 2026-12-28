@@ -19,7 +19,7 @@ public final class Pupil {
     private static final String[] FAMILY = {"Lin", "Zhao", "Bai", "Shen", "Mo", "Gu", "Ye", "Xu", "Han", "Jiang", "Luo", "Qin", "Su", "Wei", "Tang", "Yun"};
     private static final String[] GIVEN = {"Feng", "Yue", "Hao", "Xue", "Chen", "Lan", "Ruo", "Tian", "Mei", "Shan", "Jun", "Qing", "Zhen", "An", "Rong", "Lei", "Hua", "Yi", "Ning", "Bao"};
     /** Experience needed to leave each realm. */
-    private static final int[] NEEDED = {20, 60, 140, 300, 600};
+    private static final int[] NEEDED = {20, 60, 140, 300, 600, 1100};
 
     public final UUID id;
     public final String name;
@@ -66,7 +66,7 @@ public final class Pupil {
         tag.putUUID("id", id);
         tag.putString("name", name);
         tag.putInt("talent", talent);
-        tag.putInt("realm", realm.ordinal());
+        realm.save(tag, "realm");
         tag.putFloat("xp", xp);
         tag.putInt("job", job.ordinal());
         tag.putLong("lastTaught", lastTaught);
@@ -77,7 +77,7 @@ public final class Pupil {
 
     static Pupil load(CompoundTag tag) {
         Pupil p = new Pupil(tag.getUUID("id"), tag.getString("name"), tag.getInt("talent"));
-        p.realm = Realm.byIndex(tag.getInt("realm"));
+        p.realm = Realm.load(tag, "realm");
         p.xp = tag.getFloat("xp");
         p.job = Job.values()[Mth.clamp(tag.getInt("job"), 0, Job.values().length - 1)];
         p.lastTaught = tag.getLong("lastTaught");

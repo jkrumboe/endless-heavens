@@ -1,0 +1,71 @@
+{
+  "has_precipitation": false,
+  "temperature": 2.0,
+  "downfall": 0.5,
+  "effects": {
+    "sky_color": 5905424,
+    "fog_color": 10109984,
+    "water_color": 8007712,
+    "water_fog_color": 8007712,
+    "grass_color": 9068608,
+    "foliage_color": 10506288,
+    "mood_sound": {
+      "block_search_extent": 8,
+      "offset": 2.0,
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000
+    },
+    "music": {
+      "max_delay": 14000,
+      "min_delay": 6000,
+      "replace_current_music": false,
+      "sound": "minecraft:music.overworld.cherry_grove"
+    },
+    "particle": {
+      "options": {
+        "type": "minecraft:ash"
+      },
+      "probability": 0.02
+    }
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "endlessheavens:spirit_stone_rich",
+      "endlessheavens:radiant_ore",
+      "endlessheavens:star_iron"
+    ],
+    [],
+    [],
+    [
+      "endlessheavens:fire_lily"
+    ],
+    [
+      "endlessheavens:star_things"
+    ]
+  ],
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "misc": [],
+    "water_ambient": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "creature": [],
+    "monster": [
+      {
+        "type": "endlessheavens:rogue_cultivator",
+        "weight": 60,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ]
+  }
+}

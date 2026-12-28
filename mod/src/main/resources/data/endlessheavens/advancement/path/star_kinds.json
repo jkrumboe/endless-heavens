@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/star_sea",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:star_iron"
+    },
+    "title": {
+      "translate": "path.endlessheavens.star_kinds"
+    },
+    "description": {
+      "translate": "path.endlessheavens.star_kinds.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

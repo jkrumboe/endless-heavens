@@ -132,7 +132,33 @@ final class MultiRun {
             guest.startRiding(crane, true);
         }));
         step(5, () -> both(mc, (host, guest) -> check("the server knows that the crane flies", guest.getVehicle() != null && guest.getVehicle().isNoGravity() && guest.getY() > host.getY() + 2 && !dev.endlessheavens.wild.Companions.herd(guest).all.isEmpty() && dev.endlessheavens.wild.Companions.herd(host).all.isEmpty())));
-        step(200, () -> shot(mc, "m6_host_sees_crane"));
+        step(160, () -> shot(mc, "m6_host_sees_crane"));
+        step(60, () -> both(mc, (host, guest) -> { // one of them may command a ship, the other one only stands close
+            CultivationLogic.get(host).set(Realm.DOMAIN_LORD, 0);
+            guest.stopRiding();
+            var spirit = host.server.getLevel(dev.endlessheavens.world.SpiritWorld.KEY);
+            var dock = dev.endlessheavens.star.StarSea.spiritDock(spirit);
+            for (ServerPlayer p : java.util.List.of(host, guest)) {
+                dev.endlessheavens.cultivation.Flight.stop(p, false);
+                p.teleportTo(spirit, dock.getX() + (p == host ? 0.5 : 2.5), dock.getY(), dock.getZ() + 2.5, 0, 0);
+            }
+            dev.endlessheavens.item.Purse.give(host, 50);
+        }));
+        step(100, () -> both(mc, (host, guest) -> {
+            dev.endlessheavens.star.StarSea.helm(host);
+            choose(host, "star.set_sail");
+        }));
+        int[] left = {80};
+        step(10, () -> {
+            boolean there = mc.player.getVehicle() instanceof dev.endlessheavens.star.StarShip ship && ship.getPassengers().size() == 2;
+            if (!there && left[0]-- > 0) again();
+            else check("both are on board", there);
+        });
+        step(10, () -> { left[0] = 100; mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); });
+        step(5, () -> shot(mc, "m8_host_on_ship"));
+        step(20, () -> { if (!(dev.endlessheavens.star.StarSea.is(mc.level) && !mc.player.isPassenger()) && left[0]-- > 0) again(); });
+        step(10, () -> both(mc, (host, guest) -> check("both have landed in the Star Sea", dev.endlessheavens.star.StarSea.is(host.level()) && host.level() == guest.level() && !guest.isPassenger() && host.distanceToSqr(guest) < 100 && host.onGround() && guest.onGround())));
+        step(200, () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         step(20, () -> check("the crane has left with the guest", mc.getSingleplayerServer().overworld().getEntitiesOfClass(dev.endlessheavens.entity.SpiritBeast.class, mc.player.getBoundingBox().inflate(150), b -> b.master() != null).isEmpty()));
         step(5, () -> check("guest left in peace", mc.getSingleplayerServer().getPlayerCount() == 1));
     }
@@ -166,5 +192,9 @@ final class MultiRun {
         step(5, () -> { if (!(mc.player.getVehicle() instanceof dev.endlessheavens.entity.SpiritBeast)) again(); });
         step(110, () -> { mc.player.setXRot(-20); mc.options.keyUp.setDown(true); mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); });
         step(5, () -> { shot(mc, "m7_guest_on_crane"); check("the guest rides far: " + mc.player.blockPosition().toShortString(), mc.player.getVehicle() != null); mc.options.keyUp.setDown(false); });
+        step(50, () -> { if (!(mc.player.getVehicle() instanceof dev.endlessheavens.star.StarShip)) again(); });
+        step(5, () -> shot(mc, "m9_guest_on_ship"));
+        step(20, () -> { if (!dev.endlessheavens.star.StarSea.is(mc.level) || mc.player.isPassenger()) again(); });
+        step(5, () -> { shot(mc, "m9_guest_landed"); check("the guest knows the stars", mc.player.getData(EndlessHeavens.CULTIVATION).starSeed != 0); });
     }
 }

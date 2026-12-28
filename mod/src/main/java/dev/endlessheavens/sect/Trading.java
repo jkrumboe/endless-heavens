@@ -77,7 +77,7 @@ public final class Trading {
         all.add(new Offer(new ItemStack(ModBlocks.ALCHEMY_CAULDRON.get()), 10));
         all.add(new Offer(new ItemStack(ModBlocks.ARRAY_TABLE.get()), 10));
         all.add(new Offer(new ItemStack(ModItems.SEALING_SCRIPT.get()), 9));
-        if (SpiritWorld.is(p.level())) { // better goods, and nobody sells the simple ones
+        if (dev.endlessheavens.star.StarSea.isAbove(p.level())) { // better goods, and nobody sells the simple ones
             all.clear();
             for (Pill pill : Pill.values()) if (pill != Pill.NINE_TURNS) all.add(new Offer(pill.stack(Quality.FINE, 2), 14));
             all.add(new Offer(Pill.SPIRIT_ASCENT.stack(Quality.HEAVENLY, 1), 30));
@@ -87,6 +87,10 @@ public final class Trading {
             all.add(new Offer(new ItemStack(ModBlocks.FORMATION_CORE.get()), 24));
             for (var kind : new dev.endlessheavens.array.ArrayKind[] {dev.endlessheavens.array.ArrayKind.HEALING, dev.endlessheavens.array.ArrayKind.BARRIER, dev.endlessheavens.array.ArrayKind.TELEPORT}) all.add(new Offer(kind.stack(), 70));
             all.add(new Offer(new ItemStack(ModItems.VOID_SHARD.get(), 2), 26));
+            if (dev.endlessheavens.star.StarSea.is(p.level())) {
+                all.add(new Offer(new ItemStack(ModItems.STAR_IRON.get(), 2), 45));
+                all.add(new Offer(new ItemStack(ModItems.VOID_PEARL.get()), 70));
+            }
         }
         RandomSource random = RandomSource.create(m.getUUID().getLeastSignificantBits() ^ SectLogic.day(p) * 7919);
         int most = GOODS + (dev.endlessheavens.city.Caravans.isStocked(p.server, CityLogic.here(p)) ? 4 : 0);
@@ -150,6 +154,8 @@ public final class Trading {
     private static Offer worth(ItemStack s) {
         if (s.is(ModItems.HERBS)) return switch (dev.endlessheavens.block.HerbBlock.age(s)) { case 0 -> new Offer(s.copyWithCount(6), 1); case 1 -> new Offer(s.copyWithCount(1), 1); case 2 -> new Offer(s.copyWithCount(1), 5); default -> new Offer(s.copyWithCount(1), 24); };
         if (s.is(ModItems.BEAST_CORE.get())) return new Offer(s.copyWithCount(1), 2);
+        if (s.is(ModItems.STAR_IRON.get())) return new Offer(s.copyWithCount(1), 9);
+        if (s.is(ModItems.VOID_PEARL.get())) return new Offer(s.copyWithCount(1), 24);
         if (s.is(Items.EMERALD)) return new Offer(s.copyWithCount(2), 1);
         if (s.is(Items.DIAMOND)) return new Offer(s.copyWithCount(1), 4);
         if (s.is(Items.GOLD_INGOT)) return new Offer(s.copyWithCount(3), 1);

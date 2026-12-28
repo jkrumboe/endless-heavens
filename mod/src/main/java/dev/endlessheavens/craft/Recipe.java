@@ -59,7 +59,7 @@ public record Recipe(Craft craft, int id) {
 
     public Component description(Player p) {
         if (craft == Craft.ALCHEMY) return pill().description();
-        if (id == UPGRADE) return Component.translatable("craft.endlessheavens.upgrade.text", p.getMainHandItem().getHoverName(), new WeaponSoul(Math.min(WeaponSoul.LAST_GRADE, soul(p).grade() + 1), 0, 0).gradeName());
+        if (id == UPGRADE) return Component.translatable("craft.endlessheavens.upgrade.text", p.getMainHandItem().getHoverName(), new WeaponSoul(Math.min(WeaponSoul.STAR_GRADE, soul(p).grade() + 1), 0, 0).gradeName());
         if (id == REFINE) return Component.translatable("craft.endlessheavens.refine.text", p.getMainHandItem().getHoverName(), number(soul(p).craft()), number(limit(p)));
         if (robe() != null) return Component.translatable("robe.endlessheavens." + robe().set().id()).append(" ").append(Component.translatable("robe.endlessheavens." + robe().set().id() + ".full"));
         return Component.translatable(icon(p).getDescriptionId() + ".text");
@@ -75,7 +75,7 @@ public record Recipe(Craft craft, int id) {
     /** Why nothing can be done, as part of a language key, or null. */
     @Nullable
     public String problem(Player p) {
-        if (id == UPGRADE) return soul(p).grade() >= WeaponSoul.LAST_GRADE ? "finished" : !soul(p).isRipe() ? "unripe" : tooHard(p);
+        if (id == UPGRADE) return soul(p).grade() >= WeaponSoul.STAR_GRADE ? "finished" : !soul(p).isRipe() ? "unripe" : tooHard(p);
         if (id == REFINE && soul(p).craft() >= limit(p) - 0.01F) return "refined";
         return tooHard(p);
     }
@@ -87,7 +87,7 @@ public record Recipe(Craft craft, int id) {
     public int tier(Player p) {
         if (craft == Craft.ALCHEMY) return pill().tier;
         if (craft == Craft.ARRAYS) return glyph().tier;
-        if (id == UPGRADE) return new int[] {1, 2, 4, 5}[soul(p).grade()];
+        if (id == UPGRADE) return new int[] {1, 2, 4, 5, 5}[soul(p).grade()];
         if (id == REFINE) return Math.min(5, Math.round(soul(p).craft() / 1.5F));
         if (robe() != null) return robe().tier();
         return switch (WeaponItem.Kind.COMMON.get(id)) {
@@ -116,12 +116,13 @@ public record Recipe(Craft craft, int id) {
         if (craft == Craft.ALCHEMY) return pill().cost.get();
         if (craft == Craft.ARRAYS) return glyph().cost.get();
         if (id == UPGRADE) {
-            int grade = Math.min(2, soul(p).grade());
+            int grade = Math.min(3, soul(p).grade());
             ItemStack stones = stones(8 << grade), cores = new ItemStack(ModItems.BEAST_CORE.get(), 2 << grade);
             return switch (grade) {
                 case 0 -> Cost.of(stones, cores);
                 case 1 -> Cost.of(stones, cores, new ItemStack(Items.DIAMOND, 2));
-                default -> Cost.of(stones, cores, new ItemStack(Items.NETHERITE_SCRAP, 2));
+                case 2 -> Cost.of(stones, cores, new ItemStack(Items.NETHERITE_SCRAP, 2));
+                default -> Cost.of(stones, new ItemStack(ModItems.STAR_IRON.get(), 8), new ItemStack(ModItems.VOID_PEARL.get(), 2));
             };
         }
         if (id == REFINE) return Cost.of(new ItemStack(Items.IRON_INGOT, 4), stones(2 + 2 * tier(p)), new ItemStack(ModItems.BEAST_CORE.get(), 1));

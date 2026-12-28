@@ -202,7 +202,7 @@ public class WeaponItem extends SwordItem implements Forged {
         lines.add(Component.translatable("tooltip.endlessheavens.weapon_level", s.level(), s.highestLevel()).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("stat.endlessheavens.technique_damage", "+" + Math.round(techniqueBonus(stack) * 100) + "%").withStyle(ChatFormatting.GREEN));
         if (s.isAwake()) lines.add(Component.translatable("tooltip.endlessheavens.weapon_awake").withStyle(ChatFormatting.GOLD));
-        else if (s.isRipe() && s.grade() < WeaponSoul.LAST_GRADE) lines.add(Component.translatable("tooltip.endlessheavens.weapon_ripe").withStyle(ChatFormatting.YELLOW));
+        else if (s.isRipe() && s.grade() < WeaponSoul.STAR_GRADE) lines.add(Component.translatable("tooltip.endlessheavens.weapon_ripe").withStyle(ChatFormatting.YELLOW));
         PillItem.maker(stack, lines);
     }
 

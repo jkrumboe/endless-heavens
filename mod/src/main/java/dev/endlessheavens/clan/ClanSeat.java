@@ -139,7 +139,7 @@ public class ClanSeat extends BlockEntity {
         super.saveAdditional(tag, registries);
         if (clan != null) tag.putString("Clan", clan.id());
         tag.putBoolean("Second", second);
-        tag.putInt("Realm", realm);
+        if (realm >= 0) Realm.byIndex(realm).save(tag, "Realm");
         tag.putIntArray("Bounds", bounds);
         CompoundTag t = new CompoundTag();
         places.forEach(t::putIntArray);
@@ -152,7 +152,7 @@ public class ClanSeat extends BlockEntity {
         super.loadAdditional(tag, registries);
         clan = Clan.byName(tag.getString("Clan"));
         second = tag.getBoolean("Second");
-        realm = tag.contains("Realm") ? tag.getInt("Realm") : -1;
+        realm = tag.contains("Realm", net.minecraft.nbt.Tag.TAG_STRING) ? Realm.load(tag, "Realm").ordinal() : tag.contains("Realm") ? tag.getInt("Realm") : -1;
         if (tag.getIntArray("Bounds").length == 6) bounds = tag.getIntArray("Bounds");
         places.clear();
         CompoundTag t = tag.getCompound("Places");

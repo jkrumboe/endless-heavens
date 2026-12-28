@@ -131,7 +131,7 @@ class RelicRenderer extends BlockEntityWithoutLevelRenderer {
             shells(e.getValue(), pose, buffers, might, near, blade ? 1 : 1.3F, time, 0, far);
             pose.popPose();
         }
-        if (blade && might.grade == WeaponSoul.LAST_GRADE && !far) rings(pose, buffers, might, near, time, great != null);
+        if (blade && might.grade >= WeaponSoul.LAST_GRADE && !far) rings(pose, buffers, might, near, time, great != null);
         pose.popPose();
     }
 
@@ -141,7 +141,7 @@ class RelicRenderer extends BlockEntityWithoutLevelRenderer {
         if (m.grade < 2) return;
         float beat = 0.9F + 0.1F * net.minecraft.util.Mth.sin(time * 0.11F);
         RelicMesh.aura(part, pose.last(), buffers.getBuffer(Shard.AURA), m.color, (m.grade == 2 ? 0.75F : 0.95F) * near * beat, 0.14F * size, time, walk);
-        if (m.grade == 3 && !far) RelicMesh.aura(part, pose.last(), buffers.getBuffer(Shard.AURA), m.color, (m.awake ? 0.8F : 0.5F) * near * beat, 0.4F * size, time * 1.7F + 400, walk);
+        if (m.grade >= 3 && !far) RelicMesh.aura(part, pose.last(), buffers.getBuffer(Shard.AURA), m.color, (m.awake ? 0.8F : 0.5F) * near * beat, 0.4F * size, time * 1.7F + 400, walk);
     }
 
     /** Arrays that turn around the blade where it leaves the hand. */
