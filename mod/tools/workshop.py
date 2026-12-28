@@ -106,6 +106,13 @@ def round_(r, y1, y2, t, uv=None, **o):
         out += [box([8 - q, y1 - e, 8 - r], [8 + q, y2 + e, 8 + r], t, ("north", "south", "up", "down"), turn=turn, **o), box([8 - r, y1 - e - .006, 8 - q], [8 + r, y2 + e + .006, 8 + q], t, ("east", "west", "up", "down"), turn=turn, **o)]
     return out
 
+def plate(r, y, t, light=0, **o):
+    """A flat round surface out of strips that lie side by side, so nothing overlaps and flickers."""
+    out = []; n = 8
+    for i in range(n):
+        a, b = -r + 2 * r * i / n, -r + 2 * r * (i + 1) / n; w = math.sqrt(max(0, r * r - min(abs(a), abs(b)) ** 2 if a * b >= 0 else r * r)); out.append(box([8 + a, y - .2, 8 - w], [8 + b, y, 8 + w], t, ("up",), light=light))
+    return out
+
 def pipe(r, thick, y1, y2, t):
     """The same, but hollow."""
     q = r * .4142; out = []
@@ -116,10 +123,10 @@ def pipe(r, thick, y1, y2, t):
 
 def models():
     b = "bronze"
-    pot = round_(6.6, 0, .8, "brick") + round_(4.2, .8, 1.5, "fire", light=15)
+    pot = round_(6.6, 0, .8, "brick") + [{**e, "faces": {k: v for k, v in e["faces"].items() if k != "up"}} for e in round_(4.2, .8, 1.5, "fire", light=15)] + plate(4.3, 1.5, "fire", 15)
     for x, z in ((8, 2.9), (3.6, 11.2), (12.4, 11.2)):                                              # three legs, like the vessels of old
         pot += [box([x - 1, 1.6, z - 1], [x + 1, 6.6, z + 1], b), box([x - 1.35, .8, z - 1.35], [x + 1.35, 1.8, z + 1.35], b), box([x - 1.35, 4.6, z - 1.35], [x + 1.35, 6.2, z + 1.35], b)]
-    pot += round_(4.8, 4.6, 5.6, b) + round_(6.1, 5.6, 6.8, b) + round_(6.7, 6.8, 10.2, "band") + round_(6, 10.2, 11, b) + round_(5.3, 11, 11.5, "brew", light=13) + pipe(5.9, .8, 11, 12.2, b) + pipe(6.8, 1.5, 12.2, 13, b)
+    pot += round_(4.8, 4.6, 5.6, b) + round_(6.1, 5.6, 6.8, b) + round_(6.7, 6.8, 10.2, "band") + round_(6, 10.2, 11, b) + plate(5.45, 11.6, "brew", 13) + pipe(5.9, .8, 11, 12.2, b) + pipe(6.8, 1.5, 12.2, 13, b)
     for s in (-1, 1):                                                                              # the handles stand on the rim
         x = 8 + s * 6.1; pot += [box([x - .5, 13, z], [x + .5, 15.2, z + 1], b) for z in (5.6, 9.4)] + [box([x - .6, 15, 5.4], [x + .6, 16, 10.6], b), box([x - .75, 15.6, 5], [x + .75, 16.2, 5.9], b), box([x - .75, 15.6, 10.1], [x + .75, 16.2, 11], b)]
         pot += [box([8 + s * 6.7 - .45, 8, 7], [8 + s * 6.7 + .45, 9.8, 9], b)]

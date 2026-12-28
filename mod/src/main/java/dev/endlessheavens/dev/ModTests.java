@@ -658,7 +658,7 @@ public class ModTests {
             for (String key : town.key().split("\\|")) h.assertTrue(texts.has(key), "missing name " + key);
             h.assertTrue(texts.has(((net.minecraft.network.chat.contents.TranslatableContents) town.kindName().getContents()).getKey()), "missing kind");
         }
-        h.assertTrue(texts.has("guide.endlessheavens.32.text") && !texts.has("guide.endlessheavens.33.text"), "the guide has another number of pages than its screen");
+        h.assertTrue(texts.has("guide.endlessheavens.37.text") && !texts.has("guide.endlessheavens.38.text"), "the guide has another number of pages than its screen");
         h.assertTrue(names.size() > 230, "only " + names.size() + " different names");
         h.succeed();
     }
@@ -980,14 +980,15 @@ public class ModTests {
     @GameTest(template = ARENA)
     public static void craftsAreFair(GameTestHelper h) {
         int games = 120;
-        float[][][] mean = new float[2][3][9];
-        for (int craft = 0; craft < 2; craft++) for (CraftBots.Skill s : CraftBots.Skill.values()) {
+        float[][][] mean = new float[3][3][9];
+        for (int craft = 0; craft < 3; craft++) for (CraftBots.Skill s : CraftBots.Skill.values()) {
             StringBuilder line = new StringBuilder();
             for (int d = 0; d <= 8; d++) {
                 int sum = 0, good = 0, failed = 0, ticks = 0;
                 for (int i = 0; i < games; i++) {
                     var goods = Pill.values()[new int[] {1, 0, 2, 4, 6, 7, 8, 9, 9}[d]].cost.get().items();
-                    int score = craft == 0 ? CraftBots.brew(goods, d, s, false, 0, i * 31L + d) : CraftBots.smith(new int[] {2, 3, 3, 3, 2}, d, s, 0, i * 31L + d);
+                    int score = craft == 0 ? CraftBots.brew(goods, d, s, false, 0, i * 31L + d) : craft == 2 ? CraftBots.inscribe(dev.endlessheavens.craft.Glyph.values()[new int[] {0, 1, 4, 5, 7, 8, 10, 11, 13}[d]].figure, d, s, 0, i * 31L + d)
+                            : CraftBots.smith(new int[] {2, 3, 3, 3, 2}, d, s, 0, i * 31L + d);
                     sum += score;
                     ticks += CraftBots.TICKS[0];
                     if (score >= 80) good++;
@@ -998,7 +999,7 @@ public class ModTests {
             }
             EndlessHeavens.LOGGER.info("BALANCE {} {}:{}", Craft.values()[craft], s, line);
         }
-        for (int craft = 0; craft < 2; craft++) {
+        for (int craft = 0; craft < 3; craft++) {
             String what = Craft.values()[craft] + ": ";
             h.assertTrue(mean[craft][0][0] >= 60, what + "a beginner fails at the easiest things: " + mean[craft][0][0]);
             h.assertTrue(mean[craft][1][0] >= 82 && mean[craft][1][1] >= 78, what + "easy things are too hard: " + mean[craft][1][0] + ", " + mean[craft][1][1]);
@@ -1853,5 +1854,157 @@ public class ModTests {
         }
         h.assertTrue(wrong.isEmpty(), "these do not turn: " + wrong);
         h.succeed();
+    }
+
+    // --- Arrays, seals, teleportation, cracks ---
+
+    private static final BlockPos PLATE = new BlockPos(4, 2, 4);
+
+    /** Lays an array the way a player does, and feeds it. */
+    private static dev.endlessheavens.array.ArrayEntity lay(GameTestHelper h, ServerPlayer p, dev.endlessheavens.array.ArrayKind kind, Quality q, BlockPos at, int stones) {
+        ItemStack stack = q.on(kind.stack());
+        BlockPos ground = h.absolutePos(at.below());
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.upFromBottomCenterOf(ground, 1), net.minecraft.core.Direction.UP, ground, false);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+        stack.useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+        h.assertTrue(h.getLevel().getBlockEntity(h.absolutePos(at)) instanceof dev.endlessheavens.array.ArrayEntity, kind + " cannot be laid");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stones == 0 ? ItemStack.EMPTY : new ItemStack(ModItems.SPIRIT_STONE.get(), stones));
+        for (int i = 0; i < stones; i++) h.useBlock(at, p);
+        h.assertTrue(p.getMainHandItem().isEmpty(), kind + " leaves stones: " + p.getMainHandItem());
+        return (dev.endlessheavens.array.ArrayEntity) h.getLevel().getBlockEntity(h.absolutePos(at));
+    }
+
+    /** Figures are drawn with one brush: no line twice, and nothing in the way of a line. */
+    @GameTest(template = ARENA)
+    public static void figuresCanBeDrawn(GameTestHelper h) {
+        for (var glyph : dev.endlessheavens.craft.Glyph.values()) {
+            int[] f = glyph.figure;
+            var lines = new java.util.HashSet<String>();
+            for (int i = 1; i < f.length; i++) {
+                h.assertTrue(lines.add(Math.min(f[i], f[i - 1]) + "-" + Math.max(f[i], f[i - 1])), glyph + " draws a line twice");
+                for (int n : f) if (n != f[i] && n != f[i - 1]) h.assertTrue(dev.endlessheavens.craft.Inscribing.distance(dev.endlessheavens.craft.Inscribing.nodeX(n), dev.endlessheavens.craft.Inscribing.nodeY(n), f[i - 1], f[i]) > 0.09F, glyph + " runs over a point: " + n);
+            }
+            h.assertTrue(!glyph.stack(1).isEmpty() && !glyph.cost.get().items().isEmpty(), glyph + " is made of nothing");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200, batch = "arrayswork")
+    public static void arraysWork(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        var array = lay(h, p, dev.endlessheavens.array.ArrayKind.BINDING, Quality.FINE, PLATE, 2);
+        h.assertTrue(array.stonesLeft() == 2 && array.quality() == Quality.FINE, "fed with 2 but holds " + array.stonesLeft());
+        var enemy = h.spawn(EntityType.HUSK, new BlockPos(6, 2, 5));
+        h.runAfterDelay(45, () -> {
+            h.assertTrue(h.getBlockState(PLATE).getValue(dev.endlessheavens.array.ArrayBlock.LIT), "it does not run");
+            h.assertTrue(enemy.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "the enemy walks as it likes");
+            h.assertFalse(p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "the array binds its own master");
+            h.useBlock(PLATE, p); // off
+            var drops = h.getBlockState(PLATE).getDrops(new net.minecraft.world.level.storage.loot.LootParams.Builder(h.getLevel()).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, p.position())
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, ItemStack.EMPTY).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, array));
+            h.assertTrue(Quality.of(drops.getFirst()) == Quality.FINE && drops.size() == 2, "the plate loses its quality or its stones: " + drops);
+        });
+        h.runAfterDelay(100, () -> {
+            h.assertFalse(h.getBlockState(PLATE).getValue(dev.endlessheavens.array.ArrayBlock.LIT), "it cannot be switched off");
+            enemy.discard();
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200, batch = "arrayshealandkill")
+    public static void arraysHealAndKill(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        CultivationLogic.advance(p, Realm.GOLDEN_CORE, 0);
+        p.setHealth(4);
+        lay(h, p, dev.endlessheavens.array.ArrayKind.HEALING, Quality.COMMON, PLATE, 1);
+        lay(h, p, dev.endlessheavens.array.ArrayKind.KILLING, Quality.HEAVENLY, new BlockPos(2, 2, 4), 1);
+        float food = p.getHealth();
+        var enemy = h.spawn(EntityType.HUSK, new BlockPos(6, 2, 6));
+        h.runAfterDelay(90, () -> {
+            h.assertTrue(p.getHealth() > food + 1, "nobody is healed: " + p.getHealth());
+            h.assertTrue(!enemy.isAlive() || enemy.getHealth() < enemy.getMaxHealth(), "nobody is hurt");
+            enemy.discard();
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200, batch = "barriershold")
+    public static void barriersHold(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5), stranger = player(h, 5.5, 5.5);
+        lay(h, p, dev.endlessheavens.array.ArrayKind.BARRIER, Quality.COMMON, PLATE, 1);
+        BlockPos wall = new BlockPos(3, 2, 6);
+        h.setBlock(wall, net.minecraft.world.level.block.Blocks.DIRT);
+        Vec3 out = h.absoluteVec(new Vec3(4.5, 40, 4.5));
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(EntityType.ARROW, h.getLevel());
+        h.runAfterDelay(25, () -> {
+            h.assertFalse(stranger.gameMode.destroyBlock(h.absolutePos(wall)), "a stranger digs inside a barrier");
+            h.assertTrue(p.gameMode.destroyBlock(h.absolutePos(wall)), "the barrier stops its own master");
+            arrow.moveTo(out);
+            arrow.setDeltaMovement(0, -2, 0);
+            h.getLevel().addFreshEntity(arrow);
+        });
+        h.runAfterDelay(70, () -> {
+            h.assertTrue(arrow.isRemoved(), "an arrow flies through at " + arrow.position());
+            h.getLevel().getServer().getPlayerList().remove(stranger);
+            done(h, p);
+        });
+    }
+
+    @GameTest(template = ARENA)
+    public static void chestsCanBeSealed(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5), thief = player(h, 3.5, 2.5);
+        h.setBlock(PLATE, dev.endlessheavens.block.FurnitureBlocks.CHESTS.getFirst().get());
+        ItemStack script = Quality.FINE.on(new ItemStack(ModItems.SEALING_SCRIPT.get()));
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, script);
+        BlockPos at = h.absolutePos(PLATE);
+        script.onItemUseFirst(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(at.getCenter(), net.minecraft.core.Direction.UP, at, false)));
+        var chest = (dev.endlessheavens.block.TreasureChestBlock.Entity) h.getLevel().getBlockEntity(at);
+        h.assertTrue(chest.seal() == 3 && script.isEmpty(), "sealed with " + chest.seal());
+        h.useBlock(PLATE, thief);
+        h.assertTrue(thief.containerMenu == thief.inventoryMenu, "a thief opens it");
+        h.assertTrue(h.getBlockState(PLATE).getDestroyProgress(thief, h.getLevel(), at) == 0, "a thief smashes it");
+        h.useBlock(PLATE, p);
+        h.assertTrue(p.containerMenu != p.inventoryMenu, "the owner cannot open it");
+        p.closeContainer();
+        h.getLevel().getServer().getPlayerList().remove(thief);
+        done(h, p);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void arraysCarryPeople(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        BlockPos from = new BlockPos(2, 2, 2), to = new BlockPos(6, 2, 6);
+        lay(h, p, dev.endlessheavens.array.ArrayKind.TELEPORT, Quality.COMMON, to, 0);
+        lay(h, p, dev.endlessheavens.array.ArrayKind.TELEPORT, Quality.COMMON, from, 0);
+        p.getInventory().add(new ItemStack(ModItems.SPIRIT_STONE.get(), 5));
+        h.runAfterDelay(5, () -> {
+            p.teleportTo(h.absoluteVec(new Vec3(2.5, 2.13, 2.5)).x, h.absoluteVec(new Vec3(2.5, 2.13, 2.5)).y, h.absoluteVec(new Vec3(2.5, 2.13, 2.5)).z);
+            h.assertTrue(dev.endlessheavens.array.Portals.known(p, h.absolutePos(from)).size() == 1, "it knows " + dev.endlessheavens.array.Portals.known(p, h.absolutePos(from)).size() + " places");
+            h.useBlock(from, p);
+            answer(h, p, "portal.go");
+        });
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(p.position().distanceTo(h.absoluteVec(new Vec3(6.5, 2.13, 6.5))) < 1.5, "not there but at " + h.relativeVec(p.position()));
+            h.assertTrue(dev.endlessheavens.item.Purse.count(p) == 4, "paid with " + dev.endlessheavens.item.Purse.count(p) + " left");
+            h.destroyBlock(to);
+            h.assertTrue(dev.endlessheavens.array.Portals.known(p, h.absolutePos(from)).isEmpty(), "a broken array is still known");
+            h.destroyBlock(from);
+            done(h, p);
+        });
+    }
+
+    /** Quality has to be worth something, wherever it is written on. */
+    @GameTest(template = ARENA)
+    public static void qualityMatters(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        double[] damage = new double[4];
+        for (Quality q : Quality.values()) {
+            ItemStack sword = q.on(WeaponItem.Kind.SWORD.stack());
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+            damage[q.ordinal()] = WeaponItem.Kind.SWORD.stack().isEmpty() ? 0 : sword.getAttributeModifiers().compute(1, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+            for (var pill : Pill.values()) h.assertFalse(pill.stack(q, 1).getHoverName().getString().isEmpty(), "no name");
+        }
+        h.assertTrue(damage[0] < damage[1] && damage[1] < damage[2] && damage[2] < damage[3], "swords are all the same: " + java.util.Arrays.toString(damage));
+        done(h, p);
     }
 }

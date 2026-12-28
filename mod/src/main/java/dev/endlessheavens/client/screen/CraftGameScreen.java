@@ -230,12 +230,16 @@ abstract class CraftGameScreen extends Screen implements Ui.Framed {
     void news(GuiGraphics g, String news, int age, int x, int y) {
         if (news.isEmpty() || age > 34) return;
         boolean good = switch (news) {
-            case "perfect", "good", "clean", "condense", "sings", "rune", "thunder", "quench", "skimmed" -> true;
+            case "perfect", "good", "clean", "condense", "sings", "rune", "thunder", "quench", "skimmed", "look", "passed", "begin" -> true;
             default -> false;
         };
         Component line = text("news." + craft.id() + "." + news);
-        g.drawCenteredString(font, line, x, y - Math.min(4, age / 2), Ui.fade(good ? 0xFFBFF0A0 : 0xFFFF9A80, (34 - age) / 12F));
+        int row = 0;
+        for (var part : font.split(line, newsWidth())) g.drawCenteredString(font, part, x, y - Math.min(4, age / 2) + 10 * row++, Ui.fade(good ? 0xFFBFF0A0 : 0xFFFF9A80, (34 - age) / 12F));
     }
+
+    /** How much room there is for the news. */
+    int newsWidth() { return 400; }
 
     static void tint(GuiGraphics g, int color, float alpha) { g.setColor((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, alpha); }
 

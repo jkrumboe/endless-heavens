@@ -1,0 +1,290 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 3,
+        "max": 5
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:middle_spirit_stone",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:high_spirit_stone",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:void_shard",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:beast_core",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:netherite_scrap",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:marrow_cleansing_pill",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:spirit_ascent_pill",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:heaven_ward_pill",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:blood_lotus",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:fire_lily",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:gathering_array",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:warding_array",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:healing_array",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:concealing_array",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:binding_array",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:killing_array",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:barrier_array",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:teleport_array",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:spirit_sword",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:spirit_saber",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:spirit_spear",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:spirit_glaive",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:golden_apple",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "star_fall"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "sword_array"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "sword_rain"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:cultivation_manual",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:manual": "nine_heavens"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:cultivation_manual",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:manual": "nine_phoenix"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:soul_lotus",
+          "weight": 1
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.1
+        }
+      ]
+    }
+  ]
+}

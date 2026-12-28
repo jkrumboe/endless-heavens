@@ -98,7 +98,7 @@ public final class Workshop {
             done(q, r, method, score, extra, held);
             if (isThere(q)) show(q);
         });
-        Network.send(p, new Network.CraftPayload(craft.ordinal(), id, how, r.difficulty(p, method), a.bits(), seed, cost.items(), IntStream.of(craft == Craft.SMITHING ? r.shape(p) : new int[0]).boxed().toList()));
+        Network.send(p, new Network.CraftPayload(craft.ordinal(), id, how, r.difficulty(p, method), a.bits(), seed, cost.items(), IntStream.of(r.shape(p)).boxed().toList()));
     }
 
     /** Well-known things need no more attention. */
@@ -131,6 +131,16 @@ public final class Workshop {
             p.sendSystemMessage(Component.translatable("message.endlessheavens.pill_made", n, made.getHoverName(), quality.displayName()));
             SectLogic.give(p, made);
             sound(p, SoundEvents.BREWING_STAND_BREW, 1.2F);
+        } else if (craft == Craft.ARRAYS) {
+            Glyph g = r.glyph();
+            if (p.getRandom().nextInt(100) < a.thrift(craft, r.key())) giveBack(p, goods, 3);
+            int n = g.array != null ? 1 : 2 + (quality == Quality.HEAVENLY ? 1 : 0) + (method.isPlayed() && (extra >> 4 & 1) != 0 ? 1 : 0) + (method == Method.DARING ? 1 : 0);
+            ItemStack made = quality.on(g.stack(n));
+            made.set(ModItems.MAKER.get(), p.getGameProfile().getName());
+            p.sendSystemMessage(Component.translatable("message.endlessheavens.pill_made", n, made.getHoverName(), quality.displayName()));
+            SectLogic.give(p, made);
+            sound(p, SoundEvents.ENCHANTMENT_TABLE_USE, 1.2F);
+            CultivationLogic.get(p).discover("array_made");
         } else {
             if (p.getRandom().nextInt(100) < a.thrift(craft, r.key())) giveBack(p, goods, 3);
             float hand = quality.ordinal() * 0.5F + (method == Method.HIRED ? 0 : 0.1F * skill.rank);
@@ -140,6 +150,8 @@ public final class Workshop {
             } else if (r.id() == Recipe.REFINE) {
                 WeaponSoul soul = WeaponItem.soul(held);
                 held.set(ModItems.SOUL.get(), new WeaponSoul(soul.grade(), soul.growth(), Math.max(soul.craft(), Math.min(Recipe.limit(p), soul.craft() + 0.25F * (quality.ordinal() + 1)))));
+                Quality now = Quality.of(held);
+                if (quality.ordinal() > now.ordinal()) Quality.values()[now.ordinal() + 1].on(held); // one step at a time
                 p.sendSystemMessage(Component.translatable("message.endlessheavens.refined", held.getHoverName(), quality.displayName()));
             } else {
                 ItemStack made = r.icon(p);
@@ -151,7 +163,7 @@ public final class Workshop {
             }
             sound(p, SoundEvents.ANVIL_USE, 1.1F);
         }
-        Qi.send(p.serverLevel(), Qi.of(craft == Craft.ALCHEMY ? Qi.Look.LOTUS : Qi.Look.RING, quality.color, 1.4F), p.getX(), p.getY() + 0.1, p.getZ(), 1, 0, 0, 0, 0);
+        Qi.send(p.serverLevel(), Qi.of(craft == Craft.ALCHEMY ? Qi.Look.LOTUS : craft == Craft.ARRAYS ? Qi.Look.SEAL : Qi.Look.RING, quality.color, 1.4F), p.getX(), p.getY() + 0.1, p.getZ(), 1, 0, 0, 0, 0);
         if (method == Method.HIRED) return;
         if (method.isPlayed()) finds(p, craft);
         boolean first = a.made(r.key()) == 0;
@@ -170,10 +182,10 @@ public final class Workshop {
 
     private static void fail(ServerPlayer p, Craft craft, int tier, List<ItemStack> goods, Method method) {
         Skill skill = artisan(p).skill(craft);
-        p.sendSystemMessage(Component.translatable("message.endlessheavens." + (craft == Craft.ALCHEMY ? "pill_failed" : "forge_failed")));
-        if (craft == Craft.ALCHEMY) Qi.send(p.serverLevel(), Qi.of(Qi.Look.INK, Qi.INK_COLOR, 1.3F), p.getX(), p.getY() + 1, p.getZ(), 24, 0.5, 0.5, 0.5, 0.05);
+        p.sendSystemMessage(Component.translatable("message.endlessheavens." + switch (craft) { case ALCHEMY -> "pill_failed"; case SMITHING -> "forge_failed"; case ARRAYS -> "array_failed"; }));
+        if (craft != Craft.SMITHING) Qi.send(p.serverLevel(), Qi.of(Qi.Look.INK, Qi.INK_COLOR, 1.3F), p.getX(), p.getY() + 1, p.getZ(), 24, 0.5, 0.5, 0.5, 0.05);
         sound(p, craft == Craft.ALCHEMY ? SoundEvents.GENERIC_EXTINGUISH_FIRE : SoundEvents.ITEM_BREAK, 0.8F);
-        Secret saving = craft == Craft.ALCHEMY ? Secret.READING_ASHES : Secret.VOICE_OF_CRACKS;
+        Secret saving = switch (craft) { case ALCHEMY -> Secret.READING_ASHES; case SMITHING -> Secret.VOICE_OF_CRACKS; case ARRAYS -> Secret.BROKEN_LINES; };
         if (artisan(p).knows(saving)) giveBack(p, goods, 2);
         if (++skill.failures >= 3) discover(p, saving);
         learn(p, craft, (2 + 2 * tier) * method.teaches);
@@ -204,6 +216,11 @@ public final class Workshop {
         BlockPos pos = OPEN.get(p) == null ? p.blockPosition() : OPEN.get(p).pos;
         if (craft == Craft.ALCHEMY) {
             if (p.serverLevel().isNight() && p.serverLevel().canSeeSky(pos.above())) discover(p, Secret.MOON_DEW);
+            return;
+        }
+        if (craft == Craft.ARRAYS) {
+            if (p.serverLevel().isNight() && p.serverLevel().canSeeSky(pos.above())) discover(p, Secret.STARLIGHT);
+            if (dev.endlessheavens.cultivation.QiDensity.at(p.serverLevel(), pos) >= 1.8F) discover(p, Secret.DRAGON_VEIN);
             return;
         }
         if (p.serverLevel().isThundering()) discover(p, Secret.THUNDER_HAMMER);
@@ -239,12 +256,12 @@ public final class Workshop {
         skill.orderDay = day;
         skill.orders.clear();
         RandomSource random = p.getRandom();
-        List<Recipe> able = Recipe.all(craft, p).stream().filter(r -> !r.worksOnHeld() && r.tier(p) <= skill.rank + (skill.rank > 0 ? 1 : 0) && r.pill() != Pill.NINE_TURNS).toList();
+        List<Recipe> able = Recipe.all(craft, p).stream().filter(r -> !r.worksOnHeld() && r.tier(p) <= skill.rank + (skill.rank > 0 ? 1 : 0) && r.pill() != Pill.NINE_TURNS && (r.glyph() == null || r.glyph().array != dev.endlessheavens.array.ArrayKind.VOID)).toList();
         for (int i = 0; i < 3; i++) {
             Recipe r = able.get(random.nextInt(able.size()));
             for (int tries = 0; tries < 4 && (r.tier(p) < skill.rank - 1 || holds(skill.orders, r)); tries++) r = able.get(random.nextInt(able.size()));
-            int quality = Math.min(Quality.HEAVENLY.ordinal(), (random.nextInt(5) + skill.rank) / 3), count = craft == Craft.ALCHEMY ? 1 + random.nextInt(3) : 1, tier = r.tier(p);
-            float stones = (craft == Craft.ALCHEMY ? 1.5F + 2.5F * tier : 10 + 6 * tier) * count * new float[] {0.8F, 1, 1.8F, 3.2F}[quality];
+            int quality = Math.min(Quality.HEAVENLY.ordinal(), (random.nextInt(5) + skill.rank) / 3), count = craft == Craft.ALCHEMY || r.glyph() != null && r.glyph().array == null ? 1 + random.nextInt(3) : 1, tier = r.tier(p);
+            float stones = (craft == Craft.ALCHEMY ? 1.5F + 2.5F * tier : r.glyph() != null && r.glyph().array == null ? 2.5F + 3 * tier : 10 + 6 * tier) * count * new float[] {0.8F, 1, 1.8F, 3.2F}[quality];
             skill.orders.add(new Order(r.id(), quality, count, Math.max(2, Math.round(stones)), random.nextInt(CUSTOMERS), false));
         }
     }

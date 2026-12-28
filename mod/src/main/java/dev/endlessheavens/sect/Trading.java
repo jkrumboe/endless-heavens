@@ -60,6 +60,8 @@ public final class Trading {
         for (Manual x : new Manual[] {Manual.FLOWING_RIVER, Manual.STONE_BODY}) all.add(new Offer(ModItems.manual(x), 18));
         all.add(new Offer(new ItemStack(ModItems.BEAST_CORE.get()), 5));
         all.add(new Offer(new ItemStack(ModBlocks.ALCHEMY_CAULDRON.get()), 10));
+        all.add(new Offer(new ItemStack(ModBlocks.ARRAY_TABLE.get()), 10));
+        all.add(new Offer(new ItemStack(ModItems.SEALING_SCRIPT.get()), 9));
         if (SpiritWorld.is(p.level())) { // better goods, and nobody sells the simple ones
             all.clear();
             for (Pill pill : Pill.values()) if (pill != Pill.NINE_TURNS) all.add(new Offer(pill.stack(Quality.FINE, 2), 14));
@@ -68,6 +70,8 @@ public final class Trading {
             for (Manual x : new Manual[] {Manual.NINE_PHOENIX, Manual.HEAVEN_SWALLOWING}) all.add(new Offer(ModItems.manual(x), 90));
             all.add(new Offer(new ItemStack(ModItems.BEAST_CORE.get(), 4), 14));
             all.add(new Offer(new ItemStack(ModBlocks.FORMATION_CORE.get()), 24));
+            for (var kind : new dev.endlessheavens.array.ArrayKind[] {dev.endlessheavens.array.ArrayKind.HEALING, dev.endlessheavens.array.ArrayKind.BARRIER, dev.endlessheavens.array.ArrayKind.TELEPORT}) all.add(new Offer(kind.stack(), 70));
+            all.add(new Offer(new ItemStack(ModItems.VOID_SHARD.get(), 2), 26));
         }
         RandomSource random = RandomSource.create(m.getUUID().getLeastSignificantBits() ^ SectLogic.day(p) * 7919);
         while (all.size() > GOODS) all.remove(random.nextInt(all.size()));

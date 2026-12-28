@@ -76,6 +76,11 @@ public final class Techniques {
         c.setQi(c.qi() - c.qiCost(t));
         c.setCooldown(t, (int) (t.cooldown * (1 - Math.min(0.6, c.stat(Stat.COOLDOWN)))));
         int hits = cast(new Cast(player, t, (float) (playerDamage(c, t) * (1 + WeaponItem.techniqueBonus(player.getMainHandItem()))), c.root(), c.form(t)));
+        // Space itself does not bear the greatest blows
+        if (c.realm() == dev.endlessheavens.cultivation.Realm.DOMAIN_LORD && t.damage >= 5 && player.getRandom().nextInt(10) == 0) {
+            var at = player.pick(9, 1, false).getLocation();
+            dev.endlessheavens.rift.SpaceCrack.open(player.serverLevel(), at.subtract(player.getLookAngle().scale(0.8)), 110, 0.7F, dev.endlessheavens.rift.SpaceCrack.Kind.WOUND).setOwner(player);
+        }
         // Even a blow into the air teaches a little
         gainMastery(player, t, t.damage == 0 ? 0.8F : hits > 0 ? 1 + 0.2F * Math.min(3, hits - 1) : 0.25F);
     }

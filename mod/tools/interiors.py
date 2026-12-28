@@ -114,7 +114,7 @@ def goods_shop(kind):
         elif kind == "herbs": h.set(x1, y, z1, M + "alchemy_cauldron"); h.chest(m, y, z1, "herbalist"); shelf("herb_cabinet", skip=(x1, m)); on(x1, "potted_azalea_bush", x=0) if False else h.set(x1, y + 1, z2 - 1, "potted_azalea_bush"); on(x2, M + "bonsai")
         elif kind == "cloth": [h.fill(x, y, z1, x, y + 1, z1, c + "_wool") for x, c in zip(row, ("red", "orange", "yellow", "light_blue", "lime", "white", "purple") * 3) if x != m]; h.set(x1, y + 1, z2 - 1, "red_carpet"); h.set(x2, y + 1, z2 - 1, "light_blue_carpet"); h.set(m, y, z1, "loom", facing="south"); [hang(h, x, y + 1, z1 + 1, c + "_curtain", f) for x, c, f in ((x1, "violet", "east"), (x2, "jade", "west"))]
         elif kind == "wine": shelf("wine_jars", 1); on(x1, M + "wine_jars"); on(x2, M + "porcelain_vase"); [scroll(h, x, y + 1, z1) for x in row[1::3]]
-        elif kind == "books": shelf("scroll_shelf", 2, (x2,)); h.chest(x2, y, z1, "town"); on(x1, M + "bonsai"); on(x2, "lectern", facing="south", has_book="false", powered="false") if False else on(x2, M + "porcelain_vase")
+        elif kind == "books": shelf("scroll_shelf", 2, (x1, x2)); h.set(x1, y, z1, M + "array_table"); h.chest(x2, y, z1, "town"); on(x1, M + "bonsai"); on(x2, "lectern", facing="south", has_book="false", powered="false") if False else on(x2, M + "porcelain_vase")
         else: [barrel(h, x, y, z1) if i % 4 == 0 else h.set(x, y, z1, ("hay_block", "melon", "pumpkin")[i % 3]) for i, x in enumerate(row)]; h.set(x1, y + 1, z2 - 1, "cake", bites="0"); on(x2, M + "wine_jars")
         for x, f in ((x1, "east"), (x2, "west")): scroll(h, x, y, z1 + 1, f)
         person(h, m, y, z1 + 1, "merchant", Auctioneer=Byte(0), Grade=0)
@@ -143,6 +143,7 @@ def library(loot, color="azure"):
         for x in range(x1, x2 + 1):
             for k in range(top): put(h, x, y + k, z1, "scroll_shelf" if (x + k) % 3 else "curio_shelf") if abs(x - m) > 1 or k == 0 else None
         hang(h, m, y + 2, z1, "calligraphy_scroll"); h.set(m, y, z1, "lectern", facing="south", has_book="false", powered="false"); h.chest(m - 1, y, z1, loot) if loot else put(h, m - 1, y, z1, "scroll_shelf")
+        h.set(m + 1, y, z1, M + "array_table") if w >= 7 else None
         k = max(2, (w - 5) // 2 - 1)                                # stacks on both sides, the reading room in the middle
         for z in range(z1 + 2, z2 - 1, 2):
             for i in range(k): [h.fill(x, y, z, x, y + 1, z, "bookshelf") for x in (x1 + i, x2 - i) if empty(h, x, y, z)]

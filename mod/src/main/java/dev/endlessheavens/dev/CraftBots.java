@@ -1,6 +1,7 @@
 package dev.endlessheavens.dev;
 
 import dev.endlessheavens.craft.Brewing;
+import dev.endlessheavens.craft.Inscribing;
 import dev.endlessheavens.craft.Smithing;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -176,6 +177,90 @@ final class CraftBots {
         while (w.phase != Smithing.Phase.DONE && w.time < 6000) {
             bot.think();
             w.tick(bot.fire, bot.hammer);
+        }
+        TICKS[0] = w.time;
+        return w.score();
+    }
+
+    /** Somebody with a brush. Shaky hands stray from the line, careless ones forget the way or do not see the wave. */
+    static final class Scribe {
+        private final Inscribing w;
+        private final Skill s;
+        private final RandomSource random;
+        private float x, y, driftX, driftY, speed;
+        private int rest, ignored, looking, lastAt = -2, wrong = -1;
+        float handX, handY;
+        boolean down, look;
+
+        Scribe(Inscribing w, Skill s, long seed) {
+            this.w = w;
+            this.s = s;
+            random = RandomSource.create(seed);
+        }
+
+        void think() {
+            down = look = false;
+            if (w.phase != Inscribing.Phase.DRAW) return;
+            if (looking > 0) {
+                looking--;
+                look = true;
+                return;
+            }
+            if (w.at != lastAt) { // which point comes next?
+                lastAt = w.at;
+                wrong = -1;
+                speed = 0;
+                rest = s.delay / 2;
+                float doubt = w.faint > 0.25F ? 0 : (1 - w.faint * 4) * (s.careless * 0.7F + 0.012F * w.difficulty);
+                if (random.nextFloat() < doubt) {
+                    if (s.plans && random.nextFloat() < 0.7F) looking = 14;
+                    else wrong = random.nextInt(17);
+                }
+            }
+            int next = w.at < 0 ? w.path[0] : wrong >= 0 ? wrong : w.path[w.at + 1];
+            if (w.newsAge == 0 && w.news.equals("wave")) ignored = random.nextFloat() < s.careless * 0.7F ? 1 : 0;
+            boolean danger = w.isWave() || w.isWarning() && w.wave < 12 - s.delay && w.inking;
+            if (danger && ignored == 0) {
+                rest = s.delay;
+                return;
+            }
+            if (rest > 0) {
+                rest--;
+                return;
+            }
+            if (!w.inking) { // back to the last point
+                if (w.newsAge < 12 && (w.news.equals("wrong") || w.news.equals("strayed"))) wrong = -1;
+                int from = w.path[Math.max(0, w.at)];
+                x = Inscribing.nodeX(from);
+                y = Inscribing.nodeY(from);
+                driftX = driftY = 0;
+                handX = x;
+                handY = y;
+                down = true;
+                speed = 0.02F;
+                return;
+            }
+            float dx = Inscribing.nodeX(next) - x, dy = Inscribing.nodeY(next) - y, far = Mth.sqrt(dx * dx + dy * dy);
+            float wish = (w.slowest + w.fastest) / 2 * (s == Skill.BEGINNER ? 1.25F : 1) * Mth.clamp(far * 5, 0.45F, 1);
+            speed = Mth.lerp(0.4F, speed, wish) * (1 + (float) random.nextGaussian() * s.shaky * 0.07F);
+            if (far > 0.001F) {
+                x += dx / far * Math.min(speed, far);
+                y += dy / far * Math.min(speed, far);
+            }
+            driftX = driftX * 0.8F + (float) random.nextGaussian() * s.shaky * 0.0072F;
+            driftY = driftY * 0.8F + (float) random.nextGaussian() * s.shaky * 0.0072F;
+            handX = x + driftX;
+            handY = y + driftY;
+            down = true;
+        }
+    }
+
+    static int inscribe(int[] path, float difficulty, Skill s, int secrets, long seed) {
+        Inscribing w = new Inscribing(path, difficulty, secrets, seed);
+        Scribe bot = new Scribe(w, s, seed + 1);
+        while (w.phase != Inscribing.Phase.DONE && w.time < 6000) {
+            bot.think();
+            w.tick(bot.down, bot.handX, bot.handY, bot.look);
         }
         TICKS[0] = w.time;
         return w.score();

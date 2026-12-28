@@ -114,6 +114,32 @@
           ]
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:sealing_script",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:gathering_array",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:warding_array",
+          "weight": 1
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.45
+        }
+      ]
     }
   ]
 }

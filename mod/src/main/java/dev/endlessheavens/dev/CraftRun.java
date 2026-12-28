@@ -47,6 +47,7 @@ final class CraftRun {
             p.getInventory().add(new ItemStack(ModItems.BEAST_CORE.get(), 20));
             p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 64));
             p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.GOLD_INGOT, 20));
+            p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.COPPER_INGOT, 20));
             p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.position().add(0, 0.6, 3));
         }));
         step(20, () -> { mc.options.hideGui = true; mc.options.fov().set(50); });
@@ -83,7 +84,9 @@ final class CraftRun {
             ItemStack sword = WeaponItem.Kind.SWORD.stack();
             p.getInventory().selected = 8;
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(8));
+            ItemStack before = p.getInventory().getItem(8).copy();
             p.getInventory().setItem(8, sword);
+            p.getInventory().add(before);
             WeaponItem.feed(p, 60);
             Workshop.open(p, Craft.SMITHING, forge);
         }));

@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/spirit_hammer",
+  "textures": {
+    "layer0": "endlessheavens:item/spirit_hammer_fine"
+  }
+}

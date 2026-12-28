@@ -80,6 +80,7 @@ public record Settlement(String kind, boolean above, long seed, int x, int z) {
 
     @Nullable
     public static Found find(ServerLevel level, BlockPos from, int radius, List<String> kinds) {
+        if (!level.getServer().getWorldData().worldGenOptions().generateStructures()) return null; // the game would search everything for nothing
         var places = level.registryAccess().registryOrThrow(Registries.STRUCTURE).holders().filter(h -> h.value() instanceof SiteStructure s && s.isAbove() == SpiritWorld.is(level) && kinds.contains(s.kind())).toList();
         var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(places), from, radius, false);
         if (found == null || !(found.getSecond().value() instanceof SiteStructure s)) return null;

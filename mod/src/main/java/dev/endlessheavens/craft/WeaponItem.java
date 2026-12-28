@@ -109,17 +109,17 @@ public class WeaponItem extends SwordItem {
     }
 
     @Override
-    public Component getName(ItemStack stack) { return kind.isTreasure() ? super.getName(stack).copy().withColor(color(kind)) : super.getName(stack); }
+    public Component getName(ItemStack stack) { return kind.isTreasure() ? super.getName(stack).copy().withColor(color(kind)) : Quality.of(stack).paint(super.getName(stack)); }
 
     public static WeaponSoul soul(ItemStack stack) { return stack.getOrDefault(ModItems.SOUL.get(), WeaponSoul.NEW); }
 
     /** How much stronger techniques get while this is held. */
-    public static double techniqueBonus(ItemStack stack) { return stack.getItem() instanceof WeaponItem w ? soul(stack).techniqueBonus() * w.kind.focus : 0; }
+    public static double techniqueBonus(ItemStack stack) { return stack.getItem() instanceof WeaponItem w ? soul(stack).techniqueBonus() * w.kind.focus * Quality.of(stack).edge() : 0; }
 
     @Override
     public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
         var b = ItemAttributeModifiers.builder()
-                .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, kind.damage + soul(stack).damage(), Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, (kind.damage + soul(stack).damage()) * Quality.of(stack).edge(), Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
                 .add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, kind.speed - 4, Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);
         if (kind.reach != 0) b.add(Attributes.ENTITY_INTERACTION_RANGE, new AttributeModifier(EndlessHeavens.id("weapon_reach"), kind.reach, Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);
         return b.build();
@@ -166,6 +166,11 @@ public class WeaponItem extends SwordItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         WeaponSoul s = soul(stack);
         lines.add(s.gradeName());
+        if (!kind.isTreasure()) {
+            Quality q = Quality.of(stack);
+            lines.add(q.line());
+            if (q != Quality.COMMON) lines.add(Component.translatable("tooltip.endlessheavens.edge", String.format(Locale.ROOT, "%+d%%", Math.round((q.edge() - 1) * 100))).withColor(q.color));
+        }
         lines.add(Component.translatable("item.endlessheavens." + kind.base.id() + ".text").withStyle(ChatFormatting.DARK_GRAY));
         if (kind.isTreasure()) lines.add(Component.translatable("item.endlessheavens." + kind.id() + ".text").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
         lines.add(Component.translatable("tooltip.endlessheavens.weapon_level", s.level(), s.highestLevel()).withStyle(ChatFormatting.GRAY));
@@ -176,5 +181,5 @@ public class WeaponItem extends SwordItem {
     }
 
     @Override
-    public boolean isFoil(ItemStack stack) { return soul(stack).isAwake(); }
+    public boolean isFoil(ItemStack stack) { return soul(stack).isAwake() || Quality.of(stack) == Quality.HEAVENLY; }
 }

@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/barrier_array",
+  "textures": {
+    "layer0": "endlessheavens:item/barrier_array_heavenly"
+  }
+}

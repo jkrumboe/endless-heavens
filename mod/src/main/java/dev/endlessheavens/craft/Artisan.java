@@ -55,7 +55,7 @@ public final class Artisan {
     }
 
     private static final int[] PRACTICE = {1, 4, 9, 18, 35};
-    private final Skill[] skills = {new Skill(), new Skill()};
+    private final Skill[] skills = {new Skill(), new Skill(), new Skill()};
     /** How often each recipe has succeeded. */
     private final Map<String, Integer> made = new HashMap<>();
     private final Set<Secret> secrets = EnumSet.noneOf(Secret.class);

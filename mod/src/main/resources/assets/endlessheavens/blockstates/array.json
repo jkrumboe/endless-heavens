@@ -1,0 +1,58 @@
+{
+  "variants": {
+    "kind=gathering,lit=false": {
+      "model": "endlessheavens:block/array_gathering"
+    },
+    "kind=gathering,lit=true": {
+      "model": "endlessheavens:block/array_gathering_on"
+    },
+    "kind=warding,lit=false": {
+      "model": "endlessheavens:block/array_warding"
+    },
+    "kind=warding,lit=true": {
+      "model": "endlessheavens:block/array_warding_on"
+    },
+    "kind=healing,lit=false": {
+      "model": "endlessheavens:block/array_healing"
+    },
+    "kind=healing,lit=true": {
+      "model": "endlessheavens:block/array_healing_on"
+    },
+    "kind=concealing,lit=false": {
+      "model": "endlessheavens:block/array_concealing"
+    },
+    "kind=concealing,lit=true": {
+      "model": "endlessheavens:block/array_concealing_on"
+    },
+    "kind=binding,lit=false": {
+      "model": "endlessheavens:block/array_binding"
+    },
+    "kind=binding,lit=true": {
+      "model": "endlessheavens:block/array_binding_on"
+    },
+    "kind=killing,lit=false": {
+      "model": "endlessheavens:block/array_killing"
+    },
+    "kind=killing,lit=true": {
+      "model": "endlessheavens:block/array_killing_on"
+    },
+    "kind=barrier,lit=false": {
+      "model": "endlessheavens:block/array_barrier"
+    },
+    "kind=barrier,lit=true": {
+      "model": "endlessheavens:block/array_barrier_on"
+    },
+    "kind=teleport,lit=false": {
+      "model": "endlessheavens:block/array_teleport"
+    },
+    "kind=teleport,lit=true": {
+      "model": "endlessheavens:block/array_teleport_on"
+    },
+    "kind=void,lit=false": {
+      "model": "endlessheavens:block/array_void"
+    },
+    "kind=void,lit=true": {
+      "model": "endlessheavens:block/array_void_on"
+    }
+  }
+}

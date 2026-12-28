@@ -82,6 +82,10 @@ public class Cultivation {
     @Nullable UUID bodyId;
     /** Where the player left the Mortal World. */
     @Nullable public BlockPos mortalGate;
+    /** Where the crack was, and when the void behind it falls apart. */
+    @Nullable public Vec3 riftFrom;
+    public String riftWorld = "";
+    public long riftEnds;
     /** Standing in the Spirit World. Kept here so the screen knows. */
     boolean above;
     /** The last enemy of a breakthrough. Not saved. */
@@ -176,6 +180,13 @@ public class Cultivation {
         tag.putLong("soulReady", soulReady);
         tag.putBoolean("above", above);
         if (mortalGate != null) tag.putLong("mortalGate", mortalGate.asLong());
+        if (!riftWorld.isEmpty() && riftFrom != null) {
+            tag.putDouble("riftX", riftFrom.x);
+            tag.putDouble("riftY", riftFrom.y);
+            tag.putDouble("riftZ", riftFrom.z);
+            tag.putString("riftWorld", riftWorld);
+            tag.putLong("riftEnds", riftEnds);
+        }
         if (bodyPlace != null) {
             tag.putDouble("bodyX", bodyPlace.x);
             tag.putDouble("bodyY", bodyPlace.y);
@@ -218,6 +229,11 @@ public class Cultivation {
         c.soulReady = tag.getLong("soulReady");
         c.above = tag.getBoolean("above");
         if (tag.contains("mortalGate")) c.mortalGate = BlockPos.of(tag.getLong("mortalGate"));
+        if (tag.contains("riftWorld")) {
+            c.riftFrom = new Vec3(tag.getDouble("riftX"), tag.getDouble("riftY"), tag.getDouble("riftZ"));
+            c.riftWorld = tag.getString("riftWorld");
+            c.riftEnds = tag.getLong("riftEnds");
+        }
         if (tag.contains("bodyWorld")) {
             c.bodyPlace = new Vec3(tag.getDouble("bodyX"), tag.getDouble("bodyY"), tag.getDouble("bodyZ"));
             c.bodyWorld = tag.getString("bodyWorld");

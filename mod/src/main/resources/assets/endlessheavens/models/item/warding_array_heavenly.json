@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/warding_array",
+  "textures": {
+    "layer0": "endlessheavens:item/warding_array_heavenly"
+  }
+}

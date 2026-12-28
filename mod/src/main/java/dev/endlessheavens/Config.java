@@ -22,6 +22,10 @@ public final class Config {
             .comment("Whether very tough mobs (80+ and 150+ max health) count as higher realms.")
             .define("powerfulMobsHaveRealms", true);
 
+    public static final ModConfigSpec.DoubleValue SPACE_CRACKS = BUILDER
+            .comment("How often space tears open near cultivators from Qi Transformation on. 2.0 is twice as often, 0 never.")
+            .defineInRange("spaceCracks", 1.0, 0.0, 100.0);
+
     public enum BirthMode { CHOOSE, RANDOM, OFF }
     public static final ModConfigSpec.EnumValue<BirthMode> BIRTH = BUILDER
             .comment("How new characters are born. RANDOM: heaven decides, CHOOSE: the player picks a life, OFF: everybody begins at the world's spawn with nothing.")

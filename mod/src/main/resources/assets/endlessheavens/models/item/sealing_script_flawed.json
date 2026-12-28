@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/sealing_script",
+  "textures": {
+    "layer0": "endlessheavens:item/sealing_script_flawed"
+  }
+}

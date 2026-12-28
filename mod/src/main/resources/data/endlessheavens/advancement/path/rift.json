@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/qi_transformation",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:void_shard"
+    },
+    "title": {
+      "translate": "path.endlessheavens.rift"
+    },
+    "description": {
+      "translate": "path.endlessheavens.rift.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -268,7 +268,7 @@ public final class SectLogic {
         ServerLevel level = p.serverLevel();
         var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(place);
         if (structure.isEmpty()) return false;
-        var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure.get()), p.blockPosition(), 10, false);
+        var found = !level.getServer().getWorldData().worldGenOptions().generateStructures() ? null : level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure.get()), p.blockPosition(), 10, false);
         if (found == null) return false;
         track(p, found.getFirst().offset(8, 0, 8), name);
         return true;

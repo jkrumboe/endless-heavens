@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/killing_array",
+  "textures": {
+    "layer0": "endlessheavens:item/killing_array_heavenly"
+  }
+}

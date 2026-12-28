@@ -33,6 +33,11 @@ final class WorldTour {
             p.serverLevel().setDayTime(4000);
             EndlessHeavens.LOGGER.info("SHOTRUN spawn={} biome={}", p.serverLevel().getSharedSpawnPos(), p.serverLevel().getBiome(p.blockPosition()).getRegisteredName());
         }));
+        if (only.contains("homes")) {
+            step(5, () -> mc.getSingleplayerServer().submit(() -> homes(mc.getSingleplayerServer().getLevel(SpiritWorld.KEY))).join());
+            if (!only.contains("sky")) step(5, () -> mc.getSingleplayerServer().submit(() -> homes(mc.getSingleplayerServer().overworld())).join());
+            return;
+        }
         if (only.contains("find")) { // only measures how far away everything is
             step(400, () -> server(mc, p -> find(p.serverLevel(), PLACES)));
             step(400, () -> server(mc, p -> find(p.server.getLevel(SpiritWorld.KEY), SPIRIT_PLACES)));
@@ -58,6 +63,24 @@ final class WorldTour {
 
     private static final String[] SPIRIT_REGIONS = {"heavenly_plains", "maple_sea", "star_forest", "thunder_peaks"}, SPIRIT_PLACES = {"sky_city", "sky_capital", "nine_heavens", "sky_market", "sky_market_gold", "fallen_palace"};
 
+    /** How long births have to look for a home, from the same places every time. */
+    private static void homes(ServerLevel level) {
+        var random = net.minecraft.util.RandomSource.create(5);
+        for (int i = 0; i < 4; i++) {
+            BlockPos from = new BlockPos(random.nextInt(4800) - 2400, 0, random.nextInt(4800) - 2400);
+            for (String kind : new String[] {"village", "town", "city", "capital"}) {
+                long start = System.nanoTime();
+                var found = dev.endlessheavens.world.Settlement.find(level, from, 4, List.of(kind));
+                EndlessHeavens.LOGGER.info("SHOTRUN home {} {} {}: {} | {} ms", level.dimension().location().getPath(), i, kind, found == null ? "none" : found.chunk(), (System.nanoTime() - start) / 1000000);
+            }
+            for (int radius : new int[] {10, 20}) {
+                long start = System.nanoTime();
+                var found = dev.endlessheavens.world.Settlement.find(level, from, radius, List.of("village", "town", "city", "capital"));
+                EndlessHeavens.LOGGER.info("SHOTRUN home {} {} within {}: {} | {} ms", level.dimension().location().getPath(), i, radius, found == null ? "none" : found.chunk(), (System.nanoTime() - start) / 1000000);
+            }
+        }
+    }
+
     private static void find(ServerLevel level, String[] places) {
         BlockPos spawn = level.getServer().overworld().getSharedSpawnPos();
         for (String place : places) {
@@ -66,6 +89,18 @@ final class WorldTour {
             var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure), spawn, 10, false);
             EndlessHeavens.LOGGER.info("SHOTRUN find {}: {} blocks away, {} ms", place, found == null ? "NOWHERE" : (int) Math.sqrt(found.getFirst().distSqr(spawn.atY(found.getFirst().getY()))), (System.nanoTime() - start) / 1000000);
         }
+    }
+
+    /** Stands in front of the teleportation array that belongs to a city or a sect. */
+    private static void portal(Minecraft mc, String place) {
+        step(40, () -> server(mc, p -> {
+            BlockPos found = null;
+            for (var chunk : net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(target), 11).toList())
+                for (var e : p.serverLevel().getChunk(chunk.x, chunk.z).getBlockEntities().values()) if (e instanceof dev.endlessheavens.array.ArrayEntity a && a.isPublicProperty()) found = e.getBlockPos();
+            if (found == null) EndlessHeavens.LOGGER.error("SHOTRUN PROBLEM: no teleportation array in {}", place);
+            else look(p, found.getCenter().add(6, 4, 8), found.getCenter());
+        }));
+        step(5, () -> shot(mc, "p_" + place + "_portal"));
     }
 
     private static void regions(Minecraft mc, String only, String[] regions) {
@@ -219,6 +254,7 @@ final class WorldTour {
                         .ifPresent(m -> look(p, m.getEyePosition().add(4, 2, 9), m.getEyePosition()))));
                 step(5, () -> shot(mc, "p_" + place + "_yard"));
             }
+            if (place.matches(".*city.*|.*capital.*|azure_cloud|crimson_moon|iron_mountain|nine_heavens")) portal(mc, place);
         }
     }
 

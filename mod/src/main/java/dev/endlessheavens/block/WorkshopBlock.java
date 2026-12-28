@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** The cauldron and the forge. */
+/** The cauldron, the forge and the array table. */
 public class WorkshopBlock extends OrnamentBlock {
     public final Craft craft;
 
@@ -40,6 +40,11 @@ public class WorkshopBlock extends OrnamentBlock {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         double x = pos.getX() + 0.5, z = pos.getZ() + 0.5;
+        if (craft == Craft.ARRAYS) { // characters that rise from the page
+            if (random.nextInt(3) == 0) level.addParticle(Qi.of(Qi.Look.RUNE, craft.color, 0.7F), x + (random.nextDouble() - 0.5) * 0.7, pos.getY() + 0.95, z + (random.nextDouble() - 0.5) * 0.7, 0, 0.015, 0);
+            if (random.nextInt(3) == 0) level.addParticle(Qi.of(Qi.Look.MOTE, craft.color, 0.6F), x + (random.nextDouble() - 0.5) * 0.7, pos.getY() + 0.95, z + (random.nextDouble() - 0.5) * 0.7, 0, 0.02, 0);
+            return;
+        }
         if (craft == Craft.ALCHEMY) {
             double a = random.nextDouble() * Math.PI * 2;
             level.addParticle(Qi.of(Qi.Look.MIST, 0xBFE8D8, 0.7F, 50), x + Math.cos(a) * 0.3, pos.getY() + 1.05, z + Math.sin(a) * 0.3, 0, 0.02, 0);

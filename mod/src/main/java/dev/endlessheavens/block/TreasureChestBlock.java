@@ -2,6 +2,8 @@ package dev.endlessheavens.block;
 
 import dev.endlessheavens.seal.Unsealing;
 import java.util.Locale;
+import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -46,7 +48,7 @@ public class TreasureChestBlock extends ChestBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof Entity e) || e.seal == 0) return super.useWithoutItem(state, level, pos, player, hit);
+        if (!(level.getBlockEntity(pos) instanceof Entity e) || e.seal == 0 || e.isSealedBy(player)) return super.useWithoutItem(state, level, pos, player, hit);
         if (player instanceof ServerPlayer p) Unsealing.start(p, pos, e.seal, Component.translatable("screen.endlessheavens.unseal.chest"), q -> e.setSeal(0));
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -54,16 +56,25 @@ public class TreasureChestBlock extends ChestBlock {
     /** What is sealed cannot simply be smashed. */
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof Entity e && e.seal > 0 ? 0 : super.getDestroyProgress(state, player, level, pos);
+        return level.getBlockEntity(pos) instanceof Entity e && e.seal > 0 && !e.isSealedBy(player) ? 0 : super.getDestroyProgress(state, player, level, pos);
     }
 
     public static class Entity extends ChestBlockEntity {
         /** 0 for none, or how strong it is. */
         private int seal;
 
+        /** Whoever has laid it opens it whenever they like. */
+        @Nullable private UUID sealer;
+
         public int seal() { return seal; }
+        public boolean isSealedBy(Player p) { return p.getUUID().equals(sealer); }
+        public void seal(int tier, UUID by) {
+            sealer = by;
+            setSeal(tier);
+        }
         public void setSeal(int tier) {
             seal = tier;
+            if (tier == 0) sealer = null;
             setChanged();
             if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
@@ -75,12 +86,14 @@ public class TreasureChestBlock extends ChestBlock {
         protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
             super.saveAdditional(tag, registries);
             if (seal > 0) tag.putInt("Seal", seal);
+            if (sealer != null) tag.putUUID("Sealer", sealer);
         }
 
         @Override
         protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
             super.loadAdditional(tag, registries);
             seal = tag.getInt("Seal");
+            sealer = tag.hasUUID("Sealer") ? tag.getUUID("Sealer") : null;
         }
 
         /** Only the seal: what lies inside is nobody's business yet. */
@@ -88,6 +101,7 @@ public class TreasureChestBlock extends ChestBlock {
         public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
             CompoundTag tag = super.getUpdateTag(registries);
             tag.putInt("Seal", seal);
+            if (sealer != null) tag.putUUID("Sealer", sealer);
             return tag;
         }
 

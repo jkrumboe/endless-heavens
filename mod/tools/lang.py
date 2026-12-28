@@ -1,5 +1,5 @@
 """All texts of the mod as key: (English, German). Run gen_assets.py to write the language files."""
-import artisan, pastimes
+import arrays_texts, artisan, pastimes
 
 T = {}
 
@@ -485,7 +485,7 @@ GUIDE = [
         "Baue einen Alchemiekessel oder nutze den in einer Stadt. Jede Zutat will ihre eigene Hitze und neigt zu Yin oder Yang. Gib sie so hinein, dass das Gleichgewicht hält, führe das Feuer, schöpfe Unreines ab und schließe am Ende den Ring.\nJe reiner die Pille, desto stärker ist sie und desto weniger Gift bleibt. Pillen verursachen Qi-Abweichung: Meditiere oder nimm eine Pille des klaren Geistes, bevor es gefährlich wird.")),
     (("Spirit Weapons", "Geistwaffen"), ("Made at a spirit forge, they never break. Heat the metal, strike each part as often as its marks say, and quench it at the right moment.\nDefeating worthy enemies raises a weapon's level. A ripe one can be forged to a higher grade, by you or, in a settlement, by a hired smith. Any weapon can be refined. At Heaven Grade its spirit awakens.",
         "In einer Geistschmiede gefertigt, brechen sie nie. Erhitze das Metall, triff jedes Stück so oft, wie seine Zeichen sagen, und schrecke es im rechten Moment ab.\nBesiegte würdige Gegner erhöhen die Stufe einer Waffe. Eine reife kann weiter veredelt werden, von dir oder in einer Siedlung gegen Lohn. Jede Waffe lässt sich verfeinern. Auf Himmelsstufe erwacht ihr Geist.")),
-    *artisan.GUIDE,
+    *artisan.GUIDE, *arrays_texts.GUIDE,
     (("Talismans, Formations, Trade", "Talismane, Formationen, Handel"), ("Talismans hold a finished effect and need no Qi. A formation core runs on spirit stones: use it with an empty hand to choose between gathering Qi, protection and killing.\nMerchants in towns buy and sell for spirit stones, and the auction houses of the great cities offer five lots every day.",
         "Talismane enthalten eine fertige Wirkung und brauchen kein Qi. Ein Formationskern läuft mit Geiststeinen: Mit leerer Hand wählst du zwischen Qi-Sammlung, Schutz und Vernichtung.\nHändler in Städten handeln mit Geiststeinen, und die Auktionshäuser der großen Städte bieten jeden Tag fünf Lose.")),
     (("Golden Core", "Goldener Kern"), ("After Qi Transformation your Qi condenses into a core. When the tribulation ends, strike five times in rhythm: the better your timing, the better the core, forever.\nFrom then on you can ride your sword with [H]. Flying uses up Qi.",
@@ -506,7 +506,7 @@ add("endlessheavens.configuration.", {"title": ("Endless Heavens Settings", "End
     "cultivationSpeed": ("Cultivation Speed", "Kultivierungstempo"), "weakerDamageFactor": ("Damage Factor Against Higher Realms", "Schadensfaktor gegen höhere Stufen"),
     "strongerDamageBonus": ("Damage Bonus Against Lower Realms", "Schadensbonus gegen niedrigere Stufen"), "tribulationDamage": ("Tribulation Damage", "Schaden der Himmelsprüfung"),
     "powerfulMobsHaveRealms": ("Powerful Mobs Have Realms", "Starke Kreaturen haben Stufen"),
-    "birth": ("Birth", "Geburt"), "story": ("Tell the Story", "Geschichte erzählen")})
+    "birth": ("Birth", "Geburt"), "story": ("Tell the Story", "Geschichte erzählen"), "spaceCracks": ("Cracks in Space", "Risse im Raum")})
 
 add("dialogue." + M, {"shop.known": ("You already know this.", "Das kennst du schon."), "shop.rank": ("Only from the rank of %s on.", "Erst ab dem Rang: %s."), "shop.too_few": ("The merchant takes them %s at a time.", "Der Händler nimmt sie nur je %s Stück."),
     "shop.name.library": ("Sect Library", "Bibliothek der Sekte"), "shop.name.pill_hall": ("Pill Hall", "Pillenhalle"), "treasure.city": ("Treasure Pavilion", "Schatzpavillon"), "treasure.sect": ("Treasure Hall: %s", "Schatzhalle: %s"), "treasure": ("A seal lies over it. Pay, and it opens.", "Ein Siegel liegt darüber. Zahle, und es öffnet sich."),

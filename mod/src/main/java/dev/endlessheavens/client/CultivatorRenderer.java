@@ -35,12 +35,22 @@ class CultivatorRenderer<T extends CultivatorMob> extends HumanoidMobRenderer<T,
         super.render(entity, yaw, partial, pose, buffers, light);
     }
 
+    /** Children are small people with a large head. Everything worn over the skin shrinks with them. */
+    @Override
+    protected void scale(T entity, PoseStack pose, float partial) {
+        super.scale(entity, pose, partial);
+        if (entity.isBaby()) pose.scale(0.56F, 0.56F, 0.56F);
+    }
+
     /** Raises the right palm during the wind-up. */
     private static class Model<T extends CultivatorMob> extends PlayerModel<T> {
         Model(ModelPart root, boolean slim) { super(root, slim); }
 
         @Override
         public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch) {
+            young = false; // the usual way only shrinks the body itself, not the clothes on it
+            float big = entity.isBaby() ? 1.32F : 1;
+            head.xScale = head.yScale = head.zScale = big;
             super.setupAnim(entity, limbSwing, limbSwingAmount, age, headYaw, headPitch);
             if (entity.isCharging()) {
                 rightArm.xRot = (float) -Math.PI / 2 + head.xRot;

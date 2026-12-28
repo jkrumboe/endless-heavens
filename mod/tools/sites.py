@@ -250,6 +250,14 @@ def palace(s, cx, z1, z2, half, st, y=0, realm=0):
     for x, z in ((cx - half + 5, z2 - 7), (cx + half - 5, z2 - 7), (cx - half + 5, z1 + 5), (cx + half - 5, z1 + 5)): s.tree("blossom", x, z)
     for x, z in ((cx - 7, z2 + 2), (cx + 7, z2 + 2), (cx - 4, z2 - 12), (cx + 4, z2 - 12), (cx - 9, z2 - 20), (cx + 9, z2 - 20)): citizen(s, x, y + 1, z, 1, 2 + realm)
 
+def portal(s, x, y, z):
+    """A teleportation array that belongs to everybody, on a round floor of its own."""
+    for a in range(-3, 4):
+        for b in range(-3, 4):
+            q = math.hypot(a, b)
+            if q < 3.7: s.set(x + a, y, z + b, E + ("heaven_ring_rune" if 2.6 < q else "carved_flagstones")); s.used[z + b, x + a] = True
+    s.set(x, y + 1, z, E + "array", {"id": E + "array", "Public": Byte(1), "Quality": "fine"}, kind="teleport", lit="true")
+
 def city(heaven=False, look=None, seed=12, realm=None):
     W = 209; s = Site(W, W, seed=seed); c = W // 2; s.floating = heaven; realm = (3 if heaven else 0) if realm is None else realm
     look = LOOKS[look or ("sky" if heaven else "plain")]; st, wall_, mix, s.swap = look.st, look.wall, look.mix, look.trees
@@ -308,7 +316,7 @@ def city(heaven=False, look=None, seed=12, realm=None):
         for z in (81, 95):
             if s.blocks.get((x, 1, z)) is None and min(abs(x - v) for v in (c, 30, 178, 66, 142)) > 7: s.tree("willow" if not heaven else "blossom", x, z)
     s.set(c, 1, 141, E + "carved_marble"); s.set(c, 2, 141, E + "incense_burner", facing="south")
-    testing_stone(s, c, 0, 125); chronicle(s, c + 9, 141)
+    testing_stone(s, c, 0, 125); chronicle(s, c + 9, 141); portal(s, c - 17, 0, 141)
     crowd(s, c - 26, 118, c + 26, 164, 34, realm); crowd(s, c - 5, 97, c + 5, W - 12, 14, realm); crowd(s, 12, 138, W - 13, 144, 14, realm); crowd(s, 12, 94, W - 13, 97, 8, realm)
     for x, z in ((c - 5, W - 14), (c + 5, W - 14), (14, 137), (14, 145), (W - 15, 137), (W - 15, 145), (c - 20, 118), (c + 20, 164), (c - 5, 100), (c + 5, 100)): citizen(s, x, 1, z, 1, 2 + realm)
     return s
@@ -481,7 +489,7 @@ def sect(name, W, style, levels, tree, centre, realm=0, wall=None, seed=3, extra
     for x in (c - 11, c + 11):
         for z in range(zc - 8, zc + 12, 5): s.lamp(x, z, style) if z % 2 else brazier(s, x, z, style)
     for i, x in enumerate((c - 9, c - 7, c + 7, c + 9)): dummy(s, x, a + 1, zc - 6)
-    testing_stone(s, c, a, zc)
+    testing_stone(s, c, a, zc); portal(s, c + 9, a, z4 - 11)
     # inner court: the heart of the sect, library and treasury on both sides
     zi = (z2 + max(h3 - b, 0) + z3) // 2; centre(s, c, b, zi, style)
     lib = hall(17, 11, style, 5, upper=(3, 3), furnish=library("sect_library"), plaque=True, porch=2); s.paste(lib, in_ + n2 + (6 if wall else 2), b, zi - 10, 3)

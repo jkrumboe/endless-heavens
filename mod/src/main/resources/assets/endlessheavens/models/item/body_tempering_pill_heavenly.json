@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/body_tempering_pill",
+  "textures": {
+    "layer0": "endlessheavens:item/body_tempering_pill_heavenly"
+  }
+}

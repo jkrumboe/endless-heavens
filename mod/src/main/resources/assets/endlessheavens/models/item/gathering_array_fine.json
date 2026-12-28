@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/gathering_array",
+  "textures": {
+    "layer0": "endlessheavens:item/gathering_array_fine"
+  }
+}

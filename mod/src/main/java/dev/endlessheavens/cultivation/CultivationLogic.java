@@ -68,6 +68,7 @@ public final class CultivationLogic {
         Flight.tick(player, c);
         Soul.tick(player, c);
         SpiritWorld.tick(player);
+        dev.endlessheavens.rift.Rift.tick(player, c);
         if (c.above != SpiritWorld.is(player.level())) {
             c.above = !c.above;
             c.markChanged();
@@ -108,12 +109,12 @@ public final class CultivationLogic {
     private static void showMeditation(ServerPlayer player, Cultivation c, float density) {
         ServerLevel level = player.serverLevel();
         int color = c.root() == SpiritRoot.NONE ? Qi.JADE : c.root().color, realm = c.realm().ordinal();
-        double x = player.getX(), y = player.getY(), z = player.getZ();
-        Qi.send(level, Qi.of(Qi.Look.SEAL, color, 1.3F + 0.25F * realm, 30), x, y + 0.05, z, 1, 0, 0, 0, 0);
-        Qi.send(level, Qi.of(Qi.Look.GATHER, color, 1), x, y + 0.8, z, Math.round(8 * density) + 2 * realm, 0.1, 0.2, 0.1, 1.8);
-        for (SpiritRoot minor : c.minorRoots()) Qi.send(level, Qi.of(Qi.Look.GATHER, minor.color, 0.8F), x, y + 0.8, z, 1, 0.1, 0.2, 0.1, 1.8);
+        double x = player.getX(), y = player.getVehicle() == null ? player.getY() : player.getVehicle().getY(), z = player.getZ(); // who sits is lower than the ground
+        Qi.send(level, Qi.of(Qi.Look.SEAL, color, 1.3F + 0.25F * realm, 30), x, y + 0.09, z, 1, 0, 0, 0, 0);
+        Qi.send(level, Qi.of(Qi.Look.GATHER, color, 1), x, y + 0.7, z, Math.round(8 * density) + 2 * realm, 0.1, 0.2, 0.1, 1.8);
+        for (SpiritRoot minor : c.minorRoots()) Qi.send(level, Qi.of(Qi.Look.GATHER, minor.color, 0.8F), x, y + 0.7, z, 1, 0.1, 0.2, 0.1, 1.8);
         if (player.tickCount % 60 == 0) Qi.send(level, Qi.of(Qi.Look.RUNE, color, 0.9F), x, y + 0.5, z, 1 + realm, 0.7, 0.3, 0.7, 0.01);
-        if (player.tickCount % 80 == 0) Qi.send(level, Qi.of(Qi.Look.LOTUS, color, 0.9F, 70), x, y + 0.07, z, 1, 0, 0, 0, 0);
+        if (player.tickCount % 80 == 0) Qi.send(level, Qi.of(Qi.Look.LOTUS, color, 0.9F, 70), x, y + 0.12, z, 1, 0, 0, 0, 0);
     }
 
     private static void discoverBiome(ServerPlayer player, Cultivation c) {

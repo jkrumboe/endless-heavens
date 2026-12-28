@@ -47,9 +47,9 @@ public final class SealPainter {
         }
     }
 
-    private static RenderType type(String name) { return TYPES.computeIfAbsent(name, n -> Shard.create(picture(n))); }
+    static RenderType type(String name) { return TYPES.computeIfAbsent(name, n -> Shard.create(picture(n))); }
 
-    private static void vertex(VertexConsumer out, PoseStack.Pose pose, float x, float y, float z, float u, float v, int color) {
+    static void vertex(VertexConsumer out, PoseStack.Pose pose, float x, float y, float z, float u, float v, int color) {
         out.addVertex(pose, x, y, z).setColor(color).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
     }
 

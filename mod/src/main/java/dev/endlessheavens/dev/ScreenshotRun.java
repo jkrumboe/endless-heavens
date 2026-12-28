@@ -78,6 +78,8 @@ public class ScreenshotRun {
             else if (System.getProperty("endlessheavens.only", "").equals("techniques")) TechniqueGallery.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("craft")) CraftRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("rituals")) RitualRun.plan(mc);
+            else if (System.getProperty("endlessheavens.only", "").contains("homes")) WorldTour.plan(mc);
+            else if (System.getProperty("endlessheavens.only", "").startsWith("arrays")) ArrayRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("wonders")) WonderRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("tombs")) WonderRun.buildings(mc);
             else Walkthrough.plan(mc);
@@ -98,8 +100,11 @@ public class ScreenshotRun {
             EndlessHeavens.LOGGER.error("SHOTRUN step {} failed", next, e);
         }
         wait = step.waitAfter;
-        if (repeat && ++repeats < 400) next--;
-        else if (repeats >= 400) EndlessHeavens.LOGGER.error("SHOTRUN multi PROBLEM: gave up waiting at step {}", next);
+        if (repeat && ++repeats < 1200) next--;
+        else {
+            if (repeats >= 1200) EndlessHeavens.LOGGER.error("SHOTRUN multi PROBLEM: gave up waiting at step {}", next);
+            repeats = 0;
+        }
     }
 
     private record Step(Runnable action, int waitAfter) {}

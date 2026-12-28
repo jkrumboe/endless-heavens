@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/fire_talisman",
+  "textures": {
+    "layer0": "endlessheavens:item/fire_talisman_heavenly"
+  }
+}

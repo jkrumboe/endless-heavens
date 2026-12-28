@@ -22,7 +22,10 @@ public class PillItem extends Item {
         this.pill = pill;
     }
 
-    private static Quality quality(ItemStack stack) { return stack.getOrDefault(ModItems.QUALITY.get(), Quality.COMMON); }
+    private static Quality quality(ItemStack stack) { return Quality.of(stack); }
+
+    @Override
+    public Component getName(ItemStack stack) { return quality(stack).paint(super.getName(stack)); }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
@@ -37,7 +40,7 @@ public class PillItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
-    static void maker(ItemStack stack, List<Component> lines) {
+    public static void maker(ItemStack stack, List<Component> lines) {
         String name = stack.get(ModItems.MAKER.get());
         if (name != null) lines.add(Component.translatable("tooltip.endlessheavens.maker", name).withStyle(ChatFormatting.DARK_AQUA));
     }
@@ -48,7 +51,7 @@ public class PillItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         Quality q = quality(stack);
-        lines.add(q.displayName());
+        lines.add(q.line());
         lines.add(pill.description().copy().withStyle(ChatFormatting.GRAY));
         if (pill.poison * q.poison > 0) lines.add(Component.translatable("tooltip.endlessheavens.deviation", Math.round(pill.poison * q.poison)).withStyle(ChatFormatting.RED));
         maker(stack, lines);

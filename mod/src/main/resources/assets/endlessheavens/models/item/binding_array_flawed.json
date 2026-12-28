@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/binding_array",
+  "textures": {
+    "layer0": "endlessheavens:item/binding_array_flawed"
+  }
+}

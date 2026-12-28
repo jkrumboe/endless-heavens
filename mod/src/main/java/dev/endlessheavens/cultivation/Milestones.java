@@ -28,6 +28,9 @@ public final class Milestones {
         ALL.put("spirit_world", c -> c.hasDiscovered(SpiritWorld.ARRIVED));
         ALL.put("nascent_soul", c -> c.realm().ordinal() >= 4);
         ALL.put("domain_lord", c -> c.realm().ordinal() >= 5);
+        ALL.put("array", c -> c.hasDiscovered("array_made"));
+        ALL.put("portal", c -> c.hasDiscovered("portal_used"));
+        ALL.put("rift", c -> c.hasDiscovered(dev.endlessheavens.rift.Rift.LEFT));
         ALL.put("dragon", c -> c.hasDiscovered(DRAGON));
         ALL.put("tested", Cultivation::isTested);
         ALL.put("heaven_root", c -> c.isTested() && c.grade() == RootGrade.HEAVEN);

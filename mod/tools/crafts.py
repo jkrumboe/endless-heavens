@@ -1,32 +1,16 @@
 """Pictures, models, recipes and drops for alchemy, forging, talismans and formations."""
 import math, random
 from PIL import Image, ImageDraw
-import weapons, workshop
+import arrays, quality, weapons, workshop
 from common import A, D, write_json
 
 M = "endlessheavens:"
 
 def run(item, canvas, shade, save, loot_self):
-    def pill(name, c):
-        img, d = canvas()
-        for x, y, r in ((5, 10, 3), (10, 11, 3), (8, 6, 4)):
-            d.ellipse((x - r, y - r, x + r, y + r), fill=shade(c, .5)); d.ellipse((x - r + 1, y - r + 1, x + r - 1, y + r - 1), fill=shade(c, 1)); d.ellipse((x - r + 1, y - r + 1, x, y), fill=shade(c, 1.25)); d.point((x - r + 2, y - r + 2), fill=(255, 255, 255, 255))
-        d.arc((5, 3, 11, 9), 200, 20, fill=shade(c, 1.5))
-        item(name + "_pill", img)
-    for n, c in (("qi_gathering", (70, 170, 210)), ("healing", (210, 74, 80)), ("clear_mind", (196, 190, 236)), ("body_tempering", (190, 112, 60)), ("spirit_ascent", (120, 200, 96)), ("raging_blood", (140, 18, 34)), ("heaven_ward", (232, 186, 66)), ("marrow_cleansing", (238, 236, 220)), ("bone_forging", (150, 96, 200)), ("nine_turns", (255, 206, 84))): pill(n, c)
+    pill = lambda name, c: quality.pill(name, c, item)
+    for n, c in (("qi_gathering", (70, 170, 210)), ("healing", (210, 74, 80)), ("clear_mind", (196, 190, 236)), ("body_tempering", (190, 112, 60)), ("spirit_ascent", (120, 200, 96)), ("raging_blood", (140, 18, 34)), ("heaven_ward", (232, 186, 66)), ("marrow_cleansing", (238, 236, 220)), ("bone_forging", (150, 96, 200)), ("nine_turns", (150, 66, 214))): pill(n, c)
 
-    def talisman(name, ink, symbol):
-        img, d = canvas()
-        d.rectangle((4, 1, 11, 14), fill=(240, 208, 104, 255)); d.line((4, 14, 11, 14), fill=(196, 160, 66, 255)); d.line((11, 1, 11, 14), fill=(214, 178, 80, 255))
-        d.line((5, 2, 10, 2), fill=ink); d.line((5, 13, 10, 13), fill=ink)
-        for x, y in symbol: d.point((x, y), fill=ink)
-        item(name + "_talisman", img)
-    talisman("fire", (190, 34, 24, 255), [(7, 4), (8, 5), (6, 6), (7, 6), (8, 6), (9, 7), (6, 8), (7, 7), (8, 8), (9, 9), (6, 9), (6, 10), (7, 11), (8, 11), (9, 10), (7, 9)])
-    talisman("thunder", (90, 40, 150, 255), [(9, 4), (8, 5), (7, 6), (6, 7), (7, 7), (8, 7), (9, 7), (8, 8), (7, 9), (6, 10), (6, 11), (9, 10), (10, 11)])
-    talisman("shield", (40, 70, 140, 255), [(6, 4), (7, 4), (8, 4), (9, 4), (6, 5), (9, 5), (6, 6), (9, 6), (6, 7), (9, 7), (6, 8), (9, 8), (7, 9), (8, 9), (7, 6), (8, 6), (7, 11), (8, 11)])
-    talisman("escape", (30, 110, 84, 255), [(7, 4), (8, 4), (9, 5), (9, 6), (8, 7), (7, 7), (6, 8), (6, 9), (7, 10), (8, 10), (9, 9), (8, 11), (6, 5)])
-
-    weapons.run(item, write_json, A, D, M)
+    weapons.run(item, write_json, A, D, M); quality.weapons(item, [n for n in weapons.WEAPONS if n.startswith("spirit_")])
 
     # Block textures
     r = random.Random(8)
@@ -98,6 +82,7 @@ def run(item, canvas, shade, save, loot_self):
     shaped("testing_stone", ["SAS", "DBD", "DDD"], S=M + "spirit_stone", A="amethyst_shard", B=M + "beast_core", D="polished_deepslate")
     shaped("formation_core", ["SAS", "AGA", "DDD"], S=M + "spirit_stone", A="amethyst_shard", G="gold_block", D="polished_deepslate")
     for n, herb in (("fire", "fire_lily"), ("thunder", "moon_orchid"), ("shield", "jade_shoot"), ("escape", "cloud_ginseng")): shapeless(n + "_talisman", 2, "paper", "paper", "red_dye", M + herb, M + "spirit_stone")
+    arrays.run(item, loot_self)
 
 ELEMENTS = {"none": (74, 84, 92), "fire": (255, 106, 61), "water": (77, 157, 224), "wood": (107, 191, 89), "metal": (236, 226, 176), "earth": (206, 142, 84), "lightning": (245, 230, 99), "ice": (168, 232, 249), "shadow": (166, 112, 232)}
 RUNES = (("..##..", "##..##", "..##..", ".#..#.", "#....#", "######"), ("#.##.#", "#....#", ".####.", "..##..", ".#..#.", "#....#"), ("######", "..#...", ".####.", "#.#..#", "#.#.#.", "..#..#"), (".#..#.", "######", ".#..#.", "..##..", ".####.", "#.##.#"), ("..##..", ".####.", "#.##.#", "..##..", ".#..#.", "##..##"))

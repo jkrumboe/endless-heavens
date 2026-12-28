@@ -33,11 +33,13 @@ All keys can be changed in the controls menu.
 - **Building blocks** in their own creative tab: curved tile roofs in five colours, pillars, brackets, lanterns, marble, furniture, sect emblems and monuments
 - **Six sects** with trials, ranks, missions, libraries, tournaments and war
 - **Ranks you can see:** tokens, capes, crowns and the shining sign of the sect
-- **Alchemy and smithing** as ways of life: games that can be easy or very hard, six ranks, orders, masterpieces and secrets to find
+- **Alchemy, smithing and arrays** as ways of life: games that can be easy or very hard, four qualities, six ranks, orders, masterpieces and secrets to find
 - **Talismans, formations, merchants and auctions**, paid with spirit stones of four grades
 - **Go and chess** against the people of a town, other players or alone, also for stones
 - **Tombs** below the ground, with traps and the bones of cultivators who still guard them
-- **Seals** made of turning rings, on old chests and on the four chains of the Sealed Gate
+- **Seals** made of turning rings, on old chests, on the four chains of the Sealed Gate, and on your own chests
+- **Arrays** that gather Qi, ward, heal, hide, bind, kill or shield, and **teleportation arrays** between cities, sects and your home
+- **Cracks in space** that lead to broken land between the worlds, for ten minutes
 - **The Spirit World** behind that gate: floating islands, four regions, and people who find you weak
 - **Your own sect:** raise a banner, take in disciples, build five halls, survive raids, invite friends
 - English and German
@@ -47,12 +49,12 @@ All keys can be changed in the controls menu.
 - `/cultivation set <realm 1-6> <stage 1-3>`, `fill`, `root <element>`, `grade <grade>`, `birth` (choose a new life), `story` (what is waiting happens now), `story <scene>`, `reset` are for testing and need cheats.
 
 ## Settings
-`serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage, and how new characters are born (`RANDOM`, `CHOOSE`, `OFF`), and whether the story is told.
+`serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage, and how new characters are born (`RANDOM`, `CHOOSE`, `OFF`), whether the story is told, and how often space cracks.
 
 ## For development
 | Script (in `mod/`) | Does |
 |---|---|
-| `python tools/gen_assets.py` | Makes all textures, texts, buildings and world files |
+| `python tools/gen_assets.py` | Makes all textures, texts, buildings and world files. With `texts` only the texts |
 | `bash tools/check.sh` | Builds, runs the tests and a scripted playthrough with screenshots |
 | `bash tools/tests.sh` | Only builds and runs the tests, in about a minute |
 | `bash tools/multi.sh` | Two real games that play together |

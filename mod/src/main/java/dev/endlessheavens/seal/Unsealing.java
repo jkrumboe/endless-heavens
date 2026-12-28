@@ -44,7 +44,7 @@ public final class Unsealing {
             this.broken = broken;
             rings = SealRings.create(tier, RandomSource.create(p.serverLevel().getSeed() ^ pos.asLong() * 31 + tier));
             Cultivation c = CultivationLogic.get(p);
-            bears = Math.max(rings.turnsLeft() + 1, rings.turnsLeft() + 2 + Math.round(5 * c.insight() / c.trainingCap()) + 3 * (c.realm().ordinal() - realm(tier).ordinal()));
+            bears = Math.max(rings.turnsLeft() + 1, rings.turnsLeft() + 2 + Math.round(5 * c.insight() / c.trainingCap()) + 3 * (c.realm().ordinal() - realm(tier).ordinal())) + (c.artisan.knows(dev.endlessheavens.craft.Secret.KEY_AND_LOCK) ? 4 : 0);
         }
     }
 
@@ -139,6 +139,7 @@ public final class Unsealing {
         Qi.send(level, Qi.of(Qi.Look.RUNE, Qi.GOLD, 1.3F, 50), x, y + 0.5, z, 14, 0.6, 0.6, 0.6, 0.04);
         if (skill) CultivationLogic.addInsight(p, 5 * w.tier + 3);
         CultivationLogic.get(p).discover("unsealed");
+        if (skill && w.tier >= 2) dev.endlessheavens.craft.Workshop.discover(p, dev.endlessheavens.craft.Secret.KEY_AND_LOCK);
         w.broken.accept(p);
     }
 

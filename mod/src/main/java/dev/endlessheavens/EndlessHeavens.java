@@ -91,6 +91,10 @@ public class EndlessHeavens {
                 .sized(width, 0.6F).eyeHeight(0.6F).clientTrackingRange(10).build(name));
     }
 
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.endlessheavens.rift.SpaceCrack>> SPACE_CRACK =
+            ENTITIES.register("space_crack", () -> EntityType.Builder.<dev.endlessheavens.rift.SpaceCrack>of(dev.endlessheavens.rift.SpaceCrack::new, MobCategory.MISC)
+                    .sized(1.1F, 2.6F).fireImmune().clientTrackingRange(10).updateInterval(4).build("space_crack"));
+
     private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
     private static final DeferredRegister<net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType<?>> PLACEMENTS = DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, MODID);
@@ -149,6 +153,7 @@ public class EndlessHeavens {
         dev.endlessheavens.effect.Qi.TYPES.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         STRUCTURES.register(modBus);
+        dev.endlessheavens.craft.FoundQuality.MODIFIERS.register(modBus);
         PLACEMENTS.register(modBus);
         PIECES.register(modBus);
         dev.endlessheavens.block.DecoBlocks.init();

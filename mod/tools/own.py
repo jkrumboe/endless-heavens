@@ -115,6 +115,9 @@ def milestones(add):
         ("great_sect", "own_sect", "minecraft:gold_block", "challenge", ("Known Under Heaven", "Bring your own sect to level 5"), ("Unter dem Himmel bekannt", "Bringe deine eigene Sekte auf Stufe 5"), None),
         ("pill", "first_breath", M + "healing_pill", "task", ("Trust the Cauldron", "Get hold of a pill"), ("Vertrau dem Kessel", "Nimm eine Pille in Besitz"), have(*pills)),
         ("weapon", "first_breath", M + "spirit_spear", "task", ("It Knows Your Hand", "Get hold of a spirit weapon"), ("Sie kennt deine Hand", "Nimm eine Geistwaffe in Besitz"), have(*(M + "spirit_" + k for k in ("sword", "spear", "fan", "saber", "glaive", "dagger", "hammer", "staff", "flute")))),
+        ("array", "first_breath", M + "gathering_array", "task", ("The First Line", "Finish a figure at an array table"), ("Die erste Linie", "Vollende am Formationstisch eine Figur"), None),
+        ("portal", "array", M + "teleport_array", "goal", ("One Step, a Thousand Li", "Travel with a teleportation array"), ("Ein Schritt, tausend Li", "Reise mit einer Teleportformation"), None),
+        ("rift", "qi_transformation", M + "void_shard", "challenge", ("Between the Worlds", "Find your way out of broken space"), ("Zwischen den Welten", "Finde den Weg aus dem zerbrochenen Raum"), None),
         ("manual", "first_breath", M + "cultivation_manual", "task", ("A Better Path", "Find a cultivation manual"), ("Ein besserer Weg", "Finde eine Kultivierungsschrift"), have(M + "cultivation_manual")),
     ]
     for name, parent, icon, frame, en, de, trigger in rows:

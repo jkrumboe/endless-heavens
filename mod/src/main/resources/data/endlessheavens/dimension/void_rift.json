@@ -1,0 +1,18 @@
+{
+  "type": "endlessheavens:void_rift",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "endlessheavens:void_rift",
+      "lakes": false,
+      "features": false,
+      "layers": [
+        {
+          "block": "minecraft:air",
+          "height": 1
+        }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

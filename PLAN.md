@@ -165,7 +165,8 @@ Each version is playable, and is tested by you before the next one starts.
 | **1.1 Great Cities** | New blocks and look, villages, towns, cities, citizens, graded auctions, larger sects | Done |
 | **1.2 The Testing Stone** | Spirit root grades, testing ceremony in towns and sects, mixed and mutant roots, treasures that raise a root | Done, balance needs real play |
 | **1.3 A Finer World** | Shop and other screens, testing ceremony, constitutions, visible ranks, weapons, furnished buildings, treasure halls, emblems, own particles | Built, balance needs real play |
-| **1.4 Paths and Pastimes** | New alchemy and smithing with ranks and secrets, Go and chess, graded spirit stones, tombs with traps, boats, bells, women among the people | Built, balance needs real play. Talisman writing as a third craft is still to come |
+| **1.4 Paths and Pastimes** | New alchemy and smithing with ranks and secrets, Go and chess, graded spirit stones, tombs with traps, boats, bells, women among the people | Built, balance needs real play |
+| **Next** | Seals to solve, meridian rituals, breakthrough risk, arrays as a third craft, teleportation, cracks in space, visible quality | Built, balance needs real play |
 | **1.5 City Life** | Jobs and requests from citizens, city reputation, bidding rivals who come after you, property in a city, festivals | A city is worth visiting ten times |
 | **1.6 Clans and Secret Realms** | Family clans in cities, secret realms that open for a short time, young masters as rivals | |
 | **Later** | Star Sea, Open Heaven, realms 7 and 8 | |

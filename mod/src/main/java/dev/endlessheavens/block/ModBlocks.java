@@ -1,6 +1,8 @@
 package dev.endlessheavens.block;
 
 import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.array.ArrayBlock;
+import dev.endlessheavens.array.ArrayEntity;
 import dev.endlessheavens.craft.Craft;
 import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.world.Gate;
@@ -51,6 +53,15 @@ public final class ModBlocks {
             .mapColor(MapColor.COLOR_ORANGE).requiresCorrectToolForDrops().strength(3F, 6F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 9), Craft.ALCHEMY, 1, 0, 1, 15, 16, 15));
     public static final DeferredBlock<WorkshopBlock> SPIRIT_FORGE = block("spirit_forge", () -> new WorkshopBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops().strength(4F, 8F).sound(SoundType.NETHER_BRICKS).noOcclusion().lightLevel(s -> 11), Craft.SMITHING, 0, 0, 0, 16, 14, 16));
+    public static final DeferredBlock<WorkshopBlock> ARRAY_TABLE = block("array_table", () -> new WorkshopBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_PURPLE).requiresCorrectToolForDrops().strength(3F, 6F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 8), Craft.ARRAYS, 0, 0, 0, 16, 14, 16));
+    /** One block for all arrays. The items are in ModItems, one for each kind. */
+    public static final DeferredBlock<ArrayBlock> ARRAY = BLOCKS.register("array", () -> new ArrayBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.DEEPSLATE).strength(1.5F, 1200F).sound(SoundType.DEEPSLATE_TILES).noOcclusion().pushReaction(PushReaction.BLOCK).lightLevel(s -> s.getValue(ArrayBlock.LIT) ? 9 : 1)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ArrayEntity>> ARRAY_ENTITY = EndlessHeavens.BLOCK_ENTITIES.register("array", () -> BlockEntityType.Builder.of(ArrayEntity::new, ARRAY.get()).build(null));
+    public static final DeferredBlock<Block> VOID_ROCK = block("void_rock", () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops().strength(2.5F, 9F).sound(SoundType.DEEPSLATE).lightLevel(s -> 3)));
+    public static final DeferredBlock<VoidCrystalBlock> VOID_CRYSTAL = block("void_crystal", () -> new VoidCrystalBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_PURPLE).requiresCorrectToolForDrops().strength(1.5F, 3F).sound(SoundType.AMETHYST_CLUSTER).noOcclusion().lightLevel(s -> 11).pushReaction(PushReaction.DESTROY)));
     public static final DeferredBlock<FormationBlock> FORMATION_CORE = block("formation_core", () -> new FormationBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.GOLD).requiresCorrectToolForDrops().strength(2F, 6F).sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> s.getValue(FormationBlock.LIT) ? 10 : 2)));
 

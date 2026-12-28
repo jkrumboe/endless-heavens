@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/concealing_array",
+  "textures": {
+    "layer0": "endlessheavens:item/concealing_array_fine"
+  }
+}

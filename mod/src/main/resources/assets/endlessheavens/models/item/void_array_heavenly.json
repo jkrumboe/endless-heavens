@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/void_array",
+  "textures": {
+    "layer0": "endlessheavens:item/void_array_heavenly"
+  }
+}

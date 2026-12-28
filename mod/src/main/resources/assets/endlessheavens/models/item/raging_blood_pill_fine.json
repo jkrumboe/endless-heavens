@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/raging_blood_pill",
+  "textures": {
+    "layer0": "endlessheavens:item/raging_blood_pill_fine"
+  }
+}

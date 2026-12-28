@@ -108,6 +108,8 @@ public class EndlessHeavensClient {
         event.registerBlockEntityRenderer(FurnitureBlocks.CHIME_ENTITY.get(), Shapes.Chime::new);
         event.registerBlockEntityRenderer(dev.endlessheavens.block.ModBlocks.GATE_HEART_ENTITY.get(), SealPainter.Heart::new);
         event.registerBlockEntityRenderer(FurnitureBlocks.BOARD_ENTITY.get(), BoardRenderer::new);
+        event.registerBlockEntityRenderer(dev.endlessheavens.block.ModBlocks.ARRAY_ENTITY.get(), ArrayRenderer::new);
+        event.registerEntityRenderer(EndlessHeavens.SPACE_CRACK.get(), CrackRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.SAMPAN.get(), Shapes.Boats::new);
         event.registerEntityRenderer(EndlessHeavens.DRAGON_BOAT.get(), Shapes.Boats::new);
         event.registerEntityRenderer(EndlessHeavens.BONE_CULTIVATOR.get(), BonesRenderer::new);
@@ -154,6 +156,7 @@ public class EndlessHeavensClient {
     static void onSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
         var kind = EndlessHeavens.id("kind");
         event.enqueueWork(() -> {
+            for (var item : ModItems.ITEMS.getEntries()) if (ModItems.isCrafted(item.get())) net.minecraft.client.renderer.item.ItemProperties.register(item.get(), EndlessHeavens.id("quality"), (stack, level, user, seed) -> dev.endlessheavens.craft.Quality.of(stack).picture());
             net.minecraft.client.renderer.item.ItemProperties.register(ModItems.TECHNIQUE_SCROLL.get(), kind, (stack, level, user, seed) -> dev.endlessheavens.item.ScrollItem.technique(stack).ordinal() / 100F);
             net.minecraft.client.renderer.item.ItemProperties.register(ModItems.CULTIVATION_MANUAL.get(), kind, (stack, level, user, seed) -> dev.endlessheavens.item.ManualItem.manual(stack).ordinal() / 100F);
         });
@@ -200,7 +203,11 @@ public class EndlessHeavensClient {
 
     public static void openWorkshop(Network.WorkshopPayload payload) { Minecraft.getInstance().setScreen(new dev.endlessheavens.client.screen.WorkshopScreen(payload)); }
     public static void openCraft(Network.CraftPayload payload) {
-        Minecraft.getInstance().setScreen(payload.craft() == 0 ? new dev.endlessheavens.client.screen.BrewScreen(payload) : new dev.endlessheavens.client.screen.ForgeScreen(payload));
+        Minecraft.getInstance().setScreen(switch (dev.endlessheavens.craft.Craft.values()[payload.craft()]) {
+            case ALCHEMY -> new dev.endlessheavens.client.screen.BrewScreen(payload);
+            case SMITHING -> new dev.endlessheavens.client.screen.ForgeScreen(payload);
+            case ARRAYS -> new dev.endlessheavens.client.screen.InscribeScreen(payload);
+        });
     }
 
     public static void openBoard(Network.BoardPayload board) {
@@ -224,6 +231,31 @@ public class EndlessHeavensClient {
         event.register(EndlessHeavens.id("spirit_world"), new DimensionSpecialEffects.OverworldEffects() {
             @Override
             public float getCloudHeight() { return 34; }
+        });
+        // Between the worlds there is no sun, no horizon and no end
+        event.register(EndlessHeavens.id("void_rift"), new DimensionSpecialEffects(Float.NaN, false, DimensionSpecialEffects.SkyType.END, true, false) {
+            @Override
+            public net.minecraft.world.phys.Vec3 getBrightnessDependentFogColor(net.minecraft.world.phys.Vec3 color, float brightness) { return color; }
+            @Override
+            public boolean isFoggyAt(int x, int y) { return false; }
+        });
+    }
+
+    /** A small diamond in the corner tells the quality of what was made, even when the picture is tiny. */
+    @SubscribeEvent
+    static void registerMarks(net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent event) {
+        for (var item : ModItems.ITEMS.getEntries()) if (ModItems.isCrafted(item.get())) event.register(item.get(), (g, font, stack, x, y) -> {
+            if (item.get() instanceof WeaponItem w && w.kind.isTreasure()) return false;
+            var q = dev.endlessheavens.craft.Quality.of(stack);
+            if (q == dev.endlessheavens.craft.Quality.COMMON) return false;
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 200);
+            for (int i = 0; i < 3; i++) {
+                g.fill(x + i, y + 2 - i, x + 5 - i, y + 3 + i, 0xFF100C14);
+            }
+            for (int i = 0; i < 2; i++) g.fill(x + 1 + i, y + 2 - i, x + 4 - i, y + 3 + i, 0xFF000000 | q.color);
+            g.pose().popPose();
+            return true;
         });
     }
 

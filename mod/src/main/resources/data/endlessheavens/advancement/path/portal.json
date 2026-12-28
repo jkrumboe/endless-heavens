@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/array",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:teleport_array"
+    },
+    "title": {
+      "translate": "path.endlessheavens.portal"
+    },
+    "description": {
+      "translate": "path.endlessheavens.portal.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

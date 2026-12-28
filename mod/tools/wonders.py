@@ -36,18 +36,18 @@ def gem(cut, c):
         for i in range(m):
             a, b = P[i], P[(i + 1) % m]; ax, ay = (a[0] + b[0]) / 2 - q[0], (a[1] + b[1]) / 2 - q[1]; l = math.hypot(ax, ay) or 1; s = (-.55 * ax / l - .83 * ay / l + 1) / 2
             d.polygon((a, b, q), fill=tuple(int(v) for v in (mix(col[0], col[1], s * 2) if s < .5 else mix(col[1], col[2], s * 2 - 1))) + (255,))
-        d.line(P + [P[0]], fill=tuple(int(v * .55) for v in dark) + (255,), width=k); [d.line((p, q), fill=tuple(int(v) for v in mix(mid, spark, .55)) + (150,), width=max(1, k // 3)) for p in P]
+        d.line(P + [P[0]], fill=tuple(int(v * .55) for v in dark) + (255,), width=k); [d.line((p, q), fill=tuple(int(v) for v in mix(mid, spark, .38)) + (255,), width=max(1, k // 3)) for p in P]
     def f(d, k):
         if cut == 3:
-            for i in range(12): a = i * math.pi / 6; r = 15.5 if i % 2 == 0 else 11; d.polygon([((16 + math.cos(a + s) * q) * k, (16 + math.sin(a + s) * q) * k) for s, q in ((-.12, 6), (0, r), (.12, 6))], fill=(*light, 130))
+            for i in range(12): a = i * math.pi / 6; r = 15.5 if i % 2 == 0 else 11; d.polygon([((16 + math.cos(a + s) * q) * k, (16 + math.sin(a + s) * q) * k) for s, q in ((-.12, 6), (0, r), (.12, 6))], fill=(*light, 255))
         if cut == 0: shard(d, k, ((14, 2), (21, 8), (22, 20), (18, 29), (10, 28), (7, 17), (9, 7)), (13, 13)); shard(d, k, ((23, 15), (27, 20), (26, 28), (20, 29), (20, 20)), (23, 21))
         elif cut == 1: shard(d, k, ((19, 1), (25, 6), (25, 24), (20, 30), (14, 25), (13, 7)), (18, 9)); shard(d, k, ((8, 11), (13, 15), (14, 26), (9, 30), (4, 25), (4, 15)), (8, 17))
         else:
             r = 14 if cut == 2 else 12.5; o = [(16 + r * math.sin(i * math.pi / 4) * (.92 if i % 2 else 1), 16 - r * math.cos(i * math.pi / 4) * (.92 if i % 2 else 1)) for i in range(8)]; q = [(16 + (x - 16) * .55, 16 + (y - 16) * .55) for x, y in o]
             shard(d, k, o, (16, 16)); shard(d, k, q, (14.6, 13.4), (mid, light, spark))
         x, y = ((12, 9), (17, 8), (12, 11), (12.4, 12))[cut]
-        for dx, dy in ((3.4, 0), (0, 3.4)): d.polygon([((x - dx) * k, (y - dy) * k), ((x + dy * .16) * k, (y + dx * .16) * k), ((x + dx) * k, (y + dy) * k), ((x - dy * .16) * k, (y - dx * .16) * k)], fill=(255, 255, 255, 235))
-    return paint(n, f, 8)
+        for dx, dy in ((3.4, 0), (0, 3.4)): d.polygon([((x - dx) * k, (y - dy) * k), ((x + dy * .16) * k, (y + dx * .16) * k), ((x + dx) * k, (y + dy) * k), ((x - dy * .16) * k, (y - dx * .16) * k)], fill=(255, 255, 255, 255))
+    img = np.array(paint(n, f, 8)); img[..., 3] = np.where(img[..., 3] > 118, 255, 0); return Image.fromarray(img, "RGBA")      # half-transparent edges look like glass in the hand
 
 def ore(name, base, c, seed):
     """Stone with crystals that grow out of cracks."""

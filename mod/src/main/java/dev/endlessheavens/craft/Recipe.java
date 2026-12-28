@@ -20,7 +20,7 @@ public record Recipe(Craft craft, int id) {
 
     public static List<Recipe> all(Craft craft, Player p) {
         List<Recipe> all = new ArrayList<>();
-        int n = craft == Craft.ALCHEMY ? Pill.values().length : WeaponItem.Kind.COMMON.size();
+        int n = switch (craft) { case ALCHEMY -> Pill.values().length; case SMITHING -> WeaponItem.Kind.COMMON.size(); case ARRAYS -> Glyph.values().length; };
         for (int i = 0; i < n; i++) all.add(new Recipe(craft, i));
         if (craft == Craft.SMITHING && p.getMainHandItem().getItem() instanceof WeaponItem) {
             all.add(new Recipe(craft, UPGRADE));
@@ -39,11 +39,13 @@ public record Recipe(Craft craft, int id) {
     public boolean worksOnHeld() { return id >= UPGRADE; }
     @Nullable
     public Pill pill() { return craft == Craft.ALCHEMY ? Pill.values()[id] : null; }
+    @Nullable
+    public Glyph glyph() { return craft == Craft.ARRAYS ? Glyph.values()[id] : null; }
     private WeaponItem.Kind kind(Player p) { return worksOnHeld() ? ((WeaponItem) p.getMainHandItem().getItem()).kind : WeaponItem.Kind.COMMON.get(id); }
 
-    public String key() { return craft == Craft.ALCHEMY ? "pill/" + pill().id() : id == UPGRADE ? "upgrade" : id == REFINE ? "refine" : "weapon/" + WeaponItem.Kind.COMMON.get(id).id(); }
+    public String key() { return craft == Craft.ALCHEMY ? "pill/" + pill().id() : craft == Craft.ARRAYS ? "array/" + glyph().id() : id == UPGRADE ? "upgrade" : id == REFINE ? "refine" : "weapon/" + WeaponItem.Kind.COMMON.get(id).id(); }
 
-    public ItemStack icon(Player p) { return craft == Craft.ALCHEMY ? new ItemStack(ModItems.PILLS.get(pill()).get()) : worksOnHeld() ? p.getMainHandItem().copy() : kind(p).stack(); }
+    public ItemStack icon(Player p) { return craft == Craft.ALCHEMY ? new ItemStack(ModItems.PILLS.get(pill()).get()) : craft == Craft.ARRAYS ? glyph().stack(1) : worksOnHeld() ? p.getMainHandItem().copy() : kind(p).stack(); }
 
     public Component title(Player p) {
         if (!worksOnHeld()) return icon(p).getHoverName();
@@ -78,6 +80,7 @@ public record Recipe(Craft craft, int id) {
     /** 0 to 5, like the ranks. */
     public int tier(Player p) {
         if (craft == Craft.ALCHEMY) return pill().tier;
+        if (craft == Craft.ARRAYS) return glyph().tier;
         if (id == UPGRADE) return new int[] {1, 2, 4, 5}[soul(p).grade()];
         if (id == REFINE) return Math.min(5, Math.round(soul(p).craft() / 1.5F));
         return switch (WeaponItem.Kind.COMMON.get(id)) {
@@ -93,12 +96,18 @@ public record Recipe(Craft craft, int id) {
         Cultivation c = p.getData(dev.endlessheavens.EndlessHeavens.CULTIVATION);
         int tier = tier(p), above = tier - c.artisan.skill(craft).rank;
         float d = tier + (above > 0 ? above * 0.9F : Math.max(-3, above) * 0.5F) - 0.3F * c.artisan.practice(key()) + method.harder;
-        if (c.hasElement(SpiritRoot.FIRE) || c.hasElement(craft == Craft.ALCHEMY ? SpiritRoot.WOOD : SpiritRoot.METAL)) d -= 0.4F;
+        boolean gifted = switch (craft) {
+            case ALCHEMY -> c.hasElement(SpiritRoot.FIRE) || c.hasElement(SpiritRoot.WOOD);
+            case SMITHING -> c.hasElement(SpiritRoot.FIRE) || c.hasElement(SpiritRoot.METAL);
+            case ARRAYS -> c.hasElement(SpiritRoot.EARTH) || c.hasElement(SpiritRoot.LIGHTNING) || c.hasElement(SpiritRoot.SHADOW);
+        };
+        if (gifted) d -= 0.4F;
         return Mth.clamp(d, 0, 8);
     }
 
     public Cost cost(Player p) {
         if (craft == Craft.ALCHEMY) return pill().cost.get();
+        if (craft == Craft.ARRAYS) return glyph().cost.get();
         if (id == UPGRADE) {
             int grade = Math.min(2, soul(p).grade());
             ItemStack stones = stones(8 << grade), cores = new ItemStack(ModItems.BEAST_CORE.get(), 2 << grade);
@@ -128,8 +137,10 @@ public record Recipe(Craft craft, int id) {
     /** What a master in town takes for raising a weapon, on top of the materials. */
     public int wage(Player p) { return 12 << Math.min(2, soul(p).grade()); }
 
-    /** How much every part of the blade has to be worked. */
+    /** How much every part of the blade has to be worked, or the points a figure runs through. */
     public int[] shape(Player p) {
+        if (craft == Craft.ALCHEMY) return new int[0];
+        if (craft == Craft.ARRAYS) return glyph().figure.clone();
         int[] shape = switch (kind(p).base) {
             case SWORD -> new int[] {2, 3, 3, 3, 2};
             case SPEAR -> new int[] {4, 2, 2, 1};

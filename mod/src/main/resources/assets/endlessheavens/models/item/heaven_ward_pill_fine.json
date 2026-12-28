@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/heaven_ward_pill",
+  "textures": {
+    "layer0": "endlessheavens:item/heaven_ward_pill_fine"
+  }
+}

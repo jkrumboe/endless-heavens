@@ -139,7 +139,7 @@ public class WorkshopScreen extends Screen implements Ui.Framed {
     public void render(GuiGraphics g, int mx, int my, float partial) {
         super.render(g, mx, my, partial);
         Artisan.Skill s = artisan().skill(craft);
-        ItemStack sign = new ItemStack(craft == Craft.ALCHEMY ? dev.endlessheavens.block.ModBlocks.ALCHEMY_CAULDRON.get() : dev.endlessheavens.block.ModBlocks.SPIRIT_FORGE.get());
+        ItemStack sign = new ItemStack(craft.station());
         g.renderItem(sign, left + 12, top + 11);
         g.drawString(font, craft.rankName(s.rank), left + 33, top + 10, 0xFF000000 | craft.color);
         Ui.small(g, title, left + 33, top + 21, Ui.MUTED, false);

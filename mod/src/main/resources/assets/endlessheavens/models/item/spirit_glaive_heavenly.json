@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/spirit_glaive",
+  "textures": {
+    "layer0": "endlessheavens:item/spirit_glaive_heavenly"
+  }
+}

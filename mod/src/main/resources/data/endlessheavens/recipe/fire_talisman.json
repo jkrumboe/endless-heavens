@@ -20,6 +20,9 @@
   ],
   "result": {
     "id": "endlessheavens:fire_talisman",
-    "count": 2
+    "count": 2,
+    "components": {
+      "endlessheavens:quality": "flawed"
+    }
   }
 }

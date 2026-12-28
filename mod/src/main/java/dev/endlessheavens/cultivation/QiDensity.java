@@ -36,6 +36,7 @@ public final class QiDensity {
         else if (biome.is(CORRUPTED)) density += 0.5F;
         else if (biome.is(BiomeTags.IS_NETHER)) density -= 0.4F;
         else if (biome.is(BiomeTags.IS_END)) density += 0.3F;
+        if (dev.endlessheavens.rift.Rift.is(level)) return 2.2F + dev.endlessheavens.array.ArrayEntity.gatheredQi(level, pos); // wild, but there is much of it
         if (SpiritWorld.is(level)) density += biome.is(EndlessHeavens.id("thunder_peaks")) ? 1.5F : 1.1F;
         density += Mth.clamp((pos.getY() - 80) / 200F, -0.2F, 0.4F);
         Vein vein = nearestVein(level, pos);
@@ -43,7 +44,7 @@ public final class QiDensity {
             double distance = Math.sqrt(square(pos.getX() - vein.x) + square(pos.getZ() - vein.z));
             if (distance < VEIN_RADIUS) density += (float) ((0.8 + 0.5 * vein.grade) * (1 - distance / VEIN_RADIUS));
         }
-        return Math.max(0.3F, density) + FormationEntity.gatheredQi(level, pos);
+        return Math.max(0.3F, density) + Math.max(FormationEntity.gatheredQi(level, pos), dev.endlessheavens.array.ArrayEntity.gatheredQi(level, pos));
     }
 
     /** The closest vein in the surrounding squares, or null where there are none. */

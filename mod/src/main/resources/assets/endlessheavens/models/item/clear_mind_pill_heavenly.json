@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/clear_mind_pill",
+  "textures": {
+    "layer0": "endlessheavens:item/clear_mind_pill_heavenly"
+  }
+}

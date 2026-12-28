@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "endlessheavens:item/concealing_array"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "endlessheavens:quality": 0.05
+      },
+      "model": "endlessheavens:item/concealing_array_flawed"
+    },
+    {
+      "predicate": {
+        "endlessheavens:quality": 0.15
+      },
+      "model": "endlessheavens:item/concealing_array_fine"
+    },
+    {
+      "predicate": {
+        "endlessheavens:quality": 0.25
+      },
+      "model": "endlessheavens:item/concealing_array_heavenly"
+    }
+  ]
+}

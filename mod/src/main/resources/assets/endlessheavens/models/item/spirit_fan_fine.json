@@ -1,0 +1,6 @@
+{
+  "parent": "endlessheavens:item/spirit_fan",
+  "textures": {
+    "layer0": "endlessheavens:item/spirit_fan_fine"
+  }
+}

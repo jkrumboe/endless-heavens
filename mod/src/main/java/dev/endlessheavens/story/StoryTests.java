@@ -185,6 +185,7 @@ public class StoryTests {
         ServerPlayer p = player(h);
         Saga s = fresh(p, 0);
         StoryLogic.stage(new Act(p, Scenes.get("bully"), town(p, true)));
+        for (int i = 0; i < 20 && p.serverLevel().getEntity(s.actor) == null; i++) StoryLogic.stage(new Act(p, Scenes.get("bully"), town(p, true))); // the place is random, and the land around a test is not always loaded
         Citizen actor = (Citizen) p.serverLevel().getEntity(s.actor);
         h.assertTrue(actor != null && actor.skin().equals("citizen_6") && actor.getKind() == Citizen.Kind.ACTOR, "nobody came");
         actor.moveTo(p.position());

@@ -89,5 +89,25 @@
         1
       ]
     }
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "endlessheavens:quality": 0.05
+      },
+      "model": "endlessheavens:item/spirit_fan_flawed"
+    },
+    {
+      "predicate": {
+        "endlessheavens:quality": 0.15
+      },
+      "model": "endlessheavens:item/spirit_fan_fine"
+    },
+    {
+      "predicate": {
+        "endlessheavens:quality": 0.25
+      },
+      "model": "endlessheavens:item/spirit_fan_heavenly"
+    }
+  ]
 }
