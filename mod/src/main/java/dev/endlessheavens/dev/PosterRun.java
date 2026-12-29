@@ -1,0 +1,369 @@
+package dev.endlessheavens.dev;
+
+import static dev.endlessheavens.dev.ScreenshotRun.server;
+import static dev.endlessheavens.dev.ScreenshotRun.shot;
+import static dev.endlessheavens.dev.ScreenshotRun.step;
+
+import dev.endlessheavens.EndlessHeavens;
+import dev.endlessheavens.client.EndlessHeavensClient;
+import dev.endlessheavens.craft.Quality;
+import dev.endlessheavens.craft.RobeItem;
+import dev.endlessheavens.craft.WeaponItem;
+import dev.endlessheavens.craft.WeaponSoul;
+import dev.endlessheavens.cultivation.Cultivation;
+import dev.endlessheavens.cultivation.CultivationLogic;
+import dev.endlessheavens.cultivation.Realm;
+import dev.endlessheavens.cultivation.SpiritRoot;
+import dev.endlessheavens.entity.Citizen;
+import dev.endlessheavens.entity.RogueCultivator;
+import dev.endlessheavens.entity.SpiritBeast;
+import dev.endlessheavens.item.ModItems;
+import dev.endlessheavens.network.Network;
+import dev.endlessheavens.open.HeavenMap;
+import dev.endlessheavens.open.InnerWorld;
+import dev.endlessheavens.open.OpenHeaven;
+import dev.endlessheavens.open.WorldPart;
+import dev.endlessheavens.star.StarMap;
+import dev.endlessheavens.star.StarSea;
+import dev.endlessheavens.star.StarShip;
+import dev.endlessheavens.technique.Technique;
+import dev.endlessheavens.technique.Techniques;
+import dev.endlessheavens.wild.Wilds;
+import dev.endlessheavens.world.SpiritWorld;
+import java.io.File;
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+
+/** Pictures for the page of the mod, from a camera that stands anywhere. gradlew runClientTour -Pbig -Ponly=poster_open, _sky, _star, _home, _arts or _world */
+final class PosterRun {
+    private static volatile Vec3 eye = Vec3.ZERO, at = Vec3.ZERO;
+    private static BlockPos middle = BlockPos.ZERO;
+    private static HeavenMap.Land land;
+    private static ArmorStand camera;
+
+    static void plan(Minecraft mc, String only) {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(PosterRun::quiet);
+        step(60, () -> {
+            mc.options.hideGui = true;
+            mc.options.renderDistance().set(20);
+            mc.options.bobView().set(false);
+            mc.options.fovEffectScale().set(0.0);
+            mc.options.fov().set(60);
+            server(mc, p -> {
+                p.setGameMode(GameType.CREATIVE);
+                p.serverLevel().setWeatherParameters(1000000, 0, false, false);
+                CultivationLogic.advance(p, Realm.WORLD_CREATOR, 1);
+                CultivationLogic.get(p).setRoot(SpiritRoot.WATER);
+                dress(p, RobeItem.Set.CLOUD, RobeItem.Piece.MANTLE, WeaponItem.Kind.CLOUD_PARTING_SWORD);
+                fly(p, true);
+            });
+        });
+        switch (only) {
+            case "poster_open" -> open(mc);
+            case "poster_view" -> view(mc);
+            case "poster_sky" -> sky(mc);
+            case "poster_star" -> star(mc);
+            case "poster_home" -> home(mc);
+            case "poster_arts" -> arts(mc);
+            default -> world(mc);
+        }
+    }
+
+    private static void quiet(net.neoforged.neoforge.client.event.RenderNameTagEvent e) { e.setCanRender(net.neoforged.neoforge.common.util.TriState.FALSE); }
+
+    // --- People ---
+
+    private static void dress(LivingEntity e, RobeItem.Set set, RobeItem.Piece robe, WeaponItem.Kind weapon) {
+        for (var p : RobeItem.Piece.COMMON) if (p.set() == set) e.setItemSlot(p.type().getSlot(), fine(p.stack()));
+        if (robe != null) e.setItemSlot(EquipmentSlot.CHEST, fine(robe.stack()));
+        if (weapon != null) e.setItemSlot(EquipmentSlot.MAINHAND, fine(weapon.stack()));
+    }
+    private static ItemStack fine(ItemStack s) {
+        s.set(ModItems.SOUL.get(), new WeaponSoul(3, 300, 1));
+        return Quality.HEAVENLY.on(s);
+    }
+    private static void fly(ServerPlayer p, boolean on) {
+        p.getAbilities().flying = on;
+        p.onUpdateAbilities();
+    }
+    private static float yaw(Vec3 from, Vec3 to) { return (float) Math.toDegrees(Math.atan2(from.x - to.x, to.z - from.z)); }
+    private static void put(ServerPlayer p, ServerLevel l, Vec3 where, Vec3 towards, boolean flying) {
+        p.teleportTo(l, where.x, where.y, where.z, yaw(where, towards), 4);
+        fly(p, flying);
+    }
+    /** The sword is under the feet. */
+    private static void ride(Minecraft mc, boolean on) { EndlessHeavensClient.setFlying(new Network.FlightPayload(mc.player.getId(), on)); }
+
+    // --- Camera ---
+
+    /** where: for the server, gives where the camera stands and what it looks at. */
+    private static void aim(Minecraft mc, int wait, Function<ServerPlayer, Vec3[]> where) {
+        step(6, () -> server(mc, p -> { Vec3[] v = where.apply(p); eye = v[0]; at = v[1]; }));
+        step(wait, () -> look(mc));
+    }
+    private static void look(Minecraft mc) {
+        if (camera == null || camera.level() != mc.level) camera = new ArmorStand(mc.level, eye.x, eye.y, eye.z);
+        Vec3 d = at.subtract(eye), feet = eye.subtract(0, camera.getEyeHeight(), 0);
+        float turn = yaw(eye, at), pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
+        camera.moveTo(feet.x, feet.y, feet.z, turn, pitch);
+        camera.yRotO = turn;
+        camera.xRotO = pitch;
+        camera.yHeadRot = camera.yHeadRotO = turn;
+        mc.setCameraEntity(camera);
+    }
+    private static void take(Minecraft mc, String name) {
+        step(3, () -> { mc.setScreen(null); mc.getToasts().clear(); mc.particleEngine.getClass(); });
+        step(3, () -> shot(mc, name));
+    }
+    private static void picture(Minecraft mc, String name, int wait, Function<ServerPlayer, Vec3[]> where) {
+        aim(mc, wait, where);
+        take(mc, name);
+    }
+    /** Six pictures around one point, for the title screen. Only the eyes of the player can turn for it. */
+    private static void around(Minecraft mc, String name, Function<ServerPlayer, Vec3[]> where) {
+        step(100, () -> { ride(mc, false); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); mc.setCameraEntity(mc.player); server(mc, p -> { Vec3[] v = where.apply(p); put(p, p.serverLevel(), v[0], v[1], true); }); });
+        // Everything around has to be drawn once before, or there are holes.
+        for (int i = 0; i < 12; i++) { int k = i; step(25, () -> { mc.player.setYRot(k * 45); mc.player.setXRot(k < 8 ? 25 : 88); }); }
+        step(6, () -> { mc.player.setYRot(180); mc.player.setXRot(0); mc.player.yRotO = 180; mc.player.xRotO = 0; });
+        step(4, () -> {
+            File f = new File(mc.gameDirectory, name);
+            new File(f, "screenshots").mkdirs();
+            mc.grabPanoramixScreenshot(f, 1024, 1024);
+        });
+    }
+    private static Vec3 ground(ServerLevel l, double x, double z, double up) {
+        l.getChunk(BlockPos.containing(x, 0, z));
+        return new Vec3(x, l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z)) + up, z);
+    }
+    private static Vec3[] v(Vec3 a, Vec3 b) { return new Vec3[] {a, b}; }
+
+    // --- Scenes ---
+
+    private static void open(Minecraft mc) {
+        Vec3[] c = new Vec3[1];
+        step(700, () -> server(mc, p -> {
+            ServerLevel l = p.server.getLevel(OpenHeaven.KEY);
+            p.server.overworld().setDayTime(17200);
+            land = OpenHeaven.map(l).land(0, 0);
+            c[0] = new Vec3(land.x(), 0, land.z());
+            put(p, l, c[0].add(-6, 124, 128), c[0].add(0, 124, 0), true);
+        }));
+        step(20, () -> ride(mc, true));
+        picture(mc, "hero_night", 30, p -> v(p.position().add(4.2, 2.6, 7.5), p.position().add(-0.5, 0.6, -8)));
+        picture(mc, "hero_night_wide", 10, p -> v(p.position().add(5, 1.2, 9), p.position().add(2.5, 2.2, -8)));
+        picture(mc, "hero_night_front", 10, p -> v(p.position().add(2.8, 0.6, -4.2), p.position().add(0, 1.2, 0)));
+        around(mc, "pano_night", p -> v(c[0].add(0, 108, 66), c[0].add(0, 108, 0)));
+        around(mc, "pano_night_high", p -> v(c[0].add(0, 128, 96), c[0].add(0, 128, 0)));
+        picture(mc, "open_night", 20, p -> v(c[0].add(60, 122, 170), c[0].add(0, 96, 0)));
+        step(200, () -> server(mc, p -> p.server.overworld().setDayTime(4000)));
+        picture(mc, "open_day", 20, p -> v(c[0].add(-62, 118, 168), c[0].add(0, 92, 0)));
+        around(mc, "pano_day", p -> v(c[0].add(0, 108, 66), c[0].add(0, 108, 0)));
+        step(60, () -> server(mc, p -> put(p, p.serverLevel(), ground(p.serverLevel(), c[0].x - 1.5, c[0].z + 57, 0), c[0], false)));
+        step(20, () -> ride(mc, false));
+        picture(mc, "street", 30, p -> v(p.position().add(2.4, 1.9, 4.2), p.position().add(0.6, 2.4, -6)));
+        picture(mc, "street_front", 10, p -> v(p.position().add(1.4, 1.3, -3.4), p.position().add(0, 1.25, 0)));
+        step(80, () -> server(mc, p -> { BlockPos d = land.dock(); put(p, p.serverLevel(), new Vec3(d.getX() + 40, d.getY() + 7, d.getZ() + 60), Vec3.atCenterOf(d), true); }));
+        SpiritBeast[] b = new SpiritBeast[1];
+        step(60, () -> server(mc, p -> {
+            b[0] = Wilds.create(p.serverLevel(), SpiritBeast.Kind.CLOUD_KUN, Realm.SAINT, BlockPos.containing(p.position()));
+            b[0].setNoAi(true);
+            p.serverLevel().addFreshEntity(b[0]);
+            b[0].moveTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), 0);
+            fly(p, false);
+            p.startRiding(b[0], true);
+        }));
+        picture(mc, "kun", 40, p -> { Vec3 k = b[0].position(); return v(k.add(9, 3.4, 12), k.add(-1, 1.5, -4)); });
+        picture(mc, "kun_side", 10, p -> { Vec3 k = b[0].position(); return v(k.add(12, 2, 1), k.add(0, 1.5, 0)); });
+    }
+
+    /** Only what is behind the title screen. */
+    private static void view(Minecraft mc) {
+        Vec3[] c = new Vec3[1];
+        step(500, () -> server(mc, p -> {
+            ServerLevel l = p.server.getLevel(OpenHeaven.KEY);
+            p.server.overworld().setDayTime(17200);
+            land = OpenHeaven.map(l).land(0, 0);
+            c[0] = new Vec3(land.x(), 0, land.z());
+            put(p, l, c[0].add(0, 108, 66), c[0], true);
+        }));
+        around(mc, "pano_night", p -> v(c[0].add(0, 108, 66), c[0].add(0, 108, 0)));
+    }
+
+    private static BlockPos find(ServerLevel l, String place, BlockPos from) {
+        var s = l.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, EndlessHeavens.id(place)));
+        var found = l.getChunkSource().getGenerator().findNearestMapStructure(l, HolderSet.direct(s), from, 40, false);
+        if (found == null) { EndlessHeavens.LOGGER.error("SHOTRUN PROBLEM: no {}", place); return from; }
+        l.getChunk(found.getFirst());
+        BlockPos m = found.getFirst();
+        for (var start : l.structureManager().startsForStructure(new net.minecraft.world.level.ChunkPos(m), x -> x == s.value())) m = start.getBoundingBox().getCenter();
+        l.getChunk(m);
+        return new BlockPos(m.getX(), l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, m.getX(), m.getZ()), m.getZ());
+    }
+
+    /** The hero flies in front of a place, seen from two sides. */
+    private static void over(Minecraft mc, String name, ResourceKey<net.minecraft.world.level.Level> world, String place, int time, double away, double high, double turn) {
+        step(900, () -> { ride(mc, false); server(mc, p -> {
+            ServerLevel l = p.server.getLevel(world);
+            l.setDayTime(time);
+            p.server.overworld().setDayTime(time);
+            middle = find(l, place, new BlockPos(0, 100, 0));
+            EndlessHeavens.LOGGER.info("SHOTRUN {} at {}", place, middle);
+            Vec3 m = Vec3.atCenterOf(middle);
+            put(p, l, m.add(Math.sin(turn) * away, high, Math.cos(turn) * away), m, true);
+            l.setWeatherParameters(1000000, 0, false, false);
+        }); });
+        step(20, () -> ride(mc, true));
+        for (int i = 0; i < 2; i++) { int k = i; picture(mc, name + (k == 0 ? "" : "_b"), 20, p -> {
+            Vec3 m = Vec3.atCenterOf(middle), f = new Vec3(m.x - p.getX(), 0, m.z - p.getZ()).normalize(), s = new Vec3(-f.z, 0, f.x).scale(k == 0 ? 4.4 : -4);
+            return v(p.position().subtract(f.scale(8)).add(s).add(0, 2.6, 0), p.position().add(f.scale(8)).add(s.scale(0.35)).add(0, -0.6 - high * 0.06, 0));
+        }); }
+        step(10, () -> server(mc, p -> put(p, p.serverLevel(), p.position().add(0, 60, 0), Vec3.atCenterOf(middle), true)));
+        picture(mc, name + "_empty", 20, p -> { Vec3 m = Vec3.atCenterOf(middle); double t = turn + 0.5; return v(m.add(Math.sin(t) * away * 0.9, high * 0.9 + 4, Math.cos(t) * away * 0.9), m.add(0, 6, 0)); });
+    }
+
+    private static void sky(Minecraft mc) {
+        over(mc, "sky_city", SpiritWorld.KEY, "sky_city", 5000, 125, 34, 0.5);
+        over(mc, "nine_heavens", SpiritWorld.KEY, "nine_heavens", 5000, 105, 30, 0.2);
+    }
+
+    private static void home(Minecraft mc) {
+        var w = net.minecraft.world.level.Level.OVERWORLD;
+        over(mc, "azure_cloud", w, "azure_cloud", 1500, 88, 26, 0.3);
+        over(mc, "crimson_moon", w, "crimson_moon", 12600, 95, 26, 0.3);
+        over(mc, "town_night", w, "town", 13600, 52, 17, 0.4);
+        over(mc, "capital", w, "imperial_capital", 1500, 130, 36, 0.4);
+    }
+
+    private static void star(Minecraft mc) {
+        StarMap.Star[] s = new StarMap.Star[2];
+        step(600, () -> server(mc, p -> {
+            ServerLevel l = p.server.getLevel(StarSea.KEY);
+            StarMap map = StarSea.map(l);
+            s[0] = map.star(0, 0);
+            s[1] = map.around(s[0].x(), s[0].z(), 2).stream().filter(x -> !x.equals(s[0])).findFirst().orElseThrow();
+            put(p, l, Vec3.atBottomCenterOf(s[0].dock()).add(0, 1, 9), Vec3.atCenterOf(s[0].dock()), false);
+        }));
+        picture(mc, "harbour", 20, p -> { BlockPos d = s[0].dock(); return v(new Vec3(d.getX() + 34, d.getY() + 16, d.getZ() + 42), new Vec3(d.getX(), d.getY() + 4, d.getZ() - 40)); });
+        step(150, () -> server(mc, p -> StarSea.sail(p, Vec3.atBottomCenterOf(s[0].dock()).add(10.5, -0.4, 3.5), s[1])));
+        for (int i = 0; i < 9; i++) {
+            int k = i;
+            double side = i % 3 == 0 ? 0.5 : i % 3 == 1 ? -0.7 : 2.5;
+            step(1, () -> {
+                Vec3 m = mc.player.isPassenger() ? mc.player.getVehicle().position() : mc.player.position();
+                Vec3 d = mc.player.isPassenger() ? mc.player.getVehicle().getDeltaMovement() : Vec3.ZERO;
+                double t = Math.toRadians(-mc.player.getVehicle().getYRot()) + Math.PI + side;
+                eye = m.add(Math.sin(t) * 10.5, 3 + k % 2 * 3, Math.cos(t) * 10.5);
+                at = m.add(0, 3.6, 0);
+                look(mc);
+            });
+            step(1, () -> { mc.getToasts().clear(); shot(mc, "ship_" + k); });
+            step(38, () -> { });
+        }
+    }
+
+    private static void world(Minecraft mc) {
+        for (int i = 0; i < 4; i++) {
+            int k = i;
+            String n = "own_" + "meadow lakes peaks embers".split(" ")[i];
+            step(420, () -> server(mc, p -> {
+                if (InnerWorld.is(p.level())) InnerWorld.leave(p);
+                Cultivation c = CultivationLogic.get(p);
+                CultivationLogic.advance(p, Realm.WORLD_CREATOR, 0);
+                c.worldPart(WorldPart.GROUND, k);
+                c.worldPart(WorldPart.SKY, new int[] {0, 2, 3, 1}[k]);
+                c.worldPart(WorldPart.HEART, k);
+                c.worldPart(WorldPart.LAW, k);
+                InnerWorld.forShow(p, 1);
+                middle = InnerWorld.forShow(p, 5);
+                put(p, p.server.getLevel(InnerWorld.KEY), Vec3.atCenterOf(middle.offset(30, 34, 108)), Vec3.atCenterOf(middle), true);
+            }));
+            step(10, () -> ride(mc, true));
+            picture(mc, n, 20, p -> v(p.position().add(5, 3, 8), Vec3.atCenterOf(middle.offset(18, 14, 0))));
+            picture(mc, n + "_empty", 10, p -> v(Vec3.atCenterOf(middle.offset(-60, 46, 96)), Vec3.atCenterOf(middle.below(6))));
+        }
+    }
+
+    /** Fights, a storm, beasts and what people wear. All of it in the valley of plum trees or on the square of the Open City. */
+    private static void arts(Minecraft mc) {
+        Vec3[] c = new Vec3[1];
+        step(700, () -> server(mc, p -> {
+            ServerLevel l = p.server.getLevel(OpenHeaven.KEY);
+            p.server.overworld().setDayTime(4000);
+            land = OpenHeaven.map(l).land(0, 0);
+            c[0] = ground(l, land.x() + 0.5, land.z() + 60, 0);
+            p.setInvulnerable(true);
+            put(p, l, c[0], c[0].add(0, 0, -20), false);
+        }));
+        step(4, () -> server(mc, p -> p.serverLevel().getEntitiesOfClass(Citizen.class, p.getBoundingBox().inflate(26)).forEach(net.minecraft.world.entity.Entity::discard)));
+        // The six robes, one behind the other
+        step(60, () -> server(mc, p -> {
+            put(p, p.serverLevel(), c[0].add(0, 40, 30), c[0], true);
+            int i = 0;
+            for (var t : RobeItem.Piece.TREASURES) {
+                ArmorStand a = new ArmorStand(p.serverLevel(), c[0].x - 3.6 + 1.45 * i, c[0].y, c[0].z - 1.2 * (i == 0 || i == 5 ? 0 : i == 1 || i == 4 ? 0.5 : 1) + 1);
+                a.setShowArms(true);
+                a.setNoBasePlate(true);
+                a.setYRot(-(i - 2.5F) * 6);
+                a.yBodyRot = a.yHeadRot = a.getYRot();
+                a.setRightArmPose(new net.minecraft.core.Rotations(-40, 0, 8));
+                a.setLeftArmPose(new net.minecraft.core.Rotations(-6, 0, -8));
+                dress(a, t.set(), t, WeaponItem.Kind.TREASURES.get(i % WeaponItem.Kind.TREASURES.size()));
+                p.serverLevel().addFreshEntity(a);
+                i++;
+            }
+        }));
+        picture(mc, "robes", 40, p -> v(c[0].add(0, 1.2, 5.6), c[0].add(0, 1.5, 0)));
+        picture(mc, "robes_low", 10, p -> v(c[0].add(2.6, 0.5, 4.4), c[0].add(-0.6, 1.7, 0)));
+        step(10, () -> server(mc, p -> p.serverLevel().getEntitiesOfClass(ArmorStand.class, p.getBoundingBox().inflate(120)).forEach(net.minecraft.world.entity.Entity::discard)));
+        Technique[] all = {Technique.SWORD_ARRAY, Technique.DOMAIN, Technique.STAR_FALL, Technique.SWORD_RAIN, Technique.PETAL_BLADES, Technique.LIONS_ROAR, Technique.WILDFIRE, Technique.MOUNTAIN_CRUSH};
+        for (int night = 0; night < 2; night++) for (Technique t : all) {
+            String n = "art_" + t.getSerializedName() + (night == 1 ? "_night" : "");
+            boolean dark = night == 1;
+            step(16, () -> server(mc, p -> {
+                p.server.overworld().setDayTime(dark ? 17200 : 4000);
+                Techniques.clearOngoing();
+                p.serverLevel().getEntitiesOfClass(RogueCultivator.class, p.getBoundingBox().inflate(120)).forEach(net.minecraft.world.entity.Entity::discard);
+                put(p, p.serverLevel(), c[0], c[0].add(0, 0, -20), false);
+                p.setHealth(p.getMaxHealth());
+                for (int i = 0; i < 4; i++) {
+                    RogueCultivator r = EndlessHeavens.ROGUE_CULTIVATOR.get().create(p.serverLevel());
+                    r.setRealm(Realm.SAINT);
+                    r.setNoAi(true);
+                    r.moveTo(c[0].x - 3.3 + 2.2 * i, c[0].y, c[0].z - 6 - (i % 2) * 1.6, 0, 0);
+                    r.setYHeadRot(0);
+                    r.setItemSlot(EquipmentSlot.MAINHAND, WeaponItem.Kind.COMMON.get(i).stack());
+                    p.serverLevel().addFreshEntity(r);
+                }
+            }));
+            aim(mc, 1, p -> v(c[0].add(3.6, 1.7, 4.8), c[0].add(-0.7, t == Technique.DOMAIN || t == Technique.STAR_FALL || t == Technique.SWORD_RAIN ? 3.2 : 1.9, -3.5)));
+            step(6, () -> server(mc, p -> Techniques.cast(new Techniques.Cast(p, t, 1, SpiritRoot.WATER, 3))));
+            for (int i = 0; i < 5; i++) { int k = i; step(6, () -> { mc.getToasts().clear(); mc.setScreen(null); shot(mc, n + "_" + k); }); }
+        }
+        step(20, () -> server(mc, p -> {
+            Techniques.clearOngoing();
+            p.serverLevel().getEntitiesOfClass(RogueCultivator.class, p.getBoundingBox().inflate(120)).forEach(net.minecraft.world.entity.Entity::discard);
+            p.server.overworld().setDayTime(17200);
+            CultivationLogic.advance(p, Realm.NASCENT_SOUL, 2);
+            put(p, p.serverLevel(), c[0], c[0].add(0, 0, -20), false);
+            Cultivation u = CultivationLogic.get(p);
+            u.setProgress(u.requiredProgress());
+            CultivationLogic.beginTribulation(p);
+        }));
+        aim(mc, 1, p -> v(p.position().add(3.4, 0.9, 6.4), p.position().add(-0.6, 3.4, 0)));
+        for (int i = 0; i < 40; i++) { int k = i; step(5, () -> { mc.getToasts().clear(); mc.setScreen(null); server(mc, p -> p.setHealth(p.getMaxHealth())); shot(mc, String.format("storm_%02d", k)); }); }
+    }
+}

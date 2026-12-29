@@ -81,6 +81,7 @@ neoForge {
             gameDirectory = project.file(project.findProperty('shotsDir') ?: 'run-shots')
             systemProperty 'endlessheavens.only', project.findProperty('only') ?: ''
             systemProperty 'endlessheavens.screenshots', 'true'
+            if (project.hasProperty('big')) programArguments.addAll '--width', '1920', '--height', '1080' // for the page of the mod
             jvmArgument '-Xmx2560m'
         }
 
@@ -92,6 +93,7 @@ neoForge {
             systemProperty 'endlessheavens.tour', 'true'
             systemProperty 'endlessheavens.seed', project.findProperty('seed') ?: '1'
             systemProperty 'endlessheavens.only', project.findProperty('only') ?: ''
+            if (project.hasProperty('big')) programArguments.addAll '--width', '1920', '--height', '1080'
             jvmArgument '-Xmx3g'
         }
 

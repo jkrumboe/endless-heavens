@@ -87,6 +87,13 @@ public class EndlessHeavensClient {
         return new KeyMapping("key.endlessheavens." + name, InputConstants.Type.KEYSYM, code, "key.categories.endlessheavens");
     }
 
+    /** Only Minecraft's own title screen is replaced, never that of another mod. */
+    @SubscribeEvent
+    static void titleScreen(net.neoforged.neoforge.client.event.ScreenEvent.Opening event) {
+        if (event.getNewScreen() != null && event.getNewScreen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class && dev.endlessheavens.client.screen.HeavenTitleScreen.wanted())
+            event.setNewScreen(dev.endlessheavens.client.screen.HeavenTitleScreen.open());
+    }
+
     @SubscribeEvent
     static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(MEDITATE);

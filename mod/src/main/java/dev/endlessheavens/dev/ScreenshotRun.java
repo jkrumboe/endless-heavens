@@ -51,6 +51,10 @@ public class ScreenshotRun {
             MultiRun.connect(mc);
             return;
         }
+        if (System.getProperty("endlessheavens.only", "").equals("title")) {
+            if (mc.screen != null && mc.getOverlay() == null) TitleRun.tick(mc);
+            return;
+        }
         if (!started) {
             if (mc.screen == null || mc.getOverlay() != null) return;
             started = true;
@@ -84,7 +88,8 @@ public class ScreenshotRun {
         if (mc.screen instanceof dev.endlessheavens.client.screen.BirthScreen && !birthWanted) mc.setScreen(null);
         if (mc.screen instanceof dev.endlessheavens.client.screen.RollScreen && (TOUR || !System.getProperty("endlessheavens.only", "").equals("rituals")) && !System.getProperty("endlessheavens.only", "").matches(".*(birth|story).*")) mc.setScreen(null); // it would cover the pictures
         if (steps.isEmpty()) {
-            if (System.getProperty("endlessheavens.only", "").startsWith("speed_")) SpeedRun.plan(mc, System.getProperty("endlessheavens.only", ""));
+            if (System.getProperty("endlessheavens.only", "").startsWith("poster")) PosterRun.plan(mc, System.getProperty("endlessheavens.only", ""));
+            else if (System.getProperty("endlessheavens.only", "").startsWith("speed_")) SpeedRun.plan(mc, System.getProperty("endlessheavens.only", ""));
             else if (System.getProperty("endlessheavens.only", "").matches("(old_)?heaven.*")) HeavenRun.plan(mc, System.getProperty("endlessheavens.only", ""));
             else if (System.getProperty("endlessheavens.only", "").matches("(old_)?star.*")) StarRun.plan(mc, System.getProperty("endlessheavens.only", ""));
             else if (TOUR && System.getProperty("endlessheavens.only", "").contains("birth")) BirthRun.plan(mc);

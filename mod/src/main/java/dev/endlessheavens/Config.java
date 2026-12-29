@@ -84,7 +84,13 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue PARTICLES = CLIENT_BUILDER
             .comment("How much of the loose Qi in the air is shown. 1.0 all of it, 0 none. Signs that matter in a fight are always shown.")
             .defineInRange("particles", 1.0, 0.0, 1.0);
+    private static final ModConfigSpec.BooleanValue TITLE_SCREEN = CLIENT_BUILDER
+            .comment("Whether the title screen shows the world of this mod. Off: Minecraft's own title screen, or that of another mod.")
+            .define("titleScreen", true);
     static final ModConfigSpec CLIENT_SPEC = CLIENT_BUILDER.build();
+
+    /** Also asked before the settings are read. */
+    public static boolean titleScreen() { return CLIENT_SPEC.isLoaded() && TITLE_SCREEN.get(); }
 
     private Config() {}
 }
