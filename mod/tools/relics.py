@@ -267,9 +267,9 @@ def jobs():
 
 def work(kind, n):
     import raiment
-    if kind == "weapon": s = WEAPONS[n](); write(n, {"blade": s}); rough(True); write(n + "_far", {"blade": WEAPONS[n]()}); rough(False); publish(n, [s], turn(n), held(n), n.startswith("spirit_"))
+    if kind == "weapon": s = WEAPONS[n](); write(n, {"blade": s}); rough(1); write(n + "_far", {"blade": WEAPONS[n]()}); rough(2); write(n + "_tiny", {"blade": WEAPONS[n]()}); rough(0); publish(n, [s], turn(n), held(n), n.startswith("spirit_"))
     elif kind == "great": shoot([WEAPONS[GREAT[n]]()], [("y", -28)], 128, 4)["common"].save(A + f"textures/item/{n}.png"); model(n, n, {"ground": turned(0, 0, 0, 0, 2, 0, .6), "thirdperson_righthand": turned(0, 0, 0, 0, 4, 0, .6), "firstperson_righthand": turned(0, 0, 0, 1, 3, 0, .5)})
-    else: p = raiment.PIECES[n](); write(n, p, raiment.PIVOTS); rough(True); write(n + "_far", raiment.PIECES[n]()); rough(False); publish(n, raiment.dressed([n]), raiment.turns(), {"ground": turned(0, 0, 0, 0, 2, 0, .6), "fixed": turned(0, 180, 0, 0, 0, 0, 1), "thirdperson_righthand": turned(0, -90, 25, 0, 4, 1, .6), "firstperson_righthand": turned(0, 30, 0, 1, 3, 0, .5)}, not n.startswith("iron") and n in raiment.COMMON)
+    else: p = raiment.PIECES[n](); write(n, p, raiment.PIVOTS); rough(1); write(n + "_far", raiment.PIECES[n]()); rough(2); write(n + "_tiny", raiment.PIECES[n]()); rough(0); publish(n, raiment.dressed([n]), raiment.turns(), {"ground": turned(0, 0, 0, 0, 2, 0, .6), "fixed": turned(0, 180, 0, 0, 0, 0, 1), "thirdperson_righthand": turned(0, -90, 25, 0, 4, 1, .6), "firstperson_righthand": turned(0, 30, 0, 1, 3, 0, .5)}, not n.startswith("iron") and n in raiment.COMMON)
 
 def run():
     """Several at once, or it would take a minute."""

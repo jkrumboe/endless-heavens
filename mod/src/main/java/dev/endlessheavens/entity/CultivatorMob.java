@@ -104,6 +104,12 @@ public abstract class CultivatorMob extends PathfinderMob {
     @Override
     public void travel(net.minecraft.world.phys.Vec3 way) { if (resting() != Rest.SIT) super.travel(way); }
 
+    static final float MOST_HEALTH = 1024;
+    private float toughness = 1;
+    /** Nobody can have more health than the game allows. Who should have more loses less of it instead. */
+    public float toughness() { return toughness; }
+    public static double usualHealth(int realm) { return HEALTH[realm]; }
+
     protected void setCharging(boolean charging) { entityData.set(CHARGING, charging); }
     public float techniqueDamage() { return (float) (TECHNIQUE_DAMAGE[getRealm().ordinal()] * damageFactor()); }
 
@@ -113,7 +119,9 @@ public abstract class CultivatorMob extends PathfinderMob {
     }
 
     private void applyRealm(int i) {
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH[i] * healthFactor());
+        double full = HEALTH[i] * healthFactor();
+        toughness = (float) Math.max(1, full / MOST_HEALTH);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(full, MOST_HEALTH));
         getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(DAMAGE[i] * damageFactor());
         xpReward = XP[i];
         setHealth(getMaxHealth());

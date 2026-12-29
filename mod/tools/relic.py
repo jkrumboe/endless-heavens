@@ -97,14 +97,14 @@ def atlas():
 
 # --- Shapes ---
 
-FAR = False     # while true, everything gets a simple form for people who are far away
+FAR = 0         # 1: everything gets a simple form for people who are far away. 2: only the outline, for a few dots on the screen
 def rough(on):
     global FAR
     FAR = on
 def sign_uv(i):
     """The quarter of the picture with this sign: left, top, right, bottom."""
     x, y = i % 2 / 2, i // 2 % 2 / 2; return x + .02, y + .02, x + .48, y + .48
-def few(n, least=4): return max(least, n * 2 // 5) if FAR else n
+def few(n, least=4): return max(3, n // 6) if FAR == 2 else max(least, n * 2 // 5) if FAR else n
 
 class Shape(Mesh):
     """The name of a face is (cell, material)."""
@@ -122,8 +122,9 @@ class Shape(Mesh):
     def sweep(self, cell, mat, color, path, a, b=None, n=8, up=(0, 0, 1), closed=False, rep=None, smooth=True):
         """A bar along a path. a: half width in the plane, b: half thickness along up. Numbers, or functions of 0..1."""
         if FAR:
-            if not callable(a) and a < .24: return self
+            if not callable(a) and a < (.5 if FAR == 2 else .24): return self
             path = path if len(path) <= 8 else [*path[:-1:3], path[-1]] if not closed else path[::len(path) // 8 or 1]; n = 4
+            if FAR == 2: path = path if len(path) <= 4 else [path[0], path[len(path) // 3], path[len(path) * 2 // 3], path[-1]]; n = 3
         k = len(path); b = a if b is None else b; fa = a if callable(a) else lambda t: a; fb = b if callable(b) else lambda t: b; rings = []
         for i, p in enumerate(path):
             q, r = path[(i + 1) % k if closed else min(i + 1, k - 1)], path[(i - 1) % k if closed else max(i - 1, 0)]; d = norm(sub(q, r)); s = norm(cross(d, up)); w = norm(cross(s, d)); t = i / max(1, k - 1)
@@ -142,7 +143,7 @@ class Shape(Mesh):
         return self.sweep(cell, mat, color, path, ra, rb, m, up, full)
     def plate(self, cell, mat, color, left, right, z, thick, steps=12, bevel=.18, edge=None):
         """A flat piece between two outlines (functions of 0..1 giving x, y), with slanted edges. thick may be a function."""
-        steps = few(steps, 5); th = thick if callable(thick) else lambda t: thick; rows = []
+        steps = few(steps, 2 if FAR == 2 else 5); th = thick if callable(thick) else lambda t: thick; rows = []
         for i in range(steps + 1):
             t = i / steps; (xa, ya), (xb, yb) = left(t), right(t); e = min(.49, bevel); q = th(t); rows.append([(xa, ya, z), (xa + (xb - xa) * e, ya + (yb - ya) * e, z + q), (xb - (xb - xa) * e, yb - (yb - ya) * e, z + q), (xb, yb, z), (xb - (xb - xa) * e, yb - (yb - ya) * e, z - q), (xa + (xb - xa) * e, ya + (yb - ya) * e, z - q)])
         for i in range(steps):
@@ -189,10 +190,28 @@ def box_ring(hx, hz, y, r=1.6, cx=0, cz=0, k=3, tilt=0):
 def uv_in(cell, uv):
     i = CELLS.index(cell); r, c = divmod(i, GRID); m = .012; return (c + m + min(1, max(0, uv[0])) * (1 - 2 * m)) / GRID, (r + m + min(1, max(0, uv[1])) * (1 - 2 * m)) / GRID
 
+def fewer(shape, cell):
+    """Points that lie close together become one. What has no surface left goes, and what looks the same is kept once."""
+    at, key = {}, lambda p: tuple(round(v / cell) for v in p)
+    for _, pts in shape.faces:
+        for p, *_ in pts: at.setdefault(key(p), []).append(p)
+    mean = {k: tuple(sum(p[i] for p in v) / len(v) for i in range(3)) for k, v in at.items()}; seen = {}; out = Shape()
+    for t, pts in shape.faces:
+        if t[1] in (RUNE, GEM): continue
+        ks = [key(e[0]) for e in pts]
+        if len(set(ks)) < 3: continue
+        q = [mean[k] for k in ks]; size = sum(v * v for v in cross(sub(q[1], q[0]), sub(q[2], q[0]))) + sum(v * v for v in cross(sub(q[2], q[0]), sub(q[-1], q[0])))
+        if size < 1e-4: continue
+        n = [sum(e[2][i] for e in pts) for i in range(3)]; side = max(range(3), key=lambda i: abs(n[i])); name = (frozenset(ks), side, n[side] > 0)
+        if name in seen: continue
+        seen[name] = 1; out.faces.append((t, [(m, uv, nn, c) for m, (_, uv, nn, c) in zip(q, pts)]))
+    return out
+
 def write(name, parts, pivots=None):
     """pivots: where each part sits when the thing lies on the ground as a whole."""
     d = A + "relics/"; os.makedirs(d, exist_ok=True); out = [struct.pack(">b", len(parts))]; total = 0
     clamp = lambda v, m: int(max(-m, min(m, round(v))))
+    if FAR == 2: parts = {k: fewer(s, 1.1 if pivots is None and len(parts) == 1 and k == 'blade' else 1.7) for k, s in parts.items()}
     for part, shape in parts.items():
         n = part.encode(); out.append(struct.pack(">b", len(n)) + n + struct.pack(">3f", *((pivots or {}).get(part, (0, 0, 0)))) + struct.pack(">i", len(shape.faces))); total += len(shape.faces)
         for (cell, mat), pts in sorted(shape.faces, key=lambda f: f[0][1]):

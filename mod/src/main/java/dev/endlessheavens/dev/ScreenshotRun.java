@@ -84,7 +84,8 @@ public class ScreenshotRun {
         if (mc.screen instanceof dev.endlessheavens.client.screen.BirthScreen && !birthWanted) mc.setScreen(null);
         if (mc.screen instanceof dev.endlessheavens.client.screen.RollScreen && (TOUR || !System.getProperty("endlessheavens.only", "").equals("rituals")) && !System.getProperty("endlessheavens.only", "").matches(".*(birth|story).*")) mc.setScreen(null); // it would cover the pictures
         if (steps.isEmpty()) {
-            if (System.getProperty("endlessheavens.only", "").matches("(old_)?heaven.*")) HeavenRun.plan(mc, System.getProperty("endlessheavens.only", ""));
+            if (System.getProperty("endlessheavens.only", "").startsWith("speed_")) SpeedRun.plan(mc, System.getProperty("endlessheavens.only", ""));
+            else if (System.getProperty("endlessheavens.only", "").matches("(old_)?heaven.*")) HeavenRun.plan(mc, System.getProperty("endlessheavens.only", ""));
             else if (System.getProperty("endlessheavens.only", "").matches("(old_)?star.*")) StarRun.plan(mc, System.getProperty("endlessheavens.only", ""));
             else if (TOUR && System.getProperty("endlessheavens.only", "").contains("birth")) BirthRun.plan(mc);
             else if (TOUR && System.getProperty("endlessheavens.only", "").contains("story")) StoryRun.plan(mc);

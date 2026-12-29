@@ -32,6 +32,10 @@ class WomanLayer<T extends CultivatorMob> extends RenderLayer<T, PlayerModel<T>>
         left = root.getChild("left");
     }
 
+    private static final java.util.Map<String, RenderType> DRESSES = new java.util.HashMap<>();
+    /** Too small to be seen from far away. */
+    private static final String[] SMALL = {"pin", "tassel", "lock_r", "lock_l"};
+
     /** Skins of women have it in their name. */
     static boolean wears(String skin) { return skin.contains("woman"); }
 
@@ -72,7 +76,9 @@ class WomanLayer<T extends CultivatorMob> extends RenderLayer<T, PlayerModel<T>>
         body.getChild("front").xRot = -0.12F - step * 0.9F - breath; // the skirt gives way to the legs
         body.getChild("back").xRot = 0.14F + step * 0.8F + breath;
         body.getChild("hair").xRot = 0.05F + Math.min(0.5F, amount * 0.4F) + breath - Math.min(0, parent.head.xRot * 0.3F);
-        var out = buffers.getBuffer(RenderType.entityCutoutNoCull(EndlessHeavens.id(skin.replace(".png", "_dress.png"))));
+        var out = buffers.getBuffer(DRESSES.computeIfAbsent(skin, s -> RenderType.entityCutoutNoCull(EndlessHeavens.id(s.replace(".png", "_dress.png")))));
+        boolean near = pose.last().pose().getTranslation(new org.joml.Vector3f()).lengthSquared() < 20 * 20;
+        for (String small : SMALL) head.getChild(small).visible = near;
         int overlay = LivingEntityRenderer.getOverlayCoords(mob, 0);
         for (ModelPart part : new ModelPart[] {head, body, right, left}) part.render(pose, out, light, overlay);
     }

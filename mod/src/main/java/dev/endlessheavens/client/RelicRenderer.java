@@ -111,8 +111,9 @@ class RelicRenderer extends BlockEntityWithoutLevelRenderer {
             pose.scale(s, s, s);
             pose.translate(-mesh.midX, -mesh.midY, -mesh.midZ);
         }
-        boolean far = RelicMesh.isFar(pose.last(), 16);
-        RelicMesh simple = far ? RelicMesh.get(shape + "_far") : mesh;
+        int form = RelicMesh.form(pose.last(), 16);
+        boolean far = form > 0;
+        RelicMesh simple = RelicMesh.get(shape, form);
         Might might = Might.of(stack);
         RelicMesh.Look look = quiet(might.look());
         float time = time();
@@ -160,9 +161,10 @@ class RelicRenderer extends BlockEntityWithoutLevelRenderer {
     /** For clothes that somebody wears: the pose is already at that part of the body. */
     static void worn(ItemStack stack, String part, PoseStack pose, MultiBufferSource buffers, float walk, int light, int overlay) {
         String name = name(stack);
-        boolean far = RelicMesh.isFar(pose.last(), 16);
-        RelicMesh.Part p = RelicMesh.get(far ? name + "_far" : name).parts.get(part);
-        if (p == null) return;
+        int form = RelicMesh.form(pose.last(), 16);
+        boolean far = form > 0;
+        RelicMesh.Part p = RelicMesh.get(name, form).parts.get(part);
+        if (p == null || p.quads == 0) return;
         Might might = Might.of(stack);
         float time = time();
         RelicMesh.draw(p, pose.last(), buffers.getBuffer(Shard.SOLID), quiet(might.look()), time, walk, light, overlay);

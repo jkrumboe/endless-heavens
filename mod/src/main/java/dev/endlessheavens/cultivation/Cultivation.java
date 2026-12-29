@@ -363,6 +363,8 @@ public class Cultivation {
     public float maxQi() {
         return Math.round((100 + 20 * level() + 60 * realm.ordinal()) * (1 + stat(Stat.MAX_QI) + foundationBonus()));
     }
+    /** What a stage in the middle of a realm needs. */
+    static float usualStage(int realm) { return REQUIRED[realm * Realm.STAGES + 1]; }
     public float requiredProgress() { return REQUIRED[Math.min(level(), REQUIRED.length - 1)]; }
     public boolean isProgressFull() { return progress >= requiredProgress(); }
     public boolean isLastStage() { return stage == Realm.STAGES - 1; }

@@ -201,6 +201,7 @@ public class EndlessHeavensClient {
     /** Nobody sees their own body, but the sword below it. */
     @SubscribeEvent
     static void onWorld(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+        if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) RelicMesh.nextFrame();
         Minecraft mc = Minecraft.getInstance();
         if (event.getStage() != net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES || mc.player == null || mc.getCameraEntity() != mc.player
                 || event.getCamera().isDetached() || !FLYING.contains(mc.player.getId())) return;

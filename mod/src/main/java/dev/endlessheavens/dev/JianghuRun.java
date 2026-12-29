@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** The living world in a real one: a day and a night in a town, roads, travellers and caravans. Run with: gradlew runClientTour -Ponly=nights_town */
 final class JianghuRun {
-    private static BlockPos middle = BlockPos.ZERO;
+    static BlockPos middle = BlockPos.ZERO;
     private static long spent, ticks;
 
     static void plan(Minecraft mc, String only) {

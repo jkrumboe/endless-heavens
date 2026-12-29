@@ -105,6 +105,30 @@ class HeavenSky extends DimensionSpecialEffects {
         if (ahead < 0.05F) return; // behind the camera
         Vec3 way = at.normalize(), side = way.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(way);
         disc(m, at, side, up, size * 1.45F, 0xFFF4D8, 0.3F, 0xFFF4D8, 0); // its own light
+        draw(m, at, side, up, size, look, seed, time, light);
+        disc(m, at.add(side.scale(-size * 0.4)).add(up.scale(size * 0.45)), side, up, size * 0.3F, 0xFFFFFF, 0.6F * light, 0xFFFFFF, 0); // a window in it
+    }
+
+    private static final int KEEP = 10;
+    private static final com.mojang.blaze3d.vertex.VertexBuffer[] KEPT = new com.mojang.blaze3d.vertex.VertexBuffer[17];
+    private static final float[] MADE = new float[17];
+
+    /** They turn so slowly that a picture of each can be kept for half a second. */
+    private static void draw(Matrix4f m, Vec3 at, Vec3 side, Vec3 up, float size, int[] look, int seed, float time, float light) {
+        if (KEPT[seed] == null) KEPT[seed] = new com.mojang.blaze3d.vertex.VertexBuffer(com.mojang.blaze3d.vertex.VertexBuffer.Usage.DYNAMIC);
+        KEPT[seed].bind();
+        if (MADE[seed] == 0 || Math.abs(time - MADE[seed]) > KEEP + seed * 0.3F) {
+            KEPT[seed].upload(ball(look, seed, time, light));
+            MADE[seed] = time;
+        }
+        Vec3 way = side.cross(up);
+        Matrix4f place = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m).mul(new Matrix4f((float) side.x * size, (float) side.y * size, (float) side.z * size, 0, (float) up.x * size, (float) up.y * size, (float) up.z * size, 0,
+                (float) way.x, (float) way.y, (float) way.z, 0, (float) at.x, (float) at.y, (float) at.z, 1));
+        KEPT[seed].drawWithShader(place, RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+        com.mojang.blaze3d.vertex.VertexBuffer.unbind();
+    }
+
+    private static com.mojang.blaze3d.vertex.MeshData ball(int[] look, int seed, float time, float light) {
         int rings = 9, parts = 30;
         BufferBuilder out = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (int i = 0; i < rings; i++) for (int k = 0; k < parts; k++) for (int q = 0; q < 4; q++) {
@@ -115,11 +139,9 @@ class HeavenSky extends DimensionSpecialEffects {
             color = SealPainter.mix(color, 0xFFFFFF, Mth.clamp(cloud * 1.6F - 0.5F, 0, 0.8F));
             float lit = Mth.clamp(0.62F + 0.42F * (0.6F * y - 0.45F * x + 0.5F * z), 0.25F, 1.1F) * light;
             color = SealPainter.mix(SealPainter.mix(0x1A1840, color, Mth.clamp(lit, 0, 1)), 0xFFF6E0, (float) Math.pow(f, 7) * 0.75F); // the glass is brightest at its edge
-            Vec3 p = at.add(side.scale(x * size)).add(up.scale(y * size));
-            out.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(SealPainter.color(color, 0.93F));
+            out.addVertex(x, y, 0).setColor(SealPainter.color(color, 0.93F));
         }
-        BufferUploader.drawWithShader(out.buildOrThrow());
-        disc(m, at.add(side.scale(-size * 0.4)).add(up.scale(size * 0.45)), side, up, size * 0.3F, 0xFFFFFF, 0.6F * light, 0xFFFFFF, 0); // a window in it
+        return out.buildOrThrow();
     }
 
     private static void disc(Matrix4f m, Vec3 at, Vec3 side, Vec3 up, float r, int inside, float alpha, int outside, float rim) {

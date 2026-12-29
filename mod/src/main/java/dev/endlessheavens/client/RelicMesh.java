@@ -84,6 +84,27 @@ final class RelicMesh {
         }
     }
 
+    /** So many surfaces a frame may have. In a crowd people get their simple forms earlier, a little at a time so that nothing flickers. */
+    private static final int MOST = 30000;
+    private static final String[] FORMS = {"", "_far", "_tiny"};
+    private static int drawn;
+    private static float patience = 1;
+
+    static void nextFrame() {
+        if (drawn > MOST) patience = Math.max(0.15F, patience * 0.94F);
+        else if (drawn < MOST * 0.6F) patience = Math.min(1, patience * 1.02F);
+        drawn = 0;
+    }
+
+    /** 0: every detail, 1: from about 8 blocks, 2: from about 16, where a whole person is not much more than a few dots. */
+    static int form(PoseStack.Pose pose, float units) {
+        Matrix4f m = pose.pose();
+        float size = Mth.sqrt(m.m00() * m.m00() + m.m01() * m.m01() + m.m02() * m.m02()) * units, far = (m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32()) / (size * size);
+        if (com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix().m33() != 0) return far > 56 ? 1 : 0; // on pages everything is close
+        return far > 256 * Math.max(0.5F, patience) ? 2 : far > 56 * patience ? 1 : 0;
+    }
+    static RelicMesh get(String name, int form) { return get(name + FORMS[form]); }
+
     /** How large one block looks from here. Far things need no small details. */
     static boolean isFar(PoseStack.Pose pose, float units) {
         Matrix4f m = pose.pose();
@@ -112,6 +133,7 @@ final class RelicMesh {
         float[] eye = eye(m);
         boolean distant = eye != null && part.at.length > 0 && eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2] > 384 * 384; // 24 blocks for a person
         float breath = 0.86F + 0.14F * Mth.sin(time * 0.09F);
+        drawn += part.quads;
         for (int q = 0, v = 0; q < part.quads; q++) {
             int kind = part.material[q];
             if (distant && (kind == TRIM || kind == GEM)) {
@@ -170,6 +192,7 @@ final class RelicMesh {
         Matrix3f r = pose.normal();
         float[] eye = eye(m);
         int cr = color >> 16 & 255, cg = color >> 8 & 255, cb = color & 255;
+        drawn += part.quads / 2;
         for (int q = 0, v = 0; q < part.quads; q++) {
             int kind = part.material[q];
             if (kind != METAL && kind != CLOTH || kind == METAL && eye != null && isTurnedAway(part, v, eye)) {

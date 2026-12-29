@@ -177,6 +177,7 @@ Each version is playable, and is tested by you before the next one starts.
 | **1.11 Steel and Silk** | Weapons as real shapes, auras by grade, spirit armor | Built, balance needs real play |
 | **2.0 The Star Sea** | Third world, realm 7 | Built, balance needs real play |
 | **3.0 Open Heaven** | Fourth world, realm 8, your own small world | Built, balance needs real play |
+| **3.1 Smoother and Balanced** | Frame rate in crowds, growth of your own world, strengths and prices in all eight realms | Built, balance needs real play |
 
 ### Where the mod stands
 Compared in December 2026 with a long list of what makes murim and cultivation stories feel whole. Most of it is there. What is missing is less a system than **movement between the systems**.
@@ -240,6 +241,13 @@ Compared in December 2026 with a long list of what makes murim and cultivation s
 - **A world of one's own** costs something from all three worlds below, and so does every size it grows. Its law works everywhere, its heart only inside.
 
 **Built.** To be watched in real play: what a world costs at each size, how strong the four laws are next to each other, whether the tears at a birth leave enough time on foot, and how smoothly a world grows on slow computers.
+
+### Notes for 3.1
+- **Measure first:** `gradlew runClientShots -Ponly=speed_guards` and `gradlew runClientTour -Ponly=speed_open`, `speed_capital` or `speed_world` show frame rate, server time and which code takes it. Nothing else may run at the same time.
+- **Crowds:** gear has three shapes, for near, far and very far. Above 30,000 surfaces in a frame the simpler ones are used sooner.
+- **The eight realms are calculated in `BalanceTests`.** With usual gear a fight against somebody of your own realm takes 2 to 12 seconds of blows, and you fall after 6 to 23 hits, not counting techniques. The higher the realm, the more armor matters.
+- **Fighting or sitting:** in the first three realms meditation is still a little faster, from Golden Core on fighting is, if one finds an opponent every 45 seconds. In real play it has to show whether that is often enough.
+- **Prices:** a test buys everything as the best of friends and sells it again. It must never pay.
 
 ### Left out on purpose
 Good ideas that would make the mod larger but not better:

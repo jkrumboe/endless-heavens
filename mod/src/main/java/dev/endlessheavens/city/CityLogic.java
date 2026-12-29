@@ -93,12 +93,15 @@ public final class CityLogic {
         p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6F, 1);
     }
 
+    /** Percent. Nobody gives things away, or friends could sell them again at a profit. */
+    public static final int MOST_OFF = 40;
+
     /** A price in stones, for somebody known here. Festivals make it lower still. */
     public static int price(ServerPlayer p, int price) {
         Spot here = here(p);
         if (here == Spot.NOWHERE) return price;
         int off = 5 * Math.max(0, tier(p, here)) + (Festival.today(p, here) != null ? 10 : 0) - Caravans.prices(p.server, here) + dev.endlessheavens.heart.Exams.discount(p);
-        return Math.max(1, (price * (100 - off) + 99) / 100);
+        return Math.max(1, (price * (100 - Math.min(MOST_OFF, off)) + 99) / 100);
     }
 
     // --- Talking ---

@@ -41,7 +41,8 @@ class CultivatorRenderer<T extends CultivatorMob> extends HumanoidMobRenderer<T,
     }
 
     @Override
-    public ResourceLocation getTextureLocation(T entity) { return EndlessHeavens.id("textures/entity/" + skin.apply(entity) + ".png"); }
+    public ResourceLocation getTextureLocation(T entity) { return SKINS.computeIfAbsent(skin.apply(entity), s -> EndlessHeavens.id("textures/entity/" + s + ".png")); }
+    private static final java.util.Map<String, ResourceLocation> SKINS = new java.util.HashMap<>();
 
     @Override
     public void render(T entity, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {

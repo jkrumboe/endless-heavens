@@ -65,10 +65,10 @@ public final class Trading {
 
     // --- Shop ---
 
-    private static List<Offer> goods(ServerPlayer p, Merchant m) {
+    private static List<Offer> stock(int sphere) {
         List<Offer> all = new ArrayList<>();
         for (var herb : ModBlocks.HERBS) all.add(new Offer(new ItemStack(herb.get(), 4), 2));
-        for (Pill pill : new Pill[] {Pill.QI_GATHERING, Pill.HEALING, Pill.CLEAR_MIND, Pill.BODY_TEMPERING}) all.add(new Offer(pill.stack(Quality.COMMON, 2), 5));
+        for (Pill pill : new Pill[] {Pill.QI_GATHERING, Pill.HEALING, Pill.CLEAR_MIND, Pill.BODY_TEMPERING}) all.add(new Offer(pill.stack(Quality.COMMON, 2), 6));
         all.add(new Offer(Pill.HEAVEN_WARD.stack(Quality.COMMON, 1), 12));
         for (var talisman : ModItems.TALISMANS.values()) all.add(new Offer(new ItemStack(talisman.get(), 2), 4));
         for (Technique t : new Technique[] {Technique.SWORD_WAVE, Technique.IRON_BODY}) all.add(new Offer(ModItems.scroll(t), 14));
@@ -77,7 +77,7 @@ public final class Trading {
         all.add(new Offer(new ItemStack(ModBlocks.ALCHEMY_CAULDRON.get()), 10));
         all.add(new Offer(new ItemStack(ModBlocks.ARRAY_TABLE.get()), 10));
         all.add(new Offer(new ItemStack(ModItems.SEALING_SCRIPT.get()), 9));
-        if (dev.endlessheavens.star.StarSea.isAbove(p.level())) { // better goods, and nobody sells the simple ones
+        if (sphere != dev.endlessheavens.world.Settlement.EARTH) { // better goods, and nobody sells the simple ones
             all.clear();
             for (Pill pill : Pill.values()) if (pill != Pill.NINE_TURNS) all.add(new Offer(pill.stack(Quality.FINE, 2), 14));
             all.add(new Offer(Pill.SPIRIT_ASCENT.stack(Quality.HEAVENLY, 1), 30));
@@ -87,11 +87,16 @@ public final class Trading {
             all.add(new Offer(new ItemStack(ModBlocks.FORMATION_CORE.get()), 24));
             for (var kind : new dev.endlessheavens.array.ArrayKind[] {dev.endlessheavens.array.ArrayKind.HEALING, dev.endlessheavens.array.ArrayKind.BARRIER, dev.endlessheavens.array.ArrayKind.TELEPORT}) all.add(new Offer(kind.stack(), 70));
             all.add(new Offer(new ItemStack(ModItems.VOID_SHARD.get(), 2), 26));
-            if (dev.endlessheavens.world.Settlement.sphere(p.level()) >= dev.endlessheavens.world.Settlement.STARS) {
+            if (sphere >= dev.endlessheavens.world.Settlement.STARS) {
                 all.add(new Offer(new ItemStack(ModItems.STAR_IRON.get(), 2), 45));
                 all.add(new Offer(new ItemStack(ModItems.VOID_PEARL.get()), 70));
             }
         }
+        return all;
+    }
+
+    private static List<Offer> goods(ServerPlayer p, Merchant m) {
+        List<Offer> all = stock(dev.endlessheavens.world.Settlement.sphere(p.level()));
         RandomSource random = RandomSource.create(m.getUUID().getLeastSignificantBits() ^ SectLogic.day(p) * 7919);
         int most = GOODS + (dev.endlessheavens.city.Caravans.isStocked(p.server, CityLogic.here(p)) ? 4 : 0);
         while (all.size() > most) all.remove(random.nextInt(all.size()));
@@ -165,6 +170,26 @@ public final class Trading {
         return null;
     }
 
+    /** For tests: whatever could be bought and sold again at a profit, by the best of friends or by a lucky bidder. */
+    public static String tooGood(RandomSource r) {
+        List<Offer> all = new ArrayList<>(), lots = new ArrayList<>();
+        for (int sphere = 0; sphere < 4; sphere++) all.addAll(stock(sphere));
+        for (int i = 0; i < 400; i++) for (int k = 0; k < 3; k++) {
+            all.add(treasure(r, k, null));
+            lots.add(lot(r, k));
+        }
+        int goods = all.size();
+        all.addAll(lots);
+        java.util.Set<String> bad = new java.util.TreeSet<>();
+        for (int i = 0; i < all.size(); i++) {
+            Offer o = all.get(i), back = worth(o.item);
+            if (back == null) continue;
+            double get = (double) back.price * o.item.getCount() / back.item.getCount(), pay = Math.ceil(o.price * (i < goods ? 1 - CityLogic.MOST_OFF / 100.0 : 0.5));
+            if (get > pay) bad.add(o.item + " costs " + o.price + " and brings " + get);
+        }
+        return String.join("\n", bad);
+    }
+
     // --- Auction ---
 
     /** The value is what rivals think it is worth, more or less. */
@@ -181,7 +206,7 @@ public final class Trading {
             fine.set(ModItems.SOUL.get(), new WeaponSoul(grade + 1, 60, 1));
             all = grade == 1
                     ? List.of(new Offer(fine, 95), new Offer(ModItems.scroll(Technique.SWORD_RAIN), 70), new Offer(ModItems.scroll(Technique.SPRING_RAIN), 65), new Offer(ModItems.manual(Manual.HEAVEN_SWALLOWING), 60),
-                            new Offer(Pill.MARROW_CLEANSING.stack(Quality.HEAVENLY, 1), 80), new Offer(Pill.SPIRIT_ASCENT.stack(Quality.HEAVENLY, 4), 58), new Offer(new ItemStack(ModItems.BEAST_CORE.get(), 12), 40))
+                            new Offer(Pill.MARROW_CLEANSING.stack(Quality.HEAVENLY, 1), 80), new Offer(Pill.SPIRIT_ASCENT.stack(Quality.HEAVENLY, 4), 58), new Offer(new ItemStack(ModItems.BEAST_CORE.get(), 12), 56))
                     : List.of(new Offer(fine, 180), new Offer(ModItems.scroll(Technique.STAR_FALL), 130), new Offer(ModItems.scroll(Technique.SWORD_ARRAY), 120), new Offer(ModItems.manual(Manual.NINE_PHOENIX), 170),
                             new Offer(Pill.MARROW_CLEANSING.stack(Quality.HEAVENLY, 3), 210), new Offer(Pill.HEAVEN_WARD.stack(Quality.HEAVENLY, 4), 120), new Offer(new ItemStack(Items.NETHERITE_INGOT, 2), 150));
         }

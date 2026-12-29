@@ -104,6 +104,7 @@ public final class CultivationEvents {
     static void onIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity target = event.getEntity();
         if (target instanceof ServerPlayer hit) event.setAmount(Constitution.taken(hit, event.getSource(), event.getAmount()));
+        if (target instanceof CultivatorMob m) event.setAmount(event.getAmount() / m.toughness());
         if (target.level().isClientSide || !(event.getSource().getEntity() instanceof LivingEntity attacker) || attacker == target) return;
         Realm attackerRealm = Realm.of(attacker);
         Realm targetRealm = Realm.of(target);
@@ -135,6 +136,11 @@ public final class CultivationEvents {
         }
     }
 
+    /** What a defeated opponent teaches somebody: a sixth of a stage if they are as strong as is usual in their realm, so that nobody gets far by only sitting. */
+    static float lesson(double health, int foe, int own) {
+        return (float) (0.16 * Cultivation.usualStage(Math.min(foe, own)) * Math.clamp(health / CultivatorMob.usualHealth(foe), 0.25, 1.6));
+    }
+
     private static boolean isWorthyOpponent(LivingEntity e) { return e instanceof Enemy || e instanceof CultivatorMob; }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -159,7 +165,7 @@ public final class CultivationEvents {
             float factor = above < 0 ? 0.1F : 1 + above;
             Cultivation c = CultivationLogic.get(killer);
             WeaponItem.feed(killer, factor * Math.min(4, 1 + victim.getMaxHealth() / 40));
-            CultivationLogic.addProgress(killer, Math.min(victim.getMaxHealth() / 4, 40) * factor * c.manual().combatProgress);
+            CultivationLogic.addProgress(killer, lesson(victim instanceof CultivatorMob m ? m.getMaxHealth() * m.toughness() : victim.getMaxHealth(), Realm.of(victim).ordinal(), c.realm().ordinal()) * factor * c.manual().combatProgress);
             CultivationLogic.addInsight(killer, (above < 0 ? 0.2F : 1 + 5 * above) * (c.realm().ordinal() + 1));
         }
     }

@@ -74,7 +74,8 @@ public class Merchant extends CultivatorMob {
     public boolean keepsInn() {
         if (inn == null) {
             int seats = 0;
-            BlockPos here = getRestrictCenter();
+            BlockPos here = hasRestriction() ? getRestrictCenter() : blockPosition();
+            if (!level().hasChunksAt(here.offset(-9, -1, -9), here.offset(9, 1, 9))) return false; // looks again later, instead of making the world wait
             for (BlockPos p : BlockPos.betweenClosed(here.offset(-9, -1, -9), here.offset(9, 1, 9))) if (isBench(p)) seats++;
             inn = seats >= 4 && !auctioneer;
         }

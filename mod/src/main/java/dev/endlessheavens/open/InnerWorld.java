@@ -64,7 +64,9 @@ public final class InnerWorld {
     public static final String GROWN = "world_grown";
     private static final int BOTTOM = 34, QUIET = 100;
     /** How long all worlds together may grow within one tick, in nanoseconds. */
-    private static final long TIME = 7_000_000;
+    private static final long TIME = 5_000_000;
+    /** So much grows in a tick. The server could do more, but the light on the player's side would not keep up. New land counts three times. */
+    private static final int PACE = 210;
     /** What is built when a world reaches a size: a template, how deep its floor lies in it, and where it stands. */
     private record Mark(String template, int size, double turn, double out) {
         int x() { return (int) Math.round(Math.cos(turn) * out); }
@@ -224,6 +226,14 @@ public final class InnerWorld {
         data(any.getServer()).setDirty();
     }
 
+    /** For measuring: grows as it would in a real game. */
+    public static void growForShow(ServerPlayer p, int size) {
+        World w = of(p);
+        w.size = size;
+        grow(p.server.getLevel(KEY), w, SIZES[size]);
+    }
+    public static boolean isGrowing(ServerPlayer p) { return of(p).isGrowing(); }
+
     /** For births and tests: at once. */
     static void complete(ServerLevel inner, World w) { if (w.isGrowing()) step(inner, w, Long.MAX_VALUE); }
 
@@ -233,8 +243,9 @@ public final class InnerWorld {
         SimplexNoise noise = new SimplexNoise(new LegacyRandomSource(w.slot * 7919L + 13));
         BlockPos middle = w.middle();
         RandomSource r = level.random;
-        for (; w.next < all.length && ((w.next & 7) != 0 || System.nanoTime() - start < time); w.next++) {
+        for (int done = 0; w.next < all.length && (time == Long.MAX_VALUE || done < PACE && ((w.next & 7) != 0 || System.nanoTime() - start < time)); w.next++) {
             int dx = (all[w.next] >> 10) - 512, dz = (all[w.next] & 1023) - 512;
+            done += dx * dx + dz * dz < w.radius * w.radius ? 1 : 3;
             column(level, w, noise, middle, dx, dz, r);
         }
         data(level.getServer()).setDirty();
