@@ -59,7 +59,8 @@ final class PosterRun {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(PosterRun::quiet);
         step(60, () -> {
             mc.options.hideGui = true;
-            mc.options.renderDistance().set(20);
+            mc.options.renderDistance().set(24);
+            mc.options.broadcastOptions(); // or the server goes on sending only what it was asked for before
             mc.options.bobView().set(false);
             mc.options.fovEffectScale().set(0.0);
             mc.options.fov().set(60);
@@ -129,15 +130,41 @@ final class PosterRun {
         step(3, () -> { mc.setScreen(null); mc.getToasts().clear(); mc.particleEngine.getClass(); });
         step(3, () -> shot(mc, name));
     }
+    private static int calm, drawn, tries;
+    /** Goes on only when all land around the player is there and has been drawn, or the pictures end in empty sky. */
+    private static void ready(Minecraft mc) {
+        step(1, () -> { calm = 0; tries = 0; });
+        step(10, () -> {
+            int r = mc.options.renderDistance().get() - 1, missing = 0;
+            var there = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst().level().dimension();
+            if (mc.level == null || mc.level.dimension() != there || mc.screen != null) missing = -1;
+            else {
+                var m = mc.player.chunkPosition();
+                for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) if (x * x + z * z <= r * r && !mc.level.getChunkSource().hasChunk(m.x + x, m.z + z)) missing++;
+            }
+            int now = mc.levelRenderer.countRenderedSections();
+            calm = missing == 0 && mc.levelRenderer.hasRenderedAllSections() && Math.abs(now - drawn) <= 2 ? calm + 1 : 0;
+            drawn = now;
+            if (tries % 60 == 59) EndlessHeavens.LOGGER.info("SHOTRUN waiting: {} chunks missing, {} sections drawn", missing, now);
+            if (calm < 4 && ++tries < 500) ScreenshotRun.again();
+            else EndlessHeavens.LOGGER.info("SHOTRUN {} after {} looks: {} chunks missing, {} sections drawn", calm < 4 ? "PROBLEM: not ready" : "ready", tries, missing, now);
+        });
+    }
     private static void picture(Minecraft mc, String name, int wait, Function<ServerPlayer, Vec3[]> where) {
         aim(mc, wait, where);
+        ready(mc);
         take(mc, name);
+    }
+    /** A picture without the player, who waits behind the camera. */
+    private static void away(Minecraft mc, String name, Function<ServerPlayer, Vec3[]> where) {
+        step(20, () -> { ride(mc, false); server(mc, p -> { Vec3[] v = where.apply(p); put(p, p.serverLevel(), v[0].subtract(v[1].subtract(v[0]).normalize().scale(9)), v[1], true); }); });
+        picture(mc, name, 20, where);
     }
     /** Six pictures around one point, for the title screen. Only the eyes of the player can turn for it. */
     private static void around(Minecraft mc, String name, Function<ServerPlayer, Vec3[]> where) {
         step(100, () -> { ride(mc, false); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); mc.setCameraEntity(mc.player); server(mc, p -> { Vec3[] v = where.apply(p); put(p, p.serverLevel(), v[0], v[1], true); }); });
         // Everything around has to be drawn once before, or there are holes.
-        for (int i = 0; i < 12; i++) { int k = i; step(25, () -> { mc.player.setYRot(k * 45); mc.player.setXRot(k < 8 ? 25 : 88); }); }
+        for (int i = 0; i < 10; i++) { int k = i; step(5, () -> { mc.player.setYRot(k * 45); mc.player.setXRot(k < 8 ? 15 : 88); }); ready(mc); }
         step(6, () -> { mc.player.setYRot(180); mc.player.setXRot(0); mc.player.yRotO = 180; mc.player.xRotO = 0; });
         step(4, () -> {
             File f = new File(mc.gameDirectory, name);
@@ -155,7 +182,7 @@ final class PosterRun {
 
     private static void open(Minecraft mc) {
         Vec3[] c = new Vec3[1];
-        step(700, () -> server(mc, p -> {
+        step(200, () -> server(mc, p -> {
             ServerLevel l = p.server.getLevel(OpenHeaven.KEY);
             p.server.overworld().setDayTime(17200);
             land = OpenHeaven.map(l).land(0, 0);
@@ -167,11 +194,9 @@ final class PosterRun {
         picture(mc, "hero_night_wide", 10, p -> v(p.position().add(5, 1.2, 9), p.position().add(2.5, 2.2, -8)));
         picture(mc, "hero_night_front", 10, p -> v(p.position().add(2.8, 0.6, -4.2), p.position().add(0, 1.2, 0)));
         around(mc, "pano_night", p -> v(c[0].add(0, 108, 66), c[0].add(0, 108, 0)));
-        around(mc, "pano_night_high", p -> v(c[0].add(0, 128, 96), c[0].add(0, 128, 0)));
-        picture(mc, "open_night", 20, p -> v(c[0].add(60, 122, 170), c[0].add(0, 96, 0)));
+        away(mc, "open_night", p -> v(c[0].add(60, 122, 170), c[0].add(0, 96, 0)));
         step(200, () -> server(mc, p -> p.server.overworld().setDayTime(4000)));
-        picture(mc, "open_day", 20, p -> v(c[0].add(-62, 118, 168), c[0].add(0, 92, 0)));
-        around(mc, "pano_day", p -> v(c[0].add(0, 108, 66), c[0].add(0, 108, 0)));
+        away(mc, "open_day", p -> v(c[0].add(-62, 118, 168), c[0].add(0, 92, 0)));
         step(60, () -> server(mc, p -> put(p, p.serverLevel(), ground(p.serverLevel(), c[0].x - 1.5, c[0].z + 57, 0), c[0], false)));
         step(20, () -> ride(mc, false));
         picture(mc, "street", 30, p -> v(p.position().add(2.4, 1.9, 4.2), p.position().add(0.6, 2.4, -6)));
@@ -193,7 +218,7 @@ final class PosterRun {
     /** Only what is behind the title screen. */
     private static void view(Minecraft mc) {
         Vec3[] c = new Vec3[1];
-        step(500, () -> server(mc, p -> {
+        step(200, () -> server(mc, p -> {
             ServerLevel l = p.server.getLevel(OpenHeaven.KEY);
             p.server.overworld().setDayTime(17200);
             land = OpenHeaven.map(l).land(0, 0);
@@ -216,7 +241,7 @@ final class PosterRun {
 
     /** The hero flies in front of a place, seen from two sides. */
     private static void over(Minecraft mc, String name, ResourceKey<net.minecraft.world.level.Level> world, String place, int time, double away, double high, double turn) {
-        step(900, () -> { ride(mc, false); server(mc, p -> {
+        step(150, () -> { ride(mc, false); server(mc, p -> {
             ServerLevel l = p.server.getLevel(world);
             l.setDayTime(time);
             p.server.overworld().setDayTime(time);
@@ -231,8 +256,7 @@ final class PosterRun {
             Vec3 m = Vec3.atCenterOf(middle), f = new Vec3(m.x - p.getX(), 0, m.z - p.getZ()).normalize(), s = new Vec3(-f.z, 0, f.x).scale(k == 0 ? 4.4 : -4);
             return v(p.position().subtract(f.scale(8)).add(s).add(0, 2.6, 0), p.position().add(f.scale(8)).add(s.scale(0.35)).add(0, -0.6 - high * 0.06, 0));
         }); }
-        step(10, () -> server(mc, p -> put(p, p.serverLevel(), p.position().add(0, 60, 0), Vec3.atCenterOf(middle), true)));
-        picture(mc, name + "_empty", 20, p -> { Vec3 m = Vec3.atCenterOf(middle); double t = turn + 0.5; return v(m.add(Math.sin(t) * away * 0.9, high * 0.9 + 4, Math.cos(t) * away * 0.9), m.add(0, 6, 0)); });
+        away(mc, name + "_empty", p -> { Vec3 m = Vec3.atCenterOf(middle); double t = turn + 0.5; return v(m.add(Math.sin(t) * away * 0.9, high * 0.9 + 4, Math.cos(t) * away * 0.9), m.add(0, 6, 0)); });
     }
 
     private static void sky(Minecraft mc) {
@@ -243,14 +267,13 @@ final class PosterRun {
     private static void home(Minecraft mc) {
         var w = net.minecraft.world.level.Level.OVERWORLD;
         over(mc, "azure_cloud", w, "azure_cloud", 1500, 88, 26, 0.3);
-        over(mc, "crimson_moon", w, "crimson_moon", 12600, 95, 26, 0.3);
         over(mc, "town_night", w, "town", 13600, 52, 17, 0.4);
         over(mc, "capital", w, "imperial_capital", 1500, 130, 36, 0.4);
     }
 
     private static void star(Minecraft mc) {
         StarMap.Star[] s = new StarMap.Star[2];
-        step(600, () -> server(mc, p -> {
+        step(200, () -> server(mc, p -> {
             ServerLevel l = p.server.getLevel(StarSea.KEY);
             StarMap map = StarSea.map(l);
             s[0] = map.star(0, 0);
@@ -259,27 +282,30 @@ final class PosterRun {
         }));
         picture(mc, "harbour", 20, p -> { BlockPos d = s[0].dock(); return v(new Vec3(d.getX() + 34, d.getY() + 16, d.getZ() + 42), new Vec3(d.getX(), d.getY() + 4, d.getZ() - 40)); });
         step(150, () -> server(mc, p -> StarSea.sail(p, Vec3.atBottomCenterOf(s[0].dock()).add(10.5, -0.4, 3.5), s[1])));
-        for (int i = 0; i < 9; i++) {
+        // The camera flies along until everything it sees has been drawn, and only then takes the picture.
+        double[] sides = {2.5, 0.5, 0.9, -0.7, 2.2, 0.5};
+        for (int i = 0; i < sides.length; i++) {
             int k = i;
-            double side = i % 3 == 0 ? 0.5 : i % 3 == 1 ? -0.7 : 2.5;
+            step(1, () -> tries = 0);
             step(1, () -> {
-                Vec3 m = mc.player.isPassenger() ? mc.player.getVehicle().position() : mc.player.position();
-                Vec3 d = mc.player.isPassenger() ? mc.player.getVehicle().getDeltaMovement() : Vec3.ZERO;
-                double t = Math.toRadians(-mc.player.getVehicle().getYRot()) + Math.PI + side;
-                eye = m.add(Math.sin(t) * 10.5, 3 + k % 2 * 3, Math.cos(t) * 10.5);
-                at = m.add(0, 3.6, 0);
+                var ship = mc.player.isPassenger() ? mc.player.getVehicle() : mc.player;
+                double t = Math.toRadians(-ship.getYRot()) + Math.PI + sides[k];
+                eye = ship.position().add(Math.sin(t) * 11, 3.5 + k % 2 * 2.5, Math.cos(t) * 11);
+                at = ship.position().add(0, 3.6, 0);
                 look(mc);
+                mc.getToasts().clear();
+                calm = mc.levelRenderer.hasRenderedAllSections() ? calm + 1 : 0;
+                if (++tries < 45 || calm < 6 && tries < 110) ScreenshotRun.again();
+                else { EndlessHeavens.LOGGER.info("SHOTRUN ship {} after {} ticks, calm {}", k, tries, calm); shot(mc, "ship_" + k); }
             });
-            step(1, () -> { mc.getToasts().clear(); shot(mc, "ship_" + k); });
-            step(38, () -> { });
         }
     }
 
     private static void world(Minecraft mc) {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 2; i++) {
             int k = i;
             String n = "own_" + "meadow lakes peaks embers".split(" ")[i];
-            step(420, () -> server(mc, p -> {
+            step(200, () -> server(mc, p -> {
                 if (InnerWorld.is(p.level())) InnerWorld.leave(p);
                 Cultivation c = CultivationLogic.get(p);
                 CultivationLogic.advance(p, Realm.WORLD_CREATOR, 0);
@@ -293,14 +319,14 @@ final class PosterRun {
             }));
             step(10, () -> ride(mc, true));
             picture(mc, n, 20, p -> v(p.position().add(5, 3, 8), Vec3.atCenterOf(middle.offset(18, 14, 0))));
-            picture(mc, n + "_empty", 10, p -> v(Vec3.atCenterOf(middle.offset(-60, 46, 96)), Vec3.atCenterOf(middle.below(6))));
+            away(mc, n + "_empty", p -> v(Vec3.atCenterOf(middle.offset(-60, 46, 96)), Vec3.atCenterOf(middle.below(6))));
         }
     }
 
     /** Fights, a storm, beasts and what people wear. All of it in the valley of plum trees or on the square of the Open City. */
     private static void arts(Minecraft mc) {
         Vec3[] c = new Vec3[1];
-        step(700, () -> server(mc, p -> {
+        step(200, () -> server(mc, p -> {
             ServerLevel l = p.server.getLevel(OpenHeaven.KEY);
             p.server.overworld().setDayTime(4000);
             land = OpenHeaven.map(l).land(0, 0);
@@ -329,7 +355,7 @@ final class PosterRun {
         picture(mc, "robes", 40, p -> v(c[0].add(0, 1.2, 5.6), c[0].add(0, 1.5, 0)));
         picture(mc, "robes_low", 10, p -> v(c[0].add(2.6, 0.5, 4.4), c[0].add(-0.6, 1.7, 0)));
         step(10, () -> server(mc, p -> p.serverLevel().getEntitiesOfClass(ArmorStand.class, p.getBoundingBox().inflate(120)).forEach(net.minecraft.world.entity.Entity::discard)));
-        Technique[] all = {Technique.SWORD_ARRAY, Technique.DOMAIN, Technique.STAR_FALL, Technique.SWORD_RAIN, Technique.PETAL_BLADES, Technique.LIONS_ROAR, Technique.WILDFIRE, Technique.MOUNTAIN_CRUSH};
+        Technique[] all = {Technique.SWORD_ARRAY, Technique.DOMAIN, Technique.WILDFIRE, Technique.PETAL_BLADES};
         for (int night = 0; night < 2; night++) for (Technique t : all) {
             String n = "art_" + t.getSerializedName() + (night == 1 ? "_night" : "");
             boolean dark = night == 1;
@@ -350,6 +376,7 @@ final class PosterRun {
                 }
             }));
             aim(mc, 1, p -> v(c[0].add(3.6, 1.7, 4.8), c[0].add(-0.7, t == Technique.DOMAIN || t == Technique.STAR_FALL || t == Technique.SWORD_RAIN ? 3.2 : 1.9, -3.5)));
+            ready(mc);
             step(6, () -> server(mc, p -> Techniques.cast(new Techniques.Cast(p, t, 1, SpiritRoot.WATER, 3))));
             for (int i = 0; i < 5; i++) { int k = i; step(6, () -> { mc.getToasts().clear(); mc.setScreen(null); shot(mc, n + "_" + k); }); }
         }
@@ -361,9 +388,10 @@ final class PosterRun {
             put(p, p.serverLevel(), c[0], c[0].add(0, 0, -20), false);
             Cultivation u = CultivationLogic.get(p);
             u.setProgress(u.requiredProgress());
-            CultivationLogic.beginTribulation(p);
         }));
         aim(mc, 1, p -> v(p.position().add(3.4, 0.9, 6.4), p.position().add(-0.6, 3.4, 0)));
+        ready(mc);
+        step(1, () -> server(mc, CultivationLogic::beginTribulation));
         for (int i = 0; i < 40; i++) { int k = i; step(5, () -> { mc.getToasts().clear(); mc.setScreen(null); server(mc, p -> p.setHealth(p.getMaxHealth())); shot(mc, String.format("storm_%02d", k)); }); }
     }
 }

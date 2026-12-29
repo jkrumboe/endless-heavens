@@ -116,7 +116,8 @@ def run():
 
 def banner(photo, letters, w=1920, h=720):
     """The lettering over the evening of the Open City."""
-    im = fit(photo, w, h, .55).convert("RGBA"); y, x = np.mgrid[0:h, 0:w]; mid = .60 # to the right of who rides the sword
+    photo = photo.crop((290, 0, photo.width, photo.height)) # the palace in the middle, who rides the sword to the left of the lettering
+    im = fit(photo, w, h, .46).convert("RGBA"); y, x = np.mgrid[0:h, 0:w]; mid = .5
     dark = np.clip(1 - np.hypot((x - w * mid) / (w * .34), (y - h * .42) / (h * .62)), 0, 1) ** .8 * 130
     im.alpha_composite(light(Image.fromarray(dark.astype("uint8")), (18, 8, 34))); t = letters.crop(letters.getbbox()); k = h * .66 / t.height; t = t.resize((round(t.width * k), round(t.height * k)), Image.LANCZOS)
     im.alpha_composite(t, (round(w * mid) - t.width // 2, round(h * .07))); p = os.path.join(DOCS, "banner.jpg"); im.convert("RGB").save(p, quality=90); print("banner", os.path.getsize(p) // 1024, "KB")
