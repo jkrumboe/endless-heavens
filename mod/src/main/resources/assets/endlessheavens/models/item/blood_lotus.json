@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endlessheavens:block/blood_lotus"
+    "layer0": "endlessheavens:item/blood_lotus"
   },
   "overrides": [
     {

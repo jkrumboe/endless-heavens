@@ -127,57 +127,8 @@ BEASTS = {"mirror_tortoise": ("Mirror Tortoise", "Spiegelschildkröte"), "cloud_
 
 # --- Herbs: three new ones, and what age does to all of them ---
 
-def new_herbs():
-    def lotus(d):
-        d.line((8, 15, 8, 8), fill=(96, 140, 124, 255))
-        for x, y in ((3, 13), (13, 13), (5, 15), (11, 15)): d.line((8, 14, x, y), fill=(120, 170, 150, 255))
-        for dx, top, c in ((-6, 6, (178, 208, 236)), (6, 6, (178, 208, 236)), (-4, 3, (214, 232, 250)), (4, 3, (214, 232, 250)), (0, 1, (250, 252, 255))): d.polygon(((8 + dx, top), (8 + dx // 2 - 2, 10), (8 + dx // 2 + 2, 10)), fill=c + (255,))
-        d.point((8, 9), fill=(150, 236, 255, 255)); d.point((7, 9), fill=(255, 236, 160, 255))
-    def lingzhi(d):
-        d.line((8, 15, 8, 8), fill=(120, 70, 60, 255), width=2); d.line((8, 12, 4, 9), fill=(120, 70, 60, 255))
-        for x, y, w in ((8, 5, 6), (4, 8, 3)):
-            d.ellipse((x - w, y - 2, x + w, y + 2), fill=(112, 52, 128, 255)); d.arc((x - w, y - 2, x + w, y + 2), 0, 180, fill=(232, 196, 120, 255)); d.line((x - w + 2, y - 1, x + w - 3, y - 1), fill=(176, 100, 190, 255))
-    def beard(d):
-        d.line((8, 15, 8, 3), fill=(36, 104, 84, 255))
-        for i, y in enumerate((4, 6, 8, 10, 12)):
-            w = 3 + i
-            for s in (-1, 1): d.line((8, y, 8 + s * w // 2, y - 1), fill=(66, 160, 118, 255)); d.line((8 + s * w // 2, y - 1, 8 + s * w, y + 2), fill=(66, 160, 118, 255)); d.point((8 + s * w, y + 2), fill=(250, 214, 110, 255))
-        d.point((8, 2), fill=(250, 214, 110, 255))
-    return {"snow_lotus": lotus, "purple_lingzhi": lingzhi, "dragonbeard_fern": beard}
-
 HERBS = {"snow_lotus": ("Snow Lotus", "Schneelotus"), "purple_lingzhi": ("Purple Lingzhi", "Purpur-Lingzhi"), "dragonbeard_fern": ("Dragonbeard Fern", "Drachenbartfarn")}
 RARITY = {"snow_lotus": 8, "purple_lingzhi": 8, "dragonbeard_fern": 8}
-
-def aged(name):
-    """A herb that has seen centuries: deeper colours, a rim of gold, and in the end threads of light."""
-    young = Image.open(T + name + ".png").convert("RGBA")
-    for age in (1, 2, 3):
-        r = random.Random(name + str(age)); img = young.copy(); px = img.load(); old = young.load()
-        for x in range(16):
-            for y in range(16):
-                c = old[x, y]
-                if c[3] == 0: continue
-                rim = any(not (0 <= x + a < 16 and 0 <= y + b < 16) or old[x + a, y + b][3] == 0 for a, b in ((0, -1), (1, 0), (-1, 0)))
-                deep = tuple(int(max(0, min(255, (v - 128) * (1 + .1 * age) + 128 - 5 * age))) for v in c[:3])
-                gold = (.0, .22, .5)[age - 1] if rim else 0
-                px[x, y] = tuple(int(v) for v in mix(deep, (255, 222, 128), gold)) + (255,)
-        free = [(x, y) for x in range(1, 15) for y in range(0, 13) if old[x, y][3] == 0]
-        for x, y in r.sample(free, (0, 3, 8)[age - 1]): px[x, y] = (255, 240, 180, 255) if r.random() < .6 else (160, 255, 226, 255)
-        img.save(T + f"{name}_{age}.png")
-
-def herbs():
-    for name in [*OLD, *HERBS]:
-        aged(name)
-        for age, size in ((1, 17), (2, 20), (3, 24)):
-            lo, hi = 8 - size / 2, 8 + size / 2
-            face = lambda a, b: {"from": a, "to": b, "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 45, "rescale": False}, "shade": False}
-            flat = {"uv": [0, 0, 16, 16], "texture": "#cross"}
-            write_json(A + f"models/block/{name}_{age}.json", {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "ambientocclusion": False, "textures": {"cross": B + f"{name}_{age}", "particle": B + f"{name}_{age}"},
-                "elements": [{**face([lo, 0, 8], [hi, size, 8]), "faces": {"north": flat, "south": flat}}, {**face([8, 0, lo], [8, size, hi]), "faces": {"west": flat, "east": flat}}]})
-            write_json(A + f"models/item/{name}_{age}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": B + f"{name}_{age}"}})
-        write_json(A + f"blockstates/{name}.json", {"variants": {f"age={a}": {"model": B + name + (f"_{a}" if a else "")} for a in range(4)}})
-        write_json(A + f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": B + name}, "overrides": [{"predicate": {M + "age": a / 10}, "model": M + f"item/{name}_{a}"} for a in (1, 2, 3)]})
-OLD = ("spirit_grass", "moon_orchid", "jade_shoot", "cloud_ginseng", "blood_lotus", "fire_lily")
 
 def growing():
     write_json("src/main/resources/data/minecraft/tags/entity_type/can_breathe_under_water.json", {"values": [M + "mirror_tortoise"]})
@@ -288,4 +239,4 @@ def pictures():
         write_json(A + f"models/item/{b.name}_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
 
 def run(item, canvas, loot_self):
-    pictures(); herbs(); growing(); nest(loot_self); vein_stone(loot_self); tub(loot_self); items(item, canvas); recipes()
+    pictures(); growing(); nest(loot_self); vein_stone(loot_self); tub(loot_self); items(item, canvas); recipes()

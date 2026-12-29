@@ -1,7 +1,13 @@
 {
-  "parent": "minecraft:block/cross",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/blood_lotus.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "endlessheavens:block/blood_lotus"
+    "particle": "endlessheavens:block/blood_lotus",
+    "t": "endlessheavens:block/blood_lotus",
+    "g": "endlessheavens:block/blood_lotus"
   }
 }

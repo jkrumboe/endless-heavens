@@ -1,7 +1,21 @@
 {
   "variants": {
-    "": {
-      "model": "endlessheavens:block/star_iron_ore"
-    }
+    "": [
+      {
+        "model": "endlessheavens:block/star_iron_ore"
+      },
+      {
+        "model": "endlessheavens:block/star_iron_ore",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/star_iron_ore",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/star_iron_ore",
+        "y": 270
+      }
+    ]
   }
 }

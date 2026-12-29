@@ -1,16 +1,72 @@
 {
   "variants": {
-    "age=0": {
-      "model": "endlessheavens:block/spirit_grass"
-    },
-    "age=1": {
-      "model": "endlessheavens:block/spirit_grass_1"
-    },
-    "age=2": {
-      "model": "endlessheavens:block/spirit_grass_2"
-    },
-    "age=3": {
-      "model": "endlessheavens:block/spirit_grass_3"
-    }
+    "age=0": [
+      {
+        "model": "endlessheavens:block/spirit_grass"
+      },
+      {
+        "model": "endlessheavens:block/spirit_grass",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/spirit_grass",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/spirit_grass",
+        "y": 270
+      }
+    ],
+    "age=1": [
+      {
+        "model": "endlessheavens:block/spirit_grass_1"
+      },
+      {
+        "model": "endlessheavens:block/spirit_grass_1",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/spirit_grass_1",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/spirit_grass_1",
+        "y": 270
+      }
+    ],
+    "age=2": [
+      {
+        "model": "endlessheavens:block/spirit_grass_2"
+      },
+      {
+        "model": "endlessheavens:block/spirit_grass_2",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/spirit_grass_2",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/spirit_grass_2",
+        "y": 270
+      }
+    ],
+    "age=3": [
+      {
+        "model": "endlessheavens:block/spirit_grass_3"
+      },
+      {
+        "model": "endlessheavens:block/spirit_grass_3",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/spirit_grass_3",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/spirit_grass_3",
+        "y": 270
+      }
+    ]
   }
 }

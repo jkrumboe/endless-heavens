@@ -1,7 +1,13 @@
 {
-  "parent": "minecraft:block/cross",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/snow_lotus.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "endlessheavens:block/snow_lotus"
+    "particle": "endlessheavens:block/snow_lotus",
+    "t": "endlessheavens:block/snow_lotus",
+    "g": "endlessheavens:block/snow_lotus"
   }
 }

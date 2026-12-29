@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/star_iron_ore_crystals.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/star_iron_ore",
+    "o": "endlessheavens:block/star_iron_ore",
+    "c": "endlessheavens:block/crystal_star"
+  }
+}

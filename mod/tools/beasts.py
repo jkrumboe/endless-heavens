@@ -1,7 +1,9 @@
 """Shapes and textures of the spirit beasts. The game reads the same shapes (see BeastModel)."""
 import math, random, zlib
 from PIL import Image
+import numpy as np
 from common import A, write_json
+import finer
 
 def clamp(v): return max(0, min(255, int(v)))
 def mix(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
@@ -9,7 +11,7 @@ def mix(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 class Beast:
     def __init__(self, name, size, paint):
         self.name, self.size, self.paint, self.parts = name, size, paint, []
-        self.img = Image.new("RGBA", size)
+        self.img = Image.new("RGBA", (size[0] * 2, size[1] * 2))      # two pixels of the picture on one of the shape
         self.x = self.y = self.row = 0
         self.rng = random.Random(zlib.crc32(name.encode()))
 
@@ -23,11 +25,13 @@ class Beast:
             assert v + th <= self.size[1], self.name + ": texture is full"
             self.x += tw; self.row = max(self.row, th)
             for face, fx, fy, fw, fh in (("top", u + d, v, w, d), ("bottom", u + d + w, v, w, d), ("right", u, v + d, d, h), ("front", u + d, v + d, w, h), ("left", u + d + w, v + d, d, h), ("back", u + 2 * d + w, v + d, w, h)):
+                img = np.zeros((fh, fw, 3))
                 for px in range(fw):
                     for py in range(fh):
                         c = self.paint(kind, face, px, py, fw, fh, self.rng)
-                        shade = {"top": 1.05, "bottom": .8, "front": 1, "back": .92, "left": .96, "right": .96}[face] * (1 - .12 * (py / max(1, fh - 1)) * (face not in ("top", "bottom"))) + self.rng.uniform(-.035, .035)
-                        self.img.putpixel((fx + px, fy + py), tuple(clamp(k * shade) for k in c[:3]) + (255,))
+                        shade = {"top": 1.05, "bottom": .8, "front": 1, "back": .92, "left": .96, "right": .96}[face] * (1 - .12 * (py / max(1, fh - 1)) * (face not in ("top", "bottom"))) + self.rng.uniform(-.02, .02)
+                        img[py, px] = [clamp(k * shade) for k in c[:3]]
+                hard = kind in ("plate", "horn", "tusk", "shell", "scale", "beak", "claw", "gold", "star", "crystal"); fine = finer.fur(img, zlib.crc32(f"{self.name}{len(self.parts)}{face}{px}{u}{v}".encode()), "hard" if hard else "fur"); self.img.paste(Image.fromarray(fine.astype("uint8")), (fx * 2, fy * 2))
             out.append([u, v, x, y, z, w, h, d])
         self.parts.append({"name": name, "pivot": pivot, "rotation": [round(math.radians(r), 4) for r in rot], "cubes": out})
 

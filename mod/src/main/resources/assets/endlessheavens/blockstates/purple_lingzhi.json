@@ -1,16 +1,72 @@
 {
   "variants": {
-    "age=0": {
-      "model": "endlessheavens:block/purple_lingzhi"
-    },
-    "age=1": {
-      "model": "endlessheavens:block/purple_lingzhi_1"
-    },
-    "age=2": {
-      "model": "endlessheavens:block/purple_lingzhi_2"
-    },
-    "age=3": {
-      "model": "endlessheavens:block/purple_lingzhi_3"
-    }
+    "age=0": [
+      {
+        "model": "endlessheavens:block/purple_lingzhi"
+      },
+      {
+        "model": "endlessheavens:block/purple_lingzhi",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/purple_lingzhi",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/purple_lingzhi",
+        "y": 270
+      }
+    ],
+    "age=1": [
+      {
+        "model": "endlessheavens:block/purple_lingzhi_1"
+      },
+      {
+        "model": "endlessheavens:block/purple_lingzhi_1",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/purple_lingzhi_1",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/purple_lingzhi_1",
+        "y": 270
+      }
+    ],
+    "age=2": [
+      {
+        "model": "endlessheavens:block/purple_lingzhi_2"
+      },
+      {
+        "model": "endlessheavens:block/purple_lingzhi_2",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/purple_lingzhi_2",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/purple_lingzhi_2",
+        "y": 270
+      }
+    ],
+    "age=3": [
+      {
+        "model": "endlessheavens:block/purple_lingzhi_3"
+      },
+      {
+        "model": "endlessheavens:block/purple_lingzhi_3",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/purple_lingzhi_3",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/purple_lingzhi_3",
+        "y": 270
+      }
+    ]
   }
 }

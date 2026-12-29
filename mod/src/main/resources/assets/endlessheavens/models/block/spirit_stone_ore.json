@@ -1,6 +1,15 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
   "textures": {
-    "all": "endlessheavens:block/spirit_stone_ore"
+    "particle": "minecraft:block/stone"
+  },
+  "children": {
+    "rock": {
+      "parent": "endlessheavens:block/spirit_stone_ore_rock"
+    },
+    "crystals": {
+      "parent": "endlessheavens:block/spirit_stone_ore_crystals"
+    }
   }
 }

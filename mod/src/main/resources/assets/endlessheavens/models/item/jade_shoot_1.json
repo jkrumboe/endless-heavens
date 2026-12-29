@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endlessheavens:block/jade_shoot_1"
+    "layer0": "endlessheavens:item/jade_shoot_1"
   }
 }

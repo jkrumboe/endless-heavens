@@ -1,7 +1,7 @@
 """Pictures, models, recipes and drops for alchemy, forging, talismans and formations."""
 import math, random
 from PIL import Image, ImageDraw
-import arrays, quality, weapons, workshop
+import arrays, keepsakes, quality, weapons, workshop
 from common import A, D, write_json
 
 M = "endlessheavens:"
@@ -20,23 +20,11 @@ def run(item, canvas, shade, save, loot_self):
             for y in range(size): d.point((x, y), fill=shade(base, r.uniform(1 - var, 1 + var)))
         if extra: extra(d)
         save(img, f"textures/block/{name}.png")
-    def disc(color, symbol, lit):
-        def draw(d):
-            line = shade(color, 1.35 if lit else .7)
-            d.ellipse((1, 1, 30, 30), outline=line); d.ellipse((4, 4, 27, 27), outline=line)
-            for a in range(0, 360, 45):
-                x, y = 15.5 + 12.5 * math.cos(math.radians(a)), 15.5 + 12.5 * math.sin(math.radians(a)); d.rectangle((x - 1, y - 1, x + 1, y + 1), fill=line)
-            if symbol == 0:   # yin and yang
-                d.pieslice((9, 9, 22, 22), 90, 270, fill=line); d.ellipse((12, 9, 19, 15), fill=line); d.ellipse((12, 16, 19, 22), fill=(58, 60, 70, 255)); d.arc((9, 9, 22, 22), 0, 360, fill=line)
-            elif symbol == 1: d.polygon(((15, 8), (22, 11), (21, 18), (15, 23), (9, 18), (9, 11)), outline=line); d.line((15, 11, 15, 20), fill=line); d.line((12, 14, 19, 14), fill=line)
-            else:
-                d.line((9, 9, 22, 22), fill=line, width=2); d.line((22, 9, 9, 22), fill=line, width=2)
-        return draw
     states = {}
-    for i, (kind, color) in enumerate((("gathering", (70, 196, 206)), ("protection", (222, 178, 74)), ("killing", (216, 54, 58)))):
+    for kind, color in (("gathering", (70, 196, 206)), ("protection", (222, 178, 74)), ("killing", (216, 54, 58))):
         for lit in (False, True):
             n = f"formation_{kind}" + ("_on" if lit else "")
-            tex(n, (66, 68, 78), disc(color, i, lit), .05, 32)
+            save(keepsakes.formation(kind, color, lit), f"textures/block/{n}.png")
             write_json(A + f"models/block/{n}.json", {"parent": "minecraft:block/block", "textures": {"top": M + "block/" + n, "side": "minecraft:block/polished_deepslate", "particle": "#side"}, "elements": [
                 {"from": [0, 0, 0], "to": [16, 2, 16], "faces": {f: {"texture": "#top" if f == "up" else "#side", "uv": [0, 0, 16, 16] if f in ("up", "down") else [0, 0, 16, 2]} for f in ("up", "down", "north", "south", "east", "west")}},
                 {"from": [6, 2, 6], "to": [10, 3, 10], "faces": {f: {"texture": "#top", "uv": [6, 6, 10, 10]} for f in ("up", "north", "south", "east", "west")}}]})
@@ -57,12 +45,6 @@ def run(item, canvas, shade, save, loot_self):
         "conditions": [{"condition": "minecraft:survives_explosion"}, {"condition": "minecraft:block_state_property", "block": M + "chronicle_stele", "properties": {"half": "lower"}}]}]})
     write_json(D + "loot_table/blocks/testing_stone.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + "testing_stone"}],
         "conditions": [{"condition": "minecraft:survives_explosion"}, {"condition": "minecraft:block_state_property", "block": M + "testing_stone", "properties": {"half": "lower"}}]}]})
-
-    def lotus(d):
-        for x, y, c in ((2, 8, (190, 120, 220)), (13, 8, (190, 120, 220)), (4, 5, (222, 160, 240)), (11, 5, (222, 160, 240))): d.polygon(((8, 12), (x, y), ((x + 8) // 2, y - 1)), fill=(*c, 255))
-        d.polygon(((8, 1), (11, 6), (8, 12), (5, 6)), fill=(248, 214, 255, 255)); d.line((8, 2, 8, 10), fill=(255, 255, 255, 255)); d.ellipse((7, 7, 9, 9), fill=(255, 224, 110, 255))
-        d.line((3, 13, 12, 13), fill=(70, 170, 130, 255)); d.line((1, 12, 5, 12), fill=(96, 206, 160, 255)); d.line((10, 12, 14, 12), fill=(96, 206, 160, 255)); d.line((5, 14, 10, 14), fill=(44, 120, 96, 255))
-    img, d = canvas(); lotus(d); item("soul_lotus", img)
 
     def swirl(d):
         for i in range(260):

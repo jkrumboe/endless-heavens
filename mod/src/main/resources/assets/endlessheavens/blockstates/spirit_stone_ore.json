@@ -1,7 +1,40 @@
 {
   "variants": {
-    "": {
-      "model": "endlessheavens:block/spirit_stone_ore"
-    }
+    "": [
+      {
+        "model": "endlessheavens:block/spirit_stone_ore"
+      },
+      {
+        "model": "endlessheavens:block/spirit_stone_ore",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/spirit_stone_ore",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/spirit_stone_ore",
+        "y": 270
+      },
+      {
+        "model": "endlessheavens:block/spirit_stone_ore",
+        "x": 90
+      },
+      {
+        "model": "endlessheavens:block/spirit_stone_ore",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/spirit_stone_ore",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/spirit_stone_ore",
+        "x": 90,
+        "y": 270
+      }
+    ]
   }
 }

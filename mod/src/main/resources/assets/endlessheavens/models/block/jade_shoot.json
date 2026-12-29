@@ -1,7 +1,13 @@
 {
-  "parent": "minecraft:block/cross",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/jade_shoot.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "endlessheavens:block/jade_shoot"
+    "particle": "endlessheavens:block/jade_shoot",
+    "t": "endlessheavens:block/jade_shoot",
+    "g": "endlessheavens:block/jade_shoot"
   }
 }

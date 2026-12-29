@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endlessheavens:block/fire_lily_2"
+    "layer0": "endlessheavens:item/fire_lily_2"
   }
 }

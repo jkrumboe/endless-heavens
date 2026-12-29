@@ -343,6 +343,8 @@ public class EndlessHeavensClient {
     }
 
     @SubscribeEvent
+    static void growCrystals(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) { OreModel.wrap(event); }
+    @SubscribeEvent
     static void registerShapes(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) { Shapes.register(event); }
 
     /** New worlds start on the Jianghu world type. It can still be changed on the World tab. */

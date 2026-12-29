@@ -30,13 +30,13 @@ def skin(name, robe, trim, sash, hair, face=(232, 190, 156), eyes=(40, 30, 40), 
         if f == "back": return hair if y < 8 and 1 <= x <= 6 else None
         if f == "front": return trim if y == 2 else (beard if beard and y == 7 and 2 <= x <= 5 else None)
         return trim if y == 2 else None
-    dark = tuple(v * .72 for v in robe)
+    dark, fold = tuple(v * .72 for v in robe), tuple(v * .9 for v in robe)
     def body(f, x, y, w, h):
         if y in (7, 8): return sash
         if f == "front" and y < 7:
             if x == 3 + (y > 3) - (y < 1) or x == 4 - (y > 5): return trim
             if y < 3 and 3 <= x <= 4: return (240, 236, 226)
-        return robe if (x + y) % 7 else dark
+        return robe if (x + y) % 7 else fold
     def jacket(f, x, y, w, h):
         if f == "front" and y > 8: return trim if x in (3, 4) else robe
         if f == "front" and y in (7, 8) and x == 5: return trim
@@ -46,7 +46,7 @@ def skin(name, robe, trim, sash, hair, face=(232, 190, 156), eyes=(40, 30, 40), 
     def skirt(f, x, y, w, h):
         if f in ("top", "bottom") or y > 9: return None
         return trim if y == 9 else robe if y or f == "back" else robe
-    def arm(f, x, y, w, h): return face if y >= 10 or f == "bottom" else robe if (x + y) % 6 else dark
+    def arm(f, x, y, w, h): return face if y >= 10 or f == "bottom" else robe if (x + y) % 6 else fold
     def sleeve(f, x, y, w, h): return None if f in ("top", "bottom") or y < 4 or y > 9 else trim if y == 9 else robe
     box(0, 0, 8, 8, 8, head); box(32, 0, 8, 8, 8, hat)
     box(16, 16, 8, 12, 4, body); box(16, 32, 8, 12, 4, jacket)

@@ -1,97 +1,14 @@
 {
   "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/cloud_ginseng_3.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
   "render_type": "minecraft:cutout",
-  "ambientocclusion": false,
   "textures": {
-    "cross": "endlessheavens:block/cloud_ginseng_3",
-    "particle": "endlessheavens:block/cloud_ginseng_3"
-  },
-  "elements": [
-    {
-      "from": [
-        -4.0,
-        0,
-        8
-      ],
-      "to": [
-        20.0,
-        24,
-        8
-      ],
-      "rotation": {
-        "origin": [
-          8,
-          8,
-          8
-        ],
-        "axis": "y",
-        "angle": 45,
-        "rescale": false
-      },
-      "shade": false,
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#cross"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#cross"
-        }
-      }
-    },
-    {
-      "from": [
-        8,
-        0,
-        -4.0
-      ],
-      "to": [
-        8,
-        24,
-        20.0
-      ],
-      "rotation": {
-        "origin": [
-          8,
-          8,
-          8
-        ],
-        "axis": "y",
-        "angle": 45,
-        "rescale": false
-      },
-      "shade": false,
-      "faces": {
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#cross"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#cross"
-        }
-      }
-    }
-  ]
+    "particle": "endlessheavens:block/cloud_ginseng_3",
+    "t": "endlessheavens:block/cloud_ginseng_3",
+    "g": "endlessheavens:block/cloud_ginseng_3",
+    "s": "endlessheavens:block/ingot_gold"
+  }
 }

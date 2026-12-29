@@ -76,6 +76,7 @@ final class PosterRun {
         switch (only) {
             case "poster_open" -> open(mc);
             case "poster_view" -> view(mc);
+            case "poster_garden" -> garden(mc);
             case "poster_sky" -> sky(mc);
             case "poster_star" -> star(mc);
             case "poster_home" -> home(mc);
@@ -227,6 +228,49 @@ final class PosterRun {
         }));
         around(mc, "pano_night", p -> v(c[0].add(0, 108, 66), c[0].add(0, 108, 0)));
     }
+
+    /** Things side by side that have to look as if one hand had made them: herbs of every age, ores, a front of a house, beasts and people. */
+    private static void garden(Minecraft mc) {
+        BlockPos[] o = new BlockPos[1];
+        step(100, () -> server(mc, p -> {
+            ServerLevel l = p.serverLevel();
+            l.setDayTime(3000);
+            l.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, p.server);
+            o[0] = p.blockPosition().atY(180);
+            BlockPos b = o[0];
+            var B = dev.endlessheavens.block.ModBlocks.HERBS;
+            for (int x = -16; x <= 24; x++) for (int z = -16; z <= 16; z++) l.setBlock(b.offset(x, -1, z), net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            int i = 0;
+            for (var h : B) { for (int a = 0; a < 4; a++) l.setBlock(b.offset(i * 2 - 8, 0, -a * 2), h.get().defaultBlockState().setValue(dev.endlessheavens.block.HerbBlock.AGE, a), 2); i++; }
+            String[] ores = {"spirit_stone_ore", "deepslate_spirit_stone_ore", "radiant_spirit_stone_ore", "star_iron_ore"}, rock = {"stone", "deepslate", "stone", "deepslate"};
+            for (int k = 0; k < 4; k++) for (int x = 0; x < 5; x++) for (int y = 0; y < 4; y++) for (int z = 0; z < 2; z++) l.setBlock(b.offset(-14 + k * 5 + x, y, 9 + z), block((x * 3 + y * 5 + k + z * 2) % 4 == 1 ? "endlessheavens:" + ores[k] : "minecraft:" + rock[k]), 2);
+            String[] front = {"city_bricks", "carved_marble", "white_marble", "flagstones", "carved_flagstones", "white_plaster", "timbered_plaster", "vermilion_wall", "painted_beam", "vermilion_pillar", "gilded_pillar", "lacquer_pillar", "azure_tiles", "gold_tiles", "jade_tiles", "crimson_tiles", "gray_tiles", "lattice_window"};
+            for (int k = 0; k < front.length; k++) for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) l.setBlock(b.offset(-14 + (k % 9) * 3 + x, k / 9 * 3 + y, -14), block("endlessheavens:" + front[k]), 2);
+            int n = 0;
+            for (var kind : SpiritBeast.Kind.values()) {
+                if (kind == SpiritBeast.Kind.CLOUD_KUN) continue;
+                var beast = Wilds.create(l, kind, Realm.QI_AWAKENING, b);
+                beast.setNoAi(true); l.addFreshEntity(beast);
+                beast.moveTo(b.getX() + 17.5 + n % 3 * 3, b.getY(), b.getZ() - 8 + n / 3 * 4, 90, 0); beast.setYHeadRot(90); beast.setYBodyRot(90); n++;
+            }
+            put(p, l, Vec3.atCenterOf(b).add(0, 14, 0), Vec3.atCenterOf(b), true);
+        }));
+        step(5, () -> { mc.options.renderDistance().set(8); mc.options.broadcastOptions(); });
+        Function<ServerPlayer, Vec3> c = p -> Vec3.atBottomCenterOf(o[0]);
+        picture(mc, "herbs", 60, p -> v(c.apply(p).add(0, 5.5, 6.5), c.apply(p).add(0, 0, -3)));
+        for (int i = 0; i < 3; i++) { int k = i; picture(mc, "herbs_" + k, 10, p -> v(c.apply(p).add(k * 6 - 6, 2.0, 3.2), c.apply(p).add(k * 6 - 6, 0.5, -1.6))); }
+        picture(mc, "ores", 10, p -> v(c.apply(p).add(-6, 3, 1.5), c.apply(p).add(-4.6, 1.7, 9)));
+        picture(mc, "ore_near", 10, p -> v(c.apply(p).add(-12.4, 2.4, 6.2), c.apply(p).add(-11.4, 1.6, 9)));
+        picture(mc, "ore_near_2", 10, p -> v(c.apply(p).add(-3.4, 2.6, 5.4), c.apply(p).add(-2, 1.9, 9)));
+        picture(mc, "ore_top", 10, p -> v(c.apply(p).add(-3, 6.6, 6), c.apply(p).add(-3, 3.6, 9.5)));
+        picture(mc, "ore_back", 10, p -> v(c.apply(p).add(-4, 4, 17), c.apply(p).add(-4, 2, 10)));
+        picture(mc, "front", 10, p -> v(c.apply(p).add(-1, 3, -5), c.apply(p).add(-1, 2.2, -14)));
+        picture(mc, "beasts", 10, p -> v(c.apply(p).add(10, 3.2, 0), c.apply(p).add(20, 0.6, -1)));
+        step(20, () -> server(mc, p -> p.serverLevel().setDayTime(18000)));
+        picture(mc, "herbs_night", 60, p -> v(c.apply(p).add(0, 4.5, 5.5), c.apply(p).add(0, 0, -3)));
+        picture(mc, "ores_night", 10, p -> v(c.apply(p).add(-6, 3, 1.5), c.apply(p).add(-4.6, 1.7, 9)));
+    }
+    private static net.minecraft.world.level.block.state.BlockState block(String id) { return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(id)).defaultBlockState(); }
 
     private static BlockPos find(ServerLevel l, String place, BlockPos from) {
         var s = l.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, EndlessHeavens.id(place)));

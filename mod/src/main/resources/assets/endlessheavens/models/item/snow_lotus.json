@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endlessheavens:block/snow_lotus"
+    "layer0": "endlessheavens:item/snow_lotus"
   },
   "overrides": [
     {

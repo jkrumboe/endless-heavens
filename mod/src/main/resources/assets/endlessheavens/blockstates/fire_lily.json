@@ -1,16 +1,72 @@
 {
   "variants": {
-    "age=0": {
-      "model": "endlessheavens:block/fire_lily"
-    },
-    "age=1": {
-      "model": "endlessheavens:block/fire_lily_1"
-    },
-    "age=2": {
-      "model": "endlessheavens:block/fire_lily_2"
-    },
-    "age=3": {
-      "model": "endlessheavens:block/fire_lily_3"
-    }
+    "age=0": [
+      {
+        "model": "endlessheavens:block/fire_lily"
+      },
+      {
+        "model": "endlessheavens:block/fire_lily",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/fire_lily",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/fire_lily",
+        "y": 270
+      }
+    ],
+    "age=1": [
+      {
+        "model": "endlessheavens:block/fire_lily_1"
+      },
+      {
+        "model": "endlessheavens:block/fire_lily_1",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/fire_lily_1",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/fire_lily_1",
+        "y": 270
+      }
+    ],
+    "age=2": [
+      {
+        "model": "endlessheavens:block/fire_lily_2"
+      },
+      {
+        "model": "endlessheavens:block/fire_lily_2",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/fire_lily_2",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/fire_lily_2",
+        "y": 270
+      }
+    ],
+    "age=3": [
+      {
+        "model": "endlessheavens:block/fire_lily_3"
+      },
+      {
+        "model": "endlessheavens:block/fire_lily_3",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/fire_lily_3",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/fire_lily_3",
+        "y": 270
+      }
+    ]
   }
 }

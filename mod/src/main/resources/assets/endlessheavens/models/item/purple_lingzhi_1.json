@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endlessheavens:block/purple_lingzhi_1"
+    "layer0": "endlessheavens:item/purple_lingzhi_1"
   }
 }

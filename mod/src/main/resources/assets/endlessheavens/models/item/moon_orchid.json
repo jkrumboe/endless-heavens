@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endlessheavens:block/moon_orchid"
+    "layer0": "endlessheavens:item/moon_orchid"
   },
   "overrides": [
     {

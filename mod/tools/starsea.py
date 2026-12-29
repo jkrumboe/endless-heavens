@@ -111,8 +111,7 @@ def dock(isle=False):
 
 # --- Pictures ----------------------------------------------------------------------------------
 def textures(item):
-    V.ore("star_iron_ore", (74, 72, 92), ((40, 60, 120), (110, 150, 230), (200, 224, 255), (255, 255, 255)), 12)
-    write_json(A + "blockstates/star_iron_ore.json", {"variants": {"": {"model": B + "star_iron_ore"}}}); write_json(A + "models/block/star_iron_ore.json", {"parent": "minecraft:block/cube_all", "textures": {"all": B + "star_iron_ore"}}); write_json(A + "models/item/star_iron_ore.json", {"parent": B + "star_iron_ore"})
+    V.ore("star_iron_ore", ("deepslate", "deepslate_top"), ((28, 40, 92), (92, 128, 214), (186, 214, 255), (255, 255, 255)), 12, "crystal_star", .62)
     def iron(d, k):                                                              # a folded bar with a star in it
         P = lambda *p: [(x * k, y * k) for x, y in p]
         d.polygon(P((3, 19), (19, 7), (29, 13), (13, 26)), fill=(34, 42, 76, 255)); d.polygon(P((4, 18.5), (19, 8), (27.6, 13), (13, 23)), fill=(104, 126, 196, 255)); d.polygon(P((4, 18.5), (13, 23), (13, 26), (4, 21)), fill=(58, 70, 122, 255)); d.polygon(P((13, 23), (27.6, 13), (28, 15.5), (13, 26)), fill=(44, 54, 100, 255))

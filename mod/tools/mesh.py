@@ -87,8 +87,8 @@ class Mesh:
         m = m.tint(glow); m.faces = [(tt, [(p, uv, nn, tuple(v * (.66 + .5 * ((i * 5) % 7) / 7) for v in c)) for p, uv, nn, c in pts]) for i, (tt, pts) in enumerate(m.faces)]
         return self.add(m.turn("z", -lean).turn("y", way).move(x, y, z))
 
-    def write(self, name, textures, shade=True, render="cutout", display=None, parent="minecraft:block/block", item=True, folder="block"):
-        """shade: bakes light and shadow into the colours, as the game only knows six directions."""
+    def write(self, name, textures, shade=True, render="cutout", display=None, parent="minecraft:block/block", item=True, folder="block", glow=()):
+        """shade: bakes light and shadow into the colours, as the game only knows six directions. glow: materials that shine by themselves."""
         out, V, T, N, C = [f"mtllib {name}.mtl"], {}, {}, {}, {}; body = []; last = None
         def ref(d, key, kind): 
             if key not in d: d[key] = len(d) + 1; out.append(kind + " " + " ".join(f"{q:g}" for q in key))
@@ -98,13 +98,13 @@ class Mesh:
             row = []
             for p, uv, n, c in pts:
                 s = 1
-                if shade: a = [q * q for q in n]; s = .72 * a[0] + .84 * a[2] + (1.02 if n[1] > 0 else .55) * a[1]
+                if shade and t not in glow: a = [q * q for q in n]; s = .72 * a[0] + .84 * a[2] + (1.02 if n[1] > 0 else .55) * a[1]
                 k = [round(min(1, max(0, q * s)), 3) for q in c]
                 row.append("/".join(str(i) for i in (ref(V, tuple(round(q / 16, 5) for q in p), "v"), ref(T, tuple(round(min(1, max(0, q)), 4) for q in uv), "vt"), ref(N, tuple(round(q, 3) for q in n), "vn"), ref(C, (*k, 1), "vc"))))
             body.append("f " + " ".join(row))
         d = A + f"models/{folder}/"; os.makedirs(d, exist_ok=True)
         open(d + name + ".obj", "w", newline="\n").write("\n".join(out + body) + "\n")
-        open(d + name + ".mtl", "w", newline="\n").write("\n".join(f"newmtl {t}\nmap_Kd #{t}" for t in sorted({t for t, _ in self.faces})) + "\n")
+        open(d + name + ".mtl", "w", newline="\n").write("\n".join(f"newmtl {t}\nmap_Kd #{t}" + ("\nKa 1 1 1" if t in glow else "") for t in sorted({t for t, _ in self.faces})) + "\n")
         tex = {k: (v if ":" in v else B + v) for k, v in textures.items()}
         m = {"parent": parent, "loader": "neoforge:obj", "model": f"{M}models/{folder}/{name}.obj", "shade_quads": False, "automatic_culling": False, "render_type": "minecraft:" + render, "textures": {"particle": next(iter(tex.values())), **tex}}
         write_json(A + f"models/{folder}/{name}.json", m)

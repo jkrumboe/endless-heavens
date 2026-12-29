@@ -1,16 +1,72 @@
 {
   "variants": {
-    "age=0": {
-      "model": "endlessheavens:block/jade_shoot"
-    },
-    "age=1": {
-      "model": "endlessheavens:block/jade_shoot_1"
-    },
-    "age=2": {
-      "model": "endlessheavens:block/jade_shoot_2"
-    },
-    "age=3": {
-      "model": "endlessheavens:block/jade_shoot_3"
-    }
+    "age=0": [
+      {
+        "model": "endlessheavens:block/jade_shoot"
+      },
+      {
+        "model": "endlessheavens:block/jade_shoot",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/jade_shoot",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/jade_shoot",
+        "y": 270
+      }
+    ],
+    "age=1": [
+      {
+        "model": "endlessheavens:block/jade_shoot_1"
+      },
+      {
+        "model": "endlessheavens:block/jade_shoot_1",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/jade_shoot_1",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/jade_shoot_1",
+        "y": 270
+      }
+    ],
+    "age=2": [
+      {
+        "model": "endlessheavens:block/jade_shoot_2"
+      },
+      {
+        "model": "endlessheavens:block/jade_shoot_2",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/jade_shoot_2",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/jade_shoot_2",
+        "y": 270
+      }
+    ],
+    "age=3": [
+      {
+        "model": "endlessheavens:block/jade_shoot_3"
+      },
+      {
+        "model": "endlessheavens:block/jade_shoot_3",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/jade_shoot_3",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/jade_shoot_3",
+        "y": 270
+      }
+    ]
   }
 }

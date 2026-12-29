@@ -1,7 +1,13 @@
 {
-  "parent": "minecraft:block/cross",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/cloud_ginseng.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "endlessheavens:block/cloud_ginseng"
+    "particle": "endlessheavens:block/cloud_ginseng",
+    "t": "endlessheavens:block/cloud_ginseng",
+    "g": "endlessheavens:block/cloud_ginseng"
   }
 }

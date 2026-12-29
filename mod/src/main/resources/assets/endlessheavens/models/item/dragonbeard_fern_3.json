@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endlessheavens:block/dragonbeard_fern_3"
+    "layer0": "endlessheavens:item/dragonbeard_fern_3"
   }
 }

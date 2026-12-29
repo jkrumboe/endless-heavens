@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endlessheavens:block/spirit_grass_2"
+    "layer0": "endlessheavens:item/spirit_grass_2"
   }
 }

@@ -61,12 +61,7 @@ def pool():
         for z in range(4, 13): [b.set(x, y, z, "air") for y in range(8, 14)]
     return b
 
-def art(item, canvas, shade, save, book):
-    item("handbook", book((150, 44, 48, 255), (232, 200, 110, 255)))
-    for n, c in (("quarters", (200, 80, 70)), ("training", (190, 140, 70)), ("library", (90, 120, 200)), ("garden", (90, 170, 80)), ("pool", (150, 110, 220))):
-        img, d = canvas(); d.rectangle((2, 2, 13, 13), fill=(58, 92, 140, 255)); d.rectangle((1, 2, 2, 13), fill=(226, 214, 180, 255)); d.rectangle((13, 2, 14, 13), fill=(226, 214, 180, 255))
-        W = (214, 230, 246, 255); d.line((3, 7, 7, 3), fill=W); d.line((8, 3, 12, 7), fill=W); d.rectangle((5, 7, 10, 11), outline=W); d.rectangle((7, 9, 8, 11), fill=(*c, 255)); d.line((4, 7, 11, 7), fill=W); d.rectangle((6, 5, 9, 6), fill=(*c, 255))
-        item("blueprint_" + n, img)
+def art(item, canvas, shade, save):
     # The banner: a pole with a long cloth
     img, d = canvas(32)
     d.rectangle((0, 0, 31, 31), fill=(150, 30, 38, 255))
@@ -166,6 +161,6 @@ def milestones(add):
         if not parent: display["background"] = "minecraft:textures/block/deepslate_tiles.png"
         write_json(D + f"advancement/path/{name}.json", {**({"parent": M + "path/" + parent} if parent else {}), "display": display, "criteria": {"reached": trigger or {"trigger": "minecraft:impossible"}}})
 
-def run(item, canvas, shade, save, book):
+def run(item, canvas, shade, save):
     for n, f in (("quarters", quarters), ("training", training), ("library", books), ("garden", garden), ("pool", pool)): f().save(D + f"structure/own_{n}.nbt")
-    art(item, canvas, shade, save, book)
+    art(item, canvas, shade, save)

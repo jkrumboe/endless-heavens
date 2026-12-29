@@ -1,7 +1,21 @@
 {
   "variants": {
-    "": {
-      "model": "endlessheavens:block/deepslate_spirit_stone_ore"
-    }
+    "": [
+      {
+        "model": "endlessheavens:block/deepslate_spirit_stone_ore"
+      },
+      {
+        "model": "endlessheavens:block/deepslate_spirit_stone_ore",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/deepslate_spirit_stone_ore",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/deepslate_spirit_stone_ore",
+        "y": 270
+      }
+    ]
   }
 }

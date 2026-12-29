@@ -1,16 +1,72 @@
 {
   "variants": {
-    "age=0": {
-      "model": "endlessheavens:block/moon_orchid"
-    },
-    "age=1": {
-      "model": "endlessheavens:block/moon_orchid_1"
-    },
-    "age=2": {
-      "model": "endlessheavens:block/moon_orchid_2"
-    },
-    "age=3": {
-      "model": "endlessheavens:block/moon_orchid_3"
-    }
+    "age=0": [
+      {
+        "model": "endlessheavens:block/moon_orchid"
+      },
+      {
+        "model": "endlessheavens:block/moon_orchid",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/moon_orchid",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/moon_orchid",
+        "y": 270
+      }
+    ],
+    "age=1": [
+      {
+        "model": "endlessheavens:block/moon_orchid_1"
+      },
+      {
+        "model": "endlessheavens:block/moon_orchid_1",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/moon_orchid_1",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/moon_orchid_1",
+        "y": 270
+      }
+    ],
+    "age=2": [
+      {
+        "model": "endlessheavens:block/moon_orchid_2"
+      },
+      {
+        "model": "endlessheavens:block/moon_orchid_2",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/moon_orchid_2",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/moon_orchid_2",
+        "y": 270
+      }
+    ],
+    "age=3": [
+      {
+        "model": "endlessheavens:block/moon_orchid_3"
+      },
+      {
+        "model": "endlessheavens:block/moon_orchid_3",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/moon_orchid_3",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/moon_orchid_3",
+        "y": 270
+      }
+    ]
   }
 }

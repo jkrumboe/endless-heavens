@@ -1,7 +1,13 @@
 {
-  "parent": "minecraft:block/cross",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/fire_lily.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "endlessheavens:block/fire_lily"
+    "particle": "endlessheavens:block/fire_lily",
+    "t": "endlessheavens:block/fire_lily",
+    "g": "endlessheavens:block/fire_lily"
   }
 }

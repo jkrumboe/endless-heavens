@@ -1,16 +1,72 @@
 {
   "variants": {
-    "age=0": {
-      "model": "endlessheavens:block/dragonbeard_fern"
-    },
-    "age=1": {
-      "model": "endlessheavens:block/dragonbeard_fern_1"
-    },
-    "age=2": {
-      "model": "endlessheavens:block/dragonbeard_fern_2"
-    },
-    "age=3": {
-      "model": "endlessheavens:block/dragonbeard_fern_3"
-    }
+    "age=0": [
+      {
+        "model": "endlessheavens:block/dragonbeard_fern"
+      },
+      {
+        "model": "endlessheavens:block/dragonbeard_fern",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/dragonbeard_fern",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/dragonbeard_fern",
+        "y": 270
+      }
+    ],
+    "age=1": [
+      {
+        "model": "endlessheavens:block/dragonbeard_fern_1"
+      },
+      {
+        "model": "endlessheavens:block/dragonbeard_fern_1",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/dragonbeard_fern_1",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/dragonbeard_fern_1",
+        "y": 270
+      }
+    ],
+    "age=2": [
+      {
+        "model": "endlessheavens:block/dragonbeard_fern_2"
+      },
+      {
+        "model": "endlessheavens:block/dragonbeard_fern_2",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/dragonbeard_fern_2",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/dragonbeard_fern_2",
+        "y": 270
+      }
+    ],
+    "age=3": [
+      {
+        "model": "endlessheavens:block/dragonbeard_fern_3"
+      },
+      {
+        "model": "endlessheavens:block/dragonbeard_fern_3",
+        "y": 90
+      },
+      {
+        "model": "endlessheavens:block/dragonbeard_fern_3",
+        "y": 180
+      },
+      {
+        "model": "endlessheavens:block/dragonbeard_fern_3",
+        "y": 270
+      }
+    ]
   }
 }

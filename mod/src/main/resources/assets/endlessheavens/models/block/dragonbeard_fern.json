@@ -1,7 +1,13 @@
 {
-  "parent": "minecraft:block/cross",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/dragonbeard_fern.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "endlessheavens:block/dragonbeard_fern"
+    "particle": "endlessheavens:block/dragonbeard_fern",
+    "t": "endlessheavens:block/dragonbeard_fern",
+    "g": "endlessheavens:block/dragonbeard_fern"
   }
 }

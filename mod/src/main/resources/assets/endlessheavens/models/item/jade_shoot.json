@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endlessheavens:block/jade_shoot"
+    "layer0": "endlessheavens:item/jade_shoot"
   },
   "overrides": [
     {

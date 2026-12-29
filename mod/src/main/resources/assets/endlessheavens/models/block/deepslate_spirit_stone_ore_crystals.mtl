@@ -1,0 +1,5 @@
+newmtl c
+map_Kd #c
+Ka 1 1 1
+newmtl o
+map_Kd #o

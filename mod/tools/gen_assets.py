@@ -2,7 +2,7 @@
 import math, json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import arrays, arrays_texts, clan_texts, clans, city, city_texts, artisan, beasts, crafts, deco, games, gui, hidden, hidden_texts, jianghu, jianghu_texts, lang, own, particles, pastimes, regalia, relics, rituals, robe_texts, saga, sigils, sites, skins, openheaven, openheaven_texts, spirit, starsea, starsea_texts, stories, structures, title_texts, wild, wild_texts, heart, heart_texts, worldgen
+import arrays, arrays_texts, clan_texts, clans, city, city_texts, artisan, beasts, crafts, deco, finer, flora, games, gui, hidden, hidden_texts, jianghu, jianghu_texts, keepsakes, lang, own, particles, pastimes, regalia, relics, rituals, robe_texts, saga, sigils, sites, skins, openheaven, openheaven_texts, spirit, starsea, starsea_texts, stories, structures, title_texts, wild, wild_texts, heart, heart_texts, worldgen
 from common import A, D, MC, write_json
 
 def shade(c, f):
@@ -20,52 +20,13 @@ def canvas(size=16):
     img = Image.new("RGBA", (size, size))
     return img, ImageDraw.Draw(img)
 
-def book(cover, trim):
-    img, d = canvas()
-    dark = shade(cover, .55)
-    d.rectangle((3, 1, 12, 14), fill=dark)
-    d.rectangle((4, 2, 12, 13), fill=cover)
-    d.rectangle((12, 2, 13, 14), fill=(228, 218, 190, 255))
-    d.line((13, 3, 13, 14), fill=(190, 178, 150, 255))
-    d.line((3, 14, 13, 14), fill=dark)
-    for y in (3, 6, 9, 12): d.point((4, y), fill=trim)       # bound with thread
-    d.rectangle((7, 3, 10, 10), fill=(236, 226, 198, 255))    # title slip
-    for x, y in ((8, 4), (9, 4), (8, 5), (9, 6), (8, 7), (9, 7), (8, 9), (9, 9)): d.point((x, y), fill=(40, 32, 40, 255))
-    return img
-
 def block_texture(name, img): save(img, f"textures/block/{name}.png")
 
 def loot_self(name): write_json(D + f"loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "endlessheavens:" + name}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 
 def herbs():
-    """Every herb is drawn pixel by pixel: stem, leaves and a flower."""
-    def grass(d):
-        for x, top, lean in ((3, 7, -1), (5, 4, 0), (8, 2, 0), (10, 5, 1), (12, 8, 1)):
-            d.line((x, 15, x + lean, top), fill=(56, 170, 140, 255)); d.point((x + lean, top), fill=(190, 255, 240, 255)); d.point((x + lean, top + 1), fill=(120, 236, 214, 255))
-    def orchid(d):
-        d.line((8, 15, 8, 6), fill=(74, 128, 92, 255)); d.line((8, 12, 4, 9), fill=(96, 158, 112, 255)); d.line((8, 13, 12, 10), fill=(96, 158, 112, 255))
-        for x, y in ((8, 3), (5, 5), (11, 6)): d.ellipse((x - 2, y - 2, x + 1, y + 1), fill=(214, 214, 255, 255)); d.point((x - 1, y - 1), fill=(120, 110, 220, 255)); d.point((x, y - 1), fill=(255, 250, 200, 255))
-    def shoot(d):
-        for x, top in ((5, 7), (8, 2), (11, 6)):
-            d.polygon(((x - 1, 15), (x + 1, 15), (x, top)), fill=(98, 200, 110, 255)); d.line((x, 15, x, top), fill=(190, 246, 170, 255)); d.point((x - 1, 12), fill=(50, 130, 80, 255)); d.point((x + 1, 10), fill=(50, 130, 80, 255))
-    def ginseng(d):
-        d.line((8, 15, 8, 5), fill=(120, 96, 60, 255))
-        for x, y in ((4, 9), (12, 9), (5, 6), (11, 6)): d.line((8, y + 2, x, y), fill=(90, 160, 80, 255), width=2)
-        for x, y in ((7, 2), (9, 2), (8, 3), (6, 4), (10, 4), (8, 1)): d.rectangle((x, y, x, y + 1), fill=(236, 80, 70, 255))
-        d.line((6, 14, 10, 14), fill=(230, 208, 160, 255)); d.point((5, 15), fill=(230, 208, 160, 255)); d.point((11, 15), fill=(230, 208, 160, 255))
-    def lotus(d):
-        d.line((8, 15, 8, 9), fill=(96, 50, 44, 255)); d.line((3, 14, 13, 14), fill=(84, 96, 56, 255))
-        for dx, top, c in ((-5, 7, (120, 14, 30)), (5, 7, (120, 14, 30)), (-3, 5, (176, 26, 44)), (3, 5, (176, 26, 44)), (0, 3, (226, 60, 74))): d.polygon(((8 + dx, top), (8 + dx // 2 - 1, 11), (8 + dx // 2 + 1, 11)), fill=c + (255,))
-        d.point((8, 9), fill=(255, 214, 120, 255))
-    def lily(d):
-        d.line((8, 15, 8, 7), fill=(92, 80, 60, 255)); d.line((8, 13, 5, 11), fill=(120, 110, 70, 255)); d.line((8, 12, 11, 10), fill=(120, 110, 70, 255))
-        d.polygon(((3, 3), (8, 9), (13, 3), (10, 5), (8, 1), (6, 5)), fill=(238, 106, 34, 255)); d.polygon(((6, 5), (8, 8), (10, 5), (8, 3)), fill=(255, 206, 80, 255))
-    for name, draw in (("spirit_grass", grass), ("moon_orchid", orchid), ("jade_shoot", shoot), ("cloud_ginseng", ginseng), ("blood_lotus", lotus), ("fire_lily", lily), *wild.new_herbs().items()):
-        img, d = canvas(); draw(d); block_texture(name, img)
-        write_json(A + f"models/block/{name}.json", {"parent": "minecraft:block/cross", "render_type": "minecraft:cutout", "textures": {"cross": "endlessheavens:block/" + name}})
-        write_json(A + f"blockstates/{name}.json", {"variants": {"": {"model": "endlessheavens:block/" + name}}})
-        write_json(A + f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "endlessheavens:block/" + name}})
-        loot_self(name)
+    flora.run()
+    for name in flora.HERBS: loot_self(name)
     names = ["endlessheavens:" + n for n in worldgen.HERBS]
     write_json(D + "tags/item/herbs.json", {"values": names})
 
@@ -82,21 +43,8 @@ def ores():
 
 def egg(name): write_json(A + f"models/item/{name}_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
 
-def beast_core():
-    img, d = canvas()
-    d.ellipse((2, 2, 13, 13), fill=(110, 24, 34, 255)); d.ellipse((3, 3, 12, 12), fill=(190, 52, 44, 255)); d.ellipse((4, 4, 9, 9), fill=(240, 128, 60, 255)); d.ellipse((5, 5, 7, 7), fill=(255, 232, 170, 255))
-    d.arc((4, 5, 12, 13), 20, 160, fill=(94, 18, 40, 255))
-    return img
-
-def letter():
-    img, d = canvas()
-    d.rectangle((2, 4, 13, 12), fill=(238, 228, 200, 255)); d.line((2, 12, 13, 12), fill=(196, 180, 140, 255)); d.line((2, 4, 7, 8), fill=(206, 192, 156, 255)); d.line((13, 4, 8, 8), fill=(206, 192, 156, 255))
-    d.ellipse((6, 6, 9, 9), fill=(178, 34, 40, 255)); d.point((7, 7), fill=(236, 110, 100, 255))
-    return img
-
 def items():
-    item("sect_letter", letter())
-    item("beast_core", beast_core())
+    keepsakes.run(item)
     for n in ("rogue_cultivator", "spirit_fox", "mist_tiger", "ironback_boar", "qilin"): egg(n)
 
 def data():
@@ -142,5 +90,5 @@ if __name__ == "__main__":
     arrays.void(); hidden.data()
     sites.run(); sites.data(structures.salt)
     write_json(D + "tags/worldgen/structure/places.json", {"values": ["endlessheavens:" + n for n in (*structures.STRUCTURES, *sites.ALL)]})
-    own.run(item, canvas, shade, save, book)
+    own.run(item, canvas, shade, save); finer.people(A + "textures/entity/")
     print(len(texts), "texts")

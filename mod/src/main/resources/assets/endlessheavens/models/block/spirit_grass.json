@@ -1,7 +1,13 @@
 {
-  "parent": "minecraft:block/cross",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/spirit_grass.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "endlessheavens:block/spirit_grass"
+    "particle": "endlessheavens:block/spirit_grass",
+    "t": "endlessheavens:block/spirit_grass",
+    "g": "endlessheavens:block/spirit_grass"
   }
 }

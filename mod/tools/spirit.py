@@ -1,6 +1,8 @@
 """The Spirit World: floating islands above a sea of clouds. Run through gen_assets.py."""
 import math, random
 from PIL import Image
+import numpy as np
+import finer
 from common import A, D, MC, write_json
 from worldgen import M, h, noise, flat, add, mul, low, spline, HERBS as KINDS
 from build import *
@@ -164,7 +166,7 @@ def dragon():
     box(0, 0, 10, 9, 10, skull); box(0, 20, 7, 4, 10, scales); box(40, 0, 2, 2, 2, solid(GOLD)); box(48, 0, 3, 2, 4, solid(MANE)); box(36, 20, 6, 2, 9, lambda f, x, y, w, h_: (190, 60, 70) if f == "top" else BELLY)
     box(64, 0, 2, 2, 13, lambda f, x, y, w, h_: (250, 236, 200) if (x + y) % 4 else GOLD); box(64, 20, 1, 1, 18, solid(GOLD)); box(0, 36, 1, 12, 10, hair)
     box(24, 36, 8, 8, 8, scales); box(56, 40, 1, 4, 8, fin); box(0, 60, 3, 8, 3, scales); box(14, 60, 4, 2, 5, solid(GOLD)); box(36, 56, 1, 14, 16, hair)
-    img.save(A + "textures/entity/sky_dragon.png")
+    Image.fromarray(finer.double(np.asarray(img.convert("RGBA"))).astype("uint8"), "RGBA").save(A + "textures/entity/sky_dragon.png")
 
 def run():
     terrain(); features(); regions(); buildings(); dragon()

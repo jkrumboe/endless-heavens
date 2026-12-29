@@ -49,22 +49,45 @@ def gem(cut, c):
         for dx, dy in ((3.4, 0), (0, 3.4)): d.polygon([((x - dx) * k, (y - dy) * k), ((x + dy * .16) * k, (y + dx * .16) * k), ((x + dx) * k, (y + dy) * k), ((x - dy * .16) * k, (y - dx * .16) * k)], fill=(255, 255, 255, 255))
     img = np.array(paint(n, f, 8)); img[..., 3] = np.where(img[..., 3] > 118, 255, 0); return Image.fromarray(img, "RGBA")      # half-transparent edges look like glass in the hand
 
-def ore(name, base, c, seed):
-    """Stone with crystals that grow out of cracks."""
-    n = 32; img = ground(n, tuple(v * .72 for v in base), tuple(min(255, v * 1.16) for v in base), seed, 5); r = random.Random(seed); k = 8; big = img.resize((n * k, n * k), Image.NEAREST); d = ImageDraw.Draw(big); dark, mid, light, spark = c
-    spots = ((8, 9, 1.25), (23, 6, .9), (25, 21, 1.25), (12, 25, 1.0), (17, 15, .75), (3, 20, .7))
-    for x, y, s in spots: d.ellipse(((x - 4.6 * s) * k, (y - 3.4 * s) * k, (x + 4.6 * s) * k, (y + 4 * s) * k), fill=tuple(int(v * .42) for v in base) + (255,))
-    for x, y, s in spots:
-        for a, l in ((-52, 3.6), (48, 3.4), (-18, 4.8), (16, 5.6)):
-            a = math.radians(a + r.uniform(-8, 8)); l *= s; ux, uy = math.sin(a), -math.cos(a); w = 1.25 * s; bx, by = x + ux * -.6, y + 2 * s
-            L, R_, t = (bx - uy * w * -1, by + ux * w * -1), (bx + uy * w * -1, by - ux * w * -1), (bx + ux * l, by + uy * l); sl, sr = tuple(p + q * .68 for p, q in zip(L, (ux * l, uy * l))), tuple(p + q * .68 for p, q in zip(R_, (ux * l, uy * l))); mid_ = tuple((p + q) / 2 for p, q in zip(sl, sr)); mb = (bx, by)
-            P = lambda *q: [(u * k, v * k) for u, v in q]
-            d.polygon(P(L, sl, t, mid_, mb), fill=(*light, 255)); d.polygon(P(mb, mid_, t, sr, R_), fill=(*mid, 255)); d.line(P(R_, sr, t), fill=(*dark, 255), width=k // 3); d.line(P(L, sl, t), fill=(*spark, 255), width=k // 4)
-    save(big.resize((n, n), Image.LANCZOS), name); model(name, {"all": name}, parent="minecraft:block/cube_all"); states(name, {"": {"model": B + name}}); item(name)
+def ore(name, host, c, seed, crystal, squat=1.0):
+    """The rock around it stays as it is. Cracks run through it, and out of them grow crystals that can be seen from the side. host: the game's own pictures for the sides and the ends.
+    Crystals on a covered side are left out by client/OreModel.java."""
+    n, k = 32, 8; r = random.Random(seed); img = Image.new("RGBA", (n * k, n * k)); d = ImageDraw.Draw(img); dark, mid, light, spark = c; I = lambda v: tuple(int(q) for q in v) + (255,)
+    pockets = ((10.5, 19.5, 6.6), (22.5, 9.5, 5.2), (25, 24.5, 3.4), (6, 6.5, 2.8))
+    def crack(x, y, a, l, w):
+        while l > 0 and w > .3:
+            q = min(l, r.uniform(1.6, 2.8)); u, v = x + math.cos(a) * q, y + math.sin(a) * q; d.line((x * k, y * k, u * k, v * k), fill=(26, 24, 32, 255), width=int((w + 1.1) * k)); lines.append((x, y, u, v, w))
+            if r.random() < .3: crack(u, v, a + r.choice((-1, 1)) * r.uniform(.6, 1.1), l * .45, w * .7)
+            x, y, l, w, a = u, v, l - q, w * .86, a + r.uniform(-.5, .5)
+    lines = []
+    for (x, y, s), (u, v, _) in ((pockets[0], pockets[1]), (pockets[1], pockets[2]), (pockets[0], pockets[2]), (pockets[3], pockets[0])): crack(x, y, math.atan2(v - y, u - x), math.hypot(u - x, v - y), 1.0)
+    for x, y, s in pockets[:2]: [crack(x, y, r.uniform(0, 6.3), s + 4.5, .9) for _ in range(3)]
+    for x, y, u, v, w in lines: d.line((x * k, y * k, u * k, v * k), fill=I(mix(dark, mid, .75)), width=int(w * k))
+    for x, y, s in pockets:                                        # a hollow, broken open, full of small facets
+        m = 9; P = [(x + s * r.uniform(.78, 1.06) * math.cos(i * 2 * math.pi / m), y + s * r.uniform(.72, .98) * math.sin(i * 2 * math.pi / m)) for i in range(m)]; big = lambda q, t=1.0: [((x + (a - x) * t) * k, (y + (b - y) * t) * k) for a, b in q]
+        d.polygon(big(P, 1.14), fill=(24, 22, 30, 255)); d.polygon(big(P), fill=I(mix(dark, (10, 10, 20), .35))); q = [(x + s * .5 * math.cos(i * 1.4 + .4) * r.uniform(.6, 1), y + s * .45 * math.sin(i * 1.4 + .4)) for i in range(5)]
+        for i in range(m):
+            a, b = P[i], P[(i + 1) % m]; z = q[i % 5]; d.polygon(big((a, b, z), .92), fill=I(mix(dark, mid, .25 + .7 * r.random()))); t = ((a[0] + b[0]) / 2 * .6 + z[0] * .4, (a[1] + b[1]) / 2 * .6 + z[1] * .4); d.polygon(big((a, t, z), .86), fill=I(mix(mid, light, r.random() * .9)))
+        for _ in range(int(s)): a, b = r.uniform(0, 6.3), r.uniform(0, .6) * s; u, v = x + b * math.cos(a), y + b * math.sin(a); d.rectangle((u * k, v * k, (u + .8) * k, (v + .8) * k), fill=I(spark))
+    a = np.array(img.resize((n, n), Image.LANCZOS)); a[..., 3] = np.where(a[..., 3] > 120, 255, 0); save(Image.fromarray(a, "RGBA"), name)
+    crystal_texture(crystal, c, seed) if crystal not in ("crystal_0", "crystal_2") else None
+    m = Mesh()
+    for f, (axis, deg) in enumerate((("x", 0), ("x", 180), ("x", 90), ("x", -90), ("z", 90), ("z", -90))):
+        g = Mesh().face("o", [(-8, 8.03, -8), (-8, 8.03, 8), (8, 8.03, 8), (8, 8.03, -8)], [(0, 0), (0, 1), (1, 1), (1, 0)]); q = random.Random(seed * 7 + f)
+        for (x, y, s), count in zip(pockets, (4, 3, 1)):
+            for i in range(count):
+                far = 0 if i == 0 else .5; w = q.uniform(0, 360) if i == 0 else i * 360 / (count - 1) + q.uniform(-25, 25); b = math.radians(w); h = s * (.62 if i == 0 else .42) * q.uniform(.85, 1.1) * squat
+                g.crystal("c", x / 2 - 8 + s / 2 * far * math.cos(b), 7.5, y / 2 - 8 - s / 2 * far * math.sin(b), s * (.17 if i == 0 else .125) / squat ** .7, h + .6, 5 if squat == 1 else 4, .38, q.uniform(4, 14) if i == 0 else q.uniform(24, 38), w, 1.1)
+        m.add(g.turn(axis, deg))
+    m.move(8, 8, 8).write(name + "_crystals", {"o": name, "c": crystal}, item=False, glow=("c",))
+    side, end = host; write_json(A + f"models/block/{name}_rock.json", {"parent": "minecraft:block/cube_column", "render_type": "minecraft:solid", "textures": {"side": "minecraft:block/" + side, "end": "minecraft:block/" + end}})
+    write_json(A + f"models/block/{name}.json", {"parent": "minecraft:block/block", "loader": "neoforge:composite", "textures": {"particle": "minecraft:block/" + side}, "children": {"rock": {"parent": B + name + "_rock"}, "crystals": {"parent": B + name + "_crystals"}}})
+    turns = [{"y": y} for y in (0, 90, 180, 270)] + ([{"x": 90, "y": y} for y in (0, 90, 180, 270)] if side == end else [])
+    states(name, {"": [{"model": B + name, **{q: v for q, v in t.items() if v}} for t in turns]}); item(name)
 
 def stones():
     for i, (n, c) in enumerate(GRADES.items()): crystal_texture(f"crystal_{i}", c, 21 + i); save(gem(i, c), n, I); write_json(A + f"models/item/{n}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": M + "item/" + n}})
-    ore("spirit_stone_ore", (126, 126, 126), GRADES["spirit_stone"], 5); ore("deepslate_spirit_stone_ore", (78, 78, 84), GRADES["spirit_stone"], 6); ore("radiant_spirit_stone_ore", (104, 100, 118), GRADES["high_spirit_stone"], 7)
+    stone, deep = ("stone", "stone"), ("deepslate", "deepslate_top"); ore("spirit_stone_ore", stone, GRADES["spirit_stone"], 5, "crystal_0"); ore("deepslate_spirit_stone_ore", deep, GRADES["spirit_stone"], 6, "crystal_0"); ore("radiant_spirit_stone_ore", stone, GRADES["high_spirit_stone"], 7, "crystal_2")
     save(ground(32, (58, 56, 66), (124, 120, 130), 9, 6), "crystal_rock")
     def cluster(name, en, de, t, s, second=None):
         m = Mesh(); r = random.Random(s); base = []

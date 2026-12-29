@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endlessheavens:block/cloud_ginseng"
+    "layer0": "endlessheavens:item/cloud_ginseng"
   },
   "overrides": [
     {
