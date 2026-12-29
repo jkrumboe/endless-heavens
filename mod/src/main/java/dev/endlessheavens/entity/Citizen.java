@@ -367,6 +367,7 @@ public class Citizen extends CultivatorMob {
             if (getKind() == Kind.ACTOR && errand != Errand.NONE) {
                 if (errand == Errand.HOST) Dialogue.open(p, this, getName(), Festivals.host(p));
                 else if (errand != Errand.KEEPER) catchThem(p);
+                else if (getTags().contains(dev.endlessheavens.array.Repairs.MASTER)) Dialogue.open(p, this, getName(), dev.endlessheavens.array.Repairs.talk(p, this));
                 else if (house != null && level().getBlockEntity(house) instanceof HouseEntity e) Houses.open(p, e, this);
                 return InteractionResult.CONSUME;
             }

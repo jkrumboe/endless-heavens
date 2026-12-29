@@ -88,6 +88,15 @@ public final class FurnitureBlocks {
         for (dev.endlessheavens.hidden.Trials.Kind k : dev.endlessheavens.hidden.Trials.Kind.values()) DecoBlocks.add("trial_stone_" + k.id(), () -> new dev.endlessheavens.hidden.TrialBlock(stone.get().strength(-1F, 3600000F).noLootTable().lightLevel(s -> 12), k));
         DecoBlocks.add("realm_heart", () -> new dev.endlessheavens.hidden.TrialBlock(stone.get().strength(-1F, 3600000F).noLootTable().lightLevel(s -> 15), null));
         monument("great_mountain_hammer", MonumentBlock.Shape.STANDING, 9);
+        for (String s : new String[] {"sword", "sage", "general", "lotus", "dragon"}) MONUMENTS.put("statue_" + s, DecoBlocks.add("statue_" + s, () -> new MonumentBlock(stone.get().strength(2F, 1200F), MonumentBlock.Shape.STATUE)));
+        // Market stalls, see tools/market.py
+        for (String c : new String[] {"red", "orange", "yellow", "light_blue", "lime", "white", "purple"}) {
+            ornament(c + "_awning", cloth, 0, 0, 0, 16, 7, 16);
+            ornament(c + "_awning_ridge", cloth, 0, 7, 0, 16, 12, 16);
+        }
+        ornament("stall_post", wood, 6, 0, 6, 10, 16, 10);
+        ornament("stall_post_top", wood, 6, 0, 6, 10, 16, 10);
+        for (String g : new String[] {"fruit", "herbs", "fish", "buns", "cloth", "pottery", "blades", "books"}) ornament("counter_" + g, wood, 0, 0, 1, 16, 14, 15);
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MonumentEntity>> MONUMENT_ENTITY = EndlessHeavens.BLOCK_ENTITIES.register("monument",

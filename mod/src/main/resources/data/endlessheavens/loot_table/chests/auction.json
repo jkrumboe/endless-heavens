@@ -61,7 +61,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
-          "weight": 5
+          "weight": 8
         },
         {
           "type": "minecraft:item",
@@ -98,6 +98,45 @@
               "function": "minecraft:set_components",
               "components": {
                 "endlessheavens:technique": "petal_blades"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "tiger_claws"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "soul_chime"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "cloud_hands"
               }
             }
           ]

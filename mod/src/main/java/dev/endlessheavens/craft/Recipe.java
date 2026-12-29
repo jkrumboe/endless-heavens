@@ -58,7 +58,7 @@ public record Recipe(Craft craft, int id) {
     }
 
     public Component description(Player p) {
-        if (craft == Craft.ALCHEMY) return pill().description();
+        if (craft == Craft.ALCHEMY) return pill().description(Quality.COMMON);
         if (id == UPGRADE) return Component.translatable("craft.endlessheavens.upgrade.text", p.getMainHandItem().getHoverName(), new WeaponSoul(Math.min(WeaponSoul.STAR_GRADE, soul(p).grade() + 1), 0, 0).gradeName());
         if (id == REFINE) return Component.translatable("craft.endlessheavens.refine.text", p.getMainHandItem().getHoverName(), number(soul(p).craft()), number(limit(p)));
         if (robe() != null) return Component.translatable("robe.endlessheavens." + robe().set().id()).append(" ").append(Component.translatable("robe.endlessheavens." + robe().set().id() + ".full"));

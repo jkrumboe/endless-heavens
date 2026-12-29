@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/stall_post_top"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/stall_post_top",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/stall_post_top",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/stall_post_top",
+      "y": 270
+    }
+  }
+}

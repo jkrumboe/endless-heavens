@@ -45,7 +45,7 @@ public final class Network {
     }
 
     /** What a key press or button asks for. The server decides whether it is allowed. */
-    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL, BUY, SELL, LEAVE_SHOP, STUDY, BIRTH, CRAFT, DELIVER, BOARD, UNSEAL, ABANDON }
+    public enum Action { MEDITATE, TECHNIQUE, GUARD, ASSIGN, BREAKTHROUGH, OPEN_MERIDIAN, DIALOGUE, MINIGAME, FLY, SOUL, BUY, SELL, LEAVE_SHOP, STUDY, BIRTH, CRAFT, DELIVER, BOARD, UNSEAL, ABANDON, PRESENCE, MAP, MAP_GO, MAP_POINT, MAP_STEP, MAP_LOCK, RING }
 
     public record ActionPayload(int action, int a, int b) implements CustomPacketPayload {
         public static final Type<ActionPayload> TYPE = new Type<>(EndlessHeavens.id("action"));
@@ -98,10 +98,10 @@ public final class Network {
         public Type<FlightPayload> type() { return TYPE; }
     }
 
-    /** Server to client: the realm of another player. */
-    public record RealmPayload(int player, int realm, int stage) implements CustomPacketPayload {
+    /** Server to client: the realm of another player, as far as this one can tell, and whether they show it. See Presence. */
+    public record RealmPayload(int player, int realm, int presence) implements CustomPacketPayload {
         public static final Type<RealmPayload> TYPE = new Type<>(EndlessHeavens.id("realm"));
-        public static final StreamCodec<ByteBuf, RealmPayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, RealmPayload::player, ByteBufCodecs.VAR_INT, RealmPayload::realm, ByteBufCodecs.VAR_INT, RealmPayload::stage, RealmPayload::new);
+        public static final StreamCodec<ByteBuf, RealmPayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, RealmPayload::player, ByteBufCodecs.VAR_INT, RealmPayload::realm, ByteBufCodecs.VAR_INT, RealmPayload::presence, RealmPayload::new);
 
         @Override
         public Type<RealmPayload> type() { return TYPE; }
@@ -217,7 +217,7 @@ public final class Network {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("16");
+        var registrar = event.registrar("18");
         registrar.playToClient(StoryPayload.TYPE, StoryPayload.CODEC, (payload, context) -> EndlessHeavensClient.openStory(payload));
         registrar.playToClient(BirthPayload.TYPE, BirthPayload.CODEC, (payload, context) -> EndlessHeavensClient.openBirth());
         registrar.playToClient(ShopPayload.TYPE, ShopPayload.CODEC, (payload, context) -> EndlessHeavensClient.openShop(payload));
@@ -235,6 +235,11 @@ public final class Network {
             Cultivation received = Cultivation.load(payload.data);
             received.wallRunTicks = context.player().getData(EndlessHeavens.CULTIVATION).wallRunTicks; // counted by the client itself
             context.player().setData(EndlessHeavens.CULTIVATION, received);
+        });
+        registrar.playToClient(dev.endlessheavens.map.MapNet.MapPayload.TYPE, dev.endlessheavens.map.MapNet.MapPayload.CODEC, (payload, context) -> EndlessHeavensClient.openMap(payload));
+        registrar.playToClient(dev.endlessheavens.map.MapNet.LandPayload.TYPE, dev.endlessheavens.map.MapNet.LandPayload.CODEC, (payload, context) -> EndlessHeavensClient.mapLand(payload));
+        registrar.playToServer(dev.endlessheavens.map.MapNet.AskPayload.TYPE, dev.endlessheavens.map.MapNet.AskPayload.CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player) dev.endlessheavens.map.WorldMap.ask(player, payload);
         });
         registrar.playToServer(ActionPayload.TYPE, ActionPayload.CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && payload.action >= 0 && payload.action < Action.values().length) {
@@ -258,6 +263,13 @@ public final class Network {
             case BOARD -> dev.endlessheavens.board.BoardEntity.act(player, a);
             case UNSEAL -> dev.endlessheavens.seal.Unsealing.act(player, a, b);
             case ABANDON -> dev.endlessheavens.city.Jobs.abandon(player, a);
+            case PRESENCE -> dev.endlessheavens.cultivation.Presence.toggle(player, dev.endlessheavens.cultivation.Presence.Mode.byIndex(a));
+            case MAP -> dev.endlessheavens.map.WorldMap.look(player);
+            case MAP_GO -> dev.endlessheavens.map.WorldMap.travel(player, a);
+            case MAP_POINT -> dev.endlessheavens.map.WorldMap.point(player, a, b - 1);
+            case MAP_STEP -> dev.endlessheavens.map.WorldMap.step(player, a, b);
+            case MAP_LOCK -> dev.endlessheavens.map.WorldMap.lock(player);
+            case RING -> dev.endlessheavens.item.RingMenu.act(player, a, b);
             case DELIVER -> dev.endlessheavens.craft.Workshop.deliver(player, a);
             case BUY -> Shop.buy(player, a, b);
             case SELL -> Shop.sell(player, a, b);

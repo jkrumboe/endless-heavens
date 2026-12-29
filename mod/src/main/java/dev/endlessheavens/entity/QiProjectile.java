@@ -20,11 +20,12 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** A flying technique, drawn only with particles. */
+/** A flying technique. */
 public class QiProjectile extends Projectile {
-    public static final int WAVE = 0, NEEDLE = 1;
+    public static final int WAVE = 0, NEEDLE = 1, SWORD = 2;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(QiProjectile.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ELEMENT = SynchedEntityData.defineId(QiProjectile.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> FORM = SynchedEntityData.defineId(QiProjectile.class, EntityDataSerializers.INT);
 
     @Nullable private Techniques.Cast cast;
     private int pierce;
@@ -41,12 +42,23 @@ public class QiProjectile extends Projectile {
         setOwner(cast.user());
         entityData.set(KIND, kind);
         entityData.set(ELEMENT, cast.element().ordinal());
+        entityData.set(FORM, cast.mastery());
+    }
+
+    /** Somebody has sent it back. */
+    public void turn(Techniques.Cast by) {
+        cast = new Techniques.Cast(by.user(), by.technique(), cast == null ? by.damage() : cast.damage(), by.element(), by.mastery());
+        setOwner(by.user());
+        alreadyHit.clear();
+        tickCount = 0;
+        entityData.set(ELEMENT, by.element().ordinal());
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(KIND, WAVE);
         builder.define(ELEMENT, 0);
+        builder.define(FORM, 1);
     }
 
     @Override
@@ -89,22 +101,27 @@ public class QiProjectile extends Projectile {
         discard();
     }
 
-    public boolean isNeedle() { return entityData.get(KIND) == NEEDLE; }
+    /** Thin and straight, a sword too. */
+    public boolean isNeedle() { return entityData.get(KIND) != WAVE; }
+    /** How well its user knows the technique, 0 to 3. */
+    public int form() { return entityData.get(FORM); }
+    public boolean isSword() { return entityData.get(KIND) == SWORD; }
     public int color() { return Qi.color(SpiritRoot.values()[entityData.get(ELEMENT)]); }
 
     /** The blade itself is drawn by the renderer. This is what falls off it. */
     private void trail(Vec3 motion) {
         var particle = Techniques.aura(SpiritRoot.values()[entityData.get(ELEMENT)]);
         if (isNeedle()) {
-            level().addParticle(Qi.of(Qi.Look.MOTE, color(), 0.7F, 9), getX(), getY() + 0.2, getZ(), 0, 0, 0);
+            level().addParticle(Qi.of(Qi.Look.MOTE, color(), 0.55F + 0.15F * form(), 7 + 2 * form()), getX(), getY() + 0.2, getZ(), 0, 0, 0);
+            if (form() >= 3 && tickCount % 2 == 0) level().addParticle(Qi.of(Qi.Look.SPARK, 0xFFE6A0, 0.7F), getX(), getY() + 0.2, getZ(), 0, 0, 0);
             return;
         }
         Vec3 side = motion.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 back = motion.normalize();
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 2 + 2 * form(); i++) {
             double s = random.nextDouble() * 3 - 1.5;
             Vec3 p = position().add(side.scale(s)).subtract(back.scale(s * s * 0.45 + 0.2));
-            level().addParticle(i == 0 ? particle : Qi.of(Qi.Look.WISP, color(), 0.8F, 9), p.x, p.y + 0.25, p.z, motion.x * 0.25, 0, motion.z * 0.25);
+            level().addParticle(i == 0 ? particle : form() >= 3 && i % 3 == 1 ? Qi.of(Qi.Look.MOTE, 0xFFE6A0, 0.9F, 14) : Qi.of(Qi.Look.WISP, color(), 0.8F, 9), p.x, p.y + 0.25, p.z, motion.x * 0.25, 0, motion.z * 0.25);
         }
     }
 }

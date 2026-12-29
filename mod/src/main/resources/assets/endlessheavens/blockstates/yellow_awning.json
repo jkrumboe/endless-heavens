@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/yellow_awning"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/yellow_awning",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/yellow_awning",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/yellow_awning",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "endlessheavens:statue_dragon"
+  },
+  "result": {
+    "id": "endlessheavens:statue_sword",
+    "count": 1
+  }
+}

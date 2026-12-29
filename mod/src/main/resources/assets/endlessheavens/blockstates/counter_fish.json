@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/counter_fish"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/counter_fish",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/counter_fish",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/counter_fish",
+      "y": 270
+    }
+  }
+}

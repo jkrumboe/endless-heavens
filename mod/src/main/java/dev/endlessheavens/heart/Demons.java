@@ -92,7 +92,7 @@ public final class Demons {
         h.facing = null;
         h.fighting = m;
         h.denied = denied;
-        if (CultivationLogic.isMeditating(p)) p.stopRiding();
+        if (CultivationLogic.isMeditating(p)) CultivationLogic.standUp(p);
         int light = Memory.light(c);
         if (light >= 2) say(p, ChatFormatting.GOLD, "demon_light");
         PlayerDouble demon = EndlessHeavens.PLAYER_DOUBLE.get().create(p.serverLevel());

@@ -194,11 +194,11 @@ def tub(loot_self):
     noise("tub_hoop", 16, (196, 158, 84), 14, 3)
     for k, c in WATERS.items():
         noise("bath_" + k, 32, c, 5, 9, lambda x, y, r, c=c: mix(c, (255, 255, 255), .26 if math.sin(x * .5 + 2 * math.sin(y * .3)) + math.sin(y * .45 + x * .1) > 1.3 else 0))
-    walls = [box([-3, 0, -3], [19, 1.5, 19], "wood"), box([-3, 1.5, -3], [19, 14, -1], "wood"), box([-3, 1.5, 17], [19, 14, 19], "wood"), box([-3, 1.5, -1], [-1, 14, 17], "wood"), box([17, 1.5, -1], [19, 14, 17], "wood"),
-             box([-3.4, 3, -3.4], [19.4, 4.4, 19.4], "hoop"), box([-3.4, 10.4, -3.4], [19.4, 11.8, 19.4], "hoop"), box([1, 1.5, 11], [15, 5, 17], "wood")]
+    walls = [box([-3, 0, -3], [19, 1.5, 19], "wood"), *(box(a, b, "wood", f) for a, b, f in (([-3, 1.5, -3], [19, 14, -1], ("up", "north", "south", "east", "west")), ([-3, 1.5, 17], [19, 14, 19], ("up", "north", "south", "east", "west")), ([-3, 1.5, -1], [-1, 14, 17], ("up", "east", "west")), ([17, 1.5, -1], [19, 14, 17], ("up", "east", "west")))),
+             box([-3.4, 3, -3.4], [19.4, 4.4, 19.4], "hoop"), box([-3.4, 10.4, -3.4], [19.4, 11.8, 19.4], "hoop"), box([1, 1.5, 11], [15, 5, 17], "wood", ("up", "north", "east", "west"))]
     inner = {"north": 0, "south": 0, "west": 0, "east": 0}
     # The hoops would close the tub from above, so they are frames
-    frame = lambda y: [box([-3.4, y, -3.4], [19.4, y + 1.4, -3], "hoop"), box([-3.4, y, 19], [19.4, y + 1.4, 19.4], "hoop"), box([-3.4, y, -3], [-3, y + 1.4, 19], "hoop"), box([19, y, -3], [19.4, y + 1.4, 19], "hoop")]
+    frame = lambda y: [box([-3.4, y, -3.4], [19.4, y + 1.4, -3], "hoop", ("up", "down", "north", "east", "west")), box([-3.4, y, 19], [19.4, y + 1.4, 19.4], "hoop", ("up", "down", "south", "east", "west")), box([-3.4, y, -3], [-3, y + 1.4, 19], "hoop", ("up", "down", "west")), box([19, y, -3], [19.4, y + 1.4, 19], "hoop", ("up", "down", "east"))]
     walls = [w for w in walls if w["from"][0] != -3.4] + frame(3) + frame(10.4)
     states = {}
     for i, k in enumerate((None, *WATERS)):

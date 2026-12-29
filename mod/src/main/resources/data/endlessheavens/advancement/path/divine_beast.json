@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/small_world",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:vermilion_feather"
+    },
+    "title": {
+      "translate": "path.endlessheavens.divine_beast"
+    },
+    "description": {
+      "translate": "path.endlessheavens.divine_beast.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

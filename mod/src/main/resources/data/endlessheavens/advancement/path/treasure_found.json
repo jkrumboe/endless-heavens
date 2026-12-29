@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/first_breath",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:void_shard"
+    },
+    "title": {
+      "translate": "path.endlessheavens.treasure_found"
+    },
+    "description": {
+      "translate": "path.endlessheavens.treasure_found.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

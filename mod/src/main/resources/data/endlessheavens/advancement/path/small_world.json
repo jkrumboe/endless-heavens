@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/treasure_found",
+  "display": {
+    "icon": {
+      "id": "minecraft:cherry_leaves"
+    },
+    "title": {
+      "translate": "path.endlessheavens.small_world"
+    },
+    "description": {
+      "translate": "path.endlessheavens.small_world.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -33,7 +33,9 @@ public class MonumentBlock extends BaseEntityBlock {
         FLOATING(1, 2, 4, 6, 9, 13),
         /** Stuck in the ground, point down. */
         PLANTED(2, 4, 7, 11, 16, 24),
-        STANDING(2, 4, 7, 11, 16, 24);
+        STANDING(2, 4, 7, 11, 16, 24),
+        /** Somebody in stone, on a plinth. */
+        STATUE(2, 4, 7, 11, 16, 24);
 
         private final int[] sizes;
         Shape(int... sizes) { this.sizes = sizes; }
@@ -83,11 +85,19 @@ public class MonumentBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return shape == Shape.PLANTED || shape == Shape.STANDING ? BASE : Shapes.empty();
+        return shape == Shape.PLANTED || shape == Shape.STANDING || shape == Shape.STATUE ? BASE : Shapes.empty();
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (shape == Shape.STATUE && !player.isSecondaryUseActive()) { // whoever stands here is part of the history of the place
+            if (player instanceof net.minecraft.server.level.ServerPlayer p) {
+                var here = dev.endlessheavens.world.Settlement.at(p.serverLevel(), pos);
+                if (here == null) p.displayClientMessage(net.minecraft.network.chat.Component.translatable("city.endlessheavens.blank"), true);
+                else dev.endlessheavens.network.Network.send(p, new dev.endlessheavens.network.Network.StoryPayload(here.name(), here.line(), here.history()));
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!player.isSecondaryUseActive() || !player.mayBuild()) return InteractionResult.PASS; // nobody should do this by accident
         if (!level.isClientSide) level.setBlockAndUpdate(pos, state.cycle(SIZE));
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -95,7 +105,7 @@ public class MonumentBlock extends BaseEntityBlock {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (shape == Shape.SIGN || random.nextInt(2) == 0) return;
+        if (shape == Shape.SIGN || shape == Shape.STATUE || random.nextInt(2) == 0) return;
         double r = size(state) * (shape == Shape.FLOATING ? 0.5 : 0.08), a = random.nextDouble() * Math.PI * 2;
         boolean moon = shape == Shape.FLOATING;
         level.addAlwaysVisibleParticle(Qi.of(moon ? Qi.Look.DROP : Qi.Look.WISP, moon ? Qi.BLOOD : Qi.PALE, moon ? 1.6F : 0.9F, 50), pos.getX() + 0.5 + Math.cos(a) * r, pos.getY() + 0.5 + (moon ? -r * 0.6 : random.nextDouble() * size(state)), pos.getZ() + 0.5 + Math.sin(a) * r, 0, moon ? -0.03 : 0.02, 0);

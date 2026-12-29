@@ -111,6 +111,11 @@ public class EndlessHeavens {
             ENTITIES.register("realm_gate", () -> EntityType.Builder.<dev.endlessheavens.hidden.RealmGate>of(dev.endlessheavens.hidden.RealmGate::new, MobCategory.MISC)
                     .sized(3.4F, 4.4F).fireImmune().clientTrackingRange(16).updateInterval(20).build("realm_gate"));
 
+    /** An array that hides something. It only exists while somebody is near. */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.endlessheavens.hidden.Veil>> VEIL =
+            ENTITIES.register("veil", () -> EntityType.Builder.<dev.endlessheavens.hidden.Veil>of(dev.endlessheavens.hidden.Veil::new, MobCategory.MISC)
+                    .sized(2.2F, 3).fireImmune().noSave().clientTrackingRange(8).updateInterval(20).build("veil"));
+
     private static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, MODID);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, dev.endlessheavens.road.RoadFeature> ROADS = FEATURES.register("roads", dev.endlessheavens.road.RoadFeature::new);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, dev.endlessheavens.wild.NestFeature> NESTS = FEATURES.register("nest", dev.endlessheavens.wild.NestFeature::new);
@@ -179,10 +184,13 @@ public class EndlessHeavens {
         beast(SpiritBeast.Kind.VOID_RAY, MobCategory.CREATURE, 1.4F, 0.7F);
         beast(SpiritBeast.Kind.ASTRAL_LION, MobCategory.CREATURE, 1.3F, 1.5F);
         beast(SpiritBeast.Kind.CLOUD_KUN, MobCategory.CREATURE, 4.6F, 3.4F);
+        beast(SpiritBeast.Kind.VERMILION_BIRD, MobCategory.MISC, 1.7F, 2.5F);
+        beast(SpiritBeast.Kind.WHITE_TIGER, MobCategory.MISC, 1.9F, 2.1F);
+        beast(SpiritBeast.Kind.BLACK_TORTOISE, MobCategory.MISC, 2.3F, 1.8F);
     }
 
     private static void beast(SpiritBeast.Kind kind, MobCategory category, float width, float height) {
-        BEASTS.put(kind, ENTITIES.register(kind.id(), () -> EntityType.Builder.of(SpiritBeast::new, category).sized(width, height)
+        BEASTS.put(kind, ENTITIES.register(kind.id(), () -> EntityType.Builder.<SpiritBeast>of(kind.isDivine() ? dev.endlessheavens.entity.DivineBeast::new : SpiritBeast::new, category).sized(width, height)
                 .clientTrackingRange(8).build(kind.id())));
     }
 

@@ -1,8 +1,7 @@
 package dev.endlessheavens.client;
 
+import dev.endlessheavens.Config;
 import dev.endlessheavens.EndlessHeavens;
-import dev.endlessheavens.city.CityLife;
-import dev.endlessheavens.city.Job;
 import dev.endlessheavens.client.screen.Ui;
 import dev.endlessheavens.cultivation.Cultivation;
 import dev.endlessheavens.cultivation.QiDensity;
@@ -11,16 +10,16 @@ import dev.endlessheavens.technique.Technique;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import dev.endlessheavens.story.Saga;
-import dev.endlessheavens.story.Task;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
 /** Realm name, Qi bar and progress bar in the top left corner. */
-final class CultivationHud {
+public final class CultivationHud {
     private static final int X = 6;
     private static final int Y = 6;
     private static final int WIDTH = 110;
+    /** More tasks than this only show in the list. */
+    private static final int MOST = 4;
 
     private CultivationHud() {}
 
@@ -34,62 +33,58 @@ final class CultivationHud {
         boolean danger = c.deviation() >= 20;
         Ui.sprite(g, "hud", X - 4, Y - 4, WIDTH + 8, danger ? 62 : 53);
         g.drawString(mc.font, c.title(), X + 1, Y + 1, 0xFFFFFF);
-        bar(g, mc, Y + 12, "qi", c.qi() / c.maxQi(), Ui.QI, Component.translatable("hud.endlessheavens.qi", (int) c.qi(), (int) c.maxQi()));
+        bar(g, mc, Y + 12, "qi", c.qi() / c.maxQi(), Ui.QI, Component.translatable("hud.endlessheavens.qi", Cultivation.count(c.qi()), Cultivation.count(c.maxQi())));
         bar(g, mc, Y + 24, "progress", c.progress() / c.requiredProgress(), Ui.PROGRESS, c.isProgressFull()
                 ? Component.translatable("hud.endlessheavens.bottleneck")
                 : Component.translatable("hud.endlessheavens.progress", (int) (100 * c.progress() / c.requiredProgress())));
         Ui.picture(g, "icon_density", X, Y + 35, 9, 9);
-        Ui.small(g, Component.translatable("hud.endlessheavens.density", Component.translatable("density.endlessheavens." + QiDensity.tier(c.density))), X + 12, Y + 37, Ui.MUTED, false);
+        Ui.small(g, Component.translatable("hud.endlessheavens.density", Component.translatable("density.endlessheavens." + QiDensity.tier(c.density))).append(c.presence == dev.endlessheavens.cultivation.Presence.Mode.PLAIN ? Component.empty() : Component.literal(" \u00b7 ").append(Component.translatable("hud.endlessheavens.presence." + c.presence.ordinal()).withColor(c.presence.ordinal() == 1 ? 0xFFC060 : 0x9AA8D0))), X + 12, Y + 37, Ui.MUTED, false);
         if (danger) { // a red line that fills up as control slips away
             Ui.picture(g, "icon_deviation", X, Y + 45, 9, 9);
             Ui.bar(g, X + 12, Y + 47, WIDTH - 12, 5, c.deviation() / 100, 0xFFD02828, null);
         }
-        city(g, mc, c.city, story(g, mc, c.saga, journey(g, mc, c.standing, danger ? 9 : 0)));
+        errands(g, mc, c, Y + (danger ? 65 : 56));
     }
 
     private static final String[] ARROWS = {"\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199", "\u2190", "\u2196"};
 
-    /** The current mission and the way to the place the player is looking for. */
-    private static int journey(GuiGraphics g, Minecraft mc, Standing s, int more) {
-        int y = Y + 56 + more;
-        if (s.mission != null) {
-            note(g, mc, s.mission.describe(true), y, s.mission.isDone() ? 0x9FD87F : 0xD8D0C0);
-            y += 11;
-        }
-        if (s.tracked == null) return y;
-        way(g, mc, s.tracked, dev.endlessheavens.world.Settlement.named(s.trackedName), y);
-        return y + 11;
-    }
-
-    /** What the player has promised, how much time is left, and where to go. */
-    private static int story(GuiGraphics g, Minecraft mc, Saga s, int y) {
-        for (int i = 0; i < Math.min(3, s.tasks.size()); i++) {
-            Task t = s.tasks.get(i);
-            int left = t.minutes(mc.level.getGameTime());
-            Component text = left < 0 ? t.describe() : Component.empty().append(t.describe()).append(" (").append(Component.translatable("task.endlessheavens.left", left)).append(")");
-            note(g, mc, text, y, t.isDone() ? 0x9FD87F : left >= 0 && left < 6 ? 0xE8705F : 0xD8D0C0);
-            y += 11;
-            if (t.target() == null) continue;
-            way(g, mc, t.target(), t.place == null ? t.spot.displayName() : Component.translatable("task.endlessheavens.place"), y);
-            y += 11;
-        }
-        return y;
-    }
-
-    /** Work for the people of a city, and the next gate of a race. */
-    private static void city(GuiGraphics g, Minecraft mc, CityLife c, int y) {
-        if (c.gate != null) {
-            way(g, mc, c.gate, Component.translatable("festival.endlessheavens.gate", c.gatesLeft), y);
+    /** What somebody has asked of the player: how far it is, how much time is left, and where to go. The list of all of them is in the cultivation screen. */
+    private static void errands(GuiGraphics g, Minecraft mc, Cultivation c, int y) {
+        if (c.city.gate != null) {
+            way(g, mc, c.city.gate, Component.translatable("festival.endlessheavens.gate", c.city.gatesLeft), y);
             return; // nothing else matters now
         }
-        for (Job j : c.jobs) {
-            int left = j.minutes(mc.level.getGameTime());
-            note(g, mc, left < 0 ? j.describe() : Component.empty().append(j.describe()).append(" (").append(Component.translatable("task.endlessheavens.left", left)).append(")"), y, j.isDone() ? 0x9FD87F : left >= 0 && left < 2 ? 0xE8705F : 0xD8D0C0);
-            y += 11;
-            if (j.target() == null) continue;
-            way(g, mc, j.target(), Component.translatable("job.endlessheavens.place." + (j.isDone() || j.type == Job.Type.CHILD && j.found ? "home" : j.type.name().toLowerCase(java.util.Locale.ROOT))), y);
+        Standing s = c.standing;
+        if (s.waypoint != null && s.waypoint.isIn(mc.level)) {
+            way(g, mc, s.waypoint.pos(), s.waypoint.title(), y);
             y += 11;
         }
+        if (s.tracked != null && s.mission == null) {
+            way(g, mc, s.tracked, dev.endlessheavens.world.Settlement.named(s.trackedName), y);
+            y += 11;
+        }
+        if (!Config.TASK_LIST.get()) return;
+        int shown = 0;
+        java.util.List<Errand> all = Errand.all(c, mc.level.getGameTime());
+        for (Errand e : all) {
+            if (y > g.guiHeight() - 60 || shown >= MOST) break;
+            shown++;
+            Component line = e.isDone() ? e.hint() : e.target() != null ? Component.literal(arrow(mc, e.target()) + " ").append(e.place()).append(" " + distance(mc, e.target()) + " m") : null;
+            if (e.isLate() || line == null && e.minutes() >= 0) line = Component.translatable("task.endlessheavens.left", e.minutes()).append(line == null ? Component.empty() : Component.literal(" \u00b7 ").append(line));
+            int wide = Math.max(WIDTH, (int) (0.75F * Math.max(mc.font.width(e.title()) + 8 + (e.amount() > 1 ? mc.font.width(e.have() + "/" + e.amount()) : 0), line == null ? 0 : mc.font.width(line))) + 6), high = line == null ? 14 : 22;
+            g.fill(X - 2, y - 2, X - 2 + wide, y - 2 + high, 0xA0100C14);
+            g.fill(X - 2, y - 2, X - 1, y - 2 + high, e.isDone() ? Ui.GOOD : e.isLate() ? Ui.BAD : Ui.GOLD);
+            Ui.small(g, e.title(), X + 1, y, e.isDone() ? Ui.GOOD : Ui.TEXT, false);
+            if (e.amount() > 1) {
+                Component n = Component.literal(Math.min(e.have(), e.amount()) + "/" + e.amount());
+                Ui.small(g, n, X - 4 + wide - 0.75F * mc.font.width(n), y, Ui.MUTED, false);
+            }
+            g.fill(X + 1, y + 8, X - 4 + wide, y + 10, 0xFF2A2430);
+            g.fill(X + 1, y + 8, X + 1 + Math.round((wide - 5) * e.share()), y + 10, e.isDone() ? Ui.GOOD : Ui.PROGRESS);
+            if (line != null) Ui.small(g, line, X + 1, y + 12.5F, e.isDone() ? Ui.GOOD : e.isLate() ? Ui.BAD : Ui.GOLD, false);
+            y += high + 2;
+        }
+        if (all.size() > shown) Ui.small(g, Component.translatable("errand.endlessheavens.more", all.size() - shown), X + 1, y, Ui.MUTED, false);
     }
 
     /** A line that stays readable in front of name tags. */
@@ -99,11 +94,13 @@ final class CultivationHud {
     }
 
     private static void way(GuiGraphics g, Minecraft mc, BlockPos to, Component name, int y) {
-        double dx = to.getX() - mc.player.getX(), dz = to.getZ() - mc.player.getZ();
-        double turn = Math.toDegrees(Math.atan2(-dx, dz)) - mc.player.getYRot();
-        String arrow = ARROWS[Math.floorMod(Math.round((float) turn / 45), 8)];
-        note(g, mc, Component.literal(arrow + " ").append(name).append(" " + (int) Math.sqrt(dx * dx + dz * dz) + " m"), y, 0xC9A24B);
+        note(g, mc, Component.literal(arrow(mc, to) + " ").append(name).append(" " + distance(mc, to) + " m"), y, 0xC9A24B);
     }
+    public static String arrow(Minecraft mc, BlockPos to) {
+        double turn = Math.toDegrees(Math.atan2(mc.player.getX() - to.getX(), to.getZ() - mc.player.getZ())) - mc.player.getYRot();
+        return ARROWS[Math.floorMod(Math.round((float) turn / 45), 8)];
+    }
+    public static int distance(Minecraft mc, BlockPos to) { return (int) Math.hypot(to.getX() - mc.player.getX(), to.getZ() - mc.player.getZ()); }
 
     private static Component said;
     private static long saidAt, saidFor;
@@ -148,7 +145,7 @@ final class CultivationHud {
             Ui.sprite(g, i == Technique.MOVEMENT_SLOT ? "card_off" : "card", x, y, 18, 18);
             Technique t = c.slot(i);
             if (t == null) continue;
-            Ui.icon(g, t, x + 1, y + 1);
+            Ui.icon(g, t, c.form(t), x + 1, y + 1);
             int left = c.cooldown(t);
             if (left > 0) {
                 g.fill(x + 1, y + 1 + 16 - Math.min(16, 16 * left / t.cooldown), x + 17, y + 17, 0xB0101018);

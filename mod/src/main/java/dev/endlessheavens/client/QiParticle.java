@@ -12,6 +12,7 @@ import dev.endlessheavens.effect.Qi;
 import dev.endlessheavens.effect.Qi.Look;
 import dev.endlessheavens.technique.Technique;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
@@ -25,6 +26,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 /** Draws and moves everything from {@link Qi}. */
@@ -36,6 +38,7 @@ public class QiParticle extends TextureSheetParticle {
         @Override
         public BufferBuilder begin(Tesselator t, TextureManager textures) {
             RenderSystem.depthMask(false);
+            Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer(); // things that fly to whoever picks them up are drawn before and turn it off
             RenderSystem.setShader(GameRenderer::getParticleShader);
             RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
             RenderSystem.enableBlend();
@@ -47,11 +50,34 @@ public class QiParticle extends TextureSheetParticle {
         public boolean isTranslucent() { return true; }
     }
 
+    /** Shapes made of blocks. What is in front hides what is behind, or one would look into them. */
+    private static final ParticleRenderType SHAPE = new ParticleRenderType() {
+        @Override
+        public BufferBuilder begin(Tesselator t, TextureManager textures) {
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer(); // things that fly to whoever picks them up are drawn before and turn it off
+            RenderSystem.setShader(GameRenderer::getParticleShader);
+            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            return t.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+        }
+
+        @Override
+        public boolean isTranslucent() { return true; }
+    };
+
     private final Look look;
+    /** For the shape of a technique. */
+    private final Technique art;
+    /** Whoever the shape goes along with, and where they stood when it appeared. */
+    private net.minecraft.world.entity.LivingEntity owner;
+    private net.minecraft.world.phys.Vec3 from;
     private final float size;
     private final float spin, phase;
-    /** Stands instead of lying on the ground; turns towards the viewer. */
-    private final boolean upright, turns;
+    /** Stands instead of lying on the ground. */
+    private final boolean upright;
     private final double tx, ty, tz, ox, oy, oz;
     private final Quaternionf facing = new Quaternionf();
 
@@ -64,10 +90,10 @@ public class QiParticle extends TextureSheetParticle {
         hasPhysics = false;
         phase = random.nextFloat() * Mth.TWO_PI;
         // A sprite set can only be asked for a picture by its age, so that is what the number of the technique pretends to be
-        if (look == Look.SIGIL || look == Look.FIGURE) setSprite(sprites.get(o.color() >>> 24, Technique.values().length - 1));
+        art = look == Look.FIGURE ? Technique.values()[Math.min(o.color() >>> 24, Technique.values().length - 1)] : null;
+        if (look == Look.SIGIL) setSprite(sprites.get(o.color() >>> 24, Technique.values().length - 1));
         else pickSprite(sprites);
         upright = look == Look.FIGURE || look == Look.SIGIL && vx * vx + vz * vz > 1e-6;
-        turns = look == Look.FIGURE && vx * vx + vz * vz < 1e-6;
         float light = look.ordinal() >= Look.RING.ordinal() ? 1 : 0.86F + random.nextFloat() * 0.2F;
         rCol = Math.min(1, (o.color() >> 16 & 255) / 255F * light);
         gCol = Math.min(1, (o.color() >> 8 & 255) / 255F * light);
@@ -96,7 +122,7 @@ public class QiParticle extends TextureSheetParticle {
             case BEAM -> { life = 40; still(); }
             case FLARE -> { life = 9; still(); }
             case SIGIL, CRACK -> { life = 40; still(); }
-            case FIGURE -> { life = 20; friction = 0.96F; }
+            case FIGURE -> { life = 20; friction = isThrown() ? 1 : 0.96F; }
         }
         lifetime = o.life() > 0 ? o.life() : life;
         size = o.size() * base * (look.ordinal() >= Look.RING.ordinal() ? 1 : 0.8F + 0.4F * random.nextFloat());
@@ -116,11 +142,89 @@ public class QiParticle extends TextureSheetParticle {
             zo = this.z;
         }
         if (look == Look.SLASH || look == Look.SWORD) aim(vx, vy, vz);
-        else if (upright && !turns) facing.rotationYXZ((float) Math.atan2(-vx, -vz), (float) Math.atan2(vy, Math.sqrt(vx * vx + vz * vz)), 0); // the caster sees it the right way round
+        else if (upright) { // the caster sees it the right way round
+            double flat = Math.sqrt(vx * vx + vz * vz);
+            facing.rotationYXZ(flat < 1e-5 ? 0 : (float) Math.atan2(-vx, -vz), look == Look.SIGIL || art == Technique.STAR_FALL || flat > 0.03 && isAimed() ? (float) Math.atan2(vy, flat) : 0, 0);
+        }
         else if (isFlat()) facing.rotationX(-Mth.HALF_PI);
+        if (art != null && follows()) {
+            double best = 9;
+            for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(x, y, z, x, y, z).inflate(1.6))) {
+                double far = Math.hypot(e.getX() - x, e.getZ() - z);
+                if (far >= best) continue;
+                best = far;
+                owner = e;
+            }
+            if (owner != null) from = owner.position();
+        }
         alpha = 0;
         fade(0);
     }
+
+    /** Moves exactly as fast as what it stands for. */
+    private boolean isThrown() {
+        return switch (art) {
+            case STAR_FALL, PHOENIX_FLIGHT, WHITE_TIGER, HEAVEN_PALM, MOUNTAIN_SEAL, NINE_SUNS -> true;
+            default -> false;
+        };
+    }
+    /** Flies where the eyes look, also up and down. */
+    private boolean isAimed() {
+        return switch (art) {
+            case QI_PALM, BLOOD_PALM, FINGER_RAY, TIGER_CLAWS, THOUSAND_FISTS, PHOENIX_FLIGHT -> true;
+            default -> false;
+        };
+    }
+    /** Goes along with whoever stands in it. */
+    private boolean follows() {
+        return switch (art) {
+            case GOLDEN_BELL, IRON_BODY, PETAL_BLADES, CLOUD_HANDS, TURTLE_BREATH, CRANE_DIVE, SPIRIT_CHAINS, MOLTEN_BLADE -> true;
+            default -> false;
+        };
+    }
+    /** Degrees in a tick. */
+    private float turning() {
+        return switch (art) {
+            case WHIRLWIND -> 17;
+            case PETAL_BLADES -> 9;
+            case SWORD_ARRAY, AZURE_DRAGON -> 6;
+            case VOID_SWALLOW -> 5;
+            case IRON_BODY, NINE_SUNS -> 3;
+            case SPIRIT_CHAINS, STILL_WORLD -> 2;
+            case DOMAIN, SPRING_RAIN, WORLD_TURNING -> 1;
+            default -> 0;
+        };
+    }
+    /** Grows out of the ground instead of out of nothing. */
+    private boolean rises() {
+        return switch (art) {
+            case STONE_SPIKES, MAGMA_BURST, WILDFIRE, VERDANT_TIDE, ANCIENT_ROOTS, THORN_GARDEN, SWALLOWING_MIRE, STEAM_BURST -> true;
+            default -> false;
+        };
+    }
+
+    private void shape(VertexConsumer buffer, Camera camera, float partial) {
+        var eye = camera.getPosition();
+        float x = (float) (Mth.lerp(partial, xo, this.x) - eye.x), y = (float) (Mth.lerp(partial, yo, this.y) - eye.y), z = (float) (Mth.lerp(partial, zo, this.z) - eye.z), now = age + partial;
+        Matrix4f m = new Matrix4f().translation(x, y, z);
+        float strength = alpha * 0.94F;
+        if (look == Look.SWORD) m.rotate(facing);
+        else {
+            if (camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity && !camera.isDetached() && x * x + z * z < quadSize * quadSize && Math.abs(y) < quadSize * 1.3F) strength *= 0.16F; // nobody wants to look at a wall
+            m.rotate(facing);
+            if (turning() != 0) m.rotateY((float) Math.toRadians(turning() * now));
+            if (art == Technique.GOLDEN_BELL || art == Technique.SOUL_CHIME) m.translate(0, quadSize, 0).rotateZ(0.16F * Mth.sin(now * 0.5F) * Math.max(0, 1 - now / 30)).translate(0, -quadSize, 0);
+            else if (art == Technique.HEAVEN_SEVERING) m.translate(0, -0.9F * quadSize, 0).rotateX(-Mth.HALF_PI * cut(now / (lifetime * 0.55F))).translate(0, 0.9F * quadSize, 0); // falls ahead, around its hilt
+            else if (art == Technique.MOLTEN_BLADE) m.rotateY(1.5F - 3 * cut(now / (lifetime * 0.7F))).rotateX(-Mth.HALF_PI).translate(0, 0.9F * quadSize, 0);
+            else if (rises()) {
+                float up = Math.min(1, 0.15F + now / 5);
+                m.translate(0, -quadSize * (1 - up), 0).scale(1, up, 1);
+            }
+        }
+        ArtMesh.get(look == Look.SWORD ? "sword" : art.getSerializedName()).draw(buffer, m.scale(quadSize), (int) (rCol * 255) << 16 | (int) (gCol * 255) << 8 | (int) (bCol * 255), strength, getU0(), getV0(), getU1() - getU0(), getV1() - getV0(), false);
+    }
+    /** Slowly at first, then all at once. */
+    private static float cut(float t) { t = Mth.clamp(t, 0, 1); return t * t * t; }
 
     private void still() { xd = yd = zd = 0; }
     private boolean isFlat() { return look == Look.RING || look == Look.SEAL || look == Look.CIRCLE || look == Look.TRIGRAMS || look == Look.LOTUS || look == Look.CRACK || look == Look.SIGIL; }
@@ -151,6 +255,7 @@ public class QiParticle extends TextureSheetParticle {
             else gather();
         } else {
             super.tick();
+            if (owner != null) setPos(tx + owner.getX() - from.x, ty + owner.getY() - from.y, tz + owner.getZ() - from.z);
             if (look == Look.WISP || look == Look.MOTE || look == Look.INK || look == Look.MIST) { // drifts like smoke
                 xd += Math.sin(age * 0.21 + phase) * 0.0016;
                 zd += Math.cos(age * 0.17 + phase) * 0.0016;
@@ -182,7 +287,10 @@ public class QiParticle extends TextureSheetParticle {
             case FLARE -> { quadSize = size * (0.4F + 0.8F * smooth); alpha = 1 - t; }
             case BEAM -> alpha = in * out;
             case SIGIL -> { quadSize = size * Math.min(1, 0.55F + 0.45F * Math.min(1, (age + partial) / 5)); alpha = 0.95F * in * out; }
-            case FIGURE -> { quadSize = size * (0.55F + 0.45F * smooth); alpha = Math.min(1, t * 8) * out; }
+            case FIGURE -> {
+                quadSize = size * (rises() || isThrown() ? 1 : 0.5F + 0.5F * Math.min(1, (age + partial) / 5));
+                alpha = Math.min(1, (age + partial + 1) / 3) * Math.min(1, (lifetime - age - partial) / (isThrown() ? 2F : 7F));
+            }
             case CRACK -> { quadSize = size * Math.min(1, 0.3F + (age + partial) / 6); alpha = Math.min(1, (1 - t) * 1.8F); }
             default -> { }
         }
@@ -196,21 +304,16 @@ public class QiParticle extends TextureSheetParticle {
             beam(buffer, camera, partial);
             return;
         }
-        if (isFlat() || upright || look == Look.SLASH || look == Look.SWORD) {
+        if (look == Look.FIGURE || look == Look.SWORD) {
+            shape(buffer, camera, partial);
+            return;
+        }
+        if (isFlat() || upright || look == Look.SLASH) {
             Quaternionf q = new Quaternionf(facing);
-            if (turns) {
-                double dx = camera.getPosition().x - x, dz = camera.getPosition().z - z;
-                if (dx * dx + dz * dz < 0.8) return; // the viewer stands in it
-                q.rotationY((float) Math.atan2(dx, dz));
-            }
             // By the clock and not by its age: a seal that follows another on the same spot covers it exactly
             if (look == Look.SEAL || look == Look.CIRCLE || look == Look.TRIGRAMS || look == Look.SIGIL && !upright) q.rotateZ((float) ((level.getGameTime() % 100000 + partial) * Math.PI / 250));
             renderRotatedQuad(buffer, camera, q, partial);
             renderRotatedQuad(buffer, camera, new Quaternionf(q).rotateY(Mth.PI), partial); // the other side
-            if (look == Look.SWORD) {
-                renderRotatedQuad(buffer, camera, new Quaternionf(q).rotateY(Mth.HALF_PI), partial);
-                renderRotatedQuad(buffer, camera, new Quaternionf(q).rotateY(-Mth.HALF_PI), partial);
-            }
             return;
         }
         super.render(buffer, camera, partial);
@@ -249,7 +352,7 @@ public class QiParticle extends TextureSheetParticle {
 
     @Override
     public AABB getRenderBoundingBox(float partial) {
-        AABB box = getBoundingBox().inflate(Math.max(1, look == Look.BEAM ? 2 : size));
+        AABB box = getBoundingBox().inflate(Math.max(1, look == Look.BEAM ? 2 : art == Technique.HEAVEN_SEVERING || art == Technique.MOLTEN_BLADE ? size * 2.2F : size * 1.2F));
         return look == Look.BEAM ? box.expandTowards(0, size, 0) : box;
     }
 
@@ -264,7 +367,7 @@ public class QiParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() { return look == Look.LEAF || look == Look.PETAL || look == Look.PEBBLE ? ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT : isGlow() ? GLOW : COLOR; }
+    public ParticleRenderType getRenderType() { return look == Look.FIGURE || look == Look.SWORD ? SHAPE : look == Look.LEAF || look == Look.PETAL || look == Look.PEBBLE ? ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT : isGlow() ? GLOW : COLOR; }
 
     @EventBusSubscriber(modid = EndlessHeavens.MODID, value = Dist.CLIENT)
     static class Registration {

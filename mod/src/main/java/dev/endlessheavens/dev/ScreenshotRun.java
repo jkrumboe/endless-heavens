@@ -97,12 +97,15 @@ public class ScreenshotRun {
             else if (System.getProperty("endlessheavens.only", "").endsWith("relic")) RelicRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").endsWith("heart")) { if (TOUR) HeartRun.tour(mc); else HeartRun.plan(mc); }
             else if (TOUR && System.getProperty("endlessheavens.only", "").startsWith("wild") || TOUR && System.getProperty("endlessheavens.only", "").equals("old_wild")) WildRun.tour(mc);
+            else if (System.getProperty("endlessheavens.only", "").matches("(old_)?travel_.*")) TravelRun.plan(mc, System.getProperty("endlessheavens.only", ""));
+            else if (System.getProperty("endlessheavens.only", "").matches("(old_)?secrets")) NewRun.secrets(mc);
             else if (TOUR && System.getProperty("endlessheavens.only", "").matches("(nights|roads|road_life|doors|old_).*")) JianghuRun.plan(mc, System.getProperty("endlessheavens.only", ""));
             else if (TOUR) WorldTour.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("wild")) WildRun.plan(mc);
             else if (MULTI.equals("host")) MultiRun.host(mc);
             else if (MULTI.equals("guest")) MultiRun.guest(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("techniques")) TechniqueGallery.plan(mc);
+            else if (System.getProperty("endlessheavens.only", "").equals("tasks")) HeartRun.tasks(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("craft")) CraftRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("flight")) RelicRun.flight(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("core")) RitualRun.core(mc);
@@ -115,6 +118,8 @@ public class ScreenshotRun {
             else if (System.getProperty("endlessheavens.only", "").equals("citylife")) CityRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").startsWith("arrays")) ArrayRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("wonders")) WonderRun.plan(mc);
+            else if (System.getProperty("endlessheavens.only", "").equals("new")) NewRun.plan(mc);
+            else if (System.getProperty("endlessheavens.only", "").equals("newworlds")) NewRun.worlds(mc);
             else if (System.getProperty("endlessheavens.only", "").equals("tombs")) WonderRun.buildings(mc);
             else Walkthrough.plan(mc);
         }

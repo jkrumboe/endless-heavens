@@ -40,8 +40,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** One of the great cultivators takes somebody on. Not because they are strong: they would never notice such a small difference. */
 public final class Masters {
-    public static final int LOYAL = 60;
-    private static final int LOW = 20, AMENDS = 3, VISIT = 90, TEST = 40, DAY = 24000;
+    public static final int LOYAL = 60, AMENDS = 3;
+    private static final int LOW = 20, VISIT = 90, TEST = 40, DAY = 24000, AGAIN = 600;
     /** After this many lessons, somebody finds the master. */
     private static final int BEFORE_DANGER = 4;
 
@@ -213,8 +213,10 @@ public final class Masters {
             fight(p, h, h.trouble);
             return;
         }
+        if (h.body != null && sits && h.body.number == h.master && h.body.distanceTo(p) < 24) h.stays = Math.max(h.stays, 30); // nobody walks out on somebody who sits as they were told
         if (h.body != null && (h.body.isRemoved() || --h.stays <= 0 && !h.body.isBusy())) {
             if (h.body.number == h.offer) h.offer = -1; // no answer is one too
+            else if (h.body.number == h.master && h.progress >= 0 && !h.isTaught()) say(p, ChatFormatting.GRAY, "master_goes", h.body.getDisplayName());
             leave(p, h);
         }
         if (!Config.MASTERS.get()) return;
@@ -237,6 +239,17 @@ public final class Masters {
             else if (p.tickCount % 200 == 0) CultivationLogic.hint(p, "not_high");
         }
         danger(p, c, h, calm);
+        report(p, h, (sits || p.onGround()) && !p.isPassenger() && !c.inTribulation() && !StoryLogic.isBusy(p) && !Travellers.isInDuel(p) && c.standing.duel == null && p.tickCount - p.getLastHurtByMobTimestamp() > 160);
+    }
+
+    /** A lesson that is done does not wait for the slip: the master comes and says so. Whoever sends them away has peace for a while. */
+    private static void report(ServerPlayer p, Heart h, boolean free) {
+        if (!h.isLessonDone() || h.amends > 0 || h.tester >= 0 || isCalling(p, h) || --h.report > 0 || !free || p.containerMenu != p.inventoryMenu || Dialogue.isOpen(p)) return;
+        h.report = AGAIN;
+        Traveller t = h.body != null && !h.body.isRemoved() && h.body.number == h.master && h.body.level() == p.level() && h.body.distanceTo(p) < 12 ? h.body : appear(p, h.master);
+        h.stays = VISIT;
+        t.getLookControl().setLookAt(p);
+        Dialogue.open(p, t, t.getDisplayName(), page(p, t));
     }
 
     /** Nothing around is higher than this place, and the land falls away on most sides. */
@@ -268,9 +281,11 @@ public final class Masters {
         if (!h.learns(l) || h.progress >= l.amount) return;
         h.progress++;
         boolean slow = l == Lesson.RESTRAINT || l == Lesson.STILLNESS || l == Lesson.HEIGHT; // seconds
-        if (!slow || h.progress % 10 == 0) CultivationLogic.get(p).markChanged();
+        if (!slow || h.progress % 5 == 0) CultivationLogic.get(p).markChanged();
         if (h.progress >= l.amount) {
+            h.report = 4;
             say(p, ChatFormatting.GOLD, "lesson_ready", l.displayName());
+            CultivationLogic.title(p, l.displayName(), "lesson_done");
             p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.4F);
             CultivationLogic.get(p).markChanged();
         } else if (!slow) CultivationLogic.hint(p, "lesson_step", l.displayName(), h.progress, l.amount);
@@ -441,7 +456,7 @@ public final class Masters {
         }).option("option.not_now", q -> null);
         Lesson l = h.lesson();
         Page page = h.amends > 0 ? Page.of("slip.amends", h.amends) : l == null ? Page.of("slip.taught", Ranking.name(h.master)) : h.progress < 0 ? Page.of("slip.waits", Ranking.name(h.master))
-                : Page.of("slip.lesson", l.displayName(), Component.translatable("lesson.endlessheavens." + l.id() + ".goal", l.amount, h.studied == null ? "" : h.studied.displayName()), h.progress, l.amount);
+                : Page.of(h.isLessonDone() ? "slip.done" : "slip.lesson", l.displayName(), Component.translatable("lesson.endlessheavens." + l.id() + ".goal", l.amount, h.studied == null ? "" : h.studied.displayName()), h.progress, l.amount);
         return page.option("option.call_master", q -> {
             Cultivation c = CultivationLogic.get(q);
             if (c.inTribulation() || StoryLogic.isBusy(q) || Travellers.isInDuel(q) || h.tester >= 0) return Page.of("slip.busy").leave();

@@ -50,16 +50,8 @@ def run(add):
         "star.arrival.0": ("The cloud sea sinks away, then the sky does, too. What you took for stars were stars. People live on them.", "Das Wolkenmeer versinkt, dann auch der Himmel. Was du für Sterne gehalten hast, waren Sterne. Auf ihnen wohnen Leute."),
         "star.arrival.1": ("The deckhand asks for your name, writes it down wrong and does not look up.", "Jemand von der Mannschaft fragt nach deinem Namen, schreibt ihn falsch auf und schaut dabei nicht hoch."),
         "star.arrival.2": ("Every star has its own weight. Falling off one is not the end, but it empties you.", "Jeder Stern hat sein eigenes Gewicht. Herunterfallen ist nicht das Ende, aber es leert dich aus.")})
-    way = (("north", "Norden"), ("north-east", "Nordosten"), ("east", "Osten"), ("south-east", "Südosten"), ("south", "Süden"), ("south-west", "Südwesten"), ("west", "Westen"), ("north-west", "Nordwesten"))
-    add("dialogue." + M + "star.", {f"way.{i}": w for i, w in enumerate(way)})
     add("dialogue." + M + "star.", {
-        "too_weak": ("You touch the rings, and they turn under your hand without stopping anywhere. A ship comes only when a Domain Lord calls. But a Domain Lord may bring you along: stand close when the ship arrives.", "Du berührst die Ringe, und sie drehen sich weiter, ohne irgendwo anzuhalten. Ein Schiff kommt nur, wenn ein Domänenherr ruft. Doch wer so weit ist, darf dich mitnehmen: Steh nah dabei, wenn das Schiff kommt."),
-        "spirit": ("The rings turn once and point straight up. There is no sea on this chart, only lights, and next to each of them somebody has written a number: what it weighs.", "Die Ringe drehen sich einmal und zeigen senkrecht nach oben. Auf dieser Karte ist kein Meer, nur Lichter, und neben jedes hat jemand eine Zahl geschrieben: was es wiegt."),
-        "spirit_again": ("The rings remember your hand. Far above, a bell answers.", "Die Ringe erinnern sich an deine Hand. Weit oben antwortet eine Glocke."),
-        "where": ("Around %s the rings show the stars that a ship can reach from here. Where to?", "Rund um %s zeigen die Ringe die Sterne, die ein Schiff von hier aus erreicht. Wohin?"),
-        "set_sail": ("Call the ship to the Star Sea (%s)", "Das Schiff ins Sternenmeer rufen (%s)"), "home": ("Back to the Spirit World (%s)", "Zurück in die Geisterwelt (%s)"),
-        "known": ("%s, %s. %s blocks %s, visited (%s)", "%s, %s. %s Blöcke nach %s, schon besucht (%s)"), "unknown": ("%s, %s. %s blocks %s (%s)", "%s, %s. %s Blöcke nach %s (%s)"),
-        "price": ("%s spirit stones", "%s Geiststeine"), "free": ("free", "kostenlos")})
+        "too_weak": ("You touch the rings, and they turn under your hand without stopping anywhere. A ship comes only when a Domain Lord calls. But a Domain Lord may bring you along: stand close when the ship arrives.", "Du berührst die Ringe, und sie drehen sich weiter, ohne irgendwo anzuhalten. Ein Schiff kommt nur, wenn ein Domänenherr ruft. Doch wer so weit ist, darf dich mitnehmen: Steh nah dabei, wenn das Schiff kommt.")})
     add("dialogue." + M + "citizen.stars.", {
         "0": ("Sorry, who? No, the name means nothing to me. Is it a kind of soup?", "Entschuldigung, wer? Nein, der Name sagt mir nichts. Ist das eine Suppe?"),
         "1": ("Domain Lord? Good for you. The fish stalls are looking for one.", "Domänenherr? Schön für dich. Am Fischstand wird noch jemand gesucht."),

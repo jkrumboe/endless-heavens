@@ -90,7 +90,12 @@ def block_textures():
 
 def box(a, b, t, faces=None, uv=None, light=0, turn=None, **own):
     x1, y1, z1, x2, y2, z2 = *a, *b; e = {"from": [round(v, 3) for v in a], "to": [round(v, 3) for v in b], "faces": {}}
-    c = lambda *q: [round(max(0, min(16, v)), 3) for v in q]
+    def c(u1, v1, u2, v2):
+        # What sticks out of the block takes its picture from the nearest place inside: cut off to nothing, it would flicker
+        def fit(p, q):
+            if q - p >= 16: return 0, 16
+            by = max(0, -p) - max(0, q - 16); return p + by, q + by
+        (u1, u2), (v1, v2) = fit(u1, u2), fit(v1, v2); return [round(v, 3) for v in (u1, v1, u2, v2)]
     for f in faces or ("up", "down", "north", "south", "east", "west"):
         auto = c(x1, z1, x2, z2) if f in ("up", "down") else c(x1, 16 - y2, x2, 16 - y1) if f in ("north", "south") else c(z1, 16 - y2, z2, 16 - y1)
         e["faces"][f] = {"texture": "#" + own.get(f, t), "uv": uv or auto}

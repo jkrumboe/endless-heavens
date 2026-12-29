@@ -75,6 +75,11 @@ public class RogueCultivator extends CultivatorMob implements Enemy {
         goalSelector.addGoal(1, new CastGoal(Technique.SWORD_RAIN, 3, 6, 20, 24, 240));
         goalSelector.addGoal(1, new CastGoal(Technique.DRAGON_UPPERCUT, 3, 0, 4, 16, 160));
         goalSelector.addGoal(1, new CastGoal(Technique.STAR_FALL, 4, 8, 26, 26, 360));
+        CastGoal[] own = { // everybody has picked up something else on the road
+                new CastGoal(Technique.GALE_KICK, 0, 3, 7, 18, 140), new CastGoal(Technique.THOUSAND_FISTS, 1, 0, 4, 18, 180), new CastGoal(Technique.FINGER_RAY, 1, 5, 16, 20, 130), new CastGoal(Technique.SOUL_CHIME, 1, 0, 7, 20, 280),
+                new CastGoal(Technique.PHOENIX_FLIGHT, 2, 6, 20, 24, 300), new CastGoal(Technique.HEAVEN_PALM, 3, 4, 20, 26, 320), new CastGoal(Technique.VOID_SWALLOW, 3, 4, 18, 26, 400), new CastGoal(Technique.WHITE_TIGER, 3, 5, 20, 24, 340)};
+        goalSelector.addGoal(1, own[Math.floorMod(getUUID().hashCode(), 4)]);
+        goalSelector.addGoal(1, own[4 + Math.floorMod(getUUID().hashCode() / 7, 4)]);
         goalSelector.addGoal(0, new CastGoal(Technique.DOMAIN, 4, 0, 12, 30, 700) {
             @Override
             public boolean canUse() { return (lord || getRealm().atLeast(Realm.DOMAIN_LORD)) && super.canUse(); }

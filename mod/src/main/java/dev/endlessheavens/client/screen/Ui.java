@@ -41,6 +41,23 @@ public final class Ui {
         g.blit(t.icon(), x, y, 0, 0, 16, 16, 16, 16);
     }
 
+    /** What a technique has become through practice: plain, bronze, silver, gold. */
+    public static final int[] FORMS = {0xFF6A6470, 0xFFC08048, 0xFFD6E2F0, 0xFFFFD25A};
+    /** Its picture in the frame it has earned. */
+    public static void icon(GuiGraphics g, dev.endlessheavens.technique.Technique t, int form, int x, int y) {
+        icon(g, t, x, y);
+        if (form <= 0) return;
+        int c = FORMS[form];
+        g.renderOutline(x - 1, y - 1, 18, 18, form == 1 ? c & 0xFFFFFF | 0xC0000000 : c);
+        if (form >= 2) for (int i = 0; i < 4; i++) { // studs in the corners
+            int cx = i % 2 == 0 ? x - 1 : x + 15, cy = i < 2 ? y - 1 : y + 15;
+            g.fill(cx, cy, cx + 2, cy + 2, 0xFFFFFFFF & c);
+        }
+        if (form < 3) return;
+        long time = System.currentTimeMillis() / 40 % 90; // light runs over the gold
+        if (time < 32) g.fill(x + (int) Math.max(0, time - 16), y, x + (int) Math.min(16, time - 13), y + 16, 0x38FFFFFF);
+    }
+
     public static void panel(GuiGraphics g, int x, int y, int w, int h) { sprite(g, "panel", x, y, w, h); }
     public static void inset(GuiGraphics g, int x, int y, int w, int h) { sprite(g, "inset", x, y, w, h); }
 

@@ -13,6 +13,7 @@ import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.heart.ProbeForTests;
 import dev.endlessheavens.heart.Hearts;
 import dev.endlessheavens.heart.Intent;
+import dev.endlessheavens.heart.Lesson;
 import dev.endlessheavens.heart.Masters;
 import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.item.Purse;
@@ -60,6 +61,42 @@ final class HeartRun {
         c.setInsight(280);
         c.setQi(c.maxQi());
         c.markChanged();
+    }
+
+    /** The list of tasks, and a master who comes when the lesson is done. */
+    static void tasks(Minecraft mc) {
+        step(40, () -> server(mc, p -> {
+            base = p.position();
+            p.serverLevel().setDayTime(4000);
+            setup(p);
+            Cultivation c = CultivationLogic.get(p);
+            for (Technique t : new Technique[] {Technique.TIGER_CLAWS, Technique.PHOENIX_FLIGHT, Technique.HEAVEN_PALM}) c.learn(t);
+            Masters.accept(p, 4);
+            var h = Hearts.of(p);
+            while (h.lesson() != Lesson.STILLNESS && h.lesson < Lesson.values().length - 1) h.lesson++;
+            h.progress = 45;
+            c.standing.sect = dev.endlessheavens.sect.Sect.AZURE_CLOUD;
+            c.standing.mission = new dev.endlessheavens.sect.Mission(dev.endlessheavens.sect.Mission.Type.ROGUES, "", 3, 45, false);
+            c.standing.mission.progress = 1;
+            var town = new dev.endlessheavens.story.Saga.Spot("city.endlessheavens.legend.0.end.0|city.endlessheavens.name.0", p.blockPosition().offset(180, 0, 240), 53, p.level().dimension().location().toString());
+            c.city.jobs.add(new dev.endlessheavens.city.Job(dev.endlessheavens.city.Job.Type.PARCEL, town, "", 1, 12, 2));
+            c.city.jobs.add(new dev.endlessheavens.city.Job(dev.endlessheavens.city.Job.Type.HERBS, town, dev.endlessheavens.block.ModBlocks.HERBS.getFirst().getId().toString(), 4, 12, 2));
+            c.markChanged();
+        }));
+        for (int german = 0; german < 2; german++) {
+            String n = german == 1 ? "_de" : "";
+            if (german == 1) step(200, () -> { mc.setScreen(null); mc.getLanguageManager().setSelected("de_de"); mc.reloadResourcePacks(); });
+            step(60, () -> mc.gui.clear());
+            step(30, () -> { mc.getToasts().clear(); mc.gui.getChat().clearMessages(true); });
+            step(3, () -> shot(mc, "q1_hud" + n));
+            step(10, () -> mc.setScreen(CultivationScreen.open(7)));
+            step(3, () -> shot(mc, "q2_tab" + n));
+            step(10, () -> { var s = CultivationScreen.open(2); s.select(Technique.HEAVEN_PALM); mc.setScreen(s); });
+            step(3, () -> shot(mc, "q3_techniques" + n));
+            step(5, () -> mc.setScreen(null));
+        }
+        step(10, () -> server(mc, p -> { Hearts.of(p).progress = Lesson.STILLNESS.amount - 3; CultivationLogic.toggleMeditation(p); }));
+        for (int i = 0; i < 8; i++) { int k = i; step(30, () -> shot(mc, "q4_done_" + k)); }
     }
 
     static void plan(Minecraft mc) {

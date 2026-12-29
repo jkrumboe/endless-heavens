@@ -75,9 +75,6 @@ def talk(add):
         "law": ("Law", "Gesetz"), "law.life": ("Life", "Leben"), "law.calm": ("Stillness", "Stille"), "law.force": ("Force", "Kraft"), "law.end": ("The End", "Das Ende"),
         "law.life.text": ("everywhere: 20% more health", "überall: 20 % mehr Leben"), "law.calm.text": ("everywhere: Qi returns 40% faster, techniques are ready 10% sooner", "überall: Qi kehrt 40 % schneller zurück, Techniken sind 10 % früher bereit"), "law.force.text": ("everywhere: techniques 15% stronger", "überall: Techniken 15 % stärker"), "law.end.text": ("everywhere: 10% stronger blows, and every enemy that falls gives back Qi", "überall: 10 % stärkere Schläge, und jeder besiegte Feind gibt Qi zurück"),
         "old_herbs": ("Herbs of ten years or more", "Kräuter ab zehn Jahren")})
-    add("dialogue." + M + "star.", {
-        "up": ("Up to Open Heaven (%s)", "Zum Offenen Himmel (%s)"), "down": ("Back to the Star Sea (%s)", "Zurück ins Sternenmeer (%s)"),
-        "heaven": ("The rings lie perfectly still. There is nothing above this place that a chart could show. Only down is still written on it, in very small letters.", "Die Ringe liegen vollkommen still. Über diesem Ort gibt es nichts, was eine Karte zeigen könnte. Nur \"hinab\" steht noch darauf, in sehr kleiner Schrift.")})
     add("dialogue." + M + "law.", {
         "silent": ("The stone is warm, and silent. Here it is only a stone.", "Der Stein ist warm und schweigt. Hier ist er nur ein Stein."),
         "too_weak": ("The signs run over the stone faster than you can read them. You recognize a single one: \"Later.\" It takes a Saint to stand here and be answered.", "Die Zeichen laufen schneller über den Stein, als du lesen kannst. Ein einziges erkennst du: \"Später.\" Antwort bekommt hier erst, wer die siebte Stufe erreicht hat."),

@@ -22,7 +22,7 @@ class BeastRenderer extends MobRenderer<SpiritBeast, BeastModel> {
     /** Stronger beasts are visibly bigger. */
     @Override
     protected void scale(SpiritBeast beast, PoseStack pose, float partialTick) {
-        float size = (1 + 0.15F * beast.getRealm().ordinal()) * (beast.kind() == SpiritBeast.Kind.CLOUD_KUN ? 1.5F : 1);
+        float size = (1 + 0.15F * beast.getRealm().ordinal()) * (beast.kind() == SpiritBeast.Kind.CLOUD_KUN || beast.kind().isDivine() ? 1.5F : 1);
         pose.scale(size, size, size);
     }
 }

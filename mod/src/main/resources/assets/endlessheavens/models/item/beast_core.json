@@ -2,5 +2,67 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "endlessheavens:item/beast_core"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.01
+      },
+      "model": "endlessheavens:item/beast_core_plain"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.02
+      },
+      "model": "endlessheavens:item/beast_core_fire"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.03
+      },
+      "model": "endlessheavens:item/beast_core_water"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.04
+      },
+      "model": "endlessheavens:item/beast_core_wood"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.05
+      },
+      "model": "endlessheavens:item/beast_core_metal"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.06
+      },
+      "model": "endlessheavens:item/beast_core_earth"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.07
+      },
+      "model": "endlessheavens:item/beast_core_lightning"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.08
+      },
+      "model": "endlessheavens:item/beast_core_ice"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.09
+      },
+      "model": "endlessheavens:item/beast_core_shadow"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.1
+      },
+      "model": "endlessheavens:item/beast_core_divine"
+    }
+  ]
 }

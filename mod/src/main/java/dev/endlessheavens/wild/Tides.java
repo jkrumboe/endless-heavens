@@ -207,7 +207,7 @@ public final class Tides {
             var c = CultivationLogic.get(p);
             int realm = Realm.of(p).ordinal(), stones = 8 + 8 * realm;
             Purse.give(p, stones);
-            SectLogic.give(p, new ItemStack(ModItems.BEAST_CORE.get(), 2 + realm));
+            SectLogic.give(p, dev.endlessheavens.item.BeastCore.of(dev.endlessheavens.cultivation.SpiritRoot.values()[1 + p.getRandom().nextInt(5)], dev.endlessheavens.cultivation.Realm.byIndex(realm), false, 2 + realm));
             CultivationLogic.addInsight(p, 12 + 4 * realm);
             c.saga.addRenown(3);
             c.discover("tide");

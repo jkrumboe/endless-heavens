@@ -115,13 +115,13 @@ public class BeastModel extends HierarchicalModel<SpiritBeast> {
             left.zRot += beat;
             right.zRot -= beat;
         }
-        if (crane && air) for (String leg : LEGS) turn(leg, 1.3F); // stretched out behind
-        if (beast.kind() == SpiritBeast.Kind.MARSH_SERPENT) for (int i = 0; i < 7; i++) {
+        if ((crane || beast.kind() == SpiritBeast.Kind.VERMILION_BIRD) && air) for (String leg : LEGS) turn(leg, 1.3F); // stretched out behind
+        if (beast.kind() == SpiritBeast.Kind.MARSH_SERPENT || beast.kind() == SpiritBeast.Kind.BLACK_TORTOISE) for (int i = 0; i < 7; i++) {
             ModelPart seg = parts.get("seg" + i);
             if (seg != null) seg.x += Mth.sin(walk * 0.5F + age * 0.05F - i * 0.9F) * (0.5F + 0.35F * i) * (0.4F + Math.min(1, speed));
         }
         if (lies && !air) {
-            float down = beast.kind() == SpiritBeast.Kind.STAR_DEER || beast.kind() == SpiritBeast.Kind.QILIN || crane ? 8 : beast.kind() == SpiritBeast.Kind.MOON_HARE || beast.kind() == SpiritBeast.Kind.MARSH_SERPENT || beast.kind() == SpiritBeast.Kind.MIRROR_TORTOISE ? 1 : 5;
+            float down = beast.kind() == SpiritBeast.Kind.STAR_DEER || beast.kind() == SpiritBeast.Kind.QILIN || crane ? 8 : beast.kind() == SpiritBeast.Kind.MOON_HARE || beast.kind() == SpiritBeast.Kind.MARSH_SERPENT || beast.kind() == SpiritBeast.Kind.MIRROR_TORTOISE || beast.kind() == SpiritBeast.Kind.BLACK_TORTOISE ? 1 : 5;
             parts.forEach((name, part) -> {
                 if (!name.startsWith("leg")) part.y += down;
                 else {
@@ -134,7 +134,7 @@ public class BeastModel extends HierarchicalModel<SpiritBeast> {
         for (int i = 0; i < TAILS; i++) {
             ModelPart tail = parts.get("tail" + i);
             if (tail == null) break;
-            tail.visible = i < tails;
+            tail.visible = i < tails || beast.kind().isDivine();
             tail.yRot += Mth.sin(age * 0.09F + i * 0.8F) * 0.12F;
             tail.xRot += Mth.cos(age * 0.07F + i) * 0.08F;
         }

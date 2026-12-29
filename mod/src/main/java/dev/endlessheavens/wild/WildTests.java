@@ -93,6 +93,7 @@ public class WildTests {
     public static void foodWinsEveryKindOfBeast(GameTestHelper h) {
         ServerPlayer p = player(h);
         for (Kind kind : Kind.values()) {
+            if (kind.isDivine()) continue;
             if (kind.pride > Realm.of(p).ordinal()) CultivationLogic.get(p).set(Realm.byIndex(kind.pride), 0);
             SpiritBeast b = beast(h, kind, Realm.BODY_TEMPERING);
             ItemStack food = List.of(new ItemStack(Items.BEEF, 64), new ItemStack(Items.COD, 64), new ItemStack(ModBlocks.HERBS.get(0).get(), 64)).stream().filter(kind::eats).findFirst().orElseThrow();

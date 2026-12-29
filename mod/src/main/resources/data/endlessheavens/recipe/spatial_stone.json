@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " v ",
+    "vmv",
+    " v "
+  ],
+  "key": {
+    "v": {
+      "item": "endlessheavens:void_shard"
+    },
+    "m": {
+      "item": "endlessheavens:middle_spirit_stone"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:spatial_stone",
+    "count": 1
+  }
+}

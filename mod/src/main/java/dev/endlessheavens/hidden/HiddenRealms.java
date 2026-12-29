@@ -274,7 +274,7 @@ public final class HiddenRealms {
 
     private static void close(MinecraftServer server, Data d) {
         ServerLevel inside = server.getLevel(KEY);
-        if (inside != null) for (ServerPlayer p : List.copyOf(inside.players())) leave(p, true);
+        if (inside != null) for (ServerPlayer p : List.copyOf(inside.players())) if (!SmallWorlds.isIn(p)) leave(p, true);
         if (inside != null) Builder.release(inside, d.number);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (d.place.equals(SectLogic.get(p).tracked)) SectLogic.track(p, null, "");
         if (d.opens <= now(server)) tell(server, d, "hidden_closed", ChatFormatting.GRAY);
@@ -307,7 +307,7 @@ public final class HiddenRealms {
         }
         build(p.server, d, Integer.MAX_VALUE);
         Flight.stop(p, false);
-        p.stopRiding();
+        CultivationLogic.standUp(p);
         BlockPos at = arrival(d.number);
         p.teleportTo(inside, at.getX() + 0.5 + inside.random.nextInt(3) - 1, at.getY(), at.getZ() + 0.5, 180, 0);
         p.resetFallDistance();
@@ -339,7 +339,7 @@ public final class HiddenRealms {
         }
         Trials.forget(p);
         Flight.stop(p, false);
-        p.stopRiding();
+        CultivationLogic.standUp(p);
         p.teleportTo(back, at.x, at.y, at.z, p.getYRot(), 0);
         p.resetFallDistance();
         back.playSound(null, p.blockPosition(), SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.3F, 1.2F);
@@ -351,7 +351,7 @@ public final class HiddenRealms {
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
-        if (!is(p.level())) {
+        if (!is(p.level()) || SmallWorlds.isIn(p)) {
             if (!BARS.isEmpty()) hide(p);
             return;
         }
@@ -455,7 +455,7 @@ public final class HiddenRealms {
     /** Nobody can come back for what lies here, so it falls out in front of the gate. */
     @SubscribeEvent
     static void onDrops(LivingDropsEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !is(p.level())) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || !is(p.level()) || SmallWorlds.isIn(p)) return;
         Data d = data(p.server);
         ServerLevel back = outside(p.server, d);
         if (back == null) return;

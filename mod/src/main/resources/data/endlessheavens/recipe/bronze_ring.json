@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " s ",
+    "c c",
+    " c "
+  ],
+  "key": {
+    "s": {
+      "item": "endlessheavens:spatial_stone"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:bronze_ring",
+    "count": 1
+  }
+}

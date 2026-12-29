@@ -358,7 +358,7 @@ final class JianghuRun {
         for (int i = 0; i < 3; i++) {
             int k = i;
             step(6, () -> mc.setScreen(dev.endlessheavens.client.screen.CultivationScreen.openGuide()));
-            step(4, () -> { if (mc.screen instanceof dev.endlessheavens.client.screen.CultivationScreen s) s.guidePage(47 + k); });
+            step(4, () -> { if (mc.screen instanceof dev.endlessheavens.client.screen.GuideScreen s) s.guidePage(47 + k); });
             step(3, () -> shot(mc, "l5" + k + "_guide"));
         }
         // A while on the road, left alone. What comes by itself?

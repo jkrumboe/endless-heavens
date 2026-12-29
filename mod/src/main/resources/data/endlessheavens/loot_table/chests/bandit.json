@@ -154,6 +154,45 @@
         },
         {
           "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "gale_kick"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "thousand_fists"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "tiger_claws"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
           "name": "endlessheavens:cultivation_manual",
           "weight": 1,
           "functions": [

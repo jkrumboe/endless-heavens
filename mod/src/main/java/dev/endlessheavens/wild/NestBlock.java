@@ -80,7 +80,7 @@ public class NestBlock extends Block {
         List<SpiritBeast> owners = owners(level, pos);
         int realm = owners.isEmpty() ? Realm.inTheWild(level, pos).ordinal() : owners.getFirst().getRealm().ordinal();
         RandomSource r = level.random;
-        SectLogic.give(p, new ItemStack(ModItems.BEAST_CORE.get(), 1 + r.nextInt(2 + realm)));
+        SectLogic.give(p, dev.endlessheavens.item.BeastCore.of(dev.endlessheavens.cultivation.SpiritRoot.values()[1 + p.getRandom().nextInt(5)], dev.endlessheavens.cultivation.Realm.byIndex(realm), false, 1 + r.nextInt(2 + realm)));
         SectLogic.give(p, HerbBlock.aged(new ItemStack(ModBlocks.HERBS.get(r.nextInt(ModBlocks.HERBS.size())).get(), 1 + r.nextInt(2)), r.nextInt(6) == 0 ? 2 : 1));
         if (r.nextInt(3) == 0) SectLogic.give(p, new ItemStack(ModItems.SPIRIT_STONE.get(), 3 + r.nextInt(4 + 4 * realm)));
         level.playSound(null, pos, SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.BLOCKS, 1, 0.8F);

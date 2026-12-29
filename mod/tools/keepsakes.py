@@ -15,10 +15,10 @@ def sheet(img, box, c, seed, k):
     """A sheet with a soft light and a few fibres."""
     x1, y1, x2, y2 = (int(v * k) for v in box); h, w = y2 - y1, x2 - x1; r = np.random.default_rng(seed); soft = np.asarray(Image.fromarray((r.random((7, 7)) * 255).astype("uint8")).resize((w, h), Image.BICUBIC)) / 255; y = np.linspace(1.05, .93, h)[:, None]; img.paste(Image.fromarray(np.clip(np.array(c) * (y * (.95 + .09 * soft))[..., None], 0, 255).astype("uint8")).convert("RGBA"), (x1, y1))
 
-def core():
+def core(crust=((58, 8, 20), (138, 24, 34), (206, 62, 48)), glow=((214, 58, 30), (255, 142, 48), (255, 232, 150), (255, 252, 226))):
     """A round core that still burns inside, with veins that harden to a shell."""
     n, S = 64, 6; y, x = (np.mgrid[0:n * S, 0:n * S] + .5) / S; u, v = (x - 32) / 25, (y - 32) / 25; q = np.hypot(u, v); z = np.sqrt(np.clip(1 - q * q, 0, 1)); r = np.random.default_rng(4); pts = r.uniform(-1, 1, (16, 2)); d = np.sort(np.hypot(u[..., None] * (1.35 - .35 * z)[..., None] - pts[:, 0], v[..., None] * (1.35 - .35 * z)[..., None] - pts[:, 1]), -1); vein = np.clip((d[..., 1] - d[..., 0]) / .13, 0, 1)
-    heat = np.exp(-((u + .12) ** 2 + (v + .1) ** 2) / .3); shell = flora.ramp(np.clip(.25 + .5 * z - .25 * (u + v), 0, 1), (58, 8, 20), (138, 24, 34), (206, 62, 48)); fire = flora.ramp(np.clip(heat * 1.1 + .1, 0, 1), (214, 58, 30), (255, 142, 48), (255, 232, 150), (255, 252, 226)); a = np.clip(1 - vein + heat * .75, 0, 1)[..., None]; c = shell * (1 - a) + fire * a
+    heat = np.exp(-((u + .12) ** 2 + (v + .1) ** 2) / .3); shell = flora.ramp(np.clip(.25 + .5 * z - .25 * (u + v), 0, 1), *crust); fire = flora.ramp(np.clip(heat * 1.1 + .1, 0, 1), *glow); a = np.clip(1 - vein + heat * .75, 0, 1)[..., None]; c = shell * (1 - a) + fire * a
     c = c + 190 * np.exp(-((u + .42) ** 2 + (v + .48) ** 2) / .012)[..., None] + np.array((120, 40, 90)) * (np.clip(q - .8, 0, 1) * 3 * np.clip(u + v, 0, 1))[..., None]; px = np.zeros((n * S, n * S, 4), "uint8"); px[..., :3] = np.clip(c, 0, 255); px[..., 3] = (q < 1) * 255; big = Image.fromarray(px, "RGBA"); return paint(lambda img, d, P, k: img.paste(big.resize(img.size, Image.BILINEAR), (0, 0)))
 
 def letter():

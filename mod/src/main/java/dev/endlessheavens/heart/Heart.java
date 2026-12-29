@@ -59,6 +59,8 @@ public final class Heart {
     /** The master, as they stand in the world right now, and for how many more seconds. */
     @Nullable Traveller body;
     int stays;
+    /** Seconds until the master comes to look at a finished lesson. */
+    int report = 6;
     /** Seconds of sitting in one place that has something to say. */
     int listening;
     @Nullable Intent heard;
@@ -103,6 +105,8 @@ public final class Heart {
     public boolean hasMaster() { return master >= 0; }
     @Nullable public Lesson lesson() { return !hasMaster() || lesson >= Lesson.values().length ? null : Lesson.path(master).get(lesson); }
     public boolean isTaught() { return hasMaster() && lesson >= Lesson.values().length; }
+    /** Everything is done, only the master has not seen it yet. */
+    public boolean isLessonDone() { return lesson() != null && progress >= lesson().amount; }
     /** The lesson has been explained, and is not done yet. */
     boolean learns(Lesson l) { return progress >= 0 && lesson() == l; }
 

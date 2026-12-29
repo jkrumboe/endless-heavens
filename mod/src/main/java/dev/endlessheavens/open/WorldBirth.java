@@ -54,7 +54,7 @@ public final class WorldBirth {
 
     /** The number of waves is counted by the tribulation itself. */
     public static void begin(ServerPlayer p, Cultivation c) {
-        if (CultivationLogic.isMeditating(p)) p.stopRiding();
+        if (CultivationLogic.isMeditating(p)) CultivationLogic.standUp(p);
         InnerWorld.World w = InnerWorld.begin(p, c.worldParts());
         RUNNING.put(p, new Work(w));
         InnerWorld.enter(p, w);

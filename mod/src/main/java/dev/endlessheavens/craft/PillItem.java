@@ -57,7 +57,7 @@ public class PillItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         Quality q = quality(stack);
         lines.add(q.line());
-        lines.add(pill.description().copy().withStyle(ChatFormatting.GRAY));
+        lines.add(pill.description(q).copy().withStyle(ChatFormatting.GRAY));
         if (pill.poison * q.poison > 0) lines.add(Component.translatable("tooltip.endlessheavens.deviation", Math.round(pill.poison * q.poison)).withStyle(ChatFormatting.RED));
         maker(stack, lines);
     }

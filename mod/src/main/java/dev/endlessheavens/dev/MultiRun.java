@@ -146,7 +146,7 @@ final class MultiRun {
         }));
         step(100, () -> both(mc, (host, guest) -> {
             dev.endlessheavens.star.StarSea.helm(host);
-            choose(host, "star.set_sail");
+            dev.endlessheavens.map.WorldMap.travel(host, dev.endlessheavens.map.WorldMap.way(host, "", dev.endlessheavens.star.StarSea.KEY));
         }));
         int[] left = {80};
         step(10, () -> {
@@ -156,7 +156,7 @@ final class MultiRun {
         });
         step(10, () -> { left[0] = 100; mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); });
         step(5, () -> shot(mc, "m8_host_on_ship"));
-        step(20, () -> { if (!(dev.endlessheavens.star.StarSea.is(mc.level) && !mc.player.isPassenger()) && left[0]-- > 0) again(); });
+        step(20, () -> { if (!(dev.endlessheavens.star.StarSea.is(mc.level) && !mc.player.isPassenger() && mc.player.onGround()) && left[0]-- > 0) again(); /* not in the moment between two ships */ });
         step(10, () -> both(mc, (host, guest) -> check("both have landed in the Star Sea", dev.endlessheavens.star.StarSea.is(host.level()) && host.level() == guest.level() && !guest.isPassenger() && host.distanceToSqr(guest) < 100 && host.onGround() && guest.onGround())));
         step(20, () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         step(60, () -> both(mc, (host, guest) -> { // one of them carries a world, the other one is asked in
@@ -176,6 +176,11 @@ final class MultiRun {
         step(20, () -> both(mc, (host, guest) -> {
             check("the host is outside and the guest may stay", dev.endlessheavens.star.StarSea.is(host.level()) && dev.endlessheavens.open.InnerWorld.is(guest.level()));
             dev.endlessheavens.open.InnerWorld.leave(guest);
+            var ring = dev.endlessheavens.item.ModItems.RINGS.get(dev.endlessheavens.item.RingItem.Rank.BRONZE).get().getDefaultInstance();
+            for (int i = 0; i < 5; i++) dev.endlessheavens.item.RingItem.store(ring, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 64), 64, false);
+            guest.getInventory().selected = 0;
+            guest.getInventory().setItem(0, ring);
+            ring.use(guest.level(), guest, net.minecraft.world.InteractionHand.MAIN_HAND);
         }));
         step(200, () -> both(mc, (host, guest) -> check("the guest is back where they came from", dev.endlessheavens.star.StarSea.is(guest.level()) && guest.distanceTo(host) < 12)));
         step(20, () -> check("the crane has left with the guest", mc.getSingleplayerServer().overworld().getEntitiesOfClass(dev.endlessheavens.entity.SpiritBeast.class, mc.player.getBoundingBox().inflate(150), b -> b.master() != null).isEmpty()));
@@ -213,11 +218,28 @@ final class MultiRun {
         step(5, () -> { shot(mc, "m7_guest_on_crane"); check("the guest rides far: " + mc.player.blockPosition().toShortString(), mc.player.getVehicle() != null); mc.options.keyUp.setDown(false); });
         step(50, () -> { if (!(mc.player.getVehicle() instanceof dev.endlessheavens.star.StarShip)) again(); });
         step(5, () -> shot(mc, "m9_guest_on_ship"));
-        step(20, () -> { if (!dev.endlessheavens.star.StarSea.is(mc.level) || mc.player.isPassenger()) again(); });
+        step(20, () -> { if (!dev.endlessheavens.star.StarSea.is(mc.level) || mc.player.isPassenger() || !mc.player.onGround()) again(); });
         step(5, () -> { shot(mc, "m9_guest_landed"); check("the guest knows the stars", mc.player.getData(EndlessHeavens.CULTIVATION).starSeed != 0); });
         step(20, () -> { if (!dev.endlessheavens.open.InnerWorld.is(mc.level)) again(); });
         step(10, () -> { mc.setScreen(null); shot(mc, "n1_guest_in_world"); });
         step(20, () -> { if (dev.endlessheavens.open.InnerWorld.is(mc.level)) again(); });
-        step(60, () -> {});
+        step(5, () -> { if (!(mc.screen instanceof dev.endlessheavens.client.screen.RingScreen)) again(); });
+        step(15, () -> {
+            var heaps = dev.endlessheavens.item.RingItem.in(mc.player.getInventory().getItem(0)).heaps();
+            check("the guest sees one heap of 320: " + heaps, heaps.size() == 1 && heaps.getFirst().count() == 320);
+            dev.endlessheavens.network.Network.send(dev.endlessheavens.network.Network.Action.RING, dev.endlessheavens.item.RingMenu.Act.TAKE.ordinal(), 0);
+        });
+        step(15, () -> {
+            check("the guest holds a stack from it", mc.player.containerMenu.getCarried().getCount() == 64 && dev.endlessheavens.item.RingItem.in(mc.player.getInventory().getItem(0)).heaps().getFirst().count() == 256);
+            dev.endlessheavens.network.Network.send(dev.endlessheavens.network.Network.Action.RING, dev.endlessheavens.item.RingMenu.Act.STORE.ordinal(), 0);
+        });
+        step(5, () -> {
+            check("and puts it back", mc.player.containerMenu.getCarried().isEmpty() && dev.endlessheavens.item.RingItem.in(mc.player.getInventory().getItem(0)).heaps().getFirst().count() == 320);
+            mc.player.closeContainer();
+            dev.endlessheavens.network.Network.send(dev.endlessheavens.network.Network.Action.MAP, 0, 0);
+        });
+        step(5, () -> { if (!(mc.screen instanceof dev.endlessheavens.client.screen.MapScreen)) again(); });
+        step(5, () -> { check("the guest has a map with stars", mc.screen instanceof dev.endlessheavens.client.screen.MapScreen s && s.entries().stream().anyMatch(e -> e.kind().equals("star"))); shot(mc, "n2_guest_map"); });
+        step(10, () -> mc.setScreen(null));
     }
 }

@@ -27,18 +27,25 @@ public class QiItem extends Item {
         this.deviation = deviation;
     }
 
+    protected float qi(ItemStack stack) { return qi; }
+    protected float progress(ItemStack stack, @javax.annotation.Nullable Cultivation who) { return progress; }
+    protected float deviation(ItemStack stack, @javax.annotation.Nullable Cultivation who) { return deviation; }
+    protected void absorbed(ServerPlayer p, ItemStack stack) {}
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player user, InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
         if (user instanceof ServerPlayer player) {
             Cultivation c = CultivationLogic.get(player);
-            if (c.qi() >= c.maxQi() && (progress == 0 || c.isProgressFull())) {
+            if (c.qi() >= c.maxQi() && (progress(stack, c) == 0 || c.isProgressFull())) {
                 CultivationLogic.hint(player, "qi_full");
                 return InteractionResultHolder.fail(stack);
             }
-            c.setQi(c.qi() + qi);
+            float progress = progress(stack, c), deviation = deviation(stack, c);
+            c.setQi(c.qi() + qi(stack));
             if (progress > 0) CultivationLogic.addProgress(player, progress);
             if (deviation > 0) CultivationLogic.addDeviation(player, deviation);
+            absorbed(player, stack);
             stack.consume(1, player);
             player.getCooldowns().addCooldown(this, 20);
             level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, player.getSoundSource(), 1F, 0.8F);
@@ -49,7 +56,8 @@ public class QiItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.endlessheavens.qi", (int) qi).withStyle(ChatFormatting.AQUA));
+        float qi = qi(stack), progress = progress(stack, null), deviation = deviation(stack, null);
+        lines.add(Component.translatable("tooltip.endlessheavens.qi", Cultivation.count(qi)).withStyle(ChatFormatting.AQUA));
         if (progress > 0) lines.add(Component.translatable("tooltip.endlessheavens.progress", (int) progress).withStyle(ChatFormatting.GOLD));
         if (deviation > 0) lines.add(Component.translatable("tooltip.endlessheavens.deviation", (int) deviation).withStyle(ChatFormatting.RED));
     }

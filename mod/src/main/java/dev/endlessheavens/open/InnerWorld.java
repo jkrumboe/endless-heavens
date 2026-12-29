@@ -396,7 +396,7 @@ public final class InnerWorld {
         }
         GUESTS.computeIfAbsent(p.getUUID(), u -> new HashSet<>()).add(w.slot);
         Flight.stop(p, false);
-        p.stopRiding();
+        CultivationLogic.standUp(p);
         put(p, inner, w);
         c.worldSky = w.part(WorldPart.SKY);
         c.markChanged();
@@ -420,7 +420,7 @@ public final class InnerWorld {
             at = Vec3.atBottomCenterOf(back.getSharedSpawnPos());
         }
         Flight.stop(p, false);
-        p.stopRiding();
+        CultivationLogic.standUp(p);
         p.teleportTo(back, at.x, at.y, at.z, p.getYRot(), 0);
         p.resetFallDistance();
         c.worldFrom = null;

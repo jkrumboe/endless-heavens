@@ -85,8 +85,7 @@ public class PlayerDouble extends CultivatorMob implements Enemy {
         for (int i = 0; i < Technique.MOVEMENT_SLOT; i++) {
             Technique t = c.slot(i);
             if (!Soul.canBeCopied(t)) continue;
-            boolean far = t == Technique.SWORD_WAVE || t == Technique.SWORD_RAIN || t == Technique.STAR_FALL || t == Technique.NEEDLE_RAIN || t == Technique.SWORD_ARRAY || t == Technique.SHADOW_STEP;
-            goalSelector.addGoal(1, new CastGoal(t, 0, far ? 3 : 0, far ? 18 : 4.5, 18, 90 + 40 * i));
+            goalSelector.addGoal(1, new CastGoal(t, 0, t.isFar() ? 3 : 0, t.isFar() ? 18 : 4.5, 18, 90 + 40 * i));
         }
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
     }

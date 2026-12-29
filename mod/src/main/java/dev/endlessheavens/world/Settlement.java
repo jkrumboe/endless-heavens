@@ -28,6 +28,8 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStruct
 public record Settlement(String kind, int sphere, long seed, int x, int z) {
     public static final int EARTH = 0, SKY = 1, STARS = 2, HEAVEN = 3;
     public static final TagKey<Structure> PLACES = TagKey.create(Registries.STRUCTURE, EndlessHeavens.id("places"));
+    /** Not a settlement, but candidates() can look for them too. */
+    public static final String SECT = "sect";
     public static final int LEGENDS = 12, SKY_LEGENDS = 8, STAR_LEGENDS = 4;
 
     public Settlement(String kind, boolean above, long seed, int x, int z) { this(kind, above ? SKY : EARTH, seed, x, z); }
@@ -122,7 +124,7 @@ public record Settlement(String kind, int sphere, long seed, int x, int z) {
         return all.stream().sorted(Comparator.comparingInt(c -> c.distanceSquared(middle))).toList();
     }
 
-    private static boolean isOne(ServerLevel level, Structure s, List<String> kinds) { return s instanceof SiteStructure t && t.sphere() == sphere(level) && kinds.contains(t.kind()); }
+    private static boolean isOne(ServerLevel level, Structure s, List<String> kinds) { return s instanceof SiteStructure t && t.sphere() == sphere(level) && (kinds.contains(t.kind()) || t.kind().isEmpty() && kinds.contains(SECT) && dev.endlessheavens.sect.Sect.byName(t.site()) != null); }
 
     /** What begins in this chunk, or null. It does not have to be built yet. */
     @Nullable

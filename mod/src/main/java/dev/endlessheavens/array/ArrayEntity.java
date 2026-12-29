@@ -82,6 +82,10 @@ public class ArrayEntity extends BlockEntity {
 
     public ArrayKind kind() { return getBlockState().getValue(ArrayBlock.KIND); }
     public Quality quality() { return quality; }
+    public boolean isOpen() { return open; }
+    /** Laid by this player or their sect, not by a city. */
+    public boolean belongsTo(Player p) { return owner != null && isMaster(p); }
+    public boolean isNear(ServerPlayer p) { return Portals.isNear(p, this); }
     public boolean isPublicProperty() { return open && owner == null; }
     public int stonesLeft() { return kind().burnsStones() ? seconds / kind().seconds : 0; }
     private int minutes() { return (seconds + 59) / 60; }
@@ -235,6 +239,12 @@ public class ArrayEntity extends BlockEntity {
                 Portals.remember(level, e);
             }
             if (!e.connected && e.isPublicProperty() && level.getGameTime() % 2 == 0) e.connected = Portals.search(level, pos);
+            if (level.getGameTime() % 40 == 11 && e.isPublicProperty()) {
+                boolean works = !Portals.isBroken(level, e);
+                if (state.getValue(ArrayBlock.LIT) != works) level.setBlockAndUpdate(pos, state.setValue(ArrayBlock.LIT, works));
+                if (!works) Qi.send(level, Qi.of(Qi.Look.EMBER, kind.color, 0.9F), pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 4, 1.2, 0.1, 1.2, 0.03);
+                else if (level.getGameTime() % 120 == 11) Repairs.tend(level, e);
+            }
             if (e.leaving > 0 && --e.leaving == 0) {
                 if (e.isReady()) e.leave(level);
                 else e.leaving = 1;
@@ -486,7 +496,7 @@ public class ArrayEntity extends BlockEntity {
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 
-    void setOpen(boolean open) {
+    public void setOpen(boolean open) {
         this.open = open;
         changed();
         Portals.remember((ServerLevel) level, this);

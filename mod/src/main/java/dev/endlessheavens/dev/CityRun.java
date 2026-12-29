@@ -121,7 +121,7 @@ final class CityRun {
         for (int i = 0; i < 4; i++) {
             int n = i;
             step(6, () -> mc.setScreen(CultivationScreen.openGuide()));
-            step(4, () -> { if (mc.screen instanceof CultivationScreen s) s.guidePage(28 + n); });
+            step(4, () -> { if (mc.screen instanceof dev.endlessheavens.client.screen.GuideScreen s) s.guidePage(28 + n); });
             step(4, () -> shot(mc, "h0" + n + "_guide"));
         }
     }

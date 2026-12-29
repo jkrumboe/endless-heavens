@@ -58,8 +58,12 @@ public final class Task {
 
     /** For example "Hunt spirit beasts: 2 / 8". */
     public Component describe() {
-        Component what = kind == Kind.GATHER ? Component.translatable("task.endlessheavens.gather", item().getDescription(), spot.displayName()) : Component.translatable("task.endlessheavens." + kind.name().toLowerCase(java.util.Locale.ROOT));
+        Component what = what();
         return amount == 1 ? what : Component.empty().append(what).append(": " + Math.min(progress, amount) + "/" + amount);
+    }
+    /** The same without numbers. */
+    public Component what() {
+        return kind == Kind.GATHER ? Component.translatable("task.endlessheavens.gather", item().getDescription(), spot.displayName()) : Component.translatable("task.endlessheavens." + kind.name().toLowerCase(java.util.Locale.ROOT));
     }
 
     /** Minutes until it is too late, or -1. */

@@ -71,6 +71,14 @@ public class SectMember extends CultivatorMob {
 
     public SectMember(EntityType<? extends SectMember> type, Level level) { super(type, level); }
 
+    /** What only the people of one sect do. */
+    private void art(Sect sect, Technique technique, int realm, double from, double to, int windup, int pause) {
+        goalSelector.addGoal(1, new CastGoal(technique, realm, from, to, windup, pause) {
+            @Override
+            public boolean canUse() { return getSect() == sect && super.canUse(); }
+        });
+    }
+
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
@@ -99,6 +107,16 @@ public class SectMember extends CultivatorMob {
             @Override
             public boolean canUse() { return getSect() == Sect.NINE_HEAVENS && super.canUse(); }
         });
+        art(Sect.AZURE_CLOUD, Technique.CRANE_DIVE, 2, 5, 13, 22, 260);
+        art(Sect.THOUSAND_SHADOWS, Technique.SPIRIT_CHAINS, 2, 3, 12, 22, 320);
+        art(Sect.CRIMSON_MOON, Technique.TIGER_CLAWS, 1, 0, 4, 16, 120);
+        art(Sect.CRIMSON_MOON, Technique.PHOENIX_FLIGHT, 2, 6, 20, 24, 300);
+        art(Sect.IRON_MOUNTAIN, Technique.STONE_SPIKES, 1, 3, 11, 22, 150);
+        art(Sect.IRON_MOUNTAIN, Technique.THUNDER_DRUM, 3, 0, 6, 22, 320);
+        art(Sect.HUNDRED_HERBS, Technique.FROZEN_MOON, 1, 0, 6, 22, 260);
+        art(Sect.HUNDRED_HERBS, Technique.WHIRLWIND, 2, 4, 15, 22, 300);
+        art(Sect.NINE_HEAVENS, Technique.HEAVEN_PALM, 3, 4, 20, 26, 280);
+        art(Sect.NINE_HEAVENS, Technique.AZURE_DRAGON, 4, 5, 20, 28, 480);
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.05, false));
         goalSelector.addGoal(3, new OpenDoorGoal(this, true));
         goalSelector.addGoal(4, new MoveTowardsRestrictionGoal(this, 0.8));

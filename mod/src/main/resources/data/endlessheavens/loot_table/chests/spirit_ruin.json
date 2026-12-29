@@ -131,7 +131,7 @@
         {
           "type": "minecraft:item",
           "name": "endlessheavens:technique_scroll",
-          "weight": 3,
+          "weight": 2,
           "functions": [
             {
               "function": "minecraft:set_components",
@@ -144,12 +144,64 @@
         {
           "type": "minecraft:item",
           "name": "endlessheavens:technique_scroll",
-          "weight": 3,
+          "weight": 2,
           "functions": [
             {
               "function": "minecraft:set_components",
               "components": {
                 "endlessheavens:technique": "sword_array"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "void_swallow"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "white_tiger"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "azure_dragon"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endlessheavens:technique_scroll",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "endlessheavens:technique": "mountain_seal"
               }
             }
           ]

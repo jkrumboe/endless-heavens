@@ -69,6 +69,9 @@ public class EndlessHeavensClient {
     private static final KeyMapping GUARD = key("guard", GLFW.GLFW_KEY_C);
     private static final KeyMapping FLY = key("fly", GLFW.GLFW_KEY_H);
     private static final KeyMapping SOUL = key("soul", GLFW.GLFW_KEY_J);
+    /** Shows the aura. While sneaking it hides one's strength instead. */
+    private static final KeyMapping PRESENCE = key("presence", GLFW.GLFW_KEY_N);
+    private static final Map<Integer, dev.endlessheavens.cultivation.Presence.Mode> PRESENCES = new HashMap<>();
     /** Players who are riding a sword, by entity id. */
     private static final Set<Integer> FLYING = new HashSet<>();
     /** Realms of other players, by entity id. */
@@ -76,6 +79,7 @@ public class EndlessHeavensClient {
     private static boolean guarding;
     private static final KeyMapping BREAKTHROUGH = key("breakthrough", GLFW.GLFW_KEY_B);
     private static final KeyMapping SCREEN = key("screen", GLFW.GLFW_KEY_K);
+    private static final KeyMapping MAP = key("map", GLFW.GLFW_KEY_M);
     private static CreateWorldScreen lastCreateScreen;
     private static final double NAME_TAG_RANGE = 16;
 
@@ -101,9 +105,14 @@ public class EndlessHeavensClient {
         event.register(GUARD);
         event.register(FLY);
         event.register(SOUL);
+        event.register(PRESENCE);
         event.register(BREAKTHROUGH);
         event.register(SCREEN);
+        event.register(MAP);
     }
+
+    @SubscribeEvent
+    static void menus(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) { event.register(dev.endlessheavens.item.RingMenu.TYPE.get(), dev.endlessheavens.client.screen.RingScreen::new); }
 
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -118,6 +127,7 @@ public class EndlessHeavensClient {
         event.registerBlockEntityRenderer(dev.endlessheavens.block.ModBlocks.ARRAY_ENTITY.get(), ArrayRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.SPACE_CRACK.get(), CrackRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.REALM_GATE.get(), RealmGateRenderer::new);
+        event.registerEntityRenderer(EndlessHeavens.VEIL.get(), VeilRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.TRAVELLER.get(), TravellerRenderer::new);
         event.registerEntityRenderer(EndlessHeavens.CLAN_MEMBER.get(), c -> new CultivatorRenderer<>(c, dev.endlessheavens.clan.ClanMember::skin));
         event.registerEntityRenderer(EndlessHeavens.SKY_LANTERN.get(), SkyLanternRenderer::new);
@@ -157,7 +167,10 @@ public class EndlessHeavensClient {
         else FLYING.remove(payload.player());
     }
 
-    public static void setRealm(Network.RealmPayload payload) { REALMS.put(payload.player(), Realm.byIndex(payload.realm())); }
+    public static void setRealm(Network.RealmPayload payload) { 
+        REALMS.put(payload.player(), Realm.byIndex(payload.realm()));
+        PRESENCES.put(payload.player(), dev.endlessheavens.cultivation.Presence.Mode.byIndex(payload.presence()));
+    }
 
     public static void ceremony(Network.CeremonyPayload news) { CeremonyHud.show(news); }
 
@@ -169,6 +182,7 @@ public class EndlessHeavensClient {
         var kind = EndlessHeavens.id("kind");
         event.enqueueWork(() -> {
             for (var item : ModItems.ITEMS.getEntries()) if (ModItems.isCrafted(item.get())) net.minecraft.client.renderer.item.ItemProperties.register(item.get(), EndlessHeavens.id("quality"), (stack, level, user, seed) -> dev.endlessheavens.craft.Quality.of(stack).picture());
+            net.minecraft.client.renderer.item.ItemProperties.register(ModItems.BEAST_CORE.get(), kind, (stack, level, user, seed) -> dev.endlessheavens.item.BeastCore.look(stack) / 100F);
             for (var herb : dev.endlessheavens.block.ModBlocks.HERBS) net.minecraft.client.renderer.item.ItemProperties.register(herb.asItem(), EndlessHeavens.id("age"), (stack, level, user, seed) -> dev.endlessheavens.block.HerbBlock.age(stack) / 10F);
             net.minecraft.client.renderer.item.ItemProperties.register(ModItems.TECHNIQUE_SCROLL.get(), kind, (stack, level, user, seed) -> dev.endlessheavens.item.ScrollItem.technique(stack).ordinal() / 100F);
             net.minecraft.client.renderer.item.ItemProperties.register(ModItems.CULTIVATION_MANUAL.get(), kind, (stack, level, user, seed) -> dev.endlessheavens.item.ManualItem.manual(stack).ordinal() / 100F);
@@ -183,6 +197,7 @@ public class EndlessHeavensClient {
         WAITING.clear();
         CeremonyHud.clear();
         REALMS.clear();
+        PRESENCES.clear();
         CeremonyHud.clear();
     }
 
@@ -197,7 +212,10 @@ public class EndlessHeavensClient {
 
     /** A sword that carries somebody is not in the hand at the same time. */
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
-    static void beforePlayer(RenderPlayerEvent.Pre event) { RelicRenderer.ridden = FLYING.contains(event.getEntity().getId()) ? event.getEntity().getMainHandItem() : null; }
+    static void beforePlayer(RenderPlayerEvent.Pre event) {
+        RelicRenderer.ridden = FLYING.contains(event.getEntity().getId()) ? event.getEntity().getMainHandItem() : null;
+        if (!event.isCanceled() && isMeditating(event.getEntity())) event.getPoseStack().translate(0, lift(event.getEntity(), event.getPartialTick()), 0);
+    }
 
     @SubscribeEvent
     static void onHand(net.neoforged.neoforge.client.event.RenderHandEvent event) {
@@ -266,6 +284,8 @@ public class EndlessHeavensClient {
         else Minecraft.getInstance().setScreen(new ShopScreen(shop));
     }
 
+    public static void openMap(dev.endlessheavens.map.MapNet.MapPayload map) { dev.endlessheavens.client.screen.MapScreen.open(map); }
+    public static void mapLand(dev.endlessheavens.map.MapNet.LandPayload land) { dev.endlessheavens.client.screen.MapLand.receive(land); }
     public static void openStory(Network.StoryPayload story) { Minecraft.getInstance().setScreen(new dev.endlessheavens.client.screen.StoryScreen(story)); }
     public static void openBirth() { Minecraft.getInstance().setScreen(new dev.endlessheavens.client.screen.BirthScreen()); }
 
@@ -330,7 +350,10 @@ public class EndlessHeavensClient {
     }
 
     @SubscribeEvent
-    static void onReload(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) { event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) m -> RelicMesh.forget()); }
+    static void onReload(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) { event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) m -> {
+        RelicMesh.forget();
+        ArtMesh.forget();
+    }); }
 
     @SubscribeEvent
     static void addGear(EntityRenderersEvent.AddLayers event) {
@@ -414,6 +437,7 @@ public class EndlessHeavensClient {
         if (pressed(MEDITATE)) Network.send(Network.Action.MEDITATE, 0, 0);
         for (int i = 0; i < TECHNIQUES.length; i++) if (pressed(TECHNIQUES[i])) Network.send(Network.Action.TECHNIQUE, i, 0);
         if (pressed(SOUL)) Network.send(Network.Action.SOUL, 0, 0);
+        if (pressed(PRESENCE)) Network.send(Network.Action.PRESENCE, Minecraft.getInstance().player.isShiftKeyDown() ? 2 : 1, 0);
         if (pressed(FLY)) Network.send(Network.Action.FLY, 0, 0);
         if (GUARD.isDown() != guarding) {
             guarding = GUARD.isDown();
@@ -421,6 +445,7 @@ public class EndlessHeavensClient {
         }
         Minecraft.getInstance().player.getData(EndlessHeavens.CULTIVATION).tickCooldowns();
         if (pressed(BREAKTHROUGH)) Network.send(Network.Action.BREAKTHROUGH, 0, 0);
+        if (pressed(MAP)) Network.send(Network.Action.MAP, 0, 0);
         if (pressed(SCREEN)) Minecraft.getInstance().setScreen(Minecraft.getInstance().player.getData(EndlessHeavens.CULTIVATION).isUnborn() ? new dev.endlessheavens.client.screen.BirthScreen() : new CultivationScreen());
     }
 
@@ -428,10 +453,32 @@ public class EndlessHeavensClient {
     private static void showAuras(Minecraft mc) {
         if (mc.isPaused() || mc.level == null) return;
         for (var p : mc.level.players()) {
-            if (p.isSpectator() || p.isInvisible() || !p.isAlive() || p.isPassenger() || p == mc.player && mc.options.getCameraType().isFirstPerson()) continue;
-            Realm realm = p == mc.player ? Realm.of(p) : REALMS.getOrDefault(p.getId(), Realm.BODY_TEMPERING);
+            if (p.isSpectator() || p.isInvisible() || !p.isAlive()) continue;
+            Realm realm = realmOf(p);
+            var own = p == mc.player ? p.getData(EndlessHeavens.CULTIVATION) : null;
+            var mode = own != null ? own.presence : PRESENCES.getOrDefault(p.getId(), dev.endlessheavens.cultivation.Presence.Mode.PLAIN);
+            int color = own != null && own.root() != SpiritRoot.NONE ? own.root().color : realm.color;
+            boolean unseen = p == mc.player && mc.options.getCameraType().isFirstPerson();
+            if (mode == dev.endlessheavens.cultivation.Presence.Mode.SHOWN) {
+                if (!unseen || p.tickCount % 3 == 0) Qi.flare(mc.level, p, realm, color); // from the inside it must not hide everything
+                continue;
+            }
+            if (unseen) continue;
+            if (isMeditating(p)) Qi.breath(mc.level, p, realm, realm == Realm.BODY_TEMPERING ? Qi.PALE : color, p.getVehicle().getY() + lift(p, 0));
+            if (p.isPassenger() || mode == dev.endlessheavens.cultivation.Presence.Mode.HIDDEN) continue;
             Qi.aura(mc.level, p, realm, SpiritRoot.NONE, false);
         }
+    }
+
+    /** For texts: how far the one who reads them has come. */
+    public static net.minecraft.world.entity.player.Player me() { return Minecraft.getInstance().player; }
+    public static int ownRealm() { return Minecraft.getInstance().player == null ? 0 : Realm.of(Minecraft.getInstance().player).ordinal(); }
+    private static Realm realmOf(net.minecraft.world.entity.player.Player p) { return p == Minecraft.getInstance().player ? Realm.of(p) : REALMS.getOrDefault(p.getId(), Realm.BODY_TEMPERING); }
+    private static boolean isMeditating(net.minecraft.world.entity.player.Player p) { return p.getVehicle() != null && p.getVehicle().getType() == EndlessHeavens.MEDITATION_SEAT.get(); }
+    /** From Golden Core on the ground lets go of those who meditate. */
+    private static float lift(net.minecraft.world.entity.player.Player p, float partial) {
+        int r = realmOf(p).ordinal();
+        return r < Realm.GOLDEN_CORE.ordinal() ? 0 : Math.min(1, (p.tickCount + partial) / 40F) * (0.12F + 0.09F * (r - 2) + 0.05F * Mth.sin((p.tickCount + partial) * 0.055F));
     }
 
     private static boolean pressed(KeyMapping key) {
@@ -449,6 +496,7 @@ public class EndlessHeavensClient {
     public static boolean isGuarding() { return guarding; }
 
     /** Lets the screen close with the key that opened it. */
+    public static boolean isMapKey(int key, int scan) { return MAP.matches(key, scan); }
     public static boolean isScreenKey(int key, int scan) { return SCREEN.matches(key, scan); }
 
     /** Shows a cultivator's realm, or "???" if it is above yours. */

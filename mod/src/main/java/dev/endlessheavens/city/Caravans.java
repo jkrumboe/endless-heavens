@@ -227,7 +227,7 @@ public final class Caravans extends SavedData {
         Traveller leader = person(level, t, Traveller.Kind.LEADER, "family_merchant", 0);
         for (int i = 0; i < 2; i++) all.add(person(level, t, Traveller.Kind.GUARD, i == 0 ? "house_guard" : "city_guard", back * (i == 0 ? 0.7 : 3.4)).getUUID());
         for (int i = 0; i < 2; i++) {
-            Mule mule = EntityType.MULE.create(level);
+            Mule mule = new PackMule(level);
             BlockPos pos = ground(level, t.way.at(t.at + back * (1.3 + i * 0.9)));
             mule.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, leader.getYRot(), 0);
             mule.setTamed(true);
@@ -241,6 +241,13 @@ public final class Caravans extends SavedData {
         }
         t.leader = leader.getUUID();
         t.others = all;
+    }
+
+    /** Its rope belongs to the caravan. When the mule falls behind, the rope is let go and picked up again, and nothing lies on the road. */
+    public static final class PackMule extends Mule {
+        public PackMule(ServerLevel level) { super(EntityType.MULE, level); }
+        @Override
+        public net.minecraft.world.entity.item.ItemEntity spawnAtLocation(ItemStack stack, float up) { return stack.is(Items.LEAD) ? null : super.spawnAtLocation(stack, up); }
     }
 
     private static Traveller person(ServerLevel level, Trip t, Traveller.Kind kind, String look, double behind) {
@@ -307,7 +314,7 @@ public final class Caravans extends SavedData {
                 if (n <= 2) to = to.add((n == 1 ? 1.6 : -1.6), 0, n == 1 ? 1.6 : -1.6);
                 m.getNavigation().moveTo(to.x, to.y + 1, to.z, m instanceof Mule ? 1.15 : 0.8);
             }
-            if (m instanceof Mule mule && !mule.isLeashed()) mule.setLeashedTo(leader, true);
+            if (m instanceof Mule mule && !mule.isLeashed() && far < 7 * 7) mule.setLeashedTo(leader, true);
         }
         if (level.getServer().getTickCount() % 80 == 3) level.playSound(null, leader.blockPosition(), SoundEvents.CHAIN_STEP, SoundSource.NEUTRAL, 0.5F, 1.6F);
         if (t.ambush >= 0 && t.left() < t.ambush) attack(level, t, leader);

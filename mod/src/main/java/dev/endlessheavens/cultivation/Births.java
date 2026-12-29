@@ -90,7 +90,7 @@ public final class Births {
         if (birth.above) {
             SpiritWorld.gate(level); // the way down has to exist
         }
-        p.stopRiding();
+        CultivationLogic.standUp(p);
         p.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, yaw, 0);
         p.resetFallDistance();
         p.setRespawnPosition(level.dimension(), spot, yaw, true, false);

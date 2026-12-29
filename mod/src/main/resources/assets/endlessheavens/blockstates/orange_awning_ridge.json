@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/orange_awning_ridge"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/orange_awning_ridge",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/orange_awning_ridge",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/orange_awning_ridge",
+      "y": 270
+    }
+  }
+}

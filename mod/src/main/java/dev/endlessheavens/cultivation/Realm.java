@@ -35,6 +35,20 @@ public enum Realm {
         this.color = color;
     }
 
+    // --- How much Qi all of this is about. Everything is an amount, so a small thing stays small when somebody grows ---
+
+    private static final int[] STORAGE = {100, 300, 900, 3000, 9000, 30000, 100000, 300000}, STAGE = {25, 60, 150, 500, 1500, 5000, 15000, 50000};
+    private static final float[] FLOW = {6, 12, 30, 80, 200, 550, 1500, 4000}, WORTH = {1, 1.4F, 2.6F, 6.5F, 16, 43, 120, 320};
+    /** What a body of this realm holds, without any gifts. Every bottleneck more than doubles it. */
+    public int storage(int stage) { return STORAGE[ordinal()] + STAGE[ordinal()] * stage; }
+    /** What it can draw in every second while meditating, where the Qi is right for it. */
+    public float flow() { return FLOW[ordinal()]; }
+    /** How heavy the Qi of this realm is: what a blow costs that costs 1 at the beginning. */
+    public float worth() { return WORTH[ordinal()]; }
+    /** What is spared of hunger. The strongest live on Qi alone. */
+    private static final float[] SPARED = {0, 0.25F, 0.5F, 0.7F, 0.85F, 0.95F, 1, 1};
+    public float sparedHunger() { return SPARED[ordinal()]; }
+
     public static Realm byIndex(int index) {
         return VALUES[Math.clamp(index, 0, VALUES.length - 1)];
     }

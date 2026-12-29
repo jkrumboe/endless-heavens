@@ -96,7 +96,7 @@ public final class Rift {
         c.riftFrom = p.position();
         c.riftWorld = p.level().dimension().location().toString();
         c.riftEnds = rift.getGameTime() + LASTS;
-        p.stopRiding();
+        CultivationLogic.standUp(p);
         p.teleportTo(rift, at.getX() + 0.5 + rift.random.nextInt(3) - 1, at.getY() + 1.1, at.getZ() + 0.5 + rift.random.nextInt(3) - 1, p.getYRot(), 0);
         p.resetFallDistance();
         p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 50, 0, true, false));
@@ -117,6 +117,7 @@ public final class Rift {
     /** Out again, to where the crack was. Whoever is thrown out pays for it. */
     public static void leave(ServerPlayer p, boolean thrown) {
         Cultivation c = CultivationLogic.get(p);
+        boolean small = dev.endlessheavens.hidden.SmallWorlds.isIn(p);
         ServerLevel back = origin(p, c);
         Vec3 at = c.riftFrom == null ? Vec3.atBottomCenterOf(back.getSharedSpawnPos()) : c.riftFrom;
         Flight.stop(p, false);
@@ -137,7 +138,8 @@ public final class Rift {
         p.teleportTo(back, at.x, at.y, at.z, p.getYRot(), 0);
         p.resetFallDistance();
         back.playSound(null, p.blockPosition(), SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.4F, 1.3F);
-        if (thrown) {
+        if (small) p.sendSystemMessage(Component.translatable("message.endlessheavens.small_out").withStyle(ChatFormatting.LIGHT_PURPLE));
+        else if (thrown) {
             p.setHealth(Math.max(1, p.getHealth() - p.getMaxHealth() * 0.4F));
             CultivationLogic.addDeviation(p, 8);
             p.sendSystemMessage(Component.translatable("message.endlessheavens.rift.thrown").withStyle(ChatFormatting.RED));
@@ -168,6 +170,7 @@ public final class Rift {
             leave(p, true);
             return;
         }
+        if (p.tickCount % 20 == 0) Pocket.hidden(p);
         if (p.tickCount % 10 == 0) {
             ServerBossEvent bar = BARS.computeIfAbsent(p.getUUID(), u -> new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10));
             bar.addPlayer(p);
@@ -197,7 +200,7 @@ public final class Rift {
     /** Nobody could ever fetch what is lost here, so it falls out where the crack was. */
     @SubscribeEvent
     static void onDrops(LivingDropsEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !is(p.level())) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || !is(p.level()) && !dev.endlessheavens.hidden.SmallWorlds.isIn(p)) return;
         Cultivation c = CultivationLogic.get(p);
         ServerLevel back = origin(p, c);
         Vec3 at = c.riftFrom == null ? Vec3.atBottomCenterOf(back.getSharedSpawnPos()) : c.riftFrom;

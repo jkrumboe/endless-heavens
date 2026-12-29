@@ -29,7 +29,7 @@ def estate(tier, style):
     px, py, pz = c + 3, 2, d; assert name(px, py, pz - 1) != "air"
     local = lambda x, y, z: IntArray([px - x, y - py, z - pz])      # clockwise from south is west
     e.set(px, py, pz, E + "house_plaque", {"id": E + "house_plaque", "Tier": tier, "Bounds": IntArray([px - (w - 1), px, -4, 20, -d, -1]), "Slots": {k: local(x, y, z) for k, ((x, z), y) in slots.items()}}, facing="south", sold="false")
-    return e
+    e.sign = "house"; return e
 
 NATURAL = ("grass_block", "farmland", "clay", "sand", "podzol", "moss_block")
 def to_road(s, x, z):
@@ -104,7 +104,7 @@ def manor(d, style, second=False):
     people = {"PATRIARCH": (c, 3, 6), "STEWARD": (c + 4, 2, 8), "HEIR": (c - 2, 1, z0 + 2), "DISCIPLE0": (c - 2, 1, d - 3), "DISCIPLE1": (c + 2, 1, d - 3), "DISCIPLE2": (4, 1, z0 + 3), **({"DISCIPLE3": (w - 5, 1, z0 + 3)} if d > 26 else {})}
     _altar(b, c, 3, 4, (w, d + 1), people, second)
     for x, y, z in people.values(): assert not any(b.blocks.get((x, y + k, z), ("air",))[0] != "air" for k in (0, 1)), (x, y, z, b.blocks.get((x, y, z)), d)
-    return b
+    b.sign = "family"; return b
 
 def great_manor(style, second=False):
     """27 wide and 46 deep: a yard, the great hall, and behind it the hall of the ancestors."""
@@ -123,4 +123,4 @@ def great_manor(style, second=False):
     people = {"PATRIARCH": (c, 3, 20), "STEWARD": (c + 5, 2, 24), "HEIR": (c - 3, 1, 37), "DISCIPLE0": (c - 2, 1, d - 3), "DISCIPLE1": (c + 2, 1, d - 3), "DISCIPLE2": (5, 1, 36), "DISCIPLE3": (w - 6, 1, 36), "DISCIPLE4": (w - 6, 1, 38), "DISCIPLE5": (c - 2, 1, 13)}
     _altar(b, c, 3, 5, (w, d + 1), people, second)
     for x, y, z in people.values(): assert not any(b.blocks.get((x, y + k, z), ("air",))[0] != "air" for k in (0, 1)), (x, y, z, b.blocks.get((x, y, z)))
-    return b
+    b.sign = "family"; return b

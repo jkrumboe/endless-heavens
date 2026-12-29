@@ -40,6 +40,11 @@ public final class Site {
     @Nullable final BlockPos array;
     /** Brings its own island. */
     final boolean floating;
+    /** What people look for here: the market, the smith, the auction house. Counted from the middle of the plan. */
+    public record Mark(String kind, int x, int z) {}
+    private final Mark[] marks;
+    public java.util.List<Mark> marks() { return java.util.List.of(marks); }
+    public boolean has(String kind) { for (Mark m : marks) if (m.kind.equals(kind)) return true; return false; }
 
     /** What the ground is made of, counted from the middle. Null outside of the plan. */
     @Nullable
@@ -64,6 +69,8 @@ public final class Site {
         blend = in.readNBytes(n);
         thickness = in.readNBytes(n);
         array = in.readBoolean() ? new BlockPos(in.readInt() - width / 2, in.readInt(), in.readInt() - depth / 2) : null;
+        marks = new Mark[in.readInt()];
+        for (int i = 0; i < marks.length; i++) marks[i] = new Mark(in.readUTF(), in.readInt() - width / 2, in.readInt() - depth / 2);
         boolean island = false;
         for (byte b : thickness) island |= b != 0;
         floating = island;

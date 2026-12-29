@@ -129,6 +129,180 @@
         "endlessheavens:kind": 0.2
       },
       "model": "endlessheavens:item/scroll_verdant_tide"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.21
+      },
+      "model": "endlessheavens:item/scroll_gale_kick"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.22
+      },
+      "model": "endlessheavens:item/scroll_stone_spikes"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.23
+      },
+      "model": "endlessheavens:item/scroll_finger_ray"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.24
+      },
+      "model": "endlessheavens:item/scroll_turtle_breath"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.25
+      },
+      "model": "endlessheavens:item/scroll_tiger_claws"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.26
+      },
+      "model": "endlessheavens:item/scroll_cloud_hands"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.27
+      },
+      "model": "endlessheavens:item/scroll_frozen_moon"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.28
+      },
+      "model": "endlessheavens:item/scroll_thousand_fists"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.29
+      },
+      "model": "endlessheavens:item/scroll_spirit_chains"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.3
+      },
+      "model": "endlessheavens:item/scroll_whirlwind"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.31
+      },
+      "model": "endlessheavens:item/scroll_crane_dive"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.32
+      },
+      "model": "endlessheavens:item/scroll_soul_chime"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.33
+      },
+      "model": "endlessheavens:item/scroll_phoenix_flight"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.34
+      },
+      "model": "endlessheavens:item/scroll_black_tortoise"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.35
+      },
+      "model": "endlessheavens:item/scroll_thunder_drum"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.36
+      },
+      "model": "endlessheavens:item/scroll_heaven_palm"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.37
+      },
+      "model": "endlessheavens:item/scroll_void_swallow"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.38
+      },
+      "model": "endlessheavens:item/scroll_white_tiger"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.39
+      },
+      "model": "endlessheavens:item/scroll_azure_dragon"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.4
+      },
+      "model": "endlessheavens:item/scroll_mountain_seal"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.41
+      },
+      "model": "endlessheavens:item/scroll_still_world"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.42
+      },
+      "model": "endlessheavens:item/scroll_heaven_severing"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.43
+      },
+      "model": "endlessheavens:item/scroll_nine_suns"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.44
+      },
+      "model": "endlessheavens:item/scroll_world_turning"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.45
+      },
+      "model": "endlessheavens:item/scroll_steam_burst"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.46
+      },
+      "model": "endlessheavens:item/scroll_molten_blade"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.47
+      },
+      "model": "endlessheavens:item/scroll_thorn_garden"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.48
+      },
+      "model": "endlessheavens:item/scroll_ancient_roots"
+    },
+    {
+      "predicate": {
+        "endlessheavens:kind": 0.49
+      },
+      "model": "endlessheavens:item/scroll_swallowing_mire"
     }
   ]
 }

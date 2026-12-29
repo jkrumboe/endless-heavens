@@ -64,9 +64,18 @@ public final class SectLogic {
     public static void join(ServerPlayer p, Sect sect) {
         if (OwnSects.of(p) != null) return;
         Standing s = get(p);
+        Sect before = s.sect;
+        Rank rank = before == null || before == sect ? Rank.SERVANT : rankAfterMove(s, sect);
+        if (before != null && before != sect) {
+            SectSeats.giveUp(p.server, before, p.getUUID());
+            // Whoever is called to a higher sect makes the old one proud, whoever runs to the enemy does not
+            s.addReputation(before, before.isEnemyOf(sect) ? -60 : sect.isAbove() && !before.isAbove() ? 15 : -10);
+            say(p, "sect_moved", before.displayName());
+        }
         s.sect = sect;
-        s.rank = Rank.SERVANT;
-        s.contribution = s.earned = 0;
+        s.rank = rank;
+        s.order = null;
+        s.contribution = s.earned = rank.contribution;
         s.mission = null;
         s.tracked = null;
         s.addReputation(sect, 25);
@@ -74,6 +83,64 @@ public final class SectLogic {
         CultivationLogic.addInsight(p, 10);
         say(p, "sect_joined", sect.displayName());
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1F, 0.7F);
+        changed(p);
+    }
+
+    /** Where somebody begins who comes from another sect. What they have done counts, but not all of it. */
+    public static Rank rankAfterMove(Standing s, Sect to) {
+        if (s.sect == null || s.sect.isEnemyOf(to)) return Rank.SERVANT;
+        return Rank.values()[net.minecraft.util.Mth.clamp(s.rank.ordinal() - (to.isAbove() && !s.sect.isAbove() ? 2 : 1), 0, Rank.CORE.ordinal())];
+    }
+
+    /** A sect above the gate takes those who were somebody below without a trial. */
+    public static boolean isRecommended(Standing s, Sect to) { return s.sect != null && !s.sect.isAbove() && to.isAbove() && s.rank.ordinal() >= Rank.INNER.ordinal(); }
+
+    // --- The seat of the sect ---
+
+    public static void takeSeat(ServerPlayer p) {
+        Standing s = get(p);
+        String old = SectSeats.leader(p.server, s.sect);
+        SectSeats.take(p.server, s.sect, p.getUUID(), p.getGameProfile().getName());
+        s.rank = Rank.LEADER;
+        CultivationLogic.get(p).discover("sect_leader");
+        CultivationLogic.addInsight(p, 40);
+        give(p, new ItemStack(ModItems.MIDDLE_STONE.get(), 12));
+        p.server.getPlayerList().broadcastSystemMessage(Component.translatable("message.endlessheavens." + (old == null ? "seat_taken" : "seat_taken_from"), p.getDisplayName(), s.sect.displayName(), old == null ? "" : old).withStyle(ChatFormatting.GOLD), false);
+        dev.endlessheavens.city.News.add(p.server, "seat", p.getDisplayName(), s.sect.displayName());
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1, 0.8F);
+        Qi.send(p.serverLevel(), Qi.of(Qi.Look.BEAM, s.sect.color, 20, 80), p.getX(), p.getY(), p.getZ(), 1, 0, 0, 0, 0);
+        changed(p);
+    }
+
+    /** Whether the sect has finished what its leader told it to do. */
+    public static boolean orderDone(ServerPlayer p) { return get(p).order != null && get(p).orderDay < day(p); }
+
+    public static void giveOrder(ServerPlayer p, Standing.Order order) {
+        Standing s = get(p);
+        if (s.rank != Rank.LEADER || s.order != null) return;
+        s.order = order;
+        s.orderDay = day(p);
+        say(p, "order_given");
+        changed(p);
+    }
+
+    public static void collectOrder(ServerPlayer p) {
+        if (!orderDone(p)) return;
+        Standing s = get(p);
+        Cultivation c = CultivationLogic.get(p);
+        switch (s.order) {
+            case TRADE -> give(p, new ItemStack(ModItems.MIDDLE_STONE.get(), 3 + c.realm().ordinal()));
+            case GATHER -> {
+                for (int i = 0; i < 3; i++) give(p, new ItemStack(ModBlocks.HERBS.get(p.getRandom().nextInt(6)).get(), 2 + p.getRandom().nextInt(3)));
+                give(p, dev.endlessheavens.item.BeastCore.of(dev.endlessheavens.cultivation.SpiritRoot.values()[1 + p.getRandom().nextInt(5)], s.sect.isAbove() ? Realm.NASCENT_SOUL : Realm.QI_TRANSFORMATION, false, 2));
+            }
+            case TRAIN -> {
+                CultivationLogic.addProgress(p, c.requiredProgress() * 0.05F); // teaching is learning twice
+                CultivationLogic.addInsight(p, 15);
+            }
+        }
+        s.order = null;
+        s.addReputation(s.sect, 5);
         changed(p);
     }
 
@@ -92,6 +159,8 @@ public final class SectLogic {
         if (s.sect == null) return;
         say(p, "sect_left", s.sect.displayName());
         s.addReputation(s.sect, -40);
+        SectSeats.giveUp(p.server, s.sect, p.getUUID());
+        s.order = null;
         s.sect = null;
         s.rank = Rank.SERVANT;
         s.contribution = s.earned = 0;
@@ -115,7 +184,7 @@ public final class SectLogic {
         Standing s = get(p);
         if (s.rank.isLast()) return "highest";
         if (s.earned < s.rank.next().contribution) return "contribution";
-        if (CultivationLogic.get(p).realm().ordinal() < s.rank.next().realm().ordinal()) return "realm";
+        if (CultivationLogic.get(p).realm().ordinal() < s.rank.next().realm(s.sect).ordinal()) return "realm";
         return null;
     }
 
@@ -408,12 +477,16 @@ public final class SectLogic {
         ServerLevel level = p.serverLevel();
         SectMember rival = EndlessHeavens.SECT_MEMBER.get().create(level);
         if (rival == null) return;
-        rival.setup(host.getSect(), SectMember.Role.DISCIPLE);
+        rival.setup(host.getSect(), stake == Standing.Stake.SEAT ? SectMember.Role.MASTER : SectMember.Role.DISCIPLE);
         BlockPos pos = openSpot(level, p.blockPosition(), 4, p.getRandom());
         rival.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, p.getYRot() + 180, 0);
         rival.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
         int realm = CultivationLogic.get(p).realm().ordinal();
         rival.setRealm(Realm.byIndex(stake == Standing.Stake.TOURNAMENT ? realm - 1 + Math.min(round, 1) : realm));
+        if (stake == Standing.Stake.SEAT) {
+            rival.setCustomName(host.getName());
+            rival.setRealm(Realm.byIndex(Math.max(realm, Rank.LEADER.realm(host.getSect()).ordinal())));
+        }
         if (stake == Standing.Stake.PROVE) { // the best the sect has to offer
             rival.setCustomName(Component.translatable("role.endlessheavens.best_disciple", rival.getName()));
             var health = rival.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
@@ -450,6 +523,7 @@ public final class SectLogic {
                 if (s.sect == null) join(p, duel.sect());
             }
             case PROMOTION -> promote(p);
+            case SEAT -> { if (s.sect == duel.sect() && s.rank == Rank.ELDER) takeSeat(p); }
             case SPAR -> { }
             case TOURNAMENT -> {
                 if (duel.round() + 1 < TOURNAMENT_ROUNDS) {
@@ -516,6 +590,11 @@ public final class SectLogic {
             s.hasLetter = true;
             give(p, new ItemStack(ModItems.SECT_LETTER.get()));
             say(p, "letter");
+            changed(p);
+        }
+        if (s.rank == Rank.LEADER && s.sect != null && !SectSeats.holds(p.server, s.sect, p.getUUID())) {
+            say(p, "seat_lost", s.sect.displayName(), String.valueOf(SectSeats.leader(p.server, s.sect)));
+            s.rank = Rank.ELDER;
             changed(p);
         }
         updateGathering(p);

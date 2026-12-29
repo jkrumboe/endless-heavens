@@ -171,16 +171,18 @@ def shop(w, d, style, kind, upper=False):
     b = hall(w, d, style, 4, upper=(2, 2) if upper and min(w, d) > 7 else None, furnish=goods(kind), open_front=True)
     out = Build(b.size[0], b.size[1], b.size[2] + 1, clear=False); out.paste(b, 0, 0, 0); c = CLOTH[SHOPS.index(kind)]
     out.set(2, 4, d + 2, c + "_wall_banner", facing="south"); out.set(w + 1, 4, d + 2, c + "_wall_banner", facing="south")
-    return out
-def stall(b, x, y, z, color, seed=0, north=False):
-    """north: the counter looks north instead of south."""
-    if north: t = Build(4, 8, 3, clear=False); Build.made -= 1; stall(t, 0, 0, 0, color, seed); b.paste(t, x, y, z, 2); return
-    for a, c in ((x, z), (x + 3, z), (x, z + 2), (x + 3, z + 2)): b.fill(a, y + 1, c, a, y + 3, c, "spruce_fence")
-    b.fill(x + 1, y + 1, z + 2, x + 2, y + 1, z + 2, "spruce_slab", type="top", waterlogged="false"); b.set(x + 1, y + 2, z + 2, ("cake", E + "wine_jars", "potted_azalea_bush", E + "porcelain_vase", "red_candle")[seed % 5], **({0: {"bites": "0"}, 1: {"facing": "south"}, 2: {}, 3: {"facing": "south"}, 4: {"candles": "3", "lit": "true", "waterlogged": "false"}}[seed % 5]))
-    for i in range(4):
-        for k in range(3): b.set(x + i, y + 4, z + k, (color if i % 2 else "white") + "_wool")
-        b.set(x + i, y + 4, z + 3, (color if i % 2 else "white") + "_carpet") if False else None
-    b.set(x + 1, y + 1, z, "barrel", facing="up", open="false"); b.lantern(x + 2, y + 3, z + 1, E + "paper_lantern")
+    out.sign = kind; return out
+WARES = ("fruit", "herbs", "fish", "buns", "cloth", "pottery", "blades", "books")
+def stall(b, x, y, z, color, seed=0, north=False, w=4):
+    """A covered market stall, w wide and three deep. north: the counters look north instead of south."""
+    if north: t = Build(w, 8, 3, clear=False); Build.made -= 1; stall(t, 0, 0, 0, color, seed, w=w); b.paste(t, x, y, z, 2); return
+    for a, c in ((x, z), (x + w - 1, z), (x, z + 2), (x + w - 1, z + 2)): b.fill(a, y + 1, c, a, y + 2, c, E + "stall_post", facing="north"); b.set(a, y + 3, c, E + "stall_post_top", facing="north")
+    first = seed % 8
+    for i in range(1, w - 1): b.set(x + i, y + 1, z + 2, E + "counter_" + WARES[first ^ (i % 2)], facing="south")
+    for i in range(w):
+        b.set(x + i, y + 4, z, E + color + "_awning", facing="north"); b.set(x + i, y + 4, z + 1, E + color + "_awning_ridge", facing="north"); b.set(x + i, y + 4, z + 2, E + color + "_awning", facing="south")
+    b.set(x + 1, y + 1, z, "barrel", facing="up", open="false"); b.set(x + 1, y + 2, z, E + "paper_lantern", hanging="false", waterlogged="false")
+    if w > 4: b.set(x + 2, y + 1, z, E + ("wine_jars", "porcelain_vase")[seed % 2], facing="south")
 
 def compound(w, d, style, lived=True):
     """A walled family home: gate, courtyard, main hall in the north, wings on both sides."""
@@ -235,7 +237,7 @@ def auction_house(grade, style, small=False):
     b = hall(w, d, style, high, upper=(5, 4), furnish=inside, porch=2, plaque=True)
     out = Build(b.size[0], b.size[1], b.size[2] + 3, clear=False); out.paste(b, 0, 0, 0); c = b.size[0] // 2
     lions(out, c - 4, c + 4, 1, b.size[2] + 1); citizen(out, c - 3, 1, b.size[2] + 1, 1, 1 + grade * 2); citizen(out, c + 3, 1, b.size[2] + 1, 1, 1 + grade * 2)
-    return out
+    out.sign = "auction"; return out
 
 def rooms(h, x1, y, z1, x2, z2):
     """The upper storey of an inn: beds along the wall with screens between them, a place to drink tea by the door."""
@@ -277,7 +279,7 @@ def inn(w, d, floors, style):
         y += 6
     b.fill(x1 - 2, y, z1 - 2, x2 + 2, y, z2 + 2, "dark_oak_planks"); b.roof(x1 - 4, y, z1 - 4, x2 + 4, z2 + 4, style.roof, lamps=style.lamp)
     b.set(m, 6, z2 + 3, E + "hall_plaque", facing="south")
-    return b
+    b.sign = "inn"; return b
 
 def arena(b, cx, y, cz, r, style):
     b.fill(cx - r, y + 1, cz - r, cx + r, y + 1, cz + r, full(style.base)); b.fill(cx - r + 1, y + 2, cz - r + 1, cx + r - 1, y + 2, cz + r - 1, E + "flagstones"); b.ring(cx - r + 2, y + 2, cz - r + 2, cx + r - 2, cz + r - 2, E + "carved_flagstones")

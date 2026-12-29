@@ -26,6 +26,14 @@ public final class Config {
             .comment("How often space tears open near cultivators from Qi Transformation on. 2.0 is twice as often, 0 never.")
             .defineInRange("spaceCracks", 1.0, 0.0, 100.0);
 
+    public static final ModConfigSpec.IntValue BROKEN_ARRAYS = BUILDER
+            .comment("How many percent of the teleportation arrays of towns and cities are broken until somebody mends them. 0: none.")
+            .defineInRange("brokenArrays", 18, 0, 100);
+
+    public static final ModConfigSpec.DoubleValue HIDDEN_PLACES = BUILDER
+            .comment("How many hidden treasures, small worlds and lairs of divine beasts there are. 0: none.")
+            .defineInRange("hiddenPlaces", 1.0, 0.0, 1.25);
+
     public static final ModConfigSpec.DoubleValue SECRET_REALMS = BUILDER
             .comment("Days between two secret realms, on average. 0: none will ever open.")
             .defineInRange("secretRealms", 3.0, 0.0, 1000.0);
@@ -87,6 +95,9 @@ public final class Config {
     private static final ModConfigSpec.BooleanValue TITLE_SCREEN = CLIENT_BUILDER
             .comment("Whether the title screen shows the world of this mod. Off: Minecraft's own title screen, or that of another mod.")
             .define("titleScreen", true);
+    public static final ModConfigSpec.BooleanValue TASK_LIST = CLIENT_BUILDER
+            .comment("Whether the tasks somebody has given you are shown at the side of the screen, with how far they are.")
+            .define("taskList", true);
     static final ModConfigSpec CLIENT_SPEC = CLIENT_BUILDER.build();
 
     /** Also asked before the settings are read. */

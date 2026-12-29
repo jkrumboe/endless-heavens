@@ -56,7 +56,29 @@ public enum Pill {
     /** The name of its item. */
     public String item() { return isBath() ? id() : id() + "_pill"; }
     public String id() { return name().toLowerCase(Locale.ROOT); }
-    public Component description() { return Component.translatable("pill.endlessheavens." + id()); }
+    /** What this very pill does, with its numbers. */
+    public Component description(Quality quality) {
+        float s = quality.strength;
+        String key = "pill.endlessheavens." + id();
+        return switch (this) {
+            case QI_GATHERING -> Component.translatable(key, Cultivation.count(QI[quality.ordinal()]));
+            case HEALING -> Component.translatable(key, percent(0.35F * s), Math.round(10 * s));
+            case CLEAR_MIND -> Component.translatable(key, Math.round(25 * s), number(3 * s));
+            case BODY_TEMPERING -> Component.translatable(key, Math.round(10 * s));
+            case SPIRIT_ASCENT -> Component.translatable(key, percent(0.12F * s));
+            case RAGING_BLOOD -> Component.translatable(key, s >= 1.4F ? "III" : "II", Math.round(60 * s));
+            case HEAVEN_WARD -> Component.translatable(key, percent(ward(s)));
+            case MARROW_CLEANSING -> Component.translatable(quality == Quality.HEAVENLY ? key + ".heavenly" : key);
+            case BONE_FORGING, NINE_TURNS -> Component.translatable(key);
+            case IRON_BONE_BATH, SNOW_LOTUS_BATH, DRAGON_BLOOD_BATH -> quality == Quality.COMMON ? Component.translatable(key)
+                    : Component.translatable(key).append(" ").append(Component.translatable("pill.endlessheavens.bath_strength", percent(s)));
+        };
+    }
+    /** How much Qi fits into a pill of each quality. */
+    private static final int[] QI = {150, 400, 3000, 30000};
+    private static int percent(float share) { return Math.round(100 * share); }
+    private static String number(float f) { return f == Math.round(f) ? String.valueOf(Math.round(f)) : String.format(Locale.ROOT, "%.1f", f); }
+    private static float ward(float strength) { return Math.min(0.7F, 0.35F * strength); }
 
     public ItemStack stack(Quality quality, int count) {
         ItemStack stack = new ItemStack(ModItems.PILLS.get(this).get(), count);
@@ -69,7 +91,7 @@ public enum Pill {
         Cultivation c = CultivationLogic.get(p);
         float s = quality.strength;
         switch (this) {
-            case QI_GATHERING -> c.setQi(c.qi() + c.maxQi() * 0.5F * s);
+            case QI_GATHERING -> c.setQi(c.qi() + QI[quality.ordinal()]);
             case HEALING -> {
                 p.heal(p.getMaxHealth() * 0.35F * s);
                 p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, (int) (200 * s), 0));
@@ -85,7 +107,7 @@ public enum Pill {
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, (int) (1200 * s), 0));
             }
             case HEAVEN_WARD -> {
-                c.ward = Math.min(0.7F, 0.35F * s);
+                c.ward = ward(s);
                 CultivationLogic.hint(p, "warded");
             }
             case MARROW_CLEANSING -> {

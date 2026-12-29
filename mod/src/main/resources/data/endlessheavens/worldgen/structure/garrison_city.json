@@ -1,0 +1,17 @@
+{
+  "type": "endlessheavens:site",
+  "biomes": "#endlessheavens:has_structure/garrison_city",
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "site": "garrison_city",
+  "rough": 38,
+  "lowest": 64,
+  "floating": false,
+  "kind": "city"
+}

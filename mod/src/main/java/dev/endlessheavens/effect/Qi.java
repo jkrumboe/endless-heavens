@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -147,6 +148,45 @@ public final class Qi {
     }
 
     // --- Auras. Only called on the client ---
+
+    /** Somebody lets it all out: a storm around the body, a circle below it, and from Golden Core on the ground gives way. */
+    public static void flare(Level level, LivingEntity e, Realm realm, int color) {
+        var random = e.getRandom();
+        int r = realm.ordinal(), t = e.tickCount;
+        double w = e.getBbWidth() * 0.6 + 0.35;
+        for (int i = 0; i < 1 + r / 2; i++) { // flames that stand close around the body
+            double a = random.nextDouble() * Math.PI * 2;
+            level.addParticle(of(Look.WISP, random.nextInt(4) == 0 ? 0xFFFFFF : color, 0.9F + 0.12F * r, 14), e.getX() + Math.cos(a) * w, e.getY() + random.nextDouble() * 0.9, e.getZ() + Math.sin(a) * w, -Math.sin(a) * 0.03, 0.1 + 0.02 * r, Math.cos(a) * 0.03);
+        }
+        for (int i = 0; i < Math.min(3, 1 + r / 3); i++) { // two or three lights that race up a spiral
+            double a = t * 0.35 + i * Math.PI * 2 / 3, up = (t * 0.06 + i / 3.0) % 1;
+            level.addParticle(of(Look.MOTE, color, 0.9F, 12), e.getX() + Math.cos(a) * (w + 0.5 - up * 0.4), e.getY() + 0.1 + up * (e.getBbHeight() + 0.6), e.getZ() + Math.sin(a) * (w + 0.5 - up * 0.4), 0, 0.02, 0);
+        }
+        if (t % 24 == 0) level.addParticle(of(Look.RING, color, 2 + 0.7F * r, 22), e.getX(), e.getY() + 0.06, e.getZ(), 0, 0, 0);
+        Look trace = trace(realm);
+        if (trace != null && t % 40 == 0) level.addParticle(of(trace, color, 1.3F + 0.3F * r, 50), e.getX(), e.getY() + 0.05, e.getZ(), 0, 0, 0);
+        if (r >= 3 && t % 5 == 0) level.addParticle(of(Look.PEBBLE, 0x9A9088, 1), e.getX() + random.nextGaussian() * 1.4, e.getY() + 0.1, e.getZ() + random.nextGaussian() * 1.4, 0, 0.16, 0);
+        if (r >= 4 && t % 7 == 0) level.addParticle(of(Look.SPARK, 0xFFFFFF, 1.1F), e.getX() + random.nextGaussian() * 0.6, e.getY() + random.nextDouble() * 2.2, e.getZ() + random.nextGaussian() * 0.6, 0, 0, 0);
+        if (r >= 5 && t % 10 == 0) level.addParticle(of(Look.RUNE, color, 1), e.getX() + random.nextGaussian(), e.getY() + 0.4 + random.nextDouble() * 1.4, e.getZ() + random.nextGaussian(), 0, 0.03, 0);
+    }
+
+    /** Somebody sits and breathes: in for four seconds, out for four. */
+    public static void breath(Level level, LivingEntity e, Realm realm, int color, double ground) {
+        int r = realm.ordinal(), t = e.tickCount, phase = t % 160;
+        var random = e.getRandom();
+        double x = e.getX(), y = ground, z = e.getZ();
+        Vec3 look = Vec3.directionFromRotation(0, e.yBodyRot);
+        if (phase < 80) { // it runs along the ground, up the back and into the chest
+            if (t % 4 == 0) level.addParticle(of(Look.GATHER, color, 0.8F), x, y + 0.75, z, random.nextGaussian() * 0.9, -0.55, random.nextGaussian() * 0.9);
+        } else if (t % 6 == 0) level.addParticle(of(Look.MIST, PALE, 0.45F), x + look.x * 0.35, y + 1.15, z + look.z * 0.35, look.x * 0.03, 0.004, look.z * 0.03);
+        for (int side = -1; side <= 1; side += 2) if (t % 9 == (side + 1) * 2) // a small flame on each open hand
+            level.addParticle(of(Look.WISP, color, 0.35F, 16), x + look.x * 0.42 - look.z * 0.36 * side, y + 0.5, z + look.z * 0.42 + look.x * 0.36 * side, 0, 0.012, 0);
+        int lights = Math.max(0, r - 1); // one more in every realm, slowly, like planets
+        for (int i = 0; i < Math.min(5, lights); i++) if (t % 2 == 0) {
+            double a = t * 0.035 + i * Math.PI * 2 / lights;
+            level.addParticle(of(Look.MOTE, i % 2 == 0 ? color : 0xFFFFFF, 0.6F, 14), x + Math.cos(a) * 1.05, y + 0.75 + Math.sin(a * 2) * 0.18, z + Math.sin(a) * 1.05, 0, 0, 0);
+        }
+    }
 
     /** Standing next to a cultivator should feel different for every realm. */
     public static void aura(Level level, LivingEntity e, Realm realm, SpiritRoot element, boolean leader) {

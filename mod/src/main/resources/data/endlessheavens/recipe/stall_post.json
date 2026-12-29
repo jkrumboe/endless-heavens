@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "p",
+    "p"
+  ],
+  "key": {
+    "p": {
+      "item": "endlessheavens:vermilion_pillar"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:stall_post",
+    "count": 4
+  }
+}

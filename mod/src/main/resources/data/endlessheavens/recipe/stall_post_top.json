@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "a"
+  ],
+  "key": {
+    "a": {
+      "item": "endlessheavens:stall_post"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:stall_post_top",
+    "count": 1
+  }
+}

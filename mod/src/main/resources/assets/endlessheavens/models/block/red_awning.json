@@ -1,0 +1,173 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "endlessheavens:block/red_awning",
+    "c": "endlessheavens:block/red_awning",
+    "h": "endlessheavens:block/red_awning_hem",
+    "w": "endlessheavens:block/vermilion_wood"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        4.2,
+        0
+      ],
+      "to": [
+        16,
+        4.7,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#c",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#c",
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ]
+        },
+        "east": {
+          "texture": "#w",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
+        },
+        "west": {
+          "texture": "#w",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          4.7,
+          8
+        ],
+        "axis": "x",
+        "angle": -22.5,
+        "rescale": true
+      }
+    },
+    {
+      "from": [
+        0,
+        -2.6,
+        0.1
+      ],
+      "to": [
+        16,
+        1.6,
+        0.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#h",
+          "uv": [
+            0,
+            0,
+            16,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#h",
+          "uv": [
+            0,
+            0,
+            16,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0.6,
+        0.5
+      ],
+      "to": [
+        16,
+        1.6,
+        1.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#w",
+          "uv": [
+            0,
+            14.4,
+            16,
+            15.4
+          ]
+        },
+        "south": {
+          "texture": "#w",
+          "uv": [
+            0,
+            14.4,
+            16,
+            15.4
+          ]
+        },
+        "east": {
+          "texture": "#w",
+          "uv": [
+            0.5,
+            14.4,
+            1.4,
+            15.4
+          ]
+        },
+        "west": {
+          "texture": "#w",
+          "uv": [
+            0.5,
+            14.4,
+            1.4,
+            15.4
+          ]
+        },
+        "up": {
+          "texture": "#w",
+          "uv": [
+            0,
+            0.5,
+            16,
+            1.4
+          ]
+        },
+        "down": {
+          "texture": "#w",
+          "uv": [
+            0,
+            0.5,
+            16,
+            1.4
+          ]
+        }
+      }
+    }
+  ]
+}

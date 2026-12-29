@@ -64,7 +64,7 @@ public final class Unsealing {
     @Nullable
     public static SealRings rings(ServerPlayer p) { return RUNNING.containsKey(p) ? RUNNING.get(p).rings : null; }
 
-    public static float turnCost(Cultivation c, int tier) { return c.maxQi() * (0.02F + 0.005F * tier); }
+    public static float turnCost(Cultivation c, int tier) { return realm(tier).storage(0) * (0.03F + 0.005F * tier); }
 
     public static void act(ServerPlayer p, int what, int by) {
         Work w = RUNNING.get(p);

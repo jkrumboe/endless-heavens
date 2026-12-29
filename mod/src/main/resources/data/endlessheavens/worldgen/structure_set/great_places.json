@@ -65,6 +65,34 @@
       "weight": 3
     },
     {
+      "structure": "endlessheavens:lake_village",
+      "weight": 4
+    },
+    {
+      "structure": "endlessheavens:hill_village",
+      "weight": 4
+    },
+    {
+      "structure": "endlessheavens:river_town",
+      "weight": 4
+    },
+    {
+      "structure": "endlessheavens:temple_town",
+      "weight": 4
+    },
+    {
+      "structure": "endlessheavens:harbour_city",
+      "weight": 3
+    },
+    {
+      "structure": "endlessheavens:garrison_city",
+      "weight": 3
+    },
+    {
+      "structure": "endlessheavens:garden_city",
+      "weight": 3
+    },
+    {
       "structure": "endlessheavens:azure_cloud",
       "weight": 4
     },

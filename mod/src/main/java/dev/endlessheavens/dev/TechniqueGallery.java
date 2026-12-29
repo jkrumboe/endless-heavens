@@ -65,18 +65,17 @@ final class TechniqueGallery {
             Techniques.clearOngoing();
             p.serverLevel().getEntitiesOfClass(Zombie.class, p.getBoundingBox().inflate(60)).forEach(Zombie::discard);
             p.setHealth(p.getMaxHealth());
-            p.teleportTo(p.serverLevel(), 0.5 + 40 * t.ordinal(), -60, 0.5, 0, 6); // a new place, so nothing of the last one is seen
+            p.teleportTo(p.serverLevel(), 0.5 + 60 * t.ordinal(), -60, 0.5, 0, 6); // a new place, so nothing of the last one is seen
             Zombie z = EntityType.ZOMBIE.create(p.serverLevel());
             z.moveTo(p.getX() + 1, p.getY(), p.getZ() + 6, 180, 0);
             z.setNoAi(true);
             z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
             p.serverLevel().addFreshEntity(z);
         }));
-        boolean ahead = t == Technique.QI_PALM || t == Technique.SWORD_WAVE || t == Technique.NEEDLE_RAIN || t == Technique.BLOOD_PALM || t == Technique.MIRROR_BLADES;
+        boolean ahead = t == Technique.QI_PALM || t == Technique.FINGER_RAY || t == Technique.SWORD_WAVE || t == Technique.NEEDLE_RAIN || t == Technique.BLOOD_PALM || t == Technique.MIRROR_BLADES;
         step(1, () -> { quiet(mc); mc.options.setCameraType(ahead ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK); });
         step(5, () -> server(mc, p -> Techniques.cast(new Techniques.Cast(p, t, 1, SpiritRoot.WATER, 1))));
         step(9, () -> shot(mc, name + "_a"));
-        step(t == Technique.STAR_FALL ? 24 : 1, () -> shot(mc, name + "_b"));
-        if (t == Technique.STAR_FALL) step(1, () -> shot(mc, name + "_c"));
+        step(switch (t) { case STAR_FALL, WORLD_TURNING -> 24; case NINE_SUNS -> 40; case THOUSAND_FISTS, MOLTEN_BLADE, GALE_KICK -> 3; default -> 11; }, () -> shot(mc, name + "_b"));
     }
 }

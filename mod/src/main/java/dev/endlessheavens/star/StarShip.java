@@ -58,6 +58,8 @@ public class StarShip extends Entity {
         s.crossing = crossing;
         s.crew.add(p.getUUID());
         s.moveTo(berth.x, berth.y + 16, berth.z - 34, 0, 0);
+        net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(berth); // the ship only moves where the land is awake
+        p.serverLevel().getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.PORTAL, new net.minecraft.world.level.ChunkPos(at), 5, at);
         p.serverLevel().addFreshEntity(s);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.NEUTRAL, 1.4F, 1.3F);
         return s;

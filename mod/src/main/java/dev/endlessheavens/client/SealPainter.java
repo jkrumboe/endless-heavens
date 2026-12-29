@@ -58,6 +58,19 @@ public final class SealPainter {
 
     /** A picture around the origin, upright, facing along z. angle is in degrees, with the clock for whoever stands in front (at +z). */
     public static void layer(PoseStack pose, MultiBufferSource buffers, String name, float radius, float z, float angle, int color) { layer(pose, buffers.getBuffer(type(name)), radius, z, angle, color); }
+    /** The same, but equally bright however far it has turned. */
+    static void glow(PoseStack pose, MultiBufferSource buffers, String name, float radius, float z, float angle, int color) {
+        if (color >>> 24 < 4) return;
+        VertexConsumer out = buffers.getBuffer(type(name));
+        pose.pushPose();
+        pose.mulPose(Axis.ZP.rotationDegrees(-angle));
+        PoseStack.Pose p = pose.last();
+        for (int i = 0; i < 4; i++) {
+            int u = i == 1 || i == 2 ? 1 : 0, v = i < 2 ? 1 : 0;
+            out.addVertex(p, u == 1 ? radius : -radius, v == 1 ? -radius : radius, z).setColor(color).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+        }
+        pose.popPose();
+    }
     /** The same for a seal that stands in the open. */
     public static void deepLayer(PoseStack pose, MultiBufferSource buffers, String name, float radius, float z, float angle, int color) { layer(pose, buffers.getBuffer(deep(name)), radius, z, angle, color); }
 

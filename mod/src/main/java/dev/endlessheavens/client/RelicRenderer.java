@@ -149,7 +149,7 @@ class RelicRenderer extends BlockEntityWithoutLevelRenderer {
     private static void rings(PoseStack pose, MultiBufferSource buffers, Might m, float near, float time, boolean great) {
         pose.pushPose();
         pose.translate(0, great ? 5.6F : 5.4F, 0);
-        pose.mulPose(Axis.XP.rotationDegrees(great ? 68 : 90)); // the giant ones are seen from the front
+        pose.mulPose(Axis.XP.rotationDegrees(90)); // the blade goes through the middle of every ring
         SealPainter.layer(pose, buffers, "ring_2", great ? 3 : 2.3F, 0, time * 1.4F, SealPainter.color(m.color, 0.85F * near));
         if (m.awake || great) {
             SealPainter.layer(pose, buffers, "ring_1", great ? 2.4F : 1.7F, -2.6F - 0.3F * net.minecraft.util.Mth.sin(time * 0.05F), -time * 2, SealPainter.color(m.color, 0.7F * near));

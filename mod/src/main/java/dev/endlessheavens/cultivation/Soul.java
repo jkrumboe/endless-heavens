@@ -6,6 +6,7 @@ import dev.endlessheavens.entity.PlayerDouble;
 import dev.endlessheavens.entity.RogueCultivator;
 import dev.endlessheavens.technique.Technique;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -25,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 /** What a Nascent Soul can do: leave the body, and survive its death once a day. Also the last enemy of a high breakthrough. */
 public final class Soul {
     private static final double MAX_DISTANCE = 90;
-    private static final float COST_PER_TICK = 0.6F;
+    private static final float COST_PER_TICK = 5;
     private static final long RECOVERY = 24000;
 
     private Soul() {}
@@ -46,7 +47,7 @@ public final class Soul {
             CultivationLogic.hint(p, "soul_calm");
             return;
         }
-        if (c.qi() < 60) {
+        if (c.qi() < 600) {
             CultivationLogic.hint(p, "not_enough_qi");
             return;
         }
@@ -140,10 +141,11 @@ public final class Soul {
     /** Whoever stands between the player and the next realm. strength: 1 is as strong as usual. */
     public static void summon(ServerPlayer p, Cultivation c, LivingEntity foe, double strength) {
         ServerLevel level = p.serverLevel();
-        Vec3 at = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(5));
+        CultivationLogic.unstick(p);
+        Vec3 at = placeFor(p, foe);
         double y = at.y;
-        while (y < at.y + 4 && !level.noCollision(foe, foe.getDimensions(foe.getPose()).makeBoundingBox(at.x, y, at.z))) y++;
-        foe.moveTo(at.x, y, at.z, p.getYRot() + 180, 0);
+        Vec3 way = p.position().subtract(at);
+        foe.moveTo(at.x, y, at.z, (float) Math.toDegrees(Math.atan2(-way.x, way.z)), 0);
         for (var kind : java.util.List.of(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)) {
             var value = foe.getAttribute(kind); // doubts feed it
             if (value != null) value.setBaseValue(value.getBaseValue() * (1 + c.breakRisk / 100.0) * strength);
@@ -159,8 +161,28 @@ public final class Soul {
         c.foeMissing = 0;
     }
 
+    /** Somewhere in front of the player where the foe fits, stands on something and can be seen. If there is no such place, exactly where the player is. */
+    static Vec3 placeFor(ServerPlayer p, LivingEntity foe) {
+        ServerLevel level = p.serverLevel();
+        var size = foe.getDimensions(foe.getPose());
+        for (double far : new double[] {5, 4, 6, 3, 2}) for (int turn : new int[] {0, 35, -35, 70, -70, 110, -110, 150, -150, 180}) {
+            double a = Math.toRadians(p.getYRot() + turn), x = p.getX() - Math.sin(a) * far, z = p.getZ() + Math.cos(a) * far;
+            for (int up : new int[] {0, 1, -1, 2, -2, 3, -3}) {
+                BlockPos floor = BlockPos.containing(x, p.getY() + 0.01 + up - 1, z);
+                var shape = level.getBlockState(floor).getCollisionShape(level, floor);
+                if (shape.isEmpty()) continue;
+                double y = floor.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
+                if (!level.noBlockCollision(foe, size.makeBoundingBox(x, y + 0.01, z)) || !level.getFluidState(floor.above()).isEmpty()) continue;
+                var sight = new net.minecraft.world.level.ClipContext(p.getEyePosition(), new Vec3(x, y + size.eyeHeight(), z), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p);
+                if (level.clip(sight).getType() == net.minecraft.world.phys.HitResult.Type.MISS) return new Vec3(x, y, z);
+            }
+        }
+        return p.position();
+    }
+
     /** Running away counts as losing. */
     static void tickFoe(ServerPlayer p, Cultivation c) {
+        if (p.tickCount % 10 == 0) CultivationLogic.unstick(p);
         Entity foe = p.serverLevel().getEntity(c.foe);
         if (foe != null && foe.isAlive() && foe.distanceTo(p) < 60) c.foeMissing = 0;
         else if (++c.foeMissing > 60) {

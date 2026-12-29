@@ -71,22 +71,27 @@ public final class Trading {
         for (Pill pill : new Pill[] {Pill.QI_GATHERING, Pill.HEALING, Pill.CLEAR_MIND, Pill.BODY_TEMPERING}) all.add(new Offer(pill.stack(Quality.COMMON, 2), 6));
         all.add(new Offer(Pill.HEAVEN_WARD.stack(Quality.COMMON, 1), 12));
         for (var talisman : ModItems.TALISMANS.values()) all.add(new Offer(new ItemStack(talisman.get(), 2), 4));
-        for (Technique t : new Technique[] {Technique.SWORD_WAVE, Technique.IRON_BODY}) all.add(new Offer(ModItems.scroll(t), 14));
+        for (Technique t : new Technique[] {Technique.SWORD_WAVE, Technique.IRON_BODY, Technique.GALE_KICK, Technique.STONE_SPIKES, Technique.FINGER_RAY, Technique.TURTLE_BREATH}) all.add(new Offer(ModItems.scroll(t), 14));
         for (Manual x : new Manual[] {Manual.FLOWING_RIVER, Manual.STONE_BODY}) all.add(new Offer(ModItems.manual(x), 18));
         all.add(new Offer(new ItemStack(ModItems.BEAST_CORE.get()), 5));
         all.add(new Offer(new ItemStack(ModBlocks.ALCHEMY_CAULDRON.get()), 10));
         all.add(new Offer(new ItemStack(ModBlocks.ARRAY_TABLE.get()), 10));
         all.add(new Offer(new ItemStack(ModItems.SEALING_SCRIPT.get()), 9));
+        all.add(new Offer(new ItemStack(ModItems.SPATIAL_TALISMAN.get()), 60));
+        all.add(new Offer(new ItemStack(ModItems.RINGS.get(dev.endlessheavens.item.RingItem.Rank.BRONZE).get()), 45));
+        all.add(new Offer(new ItemStack(ModItems.VOID_SHARD.get()), 16));
         if (sphere != dev.endlessheavens.world.Settlement.EARTH) { // better goods, and nobody sells the simple ones
             all.clear();
             for (Pill pill : Pill.values()) if (pill != Pill.NINE_TURNS) all.add(new Offer(pill.stack(Quality.FINE, 2), 14));
             all.add(new Offer(Pill.SPIRIT_ASCENT.stack(Quality.HEAVENLY, 1), 30));
-            for (Technique t : new Technique[] {Technique.STAR_FALL, Technique.SWORD_ARRAY, Technique.SWORD_RAIN}) all.add(new Offer(ModItems.scroll(t), 60));
+            for (Technique t : new Technique[] {Technique.STAR_FALL, Technique.SWORD_ARRAY, Technique.SWORD_RAIN, Technique.PHOENIX_FLIGHT, Technique.THUNDER_DRUM, Technique.VOID_SWALLOW, Technique.WHITE_TIGER}) all.add(new Offer(ModItems.scroll(t), 60));
             for (Manual x : new Manual[] {Manual.NINE_PHOENIX, Manual.HEAVEN_SWALLOWING}) all.add(new Offer(ModItems.manual(x), 90));
             all.add(new Offer(new ItemStack(ModItems.BEAST_CORE.get(), 4), 14));
             all.add(new Offer(new ItemStack(ModBlocks.FORMATION_CORE.get()), 24));
             for (var kind : new dev.endlessheavens.array.ArrayKind[] {dev.endlessheavens.array.ArrayKind.HEALING, dev.endlessheavens.array.ArrayKind.BARRIER, dev.endlessheavens.array.ArrayKind.TELEPORT}) all.add(new Offer(kind.stack(), 70));
             all.add(new Offer(new ItemStack(ModItems.VOID_SHARD.get(), 2), 26));
+            all.add(new Offer(new ItemStack(ModItems.SPATIAL_STONE.get()), 60));
+            all.add(new Offer(new ItemStack(ModItems.RINGS.get(dev.endlessheavens.item.RingItem.Rank.SILVER).get()), 110));
             if (sphere >= dev.endlessheavens.world.Settlement.STARS) {
                 all.add(new Offer(new ItemStack(ModItems.STAR_IRON.get(), 2), 45));
                 all.add(new Offer(new ItemStack(ModItems.VOID_PEARL.get()), 70));
@@ -131,11 +136,11 @@ public final class Trading {
         if (tier == 0) {
             all.addAll(List.of(new Offer(Pill.BODY_TEMPERING.stack(Quality.FINE, 3), 16), new Offer(new ItemStack(ModItems.BEAST_CORE.get(), 4), 16), new Offer(ModItems.scroll(Technique.SWORD_WAVE), 18), new Offer(Pill.HEAVEN_WARD.stack(Quality.FINE, 1), 20)));
         } else if (tier == 1) {
-            all.addAll(List.of(new Offer(ModItems.manual(Manual.BLAZING_SUN), 40), new Offer(ModItems.scroll(Technique.PETAL_BLADES), 36), new Offer(ModItems.scroll(Technique.LIONS_ROAR), 36), new Offer(Pill.MARROW_CLEANSING.stack(Quality.FINE, 1), 60), new Offer(Pill.HEAVEN_WARD.stack(Quality.HEAVENLY, 1), 40), new Offer(new ItemStack(ModBlocks.FORMATION_CORE.get()), 30)));
+            all.addAll(List.of(new Offer(ModItems.manual(Manual.BLAZING_SUN), 40), new Offer(ModItems.scroll(Technique.PETAL_BLADES), 36), new Offer(ModItems.scroll(Technique.LIONS_ROAR), 36), new Offer(ModItems.scroll(Technique.WHIRLWIND), 36), new Offer(ModItems.scroll(Technique.SPIRIT_CHAINS), 36), new Offer(Pill.MARROW_CLEANSING.stack(Quality.FINE, 1), 60), new Offer(Pill.HEAVEN_WARD.stack(Quality.HEAVENLY, 1), 40), new Offer(new ItemStack(ModBlocks.FORMATION_CORE.get()), 30)));
         } else {
             ItemStack great = dev.endlessheavens.craft.RobeItem.treasure(r, sect);
             great.set(ModItems.SOUL.get(), new WeaponSoul(2, 60, 1));
-            all.addAll(List.of(new Offer(great, 260), new Offer(great, 260), new Offer(Pill.BONE_FORGING.stack(Quality.HEAVENLY, 1), 140), new Offer(Pill.MARROW_CLEANSING.stack(Quality.HEAVENLY, 1), 130), new Offer(new ItemStack(ModItems.SOUL_LOTUS.get()), 170), new Offer(ModItems.scroll(Technique.SWORD_RAIN), 110)));
+            all.addAll(List.of(new Offer(great, 260), new Offer(great, 260), new Offer(Pill.BONE_FORGING.stack(Quality.HEAVENLY, 1), 140), new Offer(Pill.MARROW_CLEANSING.stack(Quality.HEAVENLY, 1), 130), new Offer(new ItemStack(ModItems.SOUL_LOTUS.get()), 170), new Offer(ModItems.scroll(Technique.SWORD_RAIN), 110), new Offer(ModItems.scroll(Technique.HEAVEN_PALM), 130), new Offer(ModItems.scroll(Technique.AZURE_DRAGON), 170)));
         }
         Offer o = all.get(r.nextInt(all.size()));
         return sect == null ? o : new Offer(o.item, o.price * 2);
@@ -158,7 +163,7 @@ public final class Trading {
     /** What the merchant pays, for how many of it. Null if it is of no interest. */
     private static Offer worth(ItemStack s) {
         if (s.is(ModItems.HERBS)) return switch (dev.endlessheavens.block.HerbBlock.age(s)) { case 0 -> new Offer(s.copyWithCount(6), 1); case 1 -> new Offer(s.copyWithCount(1), 1); case 2 -> new Offer(s.copyWithCount(1), 5); default -> new Offer(s.copyWithCount(1), 24); };
-        if (s.is(ModItems.BEAST_CORE.get())) return new Offer(s.copyWithCount(1), 2);
+        if (s.is(ModItems.BEAST_CORE.get())) return new Offer(s.copyWithCount(1), dev.endlessheavens.item.BeastCore.price(s));
         if (s.is(ModItems.STAR_IRON.get())) return new Offer(s.copyWithCount(1), 9);
         if (s.is(ModItems.VOID_PEARL.get())) return new Offer(s.copyWithCount(1), 24);
         if (s.is(Items.EMERALD)) return new Offer(s.copyWithCount(2), 1);
@@ -198,16 +203,16 @@ public final class Trading {
         ItemStack weapon = r.nextInt(3) == 0 ? dev.endlessheavens.craft.RobeItem.found(r, 1, 0) : WeaponItem.Kind.COMMON.get(r.nextInt(WeaponItem.Kind.COMMON.size())).stack();
         weapon.set(ModItems.SOUL.get(), new WeaponSoul(1, 60, 1));
         List<Offer> all = List.of(new Offer(weapon, 40), new Offer(ModItems.manual(Manual.HEAVEN_SWALLOWING), 60), new Offer(ModItems.manual(Manual.BLAZING_SUN), 26),
-                new Offer(ModItems.manual(Manual.CRIMSON_BATTLE), 26), new Offer(ModItems.scroll(Technique.PETAL_BLADES), 24), new Offer(ModItems.scroll(Technique.LIONS_ROAR), 24),
+                new Offer(ModItems.manual(Manual.CRIMSON_BATTLE), 26), new Offer(ModItems.scroll(Technique.PETAL_BLADES), 24), new Offer(ModItems.scroll(Technique.LIONS_ROAR), 24), new Offer(ModItems.scroll(Technique.TIGER_CLAWS), 24), new Offer(ModItems.scroll(Technique.FROZEN_MOON), 26), new Offer(ModItems.scroll(Technique.THOUSAND_FISTS), 24), new Offer(ModItems.scroll(Technique.CRANE_DIVE), 26),
                 new Offer(ModItems.scroll(Technique.DRAGON_UPPERCUT), 20), new Offer(Pill.MARROW_CLEANSING.stack(Quality.FINE, 1), 45), new Offer(Pill.SPIRIT_ASCENT.stack(Quality.HEAVENLY, 2), 30),
                 new Offer(Pill.HEAVEN_WARD.stack(Quality.HEAVENLY, 1), 34), new Offer(new ItemStack(ModBlocks.FORMATION_CORE.get()), 20), new Offer(new ItemStack(Items.NETHERITE_SCRAP, 2), 28));
         if (grade > 0 && r.nextInt(3) > 0) { // the treasures of the great houses
             ItemStack fine = grade == 1 && r.nextInt(3) > 0 ? weapon.copy() : dev.endlessheavens.craft.RobeItem.treasure(r, null);
             fine.set(ModItems.SOUL.get(), new WeaponSoul(grade + 1, 60, 1));
             all = grade == 1
-                    ? List.of(new Offer(fine, 95), new Offer(ModItems.scroll(Technique.SWORD_RAIN), 70), new Offer(ModItems.scroll(Technique.SPRING_RAIN), 65), new Offer(ModItems.manual(Manual.HEAVEN_SWALLOWING), 60),
+                    ? List.of(new Offer(fine, 95), new Offer(ModItems.scroll(Technique.SWORD_RAIN), 70), new Offer(ModItems.scroll(Technique.SPRING_RAIN), 65), new Offer(ModItems.scroll(Technique.PHOENIX_FLIGHT), 80), new Offer(ModItems.scroll(Technique.HEAVEN_PALM), 90), new Offer(ModItems.scroll(Technique.BLACK_TORTOISE), 80), new Offer(ModItems.manual(Manual.HEAVEN_SWALLOWING), 60),
                             new Offer(Pill.MARROW_CLEANSING.stack(Quality.HEAVENLY, 1), 80), new Offer(Pill.SPIRIT_ASCENT.stack(Quality.HEAVENLY, 4), 58), new Offer(new ItemStack(ModItems.BEAST_CORE.get(), 12), 56))
-                    : List.of(new Offer(fine, 180), new Offer(ModItems.scroll(Technique.STAR_FALL), 130), new Offer(ModItems.scroll(Technique.SWORD_ARRAY), 120), new Offer(ModItems.manual(Manual.NINE_PHOENIX), 170),
+                    : List.of(new Offer(fine, 180), new Offer(ModItems.scroll(Technique.STAR_FALL), 130), new Offer(ModItems.scroll(Technique.SWORD_ARRAY), 120), new Offer(ModItems.scroll(Technique.AZURE_DRAGON), 140), new Offer(ModItems.scroll(Technique.MOUNTAIN_SEAL), 160), new Offer(ModItems.scroll(Technique.STILL_WORLD), 190), new Offer(ModItems.scroll(Technique.WORLD_TURNING), 300), new Offer(ModItems.manual(Manual.NINE_PHOENIX), 170),
                             new Offer(Pill.MARROW_CLEANSING.stack(Quality.HEAVENLY, 3), 210), new Offer(Pill.HEAVEN_WARD.stack(Quality.HEAVENLY, 4), 120), new Offer(new ItemStack(Items.NETHERITE_INGOT, 2), 150));
         }
         return all.get(r.nextInt(all.size()));

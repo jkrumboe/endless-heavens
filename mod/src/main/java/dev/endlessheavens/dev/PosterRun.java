@@ -81,6 +81,8 @@ final class PosterRun {
             case "poster_star" -> star(mc);
             case "poster_home" -> home(mc);
             case "poster_arts" -> arts(mc);
+            case "poster_shapes" -> shapes(mc, false);
+            case "poster_shapes_huge" -> shapes(mc, true);
             default -> world(mc);
         }
     }
@@ -368,6 +370,44 @@ final class PosterRun {
     }
 
     /** Fights, a storm, beasts and what people wear. All of it in the valley of plum trees or on the square of the Open City. */
+    /** Every technique from the side, to check its shape. */
+    private static void shapes(Minecraft mc, boolean onlyHuge) {
+        Vec3[] c = new Vec3[1];
+        step(200, () -> server(mc, p -> {
+            ServerLevel l = p.server.getLevel(OpenHeaven.KEY);
+            p.server.overworld().setDayTime(4000);
+            land = OpenHeaven.map(l).land(0, 0);
+            c[0] = ground(l, land.x() + 0.5, land.z() + 60, 0);
+            p.setInvulnerable(true);
+            put(p, l, c[0], c[0].add(0, 0, -20), false);
+        }));
+        step(20, () -> server(mc, p -> p.serverLevel().getEntitiesOfClass(Citizen.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard)));
+        for (Technique t : Technique.values()) {
+            if (t.isMovement()) continue;
+            boolean huge = switch (t) { case STAR_FALL, DOMAIN, BLACK_TORTOISE, HEAVEN_PALM, AZURE_DRAGON, MOUNTAIN_SEAL, HEAVEN_SEVERING, NINE_SUNS, WORLD_TURNING, STILL_WORLD -> true; default -> false; };
+            if (onlyHuge && !huge) continue;
+            step(14, () -> server(mc, p -> {
+                Techniques.clearOngoing();
+                p.serverLevel().getEntitiesOfClass(RogueCultivator.class, p.getBoundingBox().inflate(120)).forEach(net.minecraft.world.entity.Entity::discard);
+                p.setDeltaMovement(Vec3.ZERO);
+                put(p, p.serverLevel(), c[0], c[0].add(0, 0, -20), false);
+                p.removeAllEffects();
+                for (int i = 0; i < 3; i++) {
+                    RogueCultivator r = EndlessHeavens.ROGUE_CULTIVATOR.get().create(p.serverLevel());
+                    r.setRealm(Realm.SAINT);
+                    r.setNoAi(true);
+                    r.moveTo(c[0].x - 2.2 + 2.2 * i, c[0].y, c[0].z - 5 - (i % 2) * 1.6, 0, 0);
+                    r.setYHeadRot(0);
+                    p.serverLevel().addFreshEntity(r);
+                }
+            }));
+            aim(mc, 1, p -> huge ? v(c[0].add(5, 3.6, 11), c[0].add(0, 6, -6)) : v(c[0].add(6.4, 2.8, 2.6), c[0].add(-0.4, 1.7, -3)));
+            step(6, () -> server(mc, p -> Techniques.cast(new Techniques.Cast(p, t, 1, t.isFused() ? t.first : SpiritRoot.LIGHTNING, 1))));
+            int pause = switch (t) { case NINE_SUNS, WORLD_TURNING -> 17; case STAR_FALL -> 13; default -> 8; };
+            for (int i = 0; i < 3; i++) { int k = i; step(pause, () -> { mc.getToasts().clear(); mc.setScreen(null); shot(mc, String.format("%02d_%s_%d", t.ordinal(), t.getSerializedName(), k)); }); }
+        }
+    }
+
     private static void arts(Minecraft mc) {
         Vec3[] c = new Vec3[1];
         step(200, () -> server(mc, p -> {

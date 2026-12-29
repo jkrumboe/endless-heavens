@@ -50,6 +50,7 @@ public final class Milestones {
         ALL.put("proved", c -> c.hasDiscovered(RootTest.PROVED));
         ALL.put("sect", c -> c.standing.sect != null);
         ALL.put("core_disciple", c -> c.standing.sect != null && c.standing.rank.ordinal() >= Rank.CORE.ordinal());
+        for (String s : new String[] {"sect_leader", "treasure_found", "small_world", "divine_beast"}) ALL.put(s, c -> c.hasDiscovered(s));
         ALL.put("own_sect", c -> c.standing.own != null);
         ALL.put("great_sect", c -> c.standing.own != null && c.standing.own.getInt("level") >= OwnSect.MAX_LEVEL);
     }

@@ -130,7 +130,7 @@ public enum Constitution {
                 p.removeEffect(MobEffects.POISON);
                 if (step > 0) p.removeEffect(MobEffects.WITHER);
             }
-            case COLD_MOON -> { if (level.isNight() && level.canSeeSky(p.blockPosition())) c.setQi(c.qi() + (1 + c.maxQi() * 0.004F) * (1 + step)); }
+            case COLD_MOON -> { if (level.isNight() && level.canSeeSky(p.blockPosition())) c.setQi(c.qi() + c.realm().flow() * 0.2F * (1 + step)); }
             case EMBER_PHOENIX -> {
                 if (p.getHealth() > p.getMaxHealth() * 0.35F) break;
                 p.heal(p.getMaxHealth() * 0.02F * (1 + step));

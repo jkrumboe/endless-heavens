@@ -481,7 +481,7 @@ public final class Veins extends SavedData {
         if (n == 12) Travellers.talk(p, t);
         if (n < 40) return;
         PATIENCE.remove(p.getUUID());
-        p.stopRiding();
+        CultivationLogic.standUp(p);
         say(p, ChatFormatting.RED, "vein_thrown_out", t.getDisplayName());
         p.knockback(1.2, t.getX() - p.getX(), t.getZ() - p.getZ());
         p.hurtMarked = true;

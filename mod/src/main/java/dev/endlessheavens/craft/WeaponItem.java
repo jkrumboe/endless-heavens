@@ -165,7 +165,7 @@ public class WeaponItem extends SwordItem implements Forged {
         }
         if (attacker instanceof ServerPlayer p) {
             var c = CultivationLogic.get(p);
-            if (kind.base == Kind.STAFF) c.setQi(c.qi() + 1 + c.maxQi() * 0.02F);
+            if (kind.base == Kind.STAFF) c.setQi(c.qi() + c.realm().flow() * 0.5F);
             if (kind.base == Kind.FLUTE) c.setDeviation(c.deviation() - 0.4F);
             if (kind.base == Kind.HAMMER) target.knockback(0.6, attacker.getX() - target.getX(), attacker.getZ() - target.getZ());
             int grade = soul(stack).grade();
@@ -202,7 +202,7 @@ public class WeaponItem extends SwordItem implements Forged {
         lines.add(Component.translatable("tooltip.endlessheavens.weapon_level", s.level(), s.highestLevel()).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("stat.endlessheavens.technique_damage", "+" + Math.round(techniqueBonus(stack) * 100) + "%").withStyle(ChatFormatting.GREEN));
         if (s.isAwake()) lines.add(Component.translatable("tooltip.endlessheavens.weapon_awake").withStyle(ChatFormatting.GOLD));
-        else if (s.isRipe() && s.grade() < WeaponSoul.STAR_GRADE) lines.add(Component.translatable("tooltip.endlessheavens.weapon_ripe").withStyle(ChatFormatting.YELLOW));
+        s.explain(lines, 1, "weapon_grows");
         PillItem.maker(stack, lines);
     }
 

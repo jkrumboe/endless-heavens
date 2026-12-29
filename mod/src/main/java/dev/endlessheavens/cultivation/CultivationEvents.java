@@ -64,17 +64,17 @@ public final class CultivationEvents {
 
     /** Other players see a cultivator's realm above their head. */
     static void showRealm(ServerPlayer player) {
-        for (ServerPlayer viewer : player.serverLevel().players()) if (viewer != player) Network.send(viewer, realm(player));
+        for (ServerPlayer viewer : player.serverLevel().players()) if (viewer != player) Network.send(viewer, realm(player, viewer));
     }
 
-    private static Network.RealmPayload realm(ServerPlayer p) {
+    private static Network.RealmPayload realm(ServerPlayer p, net.minecraft.world.entity.player.Player viewer) {
         Cultivation c = CultivationLogic.get(p);
-        return new Network.RealmPayload(p.getId(), c.realm().ordinal(), c.stage());
+        return new Network.RealmPayload(p.getId(), Presence.seen(p, viewer).ordinal(), c.presence.ordinal());
     }
 
     @SubscribeEvent
     static void onSeen(PlayerEvent.StartTracking event) {
-        if (event.getTarget() instanceof ServerPlayer other && event.getEntity() instanceof ServerPlayer viewer) Network.send(viewer, realm(other));
+        if (event.getTarget() instanceof ServerPlayer other && event.getEntity() instanceof ServerPlayer viewer) Network.send(viewer, realm(other, viewer));
     }
 
     @SubscribeEvent
@@ -82,7 +82,7 @@ public final class CultivationEvents {
         if (event.getEntity() instanceof ServerPlayer player) Soul.back(player, 0);
         // Stand up first, so the seat is not saved as the player's vehicle.
         if (event.getEntity() instanceof ServerPlayer player && CultivationLogic.isMeditating(player)) {
-            player.stopRiding();
+            CultivationLogic.standUp(player);
         }
     }
 
@@ -122,7 +122,7 @@ public final class CultivationEvents {
     @SubscribeEvent
     static void onDamaged(LivingDamageEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0 && CultivationLogic.isMeditating(player) && !isTribulation(player, event.getSource())) {
-            player.stopRiding();
+            CultivationLogic.standUp(player);
             CultivationLogic.addDeviation(player, 5);
             CultivationLogic.hint(player, "meditation_broken");
         }

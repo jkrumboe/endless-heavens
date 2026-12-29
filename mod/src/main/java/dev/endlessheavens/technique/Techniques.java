@@ -52,12 +52,21 @@ public final class Techniques {
         int light() { return technique.light(element); }
     }
 
-    private static class Ongoing {
+    static class Ongoing {
         final Cast cast;
         final Vec3 place; // null for effects that follow their user
         int ticks;
+        // For those in Arts
+        int age;
+        boolean done;
+        Vec3 way = Vec3.ZERO, mark;
+        final java.util.Set<Integer> seen = new java.util.HashSet<>();
+        final List<LivingEntity> held = new ArrayList<>();
+        Ongoing going(Vec3 way) { this.way = way; return this; }
         Ongoing(Cast cast, int ticks, Vec3 place) { this.cast = cast; this.ticks = ticks; this.place = place; }
     }
+
+    static void begin(Ongoing o) { ONGOING.add(o); }
 
     // --- Players ---
 
@@ -77,6 +86,7 @@ public final class Techniques {
             return;
         }
         c.setQi(c.qi() - cost);
+        if (c.presence == dev.endlessheavens.cultivation.Presence.Mode.HIDDEN) dev.endlessheavens.cultivation.Presence.set(player, dev.endlessheavens.cultivation.Presence.Mode.PLAIN, true); // nobody believes it any longer
         Intents.cast(player, c, t, flow);
         c.setCooldown(t, (int) (t.cooldown * flow.cooldown() * (1 - Math.min(0.6, c.stat(Stat.COOLDOWN)))));
         int hits = cast(new Cast(player, t, (float) (playerDamage(c, t) * flow.damage() * (1 + WeaponItem.techniqueBonus(player.getMainHandItem()) + dev.endlessheavens.craft.RobeItem.techniqueBonus(player))), c.root(), c.form(t)));
@@ -179,7 +189,7 @@ public final class Techniques {
                 Qi.send(level, Qi.of(Qi.Look.METAL, 0xE8E2D0, 1.1F), user.getX(), user.getY() + 1, user.getZ(), 26, 0.4, 0.6, 0.4, 0.04);
                 Qi.send(level, Qi.of(Qi.Look.GATHER, Qi.GOLD, 1.1F), user.getX(), user.getY() + 1, user.getZ(), 24, 0.2, 0.6, 0.2, 1.2);
                 seal(cast, user.position(), 0.06, 2, 45);
-                figure(cast, user.position().add(0, 1.1, 0), 1.35F, 30, new Vec3(0, 0.008, 0));
+                figure(cast, user.position().add(0, 1.15, 0), 1.35F, 50, Vec3.ZERO);
                 return 0;
             }
             case DRAGON_UPPERCUT -> {
@@ -215,6 +225,7 @@ public final class Techniques {
                 sound(user, SoundEvents.CHERRY_LEAVES_BREAK, 0.8F);
                 seal(cast, user.position(), 0.06, 3.4F, 40);
                 Qi.send(level, Qi.of(Qi.Look.PETAL, light, 1.5F), user.getX(), user.getY() + 1, user.getZ(), 40, 1.4, 0.7, 1.4, 0.04);
+                figure(cast, user.position().add(0, 1.1, 0), 2.5F, master ? 160 : 100, Vec3.ZERO);
                 ONGOING.add(new Ongoing(cast, master ? 160 : 100, null));
                 return 1;
             }
@@ -248,13 +259,14 @@ public final class Techniques {
                 Vec3 at = aim(user, 32);
                 seal(cast, at, 0.1, 5.5F, 46);
                 Qi.far(level, Qi.of(Qi.Look.SIGIL, cast.technique, light, 7, 40), at.x + 34 * 0.35, at.y + 34 * 0.9, at.z + 34 * 0.2, 1, 0, 0, 0, 0); // where the star breaks through
+                giant(cast, at.add(34 * 0.35, 34 * 0.9, 34 * 0.2), 2, 34, new Vec3(-0.35, -0.9, -0.2));
                 ONGOING.add(new Ongoing(cast, 34, at));
                 return 1;
             }
             case DOMAIN -> {
                 sound(user, SoundEvents.END_PORTAL_SPAWN, 1.5F);
                 ONGOING.removeIf(o -> o.cast.user == user && o.cast.technique == Technique.DOMAIN);
-                figure(cast, user.position().add(0, 4.5, 0), 3, 50, new Vec3(0, 0.02, 0));
+                figure(cast, user.position().add(0, 6, 0), 3.4F, master ? 400 : 300, Vec3.ZERO);
                 ONGOING.add(new Ongoing(cast, master ? 400 : 300, user.position()));
                 return 1;
             }
@@ -284,7 +296,7 @@ public final class Techniques {
                 seal(cast, user.position(), 0.05, 4, 80);
                 figure(cast, user.position().add(0, 2.1, 0), 1.3F, 40, new Vec3(0, 0.012, 0));
                 float part = master ? 0.4F : 0.25F;
-                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, user.getBoundingBox().inflate(8), e -> e == user || user instanceof Player p && (e instanceof Player || e instanceof SectMember m && m.isFriendTo(p) || e instanceof Disciple d && d.isFriendTo(p)))) {
+                for (LivingEntity e : friends(user, user.getBoundingBox().inflate(8))) {
                     e.heal(e.getMaxHealth() * part);
                     if (e instanceof ServerPlayer p) CultivationLogic.get(p).setDeviation(CultivationLogic.get(p).deviation() - 4);
                 }
@@ -294,7 +306,7 @@ public final class Techniques {
                 sound(user, SoundEvents.FIRECHARGE_USE, 0.8F);
                 Vec3 at = aim(user, 16);
                 seal(cast, at, 0.08, 4.4F, (master ? 160 : 100) + 10);
-                figure(cast, at.add(0, 1.9, 0), 2, 34, new Vec3(0, 0.02, 0));
+                figure(cast, at.add(0, 1.9, 0), 1.9F, master ? 160 : 100, Vec3.ZERO);
                 ONGOING.add(new Ongoing(cast, master ? 160 : 100, at));
                 return 1;
             }
@@ -307,7 +319,7 @@ public final class Techniques {
                 Qi.send(level, Qi.of(Qi.Look.EMBER, 0xFF8A3D, 2), at.x, at.y + 1, at.z, 60, 0.6, 1.4, 0.6, 0.08);
                 Qi.send(level, Qi.of(Qi.Look.CRACK, 0xFF5A20, (float) range + 0.5F, 70), at.x, at.y + 0.05, at.z, 1, 0, 0, 0, 0);
                 seal(cast, at, 0.07, (float) range, 40);
-                figure(cast, at.add(0, 1.8, 0), 2.1F, 26, new Vec3(0, 0.06, 0));
+                figure(cast, at.add(0, 1.9, 0), 2, 40, Vec3.ZERO);
                 level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.MAGMA_BLOCK.defaultBlockState()), at.x, at.y + 0.5, at.z, 90, range / 2, 0.6, range / 2, 0.3);
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 0.9F);
                 int hits = 0;
@@ -324,7 +336,7 @@ public final class Techniques {
                 user.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, ticks, 2, false, false, true));
                 user.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ticks, 2 + cast.mastery, false, false, true));
                 sound(user, SoundEvents.BELL_BLOCK, 0.5F);
-                figure(cast, user.position().add(0, 1.35, 0), 1.75F, 44, new Vec3(0, 0.002, 0));
+                figure(cast, user.position().add(0, 1.6, 0), 1.65F, 60, Vec3.ZERO);
                 for (int i = 0; i < 40; i++) {
                     double a = i * 0.7, up = i / 40.0;
                     Qi.send(level, Qi.of(i % 5 == 0 ? Qi.Look.RUNE : Qi.Look.MOTE, Qi.GOLD, 1.3F, 40), user.getX() + Math.cos(a) * (1.5 - up * 0.6), user.getY() + up * 2.4, user.getZ() + Math.sin(a) * (1.5 - up * 0.6), 1, 0, 0, 0, 0);
@@ -349,7 +361,7 @@ public final class Techniques {
                 double range = master ? 9 : 6.5;
                 seal(cast, user.position(), 0.07, (float) range * 0.6F, 50);
                 Vec3 wave = look.multiply(1, 0, 1).normalize();
-                figure(cast, user.position().add(wave.scale(2)).add(0, 1.4, 0), 1.9F, 26, wave.scale(0.16));
+                figure(cast, user.position().add(wave.scale(2.4)).add(0, 1.7, 0), 1.8F, 26, wave.scale(0.2));
                 Qi.send(level, Qi.of(Qi.Look.RING, light, (float) range, 18), user.getX(), user.getY() + 0.09, user.getZ(), 1, 0, 0, 0, 0);
                 sound(user, SoundEvents.AZALEA_LEAVES_BREAK, 0.6F);
                 for (double r = 1; r <= range; r++) for (int i = 0; i < 6 * r; i++) {
@@ -390,6 +402,7 @@ public final class Techniques {
                 Qi.fly(level, Qi.of(Qi.Look.SLASH, 0xB48CFF, 1.5F, 7), target.getX(), target.getY() + 1, target.getZ(), -target.getLookAngle().x * 0.05, 0.02, -target.getLookAngle().z * 0.05);
                 return hit(new Cast(user, cast.technique, cast.damage * (master ? 1.5F : 1), cast.element, cast.mastery), target) ? 1 : 0;
             }
+            default -> { return Arts.cast(cast); }
             case BLOOD_PALM -> {
                 double range = master ? 7 : 4.5;
                 sound(user, SoundEvents.WARDEN_ATTACK_IMPACT, 1.5F);
@@ -406,29 +419,61 @@ public final class Techniques {
                 return hits;
             }
         }
-        return 0;
     }
 
     // --- What a technique shows: its seal, a gate it comes out of, and its emblem as a large figure ---
+
+    /** Every form of a technique is larger than the one before: a sketch, a seal, a seal with its circle, and one of gold. */
+    private static final float[] SIZES = {0.85F, 1, 1.12F, 1.25F};
+    static float shown(Cast cast) { return size(cast) * SIZES[Math.clamp(cast.mastery, 0, 3)]; }
+    /** What is added around it once it has been practised. */
+    static final int MASTERED = 0xFFE6A0;
 
     /** Whoever has outgrown a technique draws it larger. */
     private static float size(Cast cast) { return cast.user instanceof ServerPlayer p ? 1 + 0.08F * CultivationLogic.get(p).lead(cast.technique) : 1; }
 
     /** The technique's own seal lies on the ground or hangs in the air. */
-    private static void seal(Cast cast, Vec3 at, double up, float size, int life) {
+    static void seal(Cast cast, Vec3 at, double up, float size, int life) {
         if (Qi.trace(dev.endlessheavens.cultivation.Realm.of(cast.user)) == null) return; // it takes a real realm to write with Qi
-        Qi.send(cast.level(), Qi.of(Qi.Look.SIGIL, cast.technique, cast.light(), size * size(cast), life), at.x, at.y + up, at.z, 1, 0, 0, 0, 0);
+        float r = size * shown(cast);
+        ServerLevel level = cast.level();
+        Qi.send(level, Qi.of(Qi.Look.SIGIL, cast.technique, cast.light(), r, life), at.x, at.y + up, at.z, 1, 0, 0, 0, 0);
+        if (cast.mastery >= 2) Qi.send(level, Qi.of(Qi.Look.CIRCLE, cast.light(), r * 1.18F, life), at.x, at.y + up + 0.01, at.z, 1, 0, 0, 0, 0);
+        if (cast.mastery >= 3) { // its circle is written in gold, and the writing rises from it
+            Qi.send(level, Qi.of(Qi.Look.TRIGRAMS, MASTERED, r * 1.4F, life), at.x, at.y + up + 0.02, at.z, 1, 0, 0, 0, 0);
+            for (int i = 0; i < 8; i++) Qi.fly(level, Qi.of(Qi.Look.RUNE, i % 2 == 0 ? MASTERED : cast.light(), 0.9F, Math.min(life, 40)), at.x + Math.cos(i * Math.PI / 4) * r * 1.2, at.y + up + 0.2, at.z + Math.sin(i * Math.PI / 4) * r * 1.2, 0, 0.03, 0);
+        }
     }
 
     /** The seal stands upright in front of the hand. */
-    private static void gate(Cast cast, Vec3 look, double ahead, float size, int life) {
+    static void gate(Cast cast, Vec3 look, double ahead, float size, int life) {
         if (Qi.trace(dev.endlessheavens.cultivation.Realm.of(cast.user)) == null) return;
         Vec3 at = cast.user.getEyePosition().subtract(0, 0.3, 0).add(look.scale(ahead));
-        Qi.fly(cast.level(), Qi.of(Qi.Look.SIGIL, cast.technique, cast.light(), size * size(cast), life), at.x, at.y, at.z, look.x, look.y, look.z);
+        float r = size * shown(cast);
+        Qi.fly(cast.level(), Qi.of(Qi.Look.SIGIL, cast.technique, cast.light(), r, life), at.x, at.y, at.z, look.x, look.y, look.z);
+        if (cast.mastery < 2) return;
+        Vec3 side = look.cross(new Vec3(0, 1, 0)).normalize(), top = side.cross(look).normalize(); // lights stand around the gate
+        int lights = cast.mastery >= 3 ? 10 : 5;
+        for (int i = 0; i < lights; i++) {
+            double a = Math.PI * 2 * i / lights;
+            Vec3 p = at.add(side.scale(Math.cos(a) * r * 1.25)).add(top.scale(Math.sin(a) * r * 1.25));
+            Qi.fly(cast.level(), Qi.of(cast.mastery >= 3 && i % 2 == 0 ? Qi.Look.RUNE : Qi.Look.MOTE, cast.mastery >= 3 ? MASTERED : cast.light(), 0.8F, life + 4), p.x, p.y, p.z, look.x * 0.02, look.y * 0.02, look.z * 0.02);
+        }
     }
 
-    private static void figure(Cast cast, Vec3 at, float size, int life, Vec3 way) {
-        Qi.fly(cast.level(), Qi.of(Qi.Look.FIGURE, cast.technique, cast.light(), size * size(cast), life), at.x, at.y, at.z, way.x, way.y, way.z);
+    /** The shape of a technique. Without a way it still looks where its user looks. */
+    static void figure(Cast cast, Vec3 at, float size, int life, Vec3 way) {
+        if (way.multiply(1, 0, 1).lengthSqr() < 1e-6) way = way.add(Vec3.directionFromRotation(0, cast.user.getYRot()).scale(0.002));
+        float r = size * shown(cast);
+        ServerLevel level = cast.level();
+        Qi.fly(level, Qi.of(Qi.Look.FIGURE, cast.technique, cast.light(), r, life), at.x, at.y, at.z, way.x, way.y, way.z);
+        if (cast.mastery >= 1) Qi.send(level, Qi.of(Qi.Look.MOTE, cast.light(), 0.9F), at.x, at.y, at.z, 5 * cast.mastery, r * 0.4, r * 0.4, r * 0.4, 0.02);
+        if (cast.mastery >= 3) Qi.send(level, Qi.of(Qi.Look.GATHER, MASTERED, 1.1F), at.x, at.y, at.z, 14, 0.2, 0.2, 0.2, r);
+    }
+
+    /** So large that it is seen from far away, and always exactly this size. */
+    static void giant(Cast cast, Vec3 at, float size, int life, Vec3 way) {
+        for (ServerPlayer viewer : cast.level().players()) cast.level().sendParticles(viewer, Qi.of(Qi.Look.FIGURE, cast.technique, cast.light(), size, life), true, at.x, at.y, at.z, 0, way.x, way.y, way.z, 1);
     }
 
     /** A hand of light flies ahead as far as the blow reaches. */
@@ -454,6 +499,10 @@ public final class Techniques {
             LivingEntity user = o.cast.user;
             if (o.ticks-- <= 0 || !user.isAlive() || user.isRemoved()) {
                 it.remove();
+                continue;
+            }
+            if (Arts.tick(o)) {
+                if (o.done) it.remove();
                 continue;
             }
             if (o.cast.technique == Technique.WILDFIRE) {
@@ -486,7 +535,7 @@ public final class Techniques {
                 Vec3 from = user.position().add(Math.cos(a) * 2, 3, Math.sin(a) * 2);
                 Vec3 way = prey == null ? user.getLookAngle() : prey.getBoundingBox().getCenter().add(prey.getDeltaMovement().multiply(4, 0, 4)).subtract(from).normalize();
                 QiProjectile sword = new QiProjectile(EndlessHeavens.QI_PROJECTILE.get(), o.cast.level());
-                sword.setup(o.cast, QiProjectile.NEEDLE, 1);
+                sword.setup(o.cast, QiProjectile.SWORD, 1);
                 sword.setPos(from);
                 sword.setDeltaMovement(way.scale(1.7));
                 o.cast.level().addFreshEntity(sword);
@@ -497,7 +546,7 @@ public final class Techniques {
                 if (o.ticks % 2 != 0) continue;
                 var random = user.getRandom();
                 QiProjectile sword = new QiProjectile(EndlessHeavens.QI_PROJECTILE.get(), o.cast.level());
-                sword.setup(o.cast, QiProjectile.NEEDLE, 2);
+                sword.setup(o.cast, QiProjectile.SWORD, 2);
                 sword.setPos(o.place.add(random.nextGaussian() * 1.8, 9, random.nextGaussian() * 1.8));
                 sword.setDeltaMovement(0, -1.4, 0);
                 o.cast.level().addFreshEntity(sword);
@@ -520,7 +569,7 @@ public final class Techniques {
     }
 
     /** The enemy ahead, or the spot the user looks at. */
-    private static Vec3 aim(LivingEntity user, double range) {
+    static Vec3 aim(LivingEntity user, double range) {
         LivingEntity aimed = nearestAhead(user, range);
         if (aimed != null) return aimed.position();
         Vec3 end = user.getEyePosition().add(user.getLookAngle().scale(range));
@@ -529,7 +578,7 @@ public final class Techniques {
 
     private static List<LivingEntity> around(Ongoing o, double range) { return around(o.cast, o.place, range); }
 
-    private static List<LivingEntity> around(Cast cast, Vec3 place, double range) {
+    static List<LivingEntity> around(Cast cast, Vec3 place, double range) {
         return cast.level().getEntitiesOfClass(LivingEntity.class, new AABB(place, place).inflate(range), t -> t != cast.user && canHit(cast.user, t) && t.position().distanceTo(place) <= range);
     }
 
@@ -627,7 +676,7 @@ public final class Techniques {
         cast.level().addFreshEntity(p);
     }
 
-    private static int strike(Cast cast, double range, Predicate<LivingEntity> where, double knockback, double lift) {
+    static int strike(Cast cast, double range, Predicate<LivingEntity> where, double knockback, double lift) {
         int hits = 0;
         for (LivingEntity target : targets(cast.user, range * size(cast))) {
             if (where.test(target) && hit(cast, target)) {
@@ -660,7 +709,7 @@ public final class Techniques {
             case FIRE -> target.igniteForSeconds(3);
             case ICE -> target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1), user);
             case WOOD -> user.heal(damage * 0.08F);
-            case WATER -> { if (user instanceof ServerPlayer p) CultivationLogic.get(p).setQi(CultivationLogic.get(p).qi() + 3); }
+            case WATER -> { if (user instanceof ServerPlayer p) CultivationLogic.get(p).setQi(CultivationLogic.get(p).qi() + CultivationLogic.get(p).realm().flow() * 0.4F); }
             case EARTH -> user.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 0, false, false, true));
             case METAL -> target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0), user);
             case LIGHTNING -> {
@@ -688,12 +737,17 @@ public final class Techniques {
         return best;
     }
 
-    private static List<LivingEntity> targets(LivingEntity user, double range) {
+    /** The user and everybody who belongs to them. */
+    static List<LivingEntity> friends(LivingEntity user, AABB where) {
+        return user.level().getEntitiesOfClass(LivingEntity.class, where, e -> e == user || user instanceof Player p && (e instanceof Player || e instanceof SectMember m && m.isFriendTo(p) || e instanceof Disciple d && d.isFriendTo(p)));
+    }
+
+    static List<LivingEntity> targets(LivingEntity user, double range) {
         return user.level().getEntitiesOfClass(LivingEntity.class, user.getBoundingBox().inflate(range),
                 t -> canHit(user, t) && user.distanceTo(t) <= range + t.getBbWidth() / 2 && user.hasLineOfSight(t));
     }
 
-    private static boolean inCone(LivingEntity user, LivingEntity target, Vec3 look) {
+    static boolean inCone(LivingEntity user, LivingEntity target, Vec3 look) {
         Vec3 to = target.getBoundingBox().getCenter().subtract(user.getEyePosition().subtract(0, 0.3, 0));
         return to.lengthSqr() < 1.5 || to.normalize().dot(look) >= CONE_COS;
     }
@@ -709,7 +763,7 @@ public final class Techniques {
 
     public static ParticleOptions aura(SpiritRoot element) { return Qi.of(element, 1); }
 
-    private static void sound(LivingEntity user, SoundEvent sound, float pitch) {
+    static void sound(LivingEntity user, SoundEvent sound, float pitch) {
         user.level().playSound(null, user.blockPosition(), sound, user.getSoundSource(), 1F, pitch);
     }
 }

@@ -3,6 +3,6 @@
   "package": "dev.endlessheavens.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["ChunkMapMixin", "FeatureMixin"],
-  "client": ["ScreenMixin", "SpriteIconAccessor", "TitleScreenAccessor"],
+  "client": ["ItemInHandLayerMixin", "PlayerModelMixin", "ScreenMixin", "SpriteIconAccessor", "TitleScreenAccessor"],
   "injectors": {"defaultRequire": 1}
 }

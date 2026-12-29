@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "gsg",
+    "jcj",
+    "gjg"
+  ],
+  "key": {
+    "s": {
+      "item": "endlessheavens:spatial_stone"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "j": {
+      "item": "minecraft:emerald"
+    },
+    "c": {
+      "item": "minecraft:map"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:spatial_talisman",
+    "count": 1
+  }
+}

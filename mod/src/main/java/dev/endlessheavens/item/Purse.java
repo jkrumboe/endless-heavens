@@ -30,12 +30,14 @@ public final class Purse {
 
     public static int count(Player p) {
         long sum = 0;
-        for (int g = 0; g <= LAST; g++) sum += (long) p.getInventory().countItem(stone(g)) * worth(g);
+        for (int g = 0; g <= LAST; g++) sum += (long) carried(p, stone(g)) * worth(g);
         return (int) Math.min(Integer.MAX_VALUE, sum);
     }
 
     /** Spirit stones of all grades count together, everything else by itself. */
     public static int count(Player p, Item item) { return item == stone(0) ? count(p) : p.getInventory().countItem(item); }
+    /** In the bags and in spatial rings. */
+    private static int carried(Player p, Item item) { return p.getInventory().countItem(item) + RingItem.count(p, item); }
 
     /** Pays with the plainest stones first and gets change for a better one. Returns whether there was enough. */
     public static boolean take(Player p, int amount) {
@@ -43,8 +45,10 @@ public final class Purse {
         if (count(p) < amount) return false;
         int left = amount;
         for (int g = 0; g <= LAST && left > 0; g++) {
-            int w = worth(g), use = Math.min(p.getInventory().countItem(stone(g)), left / w + (left % w > 0 ? 1 : 0));
-            remove(p.getInventory(), stone(g), use);
+            int w = worth(g), use = Math.min(carried(p, stone(g)), left / w + (left % w > 0 ? 1 : 0));
+            int bags = Math.min(use, p.getInventory().countItem(stone(g)));
+            remove(p.getInventory(), stone(g), bags);
+            RingItem.remove(p, stone(g), use - bags);
             left -= use * w;
         }
         if (left < 0) give(p, -left);
@@ -71,6 +75,7 @@ public final class Purse {
     }
 
     private static void hand(Player p, ItemStack stack) {
+        if (RingItem.gather(p, stack)) return;
         if (p instanceof ServerPlayer s) SectLogic.give(s, stack);
         else p.getInventory().add(stack);
     }

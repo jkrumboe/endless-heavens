@@ -83,7 +83,7 @@ public final class Combat {
             Qi.send(level, Qi.of(Qi.Look.FLARE, Qi.GOLD, 1.3F), front.x, front.y, front.z, 1, 0, 0, 0, 0);
             Qi.send(level, Qi.of(Qi.Look.METAL, Qi.GOLD, 1.2F), front.x, front.y, front.z, 14, 0.1, 0.1, 0.1, 0.18);
             level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_PLACE, player.getSoundSource(), 0.7F, 1.9F);
-            c.setQi(c.qi() + 15);
+            c.setQi(c.qi() + 15 * c.realm().worth());
             CultivationLogic.addInsight(player, 0.5F + above);
             dev.endlessheavens.heart.Intents.parried(player);
             if (attacker != null) dev.endlessheavens.heart.Masters.parried(player);
@@ -96,7 +96,8 @@ public final class Combat {
             else event.setAmount(event.getAmount() * (above == 1 ? 0.3F : 0.6F)); // skill only goes so far
             return;
         }
-        float cost = Math.min(event.getAmount() * 1.5F, c.maxQi() * 0.3F);
+        // The Qi of stronger people is heavier, that of weaker ones hardly to be felt
+        float cost = Math.min(event.getAmount() * 1.5F * (attacker == null ? 1 : Realm.of(attacker).worth()), c.maxQi() * 0.3F);
         if (c.qi() < cost) {
             setGuard(player, false);
             CultivationLogic.hint(player, "guard_broken");

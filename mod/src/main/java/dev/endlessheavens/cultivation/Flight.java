@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 /** Riding a sword through the sky, from Golden Core on. Costs Qi. */
 @EventBusSubscriber(modid = EndlessHeavens.MODID)
 public final class Flight {
-    private static final float COST_PER_TICK = 0.45F, NORMAL_SPEED = 0.05F;
+    private static final float COST_PER_TICK = 3, DARK_COST = 15, NORMAL_SPEED = 0.05F;
     private static final AttributeModifier LIFT = new AttributeModifier(EndlessHeavens.id("sword_flight"), 1, AttributeModifier.Operation.ADD_VALUE);
 
     private Flight() {}
@@ -25,9 +25,9 @@ public final class Flight {
         Cultivation c = CultivationLogic.get(p);
         if (c.flying) stop(p, false);
         else if (c.realm().ordinal() < Realm.GOLDEN_CORE.ordinal()) CultivationLogic.hint(p, "flight_realm");
-        else if (c.qi() < 30) CultivationLogic.hint(p, "not_enough_qi");
+        else if (c.qi() < 100) CultivationLogic.hint(p, "not_enough_qi");
         else if (p.isAlive() && !p.isSpectator() && !c.inTribulation()) {
-            if (p.isPassenger()) p.stopRiding();
+            if (p.isPassenger()) CultivationLogic.standUp(p);
             c.flying = true;
             p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT).addOrUpdateTransientModifier(LIFT);
             p.getAbilities().flying = true;
@@ -45,7 +45,8 @@ public final class Flight {
         if (!c.flying) return;
         if (!p.getAbilities().flying || !p.isAlive() || p.isPassenger()) stop(p, false); // landed
         else {
-            c.setQi(c.qi() - COST_PER_TICK * dev.endlessheavens.star.StarSea.drain(p));
+            float drain = dev.endlessheavens.star.StarSea.drain(p);
+            c.setQi(c.qi() - (drain > 1 ? DARK_COST * drain : COST_PER_TICK)); // between the stars there is nothing to stand on
             if (c.qi() <= 0) stop(p, true);
         }
     }

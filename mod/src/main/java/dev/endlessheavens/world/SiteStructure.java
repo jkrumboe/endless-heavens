@@ -247,6 +247,9 @@ public class SiteStructure extends Structure {
         }
 
         public BlockPos centre() { return centre; }
+        public String site() { return site; }
+        /** How far the plan is turned, in quarters. */
+        public int turned() { return rotation.ordinal(); }
         /** Where the public teleportation array stands, or null. */
         @javax.annotation.Nullable
         public BlockPos array() {

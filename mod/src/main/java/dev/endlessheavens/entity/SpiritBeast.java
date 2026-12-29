@@ -89,7 +89,11 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
         /** Rules over a piece of a star, and lets everybody know. */
         ASTRAL_LION(1.6, 1.3, 0.33, SpiritRoot.METAL, 5, 1.15),
         /** So large that small clouds follow it. It has never needed to be angry. */
-        CLOUD_KUN(2.6, 0.9, 0.28, SpiritRoot.WATER, 5, 2.3);
+        CLOUD_KUN(2.6, 0.9, 0.28, SpiritRoot.WATER, 5, 2.3),
+        // The divine ones, see DivineBeast. The Azure Dragon, the fourth of them, has its own body
+        VERMILION_BIRD(6, 1.1, 0.3, SpiritRoot.FIRE, 9, 0),
+        WHITE_TIGER(7, 1.2, 0.36, SpiritRoot.METAL, 9, 0),
+        BLACK_TORTOISE(8, 1.1, 0.2, SpiritRoot.WATER, 9, 0);
 
         final double health, damage, speed;
         final SpiritRoot element;
@@ -108,9 +112,12 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
         }
 
         public String id() { return name().toLowerCase(Locale.ROOT); }
+        /** A boss with a world of its own. Nobody tames one. */
+        public boolean isDivine() { return ordinal() >= VERMILION_BIRD.ordinal(); }
+        public int color() { return this == VERMILION_BIRD ? 0xFF6A3A : this == WHITE_TIGER ? 0xF4F0E0 : this == BLACK_TORTOISE ? 0x4C9CC8 : element.color; }
         /** Runs from people it does not know. */
         public boolean isShy() { return this == MOON_HARE || this == STAR_DEER || this == CLOUD_CRANE || this == CLOUD_KUN; }
-        public boolean flies() { return this == CLOUD_CRANE || this == VOID_RAY || this == CLOUD_KUN; }
+        public boolean flies() { return this == CLOUD_CRANE || this == VOID_RAY || this == CLOUD_KUN || this == VERMILION_BIRD; }
         /** Never still for long, and at home where there is no ground. */
         public boolean drifts() { return this == VOID_RAY || this == CLOUD_KUN; }
         /** Defends the ground around its nest. */
@@ -126,6 +133,7 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
                 case IRONBACK_BOAR -> s.is(ModItems.HERBS) || s.is(Items.CARROT) || s.is(Items.POTATO) || s.is(Items.BEETROOT) || s.is(Items.APPLE);
                 case MOON_HARE -> s.is(ModItems.HERBS) || s.is(Items.CARROT);
                 case QILIN, STAR_DEER -> s.is(ModItems.HERBS);
+                case VERMILION_BIRD, WHITE_TIGER, BLACK_TORTOISE -> false;
             };
         }
     }
@@ -179,6 +187,7 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
         switch (kind()) {
             case SPIRIT_FOX -> goalSelector.addGoal(1, new CastGoal(Technique.SWORD_WAVE, 0, 4, 14, 15, 70));
             case MIST_TIGER -> {
+                goalSelector.addGoal(1, new CastGoal(Technique.TIGER_CLAWS, 1, 0, 4, 14, 130));
                 goalSelector.addGoal(1, new CastGoal(Technique.LIONS_ROAR, 1, 0, 6, 25, 260));
                 goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.45F));
                 targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, e -> master() == null && !isBeaten() && trustOf(e) < 34 && (home == null || home.closerToCenterThan(e.position(), GROUNDS))));
@@ -189,7 +198,7 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
                 goalSelector.addGoal(3, new TemptGoal(this, 1.0, Ingredient.of(ModItems.HERBS), false));
             }
             case MIRROR_TORTOISE -> goalSelector.addGoal(1, new CastGoal(Technique.QI_PALM, 1, 0, 4, 25, 160));
-            case CLOUD_CRANE -> goalSelector.addGoal(1, new CastGoal(Technique.PETAL_BLADES, 1, 3, 12, 15, 120));
+            case CLOUD_CRANE -> goalSelector.addGoal(1, new CastGoal(Technique.CRANE_DIVE, 1, 3, 12, 15, 120));
             case STAR_DEER, MOON_HARE, CLOUD_KUN -> {}
             case VOID_RAY -> goalSelector.addGoal(1, new CastGoal(Technique.SWORD_WAVE, 1, 4, 14, 15, 110));
             case ASTRAL_LION -> {
@@ -198,7 +207,7 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
                 goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.5F));
             }
             case FROST_WOLF -> {
-                goalSelector.addGoal(1, new CastGoal(Technique.LIONS_ROAR, 2, 0, 6, 20, 320));
+                goalSelector.addGoal(1, new CastGoal(Technique.FROZEN_MOON, 2, 0, 6, 20, 320));
                 goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.4F));
             }
             case MARSH_SERPENT -> goalSelector.addGoal(1, new CastGoal(Technique.NEEDLE_RAIN, 1, 4, 12, 22, 130));
@@ -252,7 +261,7 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (kind().flies()) soar();
+        if (kind().flies() && !kind().isDivine()) soar();
         if (isBeaten() && getTarget() != null) super.setTarget(null);
         if (tickCount % 20 == 3) everySecond();
         if (kind() == Kind.MIST_TIGER && getTarget() != null && distanceTo(getTarget()) > 7 && --hideTimer <= 0) {
@@ -310,6 +319,7 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
     }
 
     public boolean isLying() { return entityData.get(LYING); }
+    protected void lie(boolean down) { if (isLying() != down) entityData.set(LYING, down); }
     public boolean isBeaten() { return beaten > level().getGameTime(); }
     /** Whoever holds back can win without killing. Works once for every beast. */
     public boolean canYield() { return master() == null && beaten == 0; }
@@ -523,7 +533,7 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
         super.dropCustomDeathLoot(level, source, hitByPlayer);
         if (master() != null) return;
         int realm = getRealm().ordinal();
-        if (hitByPlayer && random.nextFloat() < 0.35F + 0.3F * realm) spawnAtLocation(new ItemStack(ModItems.BEAST_CORE.get(), 1 + random.nextInt(1 + realm)));
+        if (hitByPlayer && random.nextFloat() < 0.35F + 0.3F * realm) spawnAtLocation(dev.endlessheavens.item.BeastCore.of(element(), getRealm(), false, 1 + random.nextInt(1 + realm)));
     }
 
     @Override
@@ -567,7 +577,9 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
             case MARSH_SERPENT -> SoundEvents.CAT_HISS;
             case VOID_RAY -> SoundEvents.PHANTOM_FLAP;
             case CLOUD_KUN -> SoundEvents.CONDUIT_AMBIENT;
-            case ASTRAL_LION -> SoundEvents.RAVAGER_AMBIENT;
+            case ASTRAL_LION, WHITE_TIGER -> SoundEvents.RAVAGER_AMBIENT;
+            case VERMILION_BIRD -> SoundEvents.PHANTOM_AMBIENT;
+            case BLACK_TORTOISE -> SoundEvents.ELDER_GUARDIAN_AMBIENT_LAND;
         };
     }
 
@@ -585,7 +597,9 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
             case MARSH_SERPENT -> SoundEvents.CAT_HURT;
             case VOID_RAY -> SoundEvents.PHANTOM_HURT;
             case CLOUD_KUN -> SoundEvents.DOLPHIN_HURT;
-            case ASTRAL_LION -> SoundEvents.RAVAGER_HURT;
+            case ASTRAL_LION, WHITE_TIGER -> SoundEvents.RAVAGER_HURT;
+            case VERMILION_BIRD -> SoundEvents.PHANTOM_HURT;
+            case BLACK_TORTOISE -> SoundEvents.TURTLE_HURT;
         };
     }
 
@@ -603,7 +617,9 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
             case MARSH_SERPENT -> SoundEvents.CAT_DEATH;
             case VOID_RAY -> SoundEvents.PHANTOM_DEATH;
             case CLOUD_KUN -> SoundEvents.DOLPHIN_DEATH;
-            case ASTRAL_LION -> SoundEvents.RAVAGER_DEATH;
+            case ASTRAL_LION, WHITE_TIGER -> SoundEvents.RAVAGER_DEATH;
+            case VERMILION_BIRD -> SoundEvents.PHANTOM_DEATH;
+            case BLACK_TORTOISE -> SoundEvents.TURTLE_DEATH;
         };
     }
 

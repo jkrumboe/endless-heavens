@@ -8,6 +8,7 @@ import dev.endlessheavens.cultivation.CultivationLogic;
 import dev.endlessheavens.cultivation.Realm;
 import dev.endlessheavens.item.ModItems;
 import dev.endlessheavens.item.Purse;
+import dev.endlessheavens.map.WorldMap;
 import dev.endlessheavens.sect.Dialogue;
 import dev.endlessheavens.technique.Technique;
 import dev.endlessheavens.technique.Techniques;
@@ -151,19 +152,21 @@ public class StarTests {
         Check.assertTrue(Dialogue.options(p).size() == 1 && exists(Dialogue.text(p)), "a Golden Core commands a ship");
         CultivationLogic.advance(p, Realm.DOMAIN_LORD, 0);
         StarSea.helm(p);
-        Check.assertTrue(Dialogue.options(p).size() == 7, "expected five stars, home and farewell, not " + Dialogue.options(p).size());
-        for (var o : Dialogue.options(p)) Check.assertTrue(exists(o.text()), "no text: " + o.text().getString());
-        Check.assertTrue(!Dialogue.options(p).getFirst().enabled(), "ships are free");
+        int star = WorldMap.way(p, "", StarSea.KEY), home = WorldMap.way(p, "dock", dev.endlessheavens.world.SpiritWorld.KEY);
+        Check.assertTrue(star >= 0 && home >= 0 && WorldMap.ways(p).size() >= 5, "only " + WorldMap.ways(p).size() + " ways");
+        for (var e : WorldMap.entries(p)) Check.assertTrue(exists(e.name()) && exists(e.note()), "no text: " + e.name().getString());
+        WorldMap.travel(p, star);
+        Check.assertTrue(!p.isPassenger(), "ships are free");
         Purse.give(p, 200);
         StarSea.helm(p);
-        Check.assertTrue(Dialogue.options(p).getFirst().enabled(), "money does not help");
         int before = Purse.count(p);
-        Dialogue.choose(p, 0);
+        WorldMap.travel(p, WorldMap.way(p, "", StarSea.KEY));
         Check.assertTrue(Purse.count(p) < before, "nobody has paid");
         before = Purse.count(p);
         p.getInventory().add(ModItems.STAR_SHIP.get().getDefaultInstance());
+        p.stopRiding();
         StarSea.helm(p);
-        Dialogue.choose(p, 0);
+        WorldMap.travel(p, WorldMap.way(p, "", StarSea.KEY));
         Check.assertTrue(Purse.count(p) == before, "their own ship costs money");
     }
 

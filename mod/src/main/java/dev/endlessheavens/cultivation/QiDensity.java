@@ -37,6 +37,7 @@ public final class QiDensity {
         else if (biome.is(BiomeTags.IS_NETHER)) density -= 0.4F;
         else if (biome.is(BiomeTags.IS_END)) density += 0.3F;
         if (dev.endlessheavens.rift.Rift.is(level)) return 2.2F + dev.endlessheavens.array.ArrayEntity.gatheredQi(level, pos); // wild, but there is much of it
+        if (dev.endlessheavens.hidden.SmallWorlds.isIn(level, pos.getZ())) return 2.4F + Math.max(FormationEntity.gatheredQi(level, pos), dev.endlessheavens.array.ArrayEntity.gatheredQi(level, pos)); // nobody has breathed it for a long time
         if (dev.endlessheavens.open.InnerWorld.is(level)) return dev.endlessheavens.open.InnerWorld.density(level, pos) + Math.max(FormationEntity.gatheredQi(level, pos), dev.endlessheavens.array.ArrayEntity.gatheredQi(level, pos));
         if (dev.endlessheavens.open.OpenHeaven.is(level)) density += 2;
         if (dev.endlessheavens.star.StarSea.is(level)) density += 1.5F;
@@ -48,6 +49,25 @@ public final class QiDensity {
             if (distance < VEIN_RADIUS) density += (float) ((0.8 + 0.5 * vein.grade) * (1 - distance / VEIN_RADIUS));
         }
         return Math.max(0.3F, density) + Math.max(FormationEntity.gatheredQi(level, pos), dev.endlessheavens.array.ArrayEntity.gatheredQi(level, pos));
+    }
+
+    /** For whom a world was made: its first and last realm. */
+    private static int[] home(net.minecraft.world.level.Level level) {
+        if (dev.endlessheavens.open.InnerWorld.is(level) || dev.endlessheavens.hidden.HiddenRealms.is(level)) return new int[] {0, 7}; // one's own, or as strong as whoever comes
+        if (dev.endlessheavens.open.OpenHeaven.is(level)) return new int[] {6, 7};
+        if (dev.endlessheavens.star.StarSea.is(level)) return new int[] {5, 5};
+        return SpiritWorld.is(level) || dev.endlessheavens.rift.Rift.is(level) ? new int[] {3, 4} : new int[] {0, 2};
+    }
+
+    /** What feels dense to a beginner is thin air to those who need a hundred times as much. */
+    public static float felt(net.minecraft.world.level.Level level, float density, Realm realm) {
+        int[] home = home(level);
+        int r = realm.ordinal();
+        if (home[1] - home[0] > 3) return density;
+        double middle = (home[0] + home[1]) / 2.0, fit = 1 - 0.07 * (Mth.clamp(r, home[0], home[1]) - middle);
+        if (r > home[1]) fit *= Math.pow(0.65, r - home[1]);
+        if (r < home[0]) fit = Math.min(1.8, fit * Math.pow(1.2, home[0] - r));
+        return (float) (density * fit);
     }
 
     /** The closest vein in the surrounding squares, or null where there are none. */

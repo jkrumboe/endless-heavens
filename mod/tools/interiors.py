@@ -44,7 +44,7 @@ def barrel(h, x, y, z, loot="town"): empty(h, x, y, z) and h.set(x, y, z, "barre
 
 def bed(h, x, y, z, color="red", head="north"):
     """x, z: where the feet are."""
-    dx, dz = WAY[head]
+    dx, dz = WAY[head]; color = {"jade": "green", "gold": "yellow", "crimson": "red", "azure": "light_blue"}.get(color, color)
     if empty(h, x, y, z) and empty(h, x + dx, y, z + dz):
         for part, px, pz in (("foot", x, z), ("head", x + dx, z + dz)): h.set(px, y, pz, color + "_bed", facing=head, part=part, occupied="false")
         return True

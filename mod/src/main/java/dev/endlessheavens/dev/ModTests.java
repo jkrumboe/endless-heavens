@@ -337,7 +337,7 @@ public class ModTests {
         old.putFloat("progress", 99);
         Cultivation c = Cultivation.load(old);
         h.assertTrue(c.realm() == Realm.QI_TRANSFORMATION && c.stage() == 1 && c.foundations().size() == 2, "0.1 character damaged");
-        near(h, c.qi(), 120, "qi");
+        near(h, c.qi(), 120 * Realm.QI_TRANSFORMATION.worth(), "qi"); // the same share of a larger amount
         near(h, c.progress(), 99, "progress");
         h.succeed();
     }
@@ -408,7 +408,7 @@ public class ModTests {
         c.addMastery(t, 200);
         h.assertTrue(c.qiCost(t) < cost && Techniques.playerDamage(c, t) > 1.5F * damage && c.form(t) == Technique.MAX_MASTERY, "practice should help");
         Cultivation high = new Cultivation(3, 0, 100, 0);
-        h.assertTrue(high.qiCost(t) < cost && high.form(t) == Technique.MAX_MASTERY - 1 && high.realmFactor(t) > 1.3, "power alone should help, but not to the last form");
+        h.assertTrue(high.qiCost(t) > cost && high.qiCost(t) / high.maxQi() < 0.3F * cost / c.maxQi() && high.form(t) == Technique.MAX_MASTERY - 1 && high.realmFactor(t) > 1.3, "power alone should help, but not to the last form");
         done(h, p);
     }
 
@@ -655,7 +655,7 @@ public class ModTests {
                 h.assertTrue(template.isPresent() && template.get().getSize().getX() > 0, s.site() + " lacks the tile " + site.tile(i));
             }
         }
-        h.assertTrue(sites == 28, "expected 28 settlements, found " + sites);
+        h.assertTrue(sites == 35, "expected 35 settlements, found " + sites);
         h.succeed();
     }
 
@@ -682,7 +682,7 @@ public class ModTests {
             for (String key : town.key().split("\\|")) h.assertTrue(texts.has(key), "missing name " + key);
             h.assertTrue(texts.has(((net.minecraft.network.chat.contents.TranslatableContents) town.kindName().getContents()).getKey()), "missing kind");
         }
-        h.assertTrue(texts.has("guide.endlessheavens.62.text") && !texts.has("guide.endlessheavens.63.text"), "the guide has another number of pages than its screen");
+        h.assertTrue(texts.has("guide.endlessheavens.72.text") && !texts.has("guide.endlessheavens.73.text"), "the guide has another number of pages than its screen");
         h.assertTrue(names.size() > 230, "only " + names.size() + " different names");
         h.succeed();
     }
@@ -1279,6 +1279,7 @@ public class ModTests {
         Cultivation c = CultivationLogic.get(p);
         Flight.toggle(p);
         h.assertTrue(c.flying && p.mayFly() && p.getAbilities().flying, "should fly");
+        p.tickCount = 1;
         float qi = c.qi();
         CultivationLogic.tick(p);
         h.assertTrue(c.qi() < qi, "flying should cost qi");
@@ -1802,6 +1803,72 @@ public class ModTests {
         h.runAfterDelay(130, () -> done(h, p));
     }
 
+    /** Every technique can be used, by people and by others, and does something. In a batch of its own, because some of them reach far. */
+    @GameTest(template = ARENA, batch = "techniques", timeoutTicks = 6000)
+    public static void everyTechniqueDoesSomething(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        Cultivation c = CultivationLogic.get(p);
+        CultivationLogic.advance(p, Realm.QI_AWAKENING, 0);
+        c.setRoot(SpiritRoot.LIGHTNING); // no fire that burns on, no healing
+        int at = 5;
+        for (Technique t : Technique.values()) {
+            if (t.isMovement()) continue;
+            Zombie[] zombie = new Zombie[1];
+            h.runAfterDelay(at, () -> {
+                Techniques.clearOngoing(p);
+                p.removeAllEffects();
+                Vec3 pos = h.absoluteVec(new Vec3(4.5, 2, 2.5));
+                p.moveTo(pos.x, pos.y, pos.z, 0, 0);
+                p.setYHeadRot(0);
+                p.setOnGround(true);
+                c.setQi(0);
+                p.setHealth(4);
+                zombie[0] = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+                zombie[0].getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+                zombie[0].setHealth(1000);
+                Techniques.cast(new Techniques.Cast(p, t, 2, SpiritRoot.LIGHTNING, 0));
+            });
+            int last = switch (t) { case AZURE_DRAGON, DOMAIN -> 90; case NINE_SUNS -> 105; case TURTLE_BREATH, STAR_FALL, WORLD_TURNING, VOID_SWALLOW, SWORD_ARRAY, SWORD_RAIN -> 62; default -> 32; };
+            h.runAfterDelay(at + last, () -> {
+                boolean helps = !p.getActiveEffects().isEmpty() || c.qi() > 5 || p.getHealth() > 5, slows = zombie[0].hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+                h.assertTrue(t.damage > 0 ? zombie[0].getHealth() < 1000 : helps || slows, t + " did nothing");
+                h.assertTrue(net.minecraft.locale.Language.getInstance().has("technique.endlessheavens." + t.getSerializedName() + ".text"), t + " has no text");
+                zombie[0].discard();
+                Techniques.clearOngoing(p);
+            });
+            at += last + 2;
+        }
+        h.runAfterDelay(at + 5, () -> done(h, p));
+    }
+
+    /** What comes flying goes back to its owner. */
+    @GameTest(template = ARENA, batch = "techniques", timeoutTicks = 100)
+    public static void cloudHandsTurnArrows(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 2.5);
+        Techniques.cast(new Techniques.Cast(p, Technique.CLOUD_HANDS, 1, SpiritRoot.WATER, 0));
+        Zombie archer = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 7));
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(h.getLevel(), archer, new ItemStack(net.minecraft.world.item.Items.ARROW), null);
+        arrow.setPos(p.getX(), p.getY() + 1.2, p.getZ() + 3.4);
+        arrow.setDeltaMovement(0, 0, -0.6);
+        h.getLevel().addFreshEntity(arrow);
+        h.runAfterDelay(4, () -> {
+            h.assertTrue(arrow.getDeltaMovement().z > 0 && arrow.getOwner() == p, "the arrow flies on");
+            h.assertTrue(p.getHealth() == p.getMaxHealth(), "it has hit");
+            archer.discard();
+            arrow.discard();
+            Techniques.clearOngoing(p);
+            done(h, p);
+        });
+    }
+
+    /** What a pill says is what it does, for every quality. */
+    @GameTest(template = ARENA)
+    public static void pillsSayWhatTheyDo(GameTestHelper h) {
+        h.assertTrue(Pill.QI_GATHERING.description(Quality.COMMON).getString().contains(Cultivation.count(400)) && Pill.QI_GATHERING.description(Quality.HEAVENLY).getString().contains(Cultivation.count(30000)), "the Qi Gathering Pill lies: " + Pill.QI_GATHERING.description(Quality.HEAVENLY).getString());
+        for (Pill pill : Pill.values()) for (Quality q : Quality.values()) h.assertTrue(!pill.description(q).getString().contains("%") || pill.description(q).getString().matches(".*\\d%.*"), pill + " has a gap in its text: " + pill.description(q).getString());
+        h.succeed();
+    }
+
     /** A constitution shows at the stone, grows with the body and survives saving. */
     @GameTest(template = ARENA)
     public static void constitutionsGrow(GameTestHelper h) {
@@ -2005,7 +2072,8 @@ public class ModTests {
             p.teleportTo(h.absoluteVec(new Vec3(2.5, 2.13, 2.5)).x, h.absoluteVec(new Vec3(2.5, 2.13, 2.5)).y, h.absoluteVec(new Vec3(2.5, 2.13, 2.5)).z);
             h.assertTrue(dev.endlessheavens.array.Portals.known(p, h.absolutePos(from)).size() == 1, "it knows " + dev.endlessheavens.array.Portals.known(p, h.absolutePos(from)).size() + " places");
             h.useBlock(from, p);
-            answer(h, p, "portal.go");
+            h.assertTrue(dev.endlessheavens.map.WorldMap.ways(p).size() == 1, "the map shows " + dev.endlessheavens.map.WorldMap.ways(p).size() + " ways");
+            dev.endlessheavens.map.WorldMap.travel(p, dev.endlessheavens.map.WorldMap.ways(p).getFirst());
         });
         h.runAfterDelay(80, () -> {
             h.assertTrue(p.position().distanceTo(h.absoluteVec(new Vec3(6.5, 2.13, 6.5))) < 1.5, "not there but at " + h.relativeVec(p.position()));

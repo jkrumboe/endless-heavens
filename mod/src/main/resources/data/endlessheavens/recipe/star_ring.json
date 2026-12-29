@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "endlessheavens:spatial_stone"
+  },
+  "base": {
+    "item": "endlessheavens:jade_ring"
+  },
+  "addition": {
+    "item": "endlessheavens:star_iron"
+  },
+  "result": {
+    "id": "endlessheavens:star_ring",
+    "count": 1
+  }
+}

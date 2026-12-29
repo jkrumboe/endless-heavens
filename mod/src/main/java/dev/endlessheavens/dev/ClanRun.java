@@ -126,7 +126,7 @@ final class ClanRun {
         for (int i = 0; i < 4; i++) {
             int n = i;
             step(6, () -> mc.setScreen(CultivationScreen.openGuide()));
-            step(4, () -> { if (mc.screen instanceof CultivationScreen s) s.guidePage(42 + n); });
+            step(4, () -> { if (mc.screen instanceof dev.endlessheavens.client.screen.GuideScreen s) s.guidePage(42 + n); });
             step(4, () -> shot(mc, "d1" + n + "_guide"));
         }
         step(10, () -> { mc.setScreen(null); server(mc, p -> {

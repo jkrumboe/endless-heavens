@@ -65,6 +65,16 @@
     "endlessheavens:war_drum",
     "endlessheavens:go_table",
     "endlessheavens:chess_table",
+    "endlessheavens:stall_post",
+    "endlessheavens:stall_post_top",
+    "endlessheavens:counter_fruit",
+    "endlessheavens:counter_herbs",
+    "endlessheavens:counter_fish",
+    "endlessheavens:counter_buns",
+    "endlessheavens:counter_cloth",
+    "endlessheavens:counter_pottery",
+    "endlessheavens:counter_blades",
+    "endlessheavens:counter_books",
     "endlessheavens:notice_board"
   ]
 }

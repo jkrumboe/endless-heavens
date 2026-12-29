@@ -14,6 +14,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
@@ -24,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Builds one piece of broken land: some shards that float in nothing, stepping stones between them, and a way out at the far end. */
-final class Pocket {
+public final class Pocket {
     private static final int APART = 1024, HEIGHT = 100;
     /** What a shard was, before the world it belonged to broke. */
     private enum Shard { ARRIVAL, GARDEN, RUIN, CRYSTALS, EXIT }
@@ -36,11 +37,35 @@ final class Pocket {
     private Pocket(ServerLevel level, BlockPos at, Realm realm) {
         this.level = level;
         this.realm = realm;
-        random = RandomSource.create(level.getSeed() ^ at.asLong() * 31);
+        random = RandomSource.create(seed(level.getSeed(), at));
     }
 
     /** Where people arrive, on the ground. */
     static BlockPos middle(int number) { return new BlockPos(number % 2000 * APART, HEIGHT, number / 2000 * APART); }
+
+    /** The rifts lie so far apart that the plain numbers of their places would all look the same to the dice. */
+    public static long seed(long world, BlockPos at) { return world ^ net.minecraft.world.level.levelgen.RandomSupport.mixStafford13(at.asLong()); }
+
+    /** In every third rift somebody has hidden a whole world, where nobody looks. Where its array stands, or null. */
+    @org.jetbrains.annotations.Nullable
+    public static BlockPos gate(long world, BlockPos at) {
+        RandomSource r = RandomSource.create(seed(world, at) + 1);
+        if (dev.endlessheavens.Config.HIDDEN_PLACES.get() <= 0 || r.nextInt(3) > 0) return null;
+        double turn = r.nextDouble() * Math.PI * 2;
+        return at.offset((int) Math.round(Math.cos(turn) * 5), 1, (int) Math.round(Math.sin(turn) * 5));
+    }
+
+    /** The array is never saved. It comes as soon as the place around somebody is there. */
+    static void hidden(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        BlockPos at = new BlockPos(Math.round((float) p.getX() / APART) * APART, HEIGHT, Math.round((float) p.getZ() / APART) * APART), gate = gate(level.getSeed(), at);
+        if (gate == null || !level.isPositionEntityTicking(gate)) return;
+        String key = "rift/" + at.getX() + "/" + at.getZ();
+        for (var v : level.getEntitiesOfClass(dev.endlessheavens.hidden.Veil.class, new net.minecraft.world.phys.AABB(gate).inflate(8))) if (v.key().equals(key)) return;
+        RandomSource r = RandomSource.create(seed(level.getSeed(), at) + 2);
+        int land = r.nextInt(3) + (r.nextInt(4) == 0 ? 3 : 0);
+        dev.endlessheavens.hidden.Veil.raise(level, gate, key, dev.endlessheavens.hidden.Veil.Kind.WORLD, dev.endlessheavens.hidden.SmallWorlds.Kind.byIndex(land), Mth.clamp(Realm.of(p).ordinal() - 1, 1, 5), false);
+    }
 
     static void build(ServerLevel level, BlockPos at, Realm realm) { new Pocket(level, at, realm).build(at); }
 
@@ -65,6 +90,8 @@ final class Pocket {
         BlockPos exit = exitFrom.offset((int) (Math.cos(most) * 25), 4 + random.nextInt(4), (int) (Math.sin(most) * 25));
         steps(exitFrom, exit, 10, 5);
         shard(exit, 6, Shard.EXIT);
+        BlockPos gate = gate(level.getSeed(), at);
+        if (gate != null) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = -1; y < 3; y++) set(gate.offset(x, y, z), (y < 0 ? ModBlocks.VOID_ROCK.get() : Blocks.AIR).defaultBlockState());
         for (int i = 0; i < 26; i++) { // crumbs all around, only to look at
             double turn = random.nextDouble() * Math.PI * 2, far = 20 + random.nextInt(50);
             lump(at.offset((int) (Math.cos(turn) * far), random.nextInt(44) - 14, (int) (Math.sin(turn) * far)), 1 + random.nextFloat() * 2.2F);

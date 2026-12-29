@@ -67,6 +67,8 @@ public abstract class CultivatorMob extends PathfinderMob {
     protected double damageFactor() { return 1; }
     protected SpiritRoot element() { return SpiritRoot.NONE; }
     protected boolean dodges() { return true; }
+    /** Fights on, whoever stands in front of it. */
+    public boolean isBold() { return this instanceof GateGuardian || this instanceof SkyDragon || this instanceof PlayerDouble || this instanceof SectMember; }
     /** How strong the visible aura is. */
     protected Realm auraRealm() { return getRealm(); }
     /** Lotuses open below the feet of a sect's master. */
@@ -238,7 +240,10 @@ public abstract class CultivatorMob extends PathfinderMob {
                     case SWORD_RAIN, SWORD_ARRAY -> 0.4F;
                     case DOMAIN -> 0.25F;
                     case PETAL_BLADES -> 0.35F;
-                    case LIONS_ROAR -> 0.7F;
+                    case LIONS_ROAR, FROZEN_MOON -> 0.7F;
+                    case TIGER_CLAWS, THUNDER_DRUM -> 0.45F;
+                    case THOUSAND_FISTS, WHIRLWIND, THORN_GARDEN, SWALLOWING_MIRE, WILDFIRE, CLOUD_HANDS -> 0.22F;
+                    case AZURE_DRAGON, NINE_SUNS -> 0.35F;
                     default -> 1;
                 };
                 Techniques.cast(new Techniques.Cast(CultivatorMob.this, technique, techniqueDamage() * factor, element(), 0));

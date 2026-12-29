@@ -18,19 +18,19 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 
 /** The great powers. Add new ones at the end. */
 public enum Sect implements StringRepresentable {
-    AZURE_CLOUD(0x6FB7F0, Trial.DUEL, new Lesson(Technique.SWORD_WAVE, 0, 30), new Lesson(Manual.FLOWING_RIVER, 1, 60), new Lesson(Technique.DRAGON_UPPERCUT, 1, 80),
-            new Lesson(Technique.SWORD_RAIN, 2, 180), new Lesson(Manual.CLOUD_SWORD, 3, 350), new Lesson(Technique.SWORD_ARRAY, 4, 600)),
-    THOUSAND_SHADOWS(0xA98BE0, Trial.HUNT, new Lesson(Technique.NEEDLE_RAIN, 0, 30), new Lesson(Manual.FLOWING_RIVER, 1, 60), new Lesson(Technique.PETAL_BLADES, 1, 90),
-            new Lesson(Technique.SHADOW_STEP, 2, 180), new Lesson(Manual.FORMLESS_SHADOW, 3, 350)),
-    CRIMSON_MOON(0xE0484E, Trial.ENDURE, new Lesson(Technique.IRON_BODY, 0, 30), new Lesson(Manual.CRIMSON_BATTLE, 0, 40), new Lesson(Technique.LIONS_ROAR, 1, 80),
-            new Lesson(Technique.BLOOD_PALM, 2, 150), new Lesson(Manual.CRIMSON_MOON, 2, 280)),
-    IRON_MOUNTAIN(0xC2C6D0, Trial.DUEL, new Lesson(Technique.IRON_BODY, 0, 30), new Lesson(Manual.STONE_BODY, 1, 60), new Lesson(Technique.DRAGON_UPPERCUT, 1, 80),
-            new Lesson(Technique.MOUNTAIN_CRUSH, 2, 160), new Lesson(Manual.MOUNTAIN_HEART, 3, 350)),
-    HUNDRED_HERBS(0x86C96B, Trial.GATHER, new Lesson(Manual.FLOWING_RIVER, 0, 40), new Lesson(Technique.PETAL_BLADES, 1, 80),
-            new Lesson(Technique.SPRING_RAIN, 1, 100), new Lesson(Manual.HUNDRED_HERBS, 3, 320)),
+    AZURE_CLOUD(0x6FB7F0, Trial.DUEL, new Lesson(Technique.SWORD_WAVE, 0, 30), new Lesson(Technique.FINGER_RAY, 0, 30), new Lesson(Manual.FLOWING_RIVER, 1, 60), new Lesson(Technique.DRAGON_UPPERCUT, 1, 80),
+            new Lesson(Technique.CLOUD_HANDS, 1, 90), new Lesson(Technique.SWORD_RAIN, 2, 180), new Lesson(Technique.CRANE_DIVE, 2, 170), new Lesson(Manual.CLOUD_SWORD, 3, 350), new Lesson(Technique.SWORD_ARRAY, 4, 600), new Lesson(Technique.HEAVEN_SEVERING, 4, 1200)),
+    THOUSAND_SHADOWS(0xA98BE0, Trial.HUNT, new Lesson(Technique.NEEDLE_RAIN, 0, 30), new Lesson(Technique.GALE_KICK, 0, 30), new Lesson(Manual.FLOWING_RIVER, 1, 60), new Lesson(Technique.PETAL_BLADES, 1, 90),
+            new Lesson(Technique.SOUL_CHIME, 1, 110), new Lesson(Technique.SHADOW_STEP, 2, 180), new Lesson(Technique.SPIRIT_CHAINS, 2, 160), new Lesson(Manual.FORMLESS_SHADOW, 3, 350), new Lesson(Technique.VOID_SWALLOW, 4, 700)),
+    CRIMSON_MOON(0xE0484E, Trial.ENDURE, new Lesson(Technique.IRON_BODY, 0, 30), new Lesson(Manual.CRIMSON_BATTLE, 0, 40), new Lesson(Technique.LIONS_ROAR, 1, 80), new Lesson(Technique.TIGER_CLAWS, 1, 80),
+            new Lesson(Technique.BLOOD_PALM, 2, 150), new Lesson(Manual.CRIMSON_MOON, 2, 280), new Lesson(Technique.PHOENIX_FLIGHT, 3, 320), new Lesson(Technique.WHITE_TIGER, 4, 650)),
+    IRON_MOUNTAIN(0xC2C6D0, Trial.DUEL, new Lesson(Technique.IRON_BODY, 0, 30), new Lesson(Technique.STONE_SPIKES, 0, 35), new Lesson(Manual.STONE_BODY, 1, 60), new Lesson(Technique.DRAGON_UPPERCUT, 1, 80),
+            new Lesson(Technique.THOUSAND_FISTS, 1, 90), new Lesson(Technique.MOUNTAIN_CRUSH, 2, 160), new Lesson(Technique.THUNDER_DRUM, 3, 300), new Lesson(Manual.MOUNTAIN_HEART, 3, 350), new Lesson(Technique.MOUNTAIN_SEAL, 4, 900)),
+    HUNDRED_HERBS(0x86C96B, Trial.GATHER, new Lesson(Manual.FLOWING_RIVER, 0, 40), new Lesson(Technique.TURTLE_BREATH, 0, 30), new Lesson(Technique.PETAL_BLADES, 1, 80),
+            new Lesson(Technique.SPRING_RAIN, 1, 100), new Lesson(Technique.FROZEN_MOON, 1, 110), new Lesson(Technique.WHIRLWIND, 2, 160), new Lesson(Technique.BLACK_TORTOISE, 3, 300), new Lesson(Manual.HUNDRED_HERBS, 3, 320)),
     /** The great power of the Spirit World. */
     NINE_HEAVENS(0xFFE08A, Trial.DUEL, new Lesson(Technique.SWORD_RAIN, 0, 60), new Lesson(Technique.SWORD_ARRAY, 1, 160), new Lesson(Technique.SPRING_RAIN, 1, 120),
-            new Lesson(Technique.STAR_FALL, 2, 260), new Lesson(Manual.NINE_HEAVENS, 3, 600));
+            new Lesson(Technique.HEAVEN_PALM, 1, 200), new Lesson(Technique.STAR_FALL, 2, 260), new Lesson(Technique.AZURE_DRAGON, 2, 320), new Lesson(Manual.NINE_HEAVENS, 3, 600), new Lesson(Technique.HEAVEN_SEVERING, 3, 800), new Lesson(Technique.STILL_WORLD, 4, 900), new Lesson(Technique.NINE_SUNS, 4, 1200));
 
     /** How someone proves they are worthy of joining. */
     public enum Trial { DUEL, HUNT, ENDURE, GATHER }

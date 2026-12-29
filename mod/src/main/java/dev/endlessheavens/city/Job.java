@@ -84,14 +84,18 @@ public final class Job {
 
     /** For example "Hunt spirit beasts: 1 / 3". */
     public Component describe() {
-        Component what = switch (type) {
+        Component what = what();
+        return amount == 1 ? what : Component.empty().append(what).append(": " + Math.min(progress, amount) + " / " + amount);
+    }
+    /** The same without numbers. */
+    public Component what() {
+        return switch (type) {
             case HERBS, MEDICINE, GOODS -> Component.translatable("job.endlessheavens.bring", item().getDescription(), town.displayName());
             case LETTER -> Component.translatable(type.key(), to.name().isEmpty() ? Component.translatable("job.endlessheavens.elsewhere") : to.displayName());
             case ESCORT -> Component.translatable(type.key(), to.displayName());
             case CHILD -> Component.translatable(found ? "job.endlessheavens.child.home" : type.key());
             default -> Component.translatable(type.key());
         };
-        return amount == 1 ? what : Component.empty().append(what).append(": " + Math.min(progress, amount) + " / " + amount);
     }
 
     /** What the HUD points to, or null. */

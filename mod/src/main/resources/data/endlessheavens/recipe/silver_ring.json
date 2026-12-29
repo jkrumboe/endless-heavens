@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "endlessheavens:spatial_stone"
+  },
+  "base": {
+    "item": "endlessheavens:bronze_ring"
+  },
+  "addition": {
+    "item": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "endlessheavens:silver_ring",
+    "count": 1
+  }
+}

@@ -221,7 +221,7 @@ public class RobeItem extends ArmorItem implements Forged {
         lines.add(Component.translatable("tooltip.endlessheavens.robe_level", s.level(), s.highestLevel()).withStyle(ChatFormatting.GRAY));
         if (piece.set == Set.CLOUD) lines.add(Component.translatable("stat.endlessheavens.technique_damage", "+" + Math.round(focus(stack) * 100) + "%").withStyle(ChatFormatting.GREEN));
         lines.add(Component.translatable("robe.endlessheavens." + piece.set.id() + ".full").withStyle(ChatFormatting.GOLD));
-        if (s.isRipe() && s.grade() < WeaponSoul.STAR_GRADE) lines.add(Component.translatable("tooltip.endlessheavens.weapon_ripe").withStyle(ChatFormatting.YELLOW));
+        s.explain(lines, 0.5F, "robe_grows");
         PillItem.maker(stack, lines);
     }
 

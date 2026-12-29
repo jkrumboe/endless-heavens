@@ -67,6 +67,7 @@ public final class CultivationLogic {
         if (c.inTribulation()) tickTribulation(player, c);
         Flight.tick(player, c);
         Soul.tick(player, c);
+        Presence.tick(player, c);
         SpiritWorld.tick(player);
         dev.endlessheavens.rift.Rift.tick(player, c);
         dev.endlessheavens.star.StarSea.tick(player, c);
@@ -80,16 +81,18 @@ public final class CultivationLogic {
             if (stars) c.starSeed = dev.endlessheavens.star.StarSea.map(player.serverLevel()).seed();
             c.markChanged();
         }
+        fast(player, c);
         if (player.tickCount % 20 != 0) return;
 
         float density = QiDensity.at(player.serverLevel(), player.blockPosition()) + (c.atHome ? 0.6F : 0) + OwnSects.homeQi(player) + dev.endlessheavens.wild.Veins.homeQi(player);
+        density = QiDensity.felt(player.level(), density, c.realm());
         if (Math.abs(density - c.density) > 0.02F) {
             c.density = density;
             c.markChanged();
         }
         float regen = (float) (1 + c.stat(Stat.QI_REGEN));
         if (isMeditating(player)) {
-            c.setQi(c.qi() + c.maxQi() * 0.05F * density * regen);
+            c.setQi(c.qi() + c.realm().flow() * density * regen);
             addProgress(player, (float) (density * Math.max(0.1, 1 + c.stat(Stat.CULTIVATION))));
             addInsight(player, 0.05F);
             if (player.serverLevel().getBiome(player.blockPosition()).is(QiDensity.CORRUPTED)) {
@@ -101,7 +104,7 @@ public final class CultivationLogic {
             showMeditation(player, c, density);
             dev.endlessheavens.wild.Baths.second(player, c);
         } else {
-            if (!c.flying && c.bodyPlace == null) c.setQi(c.qi() + (1 + c.maxQi() * 0.004F) * regen);
+            if (c.bodyPlace == null) c.setQi(c.qi() + c.breath(density) * regen);
         }
         dev.endlessheavens.heart.Hearts.second(player, c);
         tickDeviation(player, c);
@@ -112,6 +115,23 @@ public final class CultivationLogic {
             discoverPlace(player, c);
         }
         if (c.realm() != Realm.BODY_TEMPERING) showNearbyVein(player);
+    }
+
+    /** The higher somebody stands, the less they need to eat. What they do not need is given back as soon as it is spent. */
+    private static void fast(ServerPlayer player, Cultivation c) {
+        var food = player.getFoodData();
+        float now = food.getExhaustionLevel(), spent = now - c.hunger;
+        if (spent < -0.001F) spent += 4; // a whole portion was used up
+        if (spent > 0 && c.realm().sparedHunger() > 0) {
+            now = Math.max(0, now - spent * c.realm().sparedHunger());
+            food.setExhaustion(now);
+        }
+        c.hunger = now;
+        // Domain Lords and above are fed by their Qi
+        if (c.realm().atLeast(Realm.DOMAIN_LORD) && player.tickCount % 60 == 0 && food.getFoodLevel() < 20 && c.qi() > c.realm().flow()) {
+            food.setFoodLevel(food.getFoodLevel() + 1);
+            c.setQi(c.qi() - c.realm().flow() * 0.5F);
+        }
     }
 
     /** The height of the ground below somebody. Who sits is lower than that. */
@@ -170,6 +190,7 @@ public final class CultivationLogic {
         }
         c.lastTown = town;
         if (town != null || !start.isValid()) return;
+        if (dev.endlessheavens.array.Portals.sectOf(start) != null) dev.endlessheavens.array.Portals.raise(player.serverLevel(), start);
         ResourceLocation id = player.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(start.getStructure());
         c.atHome = id != null && c.standing.sect != null && id.getPath().equals(c.standing.sect.getSerializedName());
         if (id == null || !c.discover("place/" + id.getPath() + "/" + start.getChunkPos().x + "/" + start.getChunkPos().z)) return;
@@ -207,9 +228,34 @@ public final class CultivationLogic {
         return player.getVehicle() instanceof MeditationSeat seat && seat.getType() == EndlessHeavens.MEDITATION_SEAT.get();
     }
 
+    /**
+     * Gets a player off whatever they sit on. Who sits is lower than the ground, and inside of a player's own tick the game puts them back to where
+     * they were at its beginning. Without telling the connection as well they would end up in the floor.
+     */
+    public static void standUp(ServerPlayer player) {
+        if (!player.isPassenger()) return;
+        player.stopRiding();
+        if (player.connection == null) return;
+        player.connection.resetPosition();
+        unstick(player);
+    }
+
+    /** Nobody stays inside of a block: lifts a player to the next free place above, at most three blocks. */
+    public static void unstick(ServerPlayer player) {
+        if (player.noPhysics || player.isSpectator() || player.isPassenger() || player.isSleeping()) return;
+        var box = player.getBoundingBox().deflate(0.01);
+        if (player.serverLevel().noBlockCollision(player, box)) return;
+        for (double up = 0.0625; up <= 3; up += 0.0625) {
+            if (!player.serverLevel().noBlockCollision(player, box.move(0, up, 0))) continue;
+            player.teleportTo(player.getX(), player.getY() + up, player.getZ());
+            if (player.connection != null) player.connection.resetPosition();
+            return;
+        }
+    }
+
     public static void toggleMeditation(ServerPlayer player) {
         if (isMeditating(player)) {
-            player.stopRiding();
+            standUp(player);
             return;
         }
         if (!player.isAlive() || player.isSpectator()) return;
@@ -380,6 +426,7 @@ public final class CultivationLogic {
     public static void advance(ServerPlayer player, Realm realm, int stage) {
         Cultivation c = get(player);
         boolean newRealm = realm != c.realm();
+        float before = c.maxQi();
         c.set(realm, stage);
         CultivationEvents.showRealm(player);
         if (realm != Realm.BODY_TEMPERING && c.root() == SpiritRoot.NONE) {
@@ -405,6 +452,7 @@ public final class CultivationLogic {
             Qi.send(level, Qi.of(Qi.Look.RUNE, c.realm().color, 1.4F, 70), player.getX(), player.getY() + 1.2, player.getZ(), 16, 1.6, 0.8, 1.6, 0.01);
         }
         player.sendSystemMessage(Component.translatable("message.endlessheavens.advanced", c.title()));
+        if (newRealm && c.maxQi() > before) player.sendSystemMessage(Component.translatable("message.endlessheavens.storage", Cultivation.count(before), Cultivation.count(c.maxQi())).withStyle(ChatFormatting.AQUA));
         if (newRealm && c.level() > 0) dev.endlessheavens.city.News.add(player.server, "advanced", player.getDisplayName(), c.realm().displayName());
         if (newRealm) player.sendSystemMessage(Component.translatable("message.endlessheavens.realm." + realm.ordinal()).withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
     }
@@ -567,7 +615,7 @@ public final class CultivationLogic {
     public static void afterStorm(ServerPlayer player) {
         Cultivation c = get(player);
         if (c.realm().atLeast(Realm.GOLDEN_CORE) && !c.realm().atLeast(Realm.DOMAIN_LORD)) { // later the sky itself is the rival, and then one's own world
-            if (isMeditating(player)) player.stopRiding(); // this one has to be fought
+            if (isMeditating(player)) standUp(player); // this one has to be fought
             Soul.summonFoe(player, c);
         }
         else completeBreakthrough(player, c);

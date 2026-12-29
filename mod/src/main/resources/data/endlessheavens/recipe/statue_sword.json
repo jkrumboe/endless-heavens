@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " s ",
+    "sis",
+    "sss"
+  ],
+  "key": {
+    "s": {
+      "item": "minecraft:stone"
+    },
+    "i": {
+      "item": "minecraft:iron_sword"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:statue_sword",
+    "count": 1
+  }
+}

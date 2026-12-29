@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "aa"
+  ],
+  "key": {
+    "a": {
+      "item": "endlessheavens:white_awning"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:white_awning_ridge",
+    "count": 2
+  }
+}

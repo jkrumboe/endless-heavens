@@ -26,6 +26,8 @@ You start as a nobody in a murim world, climb from sect servant to legend, and t
 | H | Ride your sword (Golden Core) |
 | J | Leave your body (Nascent Soul) |
 | K | Cultivation screen |
+| M | Map of all worlds |
+| N | Show your aura or hide your strength |
 
 All keys can be changed in the controls menu.
 
@@ -46,7 +48,7 @@ All keys can be changed in the controls menu.
 - **Eight realms** with three stages each, heavenly tribulations, foundations, 12 meridians opened in a ritual, Qi deviation. You may break through too early, if you accept the risk
 - **Spirit roots** with grade and elements, shown by the testing stones of towns, cities and sects. Sects run after a Heaven root and laugh at a Waste root, until it wins
 - **Constitutions:** eleven kinds of body, from mortal to primal chaos, that wake as you train
-- **Techniques** learned from scrolls, each with its own seal, that grow with practice and with your realm, parrying, sword flight, soul travel and domains
+- **Fifty techniques** learned from scrolls, each with its own seal, that grow more splendid with practice and with your realm, parrying, sword flight, soul travel and domains
 - **Spirit weapons and armor** that never break, grow with you and show their grade: runes wake, light flows, and in the end arrays turn around them
 - **Intent**: a peak, a river, falling leaves, a fire, the rain or the moon changes how your techniques behave
 - **Inner demons** that remember what you did, and **guild exams** with badges for alchemists, smiths and array masters
@@ -64,6 +66,7 @@ All keys can be changed in the controls menu.
 - **Open Heaven** beyond the last star: four lands under one law each, the city of people who carry worlds, and the realm of the World Creator. Build a small world of your own from what you collected in all the others, hold it together while it is born, and carry it with you
 - **Secret realms**: every few days a gate to one of four hidden lands opens for a quarter of an hour, with three trials and a treasure to choose
 - **Cracks in space** that lead to broken land between the worlds, for ten minutes
+- **Hidden places:** arrays that hide treasures and whole small worlds. The strong see through them, the weak need luck. In three of these worlds sleeps a **divine beast**, with a blessing for whoever defeats it
 
 <p align="center">
   <img src="docs/images/nine_heavens.jpg" width="49%" alt="The sect of the Nine Heavens">
@@ -71,12 +74,13 @@ All keys can be changed in the controls menu.
 </p>
 
 ### The people
-- **Villages, towns, great cities and capitals** in many styles, with citizens, guards, inns, shops, palaces and auction houses. The higher the realm, the larger the city, and each has a name and a history of its own
+- **A map** from the market stalls of a town up to all four worlds, with a sign for everything you can visit
+- **Villages, towns, great cities and capitals** in many styles, each good at something else, with citizens, guards, inns, shops, palaces and auction houses. The higher the realm, the larger the city, and each has a name and a history of its own
 - **Twelve births:** poor, modest or rich, in a random village, town or city, and now and then in the Spirit World, each with a story, a home, belongings and family
 - **A story that depends on you:** eleven chapters, seven endings, and more than twenty encounters in the streets. Disasters can be prevented, and powerful people remember who insulted them
 - **City life**: work from notice boards and citizens, a reputation in every town, rivals from the auction house, houses to buy and improve, and four festivals
 - **Clans**: six great families with manors, stores and lessons, and heirs who become rivals, friends or enemies
-- **Six sects** with trials, ranks, missions, libraries, tournaments and war
+- **Six sects** with trials, ranks, missions, libraries, tournaments and war. Change sides, or fight for the seat of the leader
 - **Your own sect:** raise a banner, take in disciples, build five halls, survive raids, invite friends
 - **Ranks you can see:** tokens, capes, crowns and the shining sign of the sect
 - **A world that does not wait**: people who work, meet at the inn and sleep, a night watch with lanterns, roads with milestones and tea houses, travellers with tempers, caravans to guard, news of what really happened, and ten great cultivators who rise and fall
@@ -89,7 +93,8 @@ All keys can be changed in the controls menu.
 
 ### Things to do
 - **Alchemy, smithing and arrays** as ways of life: games that can be easy or very hard, four qualities, six ranks, orders, masterpieces and secrets to find
-- **Arrays** that gather Qi, ward, heal, hide, bind, kill or shield, and **teleportation arrays** between cities, sects and your home
+- **Arrays** that gather Qi, ward, heal, hide, bind, kill or shield, and **teleportation arrays** in four ranks between cities, sects, worlds and your home. Some are broken, and somebody has to mend them
+- **Spatial rings** that keep everything of one kind in one heap, and a **spatial talisman** that steps to any place on your map
 - **Seals** made of turning rings, on old chests, on the four chains of the Sealed Gate, and on your own chests
 - **Tombs** below the ground, with traps and the bones of cultivators who still guard them
 - **Beasts that choose you**: win their trust, ride them, fly with a crane; nests, and beast tides with a warning
@@ -111,7 +116,7 @@ All keys can be changed in the controls menu.
 - `/cultivation set <realm 1-8> <stage 1-3>`, `fill`, `root <element>`, `grade <grade>`, `birth` (choose a new life), `story` (what is waiting happens now), `story <scene>`, `realm <garden|swords|moon|star>` (its gate opens next to you), `reset` are for testing and need cheats.
 
 ## Settings
-`serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage, and how new characters are born (`RANDOM`, `CHOOSE`, `OFF`), whether the story is told, how often space cracks, how many days lie between two secret realms, whether towns have days and nights and thieves, how many travellers and caravans are on the way, whether new land gets roads, whether there are news, how many beasts roam, how many days lie between two beast tides, how fast herbs grow old, whether strong veins have owners, whether great cultivators take on disciples, and whether inner demons remember. `config/endlessheavens-client.toml` holds what only concerns you: how many particles are shown, and whether the title screen shows the world of this mod.
+`serverconfig/endlessheavens-server.toml` in the world folder: cultivation speed, damage between realms, tribulation damage, and how new characters are born (`RANDOM`, `CHOOSE`, `OFF`), whether the story is told, how often space cracks, how many days lie between two secret realms, whether towns have days and nights and thieves, how many travellers and caravans are on the way, how many arrays of new towns and great cities are broken, whether new land gets roads, whether there are news, how many beasts roam, how many days lie between two beast tides, how fast herbs grow old, whether strong veins have owners, whether great cultivators take on disciples, and whether inner demons remember. `config/endlessheavens-client.toml` holds what only concerns you: how many particles are shown, and whether the title screen shows the world of this mod.
 
 ## For development
 | Script (in `mod/`) | Does |

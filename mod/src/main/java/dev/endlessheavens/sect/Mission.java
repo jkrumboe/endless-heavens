@@ -77,15 +77,18 @@ public final class Mission {
 
     /** For example "Defeat rogue cultivators: 2 / 4". */
     public Component describe(boolean withProgress) {
-        Component what = switch (type) {
+        if (type == Type.HUNT) return what();
+        return Component.empty().append(what()).append(withProgress ? ": " + Math.min(progress, amount) + " / " + amount : " \u00d7" + amount);
+    }
+    /** The same without numbers. */
+    public Component what() {
+        return switch (type) {
             case GATHER -> Component.translatable("mission.endlessheavens.gather", item().getDescription());
             case BEASTS -> target.isEmpty() ? Component.translatable("mission.endlessheavens.any_beast")
                     : Component.translatable("mission.endlessheavens.beasts", Component.translatable("entity.endlessheavens." + target));
             case WAR -> Component.translatable("mission.endlessheavens.war", Sect.byName(target) == null ? target : Sect.byName(target).displayName());
             default -> Component.translatable("mission.endlessheavens." + type.name().toLowerCase(Locale.ROOT));
         };
-        if (type == Type.HUNT) return what;
-        return Component.empty().append(what).append(withProgress ? ": " + Math.min(progress, amount) + " / " + amount : " \u00d7" + amount);
     }
 
     /** Three choices. The same random numbers give the same choices, so asking again does not change them. */

@@ -141,7 +141,7 @@ final class HeavenRun {
         }); });
         step(15, () -> server(mc, StarSea::helm));
         step(4, () -> shot(mc, "ship0_helm"));
-        step(60, () -> { mc.setScreen(null); server(mc, p -> { dev.endlessheavens.item.Purse.give(p, 100); StarSea.helm(p); var o = dev.endlessheavens.sect.Dialogue.options(p); dev.endlessheavens.sect.Dialogue.choose(p, o.size() - 2); }); });
+        step(60, () -> { mc.setScreen(null); server(mc, p -> { dev.endlessheavens.item.Purse.give(p, 100); StarSea.helm(p); dev.endlessheavens.map.WorldMap.travel(p, dev.endlessheavens.map.WorldMap.way(p, "dock", OpenHeaven.KEY)); }); });
         step(1, () -> { mc.setScreen(null); mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); });
         for (int i = 0; i < 9; i++) { int k = i; step(55, () -> shot(mc, "ship" + (k + 1))); }
         int[] left = {50};
@@ -153,7 +153,7 @@ final class HeavenRun {
         step(4, () -> shot(mc, "ship_there"));
         step(60, () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); server(mc, StarSea::helm); });
         step(4, () -> shot(mc, "ship_back_helm"));
-        step(60, () -> { mc.setScreen(null); server(mc, p -> { StarSea.helm(p); dev.endlessheavens.sect.Dialogue.choose(p, 0); }); });
+        step(60, () -> { mc.setScreen(null); server(mc, p -> { StarSea.helm(p); dev.endlessheavens.map.WorldMap.travel(p, dev.endlessheavens.map.WorldMap.way(p, "", StarSea.KEY)); }); });
         step(1, () -> mc.setScreen(null));
         int[] more = {50};
         step(20, () -> {

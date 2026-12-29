@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "endlessheavens:block/counter_books"
+    },
+    "facing=east": {
+      "model": "endlessheavens:block/counter_books",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "endlessheavens:block/counter_books",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "endlessheavens:block/counter_books",
+      "y": 270
+    }
+  }
+}

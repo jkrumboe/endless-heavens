@@ -155,6 +155,27 @@ public class HeartTests {
         bye(h, p);
     }
 
+    /** Nobody has to guess that a lesson is over: the master comes and says so. */
+    @GameTest(template = ARENA)
+    public static void theMasterComesWhenALessonIsDone(GameTestHelper h) {
+        ServerPlayer p = player(h, Realm.GOLDEN_CORE);
+        Heart heart = CultivationLogic.get(p).heart;
+        Masters.accept(p, 7);
+        visit(p, 7);
+        choose(h, p, "What do I learn next");
+        while (heart.lesson() != Lesson.HEIGHT && heart.lesson < Lesson.values().length) heart.lesson++;
+        heart.progress = 0;
+        Dialogue.choose(p, Dialogue.options(p).size() - 1);
+        Masters.leave(p, heart);
+        for (int i = 0; i < Lesson.HEIGHT.amount; i++) Masters.count(p, heart, Lesson.HEIGHT);
+        h.assertTrue(heart.isLessonDone() && heart.body == null, "not done");
+        p.setOnGround(true);
+        seconds(p, 12);
+        h.assertTrue(heart.body != null && Dialogue.isOpen(p), "nobody comes");
+        h.assertTrue(!Dialogue.options(p).isEmpty(), "and has nothing to say");
+        bye(h, p);
+    }
+
     @GameTest(template = ARENA)
     public static void nineLessonsMakeADisciple(GameTestHelper h) {
         ServerPlayer p = player(h, Realm.GOLDEN_CORE);

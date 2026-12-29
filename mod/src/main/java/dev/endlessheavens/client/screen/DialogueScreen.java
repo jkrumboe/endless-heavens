@@ -74,6 +74,13 @@ public class DialogueScreen extends Screen implements Ui.Framed {
             else if (child instanceof InkButton b && font.width(b.getMessage()) > b.getWidth() - (b.icon.isEmpty() ? 20 : 38) && Ui.over(mouseX, mouseY, b.getX(), b.getY(), b.getWidth(), b.getHeight())) g.renderTooltip(font, font.split(b.getMessage(), 220), mouseX, mouseY);
     }
 
+    /** Walking away is an answer too, and the server has to know it. */
+    @Override
+    public void onClose() {
+        Network.send(Network.Action.DIALOGUE, 99, 0);
+        super.onClose();
+    }
+
     @Override
     public boolean isPauseScreen() { return false; }
 }

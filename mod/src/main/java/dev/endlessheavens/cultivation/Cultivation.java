@@ -71,6 +71,8 @@ public class Cultivation {
     public dev.endlessheavens.wild.Herd herd = new dev.endlessheavens.wild.Herd();
     /** Master, intent, memories and badges. */
     public dev.endlessheavens.heart.Heart heart = new dev.endlessheavens.heart.Heart();
+    /** Whether the aura is shown, hidden, or neither. */
+    public Presence.Mode presence = Presence.Mode.PLAIN;
     /** The next death does not count. */
     public boolean returns;
 
@@ -163,6 +165,8 @@ public class Cultivation {
     public boolean guarding;
     public long guardStarted, guardEnded;
     public int wallRunTicks;
+    /** How tired the body was a moment ago, see CultivationLogic.fast. */
+    float hunger;
 
     public Cultivation() { learn(Technique.QI_PALM); }
 
@@ -181,6 +185,7 @@ public class Cultivation {
         realm.save(tag, "realm");
         tag.putInt("stage", stage);
         tag.putFloat("qi", qi);
+        tag.putBoolean("amounts", true);
         tag.putFloat("progress", progress);
         tag.putFloat("body", body);
         tag.putFloat("insight", insight);
@@ -215,6 +220,7 @@ public class Cultivation {
         tag.put("herd", herd.save());
         tag.put("heart", heart.save());
         tag.putBoolean("returns", returns);
+        tag.putInt("presence", presence.ordinal());
         tag.putFloat("ward", ward);
         if (core != null) tag.putInt("core", core.ordinal());
         tag.putLong("soulReady", soulReady);
@@ -308,9 +314,10 @@ public class Cultivation {
         c.herd = dev.endlessheavens.wild.Herd.load(tag.getCompound("herd"));
         c.heart = dev.endlessheavens.heart.Heart.load(tag.getCompound("heart"));
         c.returns = tag.getBoolean("returns");
+        c.presence = Presence.Mode.byIndex(tag.getInt("presence"));
         if (tag.getInt("version") < 2) c.upgradeFromFirstVersion();
         c.density = tag.contains("density") ? tag.getFloat("density") : 1;
-        c.qi = Mth.clamp(tag.getFloat("qi"), 0, c.maxQi());
+        c.qi = Mth.clamp(tag.getFloat("qi") * (tag.contains("amounts") ? 1 : c.realm.worth()), 0, c.maxQi()); // before 3.4 there was far less of it
         c.progress = Mth.clamp(tag.getFloat("progress"), 0, c.requiredProgress());
         return c;
     }
@@ -360,8 +367,14 @@ public class Cultivation {
     public float trainingCap() { return 100 * (realm.ordinal() + 1); }
     /** Body and insight needed before a breakthrough can be tried. */
     public float trainingNeeded() { return trainingCap() / 2; }
+    /** What comes back every second without doing anything. */
+    public float breath(float density) { return realm.flow() * 0.2F * Mth.clamp(density, 0.5F, 2); }
+    /** A large amount, short enough for a small place. */
+    public static String count(double n) {
+        return n < 10000 ? String.valueOf((long) n) : n < 100000 ? String.format(java.util.Locale.ROOT, "%.1fk", Math.floor(n / 100) / 10) : (long) (n / 1000) + "k";
+    }
     public float maxQi() {
-        return Math.round((100 + 20 * level() + 60 * realm.ordinal()) * (1 + stat(Stat.MAX_QI) + foundationBonus()));
+        return Math.round(realm.storage(stage) * (1 + stat(Stat.MAX_QI) + foundationBonus()));
     }
     /** What a stage in the middle of a realm needs. */
     static float usualStage(int realm) { return REQUIRED[realm * Realm.STAGES + 1]; }
@@ -376,7 +389,7 @@ public class Cultivation {
 
     /** Sum of all bonuses to one stat. */
     public double stat(Stat stat) {
-        double sum = 0;
+        double sum = dev.endlessheavens.item.DivineTrophy.bonus(this, stat);
         for (Meridian m : Meridian.ALL) {
             int choice = meridian(m);
             if (choice != 0) {
@@ -396,7 +409,7 @@ public class Cultivation {
         return sum;
     }
 
-    public float qiCostOfNextMeridian() { return Math.min(maxQi(), 60 + 12 * openMeridians()); }
+    public float qiCostOfNextMeridian() { return Math.min(maxQi(), 80 + 16 * openMeridians()); }
     public float insightForNextMeridian() { return 100 + 8 * openMeridians(); }
 
     // --- Techniques ---
@@ -407,8 +420,8 @@ public class Cultivation {
     public int form(Technique t) { return Math.max(Technique.masteryLevel(mastery(t)), Math.min(Technique.MAX_MASTERY - 1, lead(t))); }
     public double skillFactor(Technique t) { return 1 + 0.25 * Technique.masteryLevel(mastery(t)); }
     public double realmFactor(Technique t) { return 1 + 0.12 * lead(t); }
-    /** Practice and a higher realm both waste less Qi. */
-    public float qiCost(Technique t) { return Math.round(t.cost * Math.max(0.45F, (1 - 0.1F * Technique.masteryLevel(mastery(t))) * (1 - 0.08F * lead(t)))); }
+    /** Whoever has outgrown a technique puts far more Qi into it, that is where its power comes from, but it is a smaller part of what they have. Practice wastes less. */
+    public float qiCost(Technique t) { return Math.round(t.cost * t.realm().worth() * Math.pow(1.7, lead(t)) * (1 - 0.1F * Technique.masteryLevel(mastery(t)))); }
 
     public boolean knows(Technique t) { return techniques.containsKey(t); }
     public float mastery(Technique t) { return techniques.getOrDefault(t, 0F); }

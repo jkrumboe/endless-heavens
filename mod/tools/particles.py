@@ -175,7 +175,7 @@ def flare(n=128):
 
 ALL = {"wisp": [wisp(i) for i in range(4)], "mote": [mote()], "gather": ["mote"], "rune": [rune(i) for i in range(10)], "ember": [ember(i) for i in range(3)], "drop": [drop()], "leaf": [leaf(i) for i in range(3)],
        "metal": [metal()], "pebble": [pebble(i) for i in range(3)], "spark": [spark(i) for i in range(5)], "frost": [frost()], "petal": [petal(i) for i in range(3)], "ink": [ink(i) for i in range(4)], "mist": [mist(i) for i in range(4)],
-       "ring": [ring()], "seal": [seal()], "circle": [seal(trigrams=False, written=False)], "trigrams": [seal(written=False)], "slash": [slash()], "sword": [sword()], "lotus": [lotus()], "beam": [beam()], "flare": [flare()]}
+       "ring": [ring()], "seal": [seal()], "circle": [seal(trigrams=False, written=False)], "trigrams": [seal(written=False)], "slash": [slash()], "lotus": [lotus()], "beam": [beam()], "flare": [flare()]}
 
 def run():
     os.makedirs(A + "textures/particle", exist_ok=True)
@@ -186,7 +186,6 @@ def run():
             p.save(A + f"textures/particle/{name}_{i}.png"); used.append(f"endlessheavens:{name}_{i}")
         write_json(A + f"particles/{name}.json", {"textures": used})
     os.makedirs(A + "textures/entity", exist_ok=True)
-    slash(256).save(A + "textures/entity/qi_wave.png"); sword(128).save(A + "textures/entity/qi_sword.png")
 
 if __name__ == "__main__":   # an overview for checking
     import sys; run(); flat = [p for v in ALL.values() for p in v if not isinstance(p, str)]

@@ -115,6 +115,8 @@ Every hall follows the same order from bottom to top: stone base, pillars, latti
 | Capital | 305 x 305, about 250 | Capital of Heaven, 401 x 401, about 450 | Moat, outer town, academies, second wall |
 | Sect | 129 to 177 | Nine Heavens, 201 x 201 | Outer court, inner court, great hall, master's tower |
 
+**No place has everything.** Which services a settlement has is written in its plan (`tools/places.py`, `tools/sites.py`): auctions in the merchants' and the harbour city, barracks and smiths in the garrison city, herbs and books in the city of gardens, everything only in capitals. Each plan carries a list of signs that the map, the talisman and the waypoints read (`Site.Mark`).
+
 Villages suit Body Tempering, towns Qi Awakening, great cities Qi Transformation and the capital Golden Core. Above, the same sizes stand for Golden Core, Nascent Soul and Domain Lord. Names and histories follow from the place in the world (`tools/stories.py`).
 
 The story lives in `story/`: `Scenes.java` lists every scene, its conditions, answers and results, `StoryLogic.java` stages them, `tools/saga.py` holds the texts. Three chapters come in one of three versions, chosen when a life begins. Each storm can be averted by a task; otherwise the settlement has to be defended.
@@ -178,6 +180,7 @@ Each version is playable, and is tested by you before the next one starts.
 | **2.0 The Star Sea** | Third world, realm 7 | Built, balance needs real play |
 | **3.0 Open Heaven** | Fourth world, realm 8, your own small world | Built, balance needs real play |
 | **3.1 Smoother and Balanced** | Frame rate in crowds, growth of your own world, strengths and prices in all eight realms | Built, balance needs real play |
+| **3.4 Maps and Hidden Things** | Maps of all worlds, cities that differ, ranks of arrays, spatial rings, hidden places, divine beasts, guide with pictures | Built, balance needs real play |
 
 ### Where the mod stands
 Compared in December 2026 with a long list of what makes murim and cultivation stories feel whole. Most of it is there. What is missing is less a system than **movement between the systems**.
@@ -248,6 +251,24 @@ Compared in December 2026 with a long list of what makes murim and cultivation s
 - **The eight realms are calculated in `BalanceTests`.** With usual gear a fight against somebody of your own realm takes 2 to 12 seconds of blows, and you fall after 6 to 23 hits, not counting techniques. The higher the realm, the more armor matters.
 - **Fighting or sitting:** in the first three realms meditation is still a little faster, from Golden Core on fighting is, if one finds an opponent every 45 seconds. In real play it has to show whether that is often enough.
 - **Prices:** a test buys everything as the best of friends and sells it again. It must never pay.
+
+### Notes for 3.4: maps and distances
+- **One map for everything** (`map/`, `MapScreen`): the land follows from the seed and is painted by the client from 65 x 65 points per 1,024 blocks, so nothing has to be loaded. The server decides what a player may see and where they may go; the client only sends the number of an entry.
+- **The atlas** remembers every settlement that somebody has seen or that an array has told about. Only places somebody has been to can be reached with a talisman.
+- **Ranks of arrays** make cities worth a journey: 1,500, 4,000 and 12,000 blocks, then everywhere. Whether one is broken follows from seed and place, and is remembered once it has been mended. Sects and capitals never break, so nobody can be stuck.
+- **Spatial rings** never hold another space, and stones in them count when paying.
+- **The guide** keeps the numbers of its pages; `item/Guide.java` says which page is in which chapter.
+
+**Built.** To be watched in real play: whether one broken array in five is interesting or annoying, whether a ring makes chests pointless too early, and what the talisman does to roads and beasts that carry people.
+
+### Notes for 3.4: hidden things
+- **Qi in amounts:** each realm holds about three times what the one before held, and a technique costs what its own realm is worth. Fixed costs such as flying stay the same, so they become small by themselves. `Realm.storage`, `flow` and `worth` are the only tables.
+- **Density is felt:** the same valley feeds a beginner fully and a Golden Core only in part. Each world has realms that are at home in it.
+- **Hidden places** follow from the seed, one per 512 blocks at most. Who sees them depends only on their realm against that of the array. In the settings they can be made rarer or turned off.
+- **Small worlds** are built once, far away in the dimension of the secret realms, and stay. Divine beasts return after 14 days.
+- **One leader per sect.** The seat can be lost to another player.
+
+**Built.** To be watched in real play: how tough the divine beasts are for one person and for several, how often luck finds something, whether Qi lasts long enough in each realm, and what the 29 new techniques are worth next to the old ones.
 
 ### Left out on purpose
 Good ideas that would make the mod larger but not better:

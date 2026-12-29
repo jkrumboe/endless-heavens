@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "g",
+    "b"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:flower_pot"
+    },
+    "b": {
+      "item": "minecraft:barrel"
+    }
+  },
+  "result": {
+    "id": "endlessheavens:counter_pottery",
+    "count": 1
+  }
+}

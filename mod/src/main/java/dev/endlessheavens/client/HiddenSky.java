@@ -32,6 +32,8 @@ class HiddenSky extends DimensionSpecialEffects {
     @Override
     public boolean renderSky(ClientLevel level, int ticks, float partial, Matrix4f view, Camera camera, Matrix4f projection, boolean foggy, Runnable setupFog) {
         HiddenKind kind = HiddenKind.byIndex(Mth.floor(camera.getPosition().x) >> 10);
+        if (dev.endlessheavens.hidden.SmallWorlds.isIn(level, camera.getPosition().z)) // the small worlds have the sky of their air
+            for (HiddenKind k : HiddenKind.values()) if (level.getBiome(camera.getBlockPosition()).is(dev.endlessheavens.EndlessHeavens.id("hidden_" + k.id()))) kind = k;
         int[] c = SKY[kind.ordinal()];
         float time = ticks + partial;
         RenderSystem.depthMask(false);
