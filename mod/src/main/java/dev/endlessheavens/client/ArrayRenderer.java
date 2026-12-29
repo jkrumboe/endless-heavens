@@ -58,8 +58,88 @@ class ArrayRenderer implements BlockEntityRenderer<ArrayEntity> {
         }
     }
 
-    /** Two squares that share one middle: what the figure of the teleportation array becomes when it runs. */
-    private static final int[][] SQUARES = {{1, 3, 5, 7, 1}, {2, 4, 6, 8, 2}};
+    /** What each rank of teleportation array draws on the ground: a cross, a square, two squares, a star with eight points. */
+    private static final int[][][] FIGURES = {{{1, 0, 5}, {3, 0, 7}}, {{1, 3, 5, 7, 1}}, {{1, 3, 5, 7, 1}, {2, 4, 6, 8, 2}}, {{1, 4, 7, 2, 5, 8, 3, 6, 1}}};
+
+    /** The higher the rank, the more rings there are, the higher they float, and the more crystals circle around it. */
+    private static void portal(dev.endlessheavens.array.Portals.Rank rank, PoseStack pose, MultiBufferSource buffers, float r, float time, float leaving, float glow) {
+        int n = rank.ordinal(), light = SealPainter.mix(rank.color, 0xFFFFFF, 0.55F);
+        float inner = r * (0.6F + 0.4F * glow), spin = time * (0.35F + 0.1F * n + 5 * leaving * leaving);
+        pose.pushPose();
+        pose.translate(0.5, 0, 0.5);
+        // On the ground
+        pose.pushPose();
+        pose.translate(0, 0.14, 0);
+        pose.mulPose(Axis.XP.rotationDegrees(-90));
+        if (n > 0) SealPainter.layer(pose, buffers, "veil", inner * (0.62F + 0.08F * n), 0, spin * 0.6F, SealPainter.color(rank.color, (0.2F + 0.1F * n + 0.5F * leaving) * glow));
+        SealPainter.layer(pose, buffers, n == 0 ? "ring_1" : "ring_0", inner * (n == 0 ? 1.1F : 1), 0.004F, spin, SealPainter.color(rank.color, glow));
+        if (n > 0) SealPainter.layer(pose, buffers, "ring_1", inner, 0.008F, -spin * 1.4F, SealPainter.color(rank.color, 0.8F * glow));
+        if (n > 1) SealPainter.layer(pose, buffers, "ring_3", inner, 0.016F, spin * 1.8F, SealPainter.color(light, 0.9F * glow));
+        if (n > 2) for (String s : new String[] {"ring_4", "core"}) SealPainter.layer(pose, buffers, s, inner, 0.02F, -spin * 2, SealPainter.color(light, glow));
+        for (int[] f : FIGURES[n]) figure(pose, buffers, f, inner * 0.72F, 0.05F * inner / 1.9F, 0.012F, SealPainter.color(light, glow));
+        if (n == 1) for (int i = 0; i < 3; i++) { // waves that run outwards
+            float out = (time / 70 + i / 3F) % 1;
+            SealPainter.layer(pose, buffers, "ring_4", inner * (0.4F + 2.1F * out), 0.02F + 0.05F * Mth.sin(out * Mth.PI), 0, SealPainter.color(light, 0.75F * (1 - out) * Math.min(1, out * 5) * glow));
+        }
+        if (n > 1) for (int i = 0; i < n; i++) { // rings that float one above the other
+            float up = 1.1F + 0.95F * i + 0.12F * Mth.sin(time * 0.04F + i * 2);
+            SealPainter.layer(pose, buffers, i % 2 == 0 ? "ring_2" : "ring_3", inner * (n == 2 ? 1.25F - 0.1F * i : 1.05F + 0.25F * i), up, spin * (i % 2 == 0 ? 1.2F : -1.6F), SealPainter.color(i % 2 == 0 ? rank.color : light, 0.85F * glow));
+        }
+        // While people wait for the journey, rings rise around them
+        if (leaving > 0) for (int i = 0; i < 3 + n; i++) {
+            float up = (leaving * 3 + i / (3F + n)) % 1;
+            SealPainter.layer(pose, buffers, "ring_" + i % 2, inner * (1 - 0.15F * up), up * (2.2F + 0.6F * n), spin * (i % 2 == 0 ? 2 : -2), SealPainter.color(light, (1 - up) * Math.min(1, leaving * 3)));
+        }
+        pose.popPose();
+        if (n == 3) { // two great rings turn around it like the paths of stars, and a pillar of light stands in the middle
+            for (int i = 0; i < 2; i++) {
+                pose.pushPose();
+                pose.translate(0, 1.9, 0);
+                pose.mulPose(Axis.YP.rotationDegrees(time * 0.5F * (i == 0 ? 1 : -1) + 90 * i));
+                pose.mulPose(Axis.XP.rotationDegrees(24 + 8 * i));
+                SealPainter.layer(pose, buffers, "ring_1", r * (1.12F + 0.12F * i), 0, spin, SealPainter.color(i == 0 ? rank.color : light, 0.8F * glow));
+                pose.popPose();
+            }
+            pillar(pose, buffers, 0.5F, 9, SealPainter.color(rank.color, (0.3F + 0.05F * Mth.sin(time * 0.05F) + 0.4F * leaving) * glow));
+            pillar(pose, buffers, 0.2F, 12, SealPainter.color(light, (0.45F + 0.4F * leaving) * glow));
+        }
+        // One crystal for each rank
+        for (int i = 0; i <= n; i++) {
+            float a = time * 0.012F + Mth.TWO_PI * i / (n + 1);
+            pose.pushPose();
+            pose.translate(Mth.cos(a) * r * 0.98F, 0.95F + 0.1F * Mth.sin(time * 0.05F + i * 1.7F), Mth.sin(a) * r * 0.98F);
+            pose.mulPose(Axis.YP.rotation(time * 0.03F));
+            crystal(pose, buffers, 0.13F + 0.015F * n, 0.26F + 0.04F * n, rank.color, glow);
+            pose.popPose();
+        }
+        pose.popPose();
+    }
+
+    private static void pillar(PoseStack pose, MultiBufferSource buffers, float w, float high, int color) {
+        VertexConsumer out = buffers.getBuffer(SealPainter.type("disc"));
+        PoseStack.Pose p = pose.last();
+        int none = color & 0xFFFFFF;
+        for (int i = 0; i < 4; i++) {
+            float a = Mth.HALF_PI * i + Mth.PI / 4, b = a + Mth.HALF_PI, ax = Mth.cos(a) * w, az = Mth.sin(a) * w, bx = Mth.cos(b) * w, bz = Mth.sin(b) * w;
+            SealPainter.vertex(out, p, ax, 0.15F, az, 0.5F, 0.5F, color);
+            SealPainter.vertex(out, p, bx, 0.15F, bz, 0.5F, 0.5F, color);
+            SealPainter.vertex(out, p, bx, high, bz, 0.5F, 0.5F, none);
+            SealPainter.vertex(out, p, ax, high, az, 0.5F, 0.5F, none);
+        }
+    }
+
+    private static void crystal(PoseStack pose, MultiBufferSource buffers, float w, float h, int rgb, float glow) {
+        VertexConsumer out = buffers.getBuffer(SealPainter.type("disc"));
+        PoseStack.Pose p = pose.last();
+        for (int up = -1; up <= 1; up += 2) for (int i = 0; i < 4; i++) {
+            float a = Mth.HALF_PI * i, b = a + Mth.HALF_PI;
+            int c = SealPainter.color(SealPainter.mix(rgb, up > 0 ? 0xFFFFFF : 0x101028, up > 0 ? 0.2F + 0.2F * (i % 2) : 0.12F + 0.16F * (i % 2)), glow);
+            SealPainter.vertex(out, p, Mth.cos(a) * w, 0, Mth.sin(a) * w, 0.5F, 0.5F, c);
+            SealPainter.vertex(out, p, Mth.cos(b) * w, 0, Mth.sin(b) * w, 0.5F, 0.5F, c);
+            SealPainter.vertex(out, p, 0, h * up, 0, 0.5F, 0.5F, c);
+            SealPainter.vertex(out, p, 0, h * up, 0, 0.5F, 0.5F, c);
+        }
+    }
 
     private static int[] path(ArrayKind kind) {
         for (Glyph g : Glyph.values()) if (g.array == kind) return g.figure;
@@ -73,6 +153,10 @@ class ArrayRenderer implements BlockEntityRenderer<ArrayEntity> {
         ArrayKind kind = e.kind();
         float time = e.getLevel().getGameTime() % 72000 + partial, r = e.radius(), leaving = e.leaving > 0 ? 1 - (e.leaving - partial) / ArrayEntity.LEAVING : 0;
         boolean gate = !kind.burnsStones();
+        if (kind == ArrayKind.TELEPORT) {
+            portal(e.rank(), pose, buffers, r, time, leaving, glow);
+            return;
+        }
         float inner = (gate ? r : 1.9F) * (0.6F + 0.4F * glow), spin = time * (gate ? 0.5F + 5 * leaving * leaving : 0.5F);
         int pale = SealPainter.mix(kind.color, 0xFFFFFF, 0.55F);
         pose.pushPose();
@@ -83,8 +167,7 @@ class ArrayRenderer implements BlockEntityRenderer<ArrayEntity> {
         if (gate) SealPainter.layer(pose, buffers, "veil", inner * 0.8F, 0, spin * 0.6F, SealPainter.color(kind.color, (0.35F + 0.6F * leaving) * glow));
         SealPainter.layer(pose, buffers, "ring_0", inner, 0.004F, spin, SealPainter.color(kind.color, glow));
         SealPainter.layer(pose, buffers, "ring_1", inner, 0.008F, -spin * 1.4F, SealPainter.color(kind.color, 0.8F * glow));
-        if (kind == ArrayKind.TELEPORT) for (int[] square : SQUARES) figure(pose, buffers, square, inner * 0.72F, 0.05F * inner / 1.9F, 0.012F, SealPainter.color(pale, glow));
-        else figure(pose, buffers, path(kind), inner * 0.72F, 0.07F * inner / 1.9F, 0.012F, SealPainter.color(pale, glow));
+        figure(pose, buffers, path(kind), inner * 0.72F, 0.07F * inner / 1.9F, 0.012F, SealPainter.color(pale, glow));
         // While people wait for the journey, rings rise around them
         if (leaving > 0) for (int i = 0; i < 4; i++) {
             float up = (leaving * 3 + i / 4F) % 1;
@@ -135,5 +218,5 @@ class ArrayRenderer implements BlockEntityRenderer<ArrayEntity> {
     @Override
     public int getViewDistance() { return 96; }
     @Override
-    public AABB getRenderBoundingBox(ArrayEntity e) { return new AABB(e.getBlockPos()).inflate(e.radius() + 2); }
+    public AABB getRenderBoundingBox(ArrayEntity e) { return new AABB(e.getBlockPos()).inflate(e.radius() + 2).expandTowards(0, e.kind() == ArrayKind.TELEPORT ? 8 : 0, 0); }
 }

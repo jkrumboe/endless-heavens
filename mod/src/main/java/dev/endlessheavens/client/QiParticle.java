@@ -187,7 +187,8 @@ public class QiParticle extends TextureSheetParticle {
         return switch (art) {
             case WHIRLWIND -> 17;
             case PETAL_BLADES -> 9;
-            case SWORD_ARRAY, AZURE_DRAGON -> 6;
+            case SWORD_ARRAY -> 6;
+            case AZURE_DRAGON -> -6; // head first
             case VOID_SWALLOW -> 5;
             case IRON_BODY, NINE_SUNS -> 3;
             case SPIRIT_CHAINS, STILL_WORLD -> 2;

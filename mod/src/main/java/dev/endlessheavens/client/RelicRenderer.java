@@ -79,6 +79,20 @@ class RelicRenderer extends BlockEntityWithoutLevelRenderer {
         var id = BuiltInRegistries.ITEM.getKey(item);
         return id.getNamespace().equals(EndlessHeavens.MODID) && GREAT.containsKey(id.getPath());
     }
+    /** Books, scrolls and pills are one item with many faces. */
+    private static String trinket(ItemStack stack, String name) {
+        if (stack.getItem() instanceof dev.endlessheavens.item.ManualItem) return "manual_" + dev.endlessheavens.item.ManualItem.manual(stack).name().toLowerCase(java.util.Locale.ROOT);
+        if (stack.getItem() instanceof dev.endlessheavens.item.ScrollItem) return "scroll_" + dev.endlessheavens.item.ScrollItem.technique(stack).name().toLowerCase(java.util.Locale.ROOT);
+        if (name.endsWith("_pill")) return switch (Quality.of(stack)) { case FINE -> name + "_fine"; case HEAVENLY -> name + "_heavenly"; default -> name; };
+        return name;
+    }
+    /** The small things from tools/trinkets.py. */
+    static boolean isTrinket(net.minecraft.world.item.Item item) {
+        var id = BuiltInRegistries.ITEM.getKey(item);
+        String n = id.getPath();
+        return id.getNamespace().equals(EndlessHeavens.MODID) && !(item instanceof net.minecraft.world.item.BlockItem)
+                && (n.endsWith("_pill") || n.endsWith("_bath") || n.endsWith("spirit_stone") || n.endsWith("_talisman") || n.endsWith("_badge") || item instanceof dev.endlessheavens.item.RingItem || java.util.Set.of("spatial_stone", "sealing_script", "jade_slip", "handbook", "cultivation_manual", "technique_scroll").contains(n));
+    }
     static String name(ItemStack stack) { return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(); }
     static float time() { return Util.getMillis() % 7200000 / 50F; }
 
@@ -95,8 +109,8 @@ class RelicRenderer extends BlockEntityWithoutLevelRenderer {
         if (stack == ridden && (how == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || how == ItemDisplayContext.THIRD_PERSON_LEFT_HAND)) return;
         String name = name(stack);
         WeaponItem.Kind great = GREAT.get(name);
-        boolean blade = great != null || !(stack.getItem() instanceof net.minecraft.world.item.ArmorItem);
-        String shape = great == null ? name : great.id();
+        boolean blade = great != null || stack.getItem() instanceof WeaponItem || stack.getItem() instanceof net.minecraft.world.item.SwordItem;
+        String shape = great == null ? trinket(stack, name) : great.id();
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F);
         if (blade) {
@@ -159,12 +173,14 @@ class RelicRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     /** For clothes that somebody wears: the pose is already at that part of the body. */
-    static void worn(ItemStack stack, String part, PoseStack pose, MultiBufferSource buffers, float walk, int light, int overlay) {
+    static void worn(ItemStack stack, String part, int cut, PoseStack pose, MultiBufferSource buffers, float walk, int light, int overlay) {
         String name = name(stack);
         int form = RelicMesh.form(pose.last(), 16);
         boolean far = form > 0;
         RelicMesh.Part p = RelicMesh.get(name, form).parts.get(part);
-        if (p == null || p.quads == 0) return;
+        if (p == null) return;
+        p = p.cut(cut);
+        if (p.quads == 0) return;
         Might might = Might.of(stack);
         float time = time();
         RelicMesh.draw(p, pose.last(), buffers.getBuffer(Shard.SOLID), quiet(might.look()), time, walk, light, overlay);

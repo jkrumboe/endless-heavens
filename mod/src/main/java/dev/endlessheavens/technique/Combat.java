@@ -122,6 +122,16 @@ public final class Combat {
                 && !player.isSpectator() && !player.isPassenger() && !player.getAbilities().flying;
     }
 
+    /** Fights should stay fights: whoever is hit is not thrown out of reach each time. */
+    @SubscribeEvent
+    static void onKnockBack(net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent event) {
+        LivingEntity hit = event.getEntity(), by = hit.getLastHurtByMob();
+        if (!Techniques.striking && !isOurs(hit) && (by == null || !isOurs(by) && !isOurs(by.getMainHandItem().getItem()))) return; // two that have nothing to do with this mod
+        event.setStrength(event.getStrength() * dev.endlessheavens.Config.KNOCKBACK.get().floatValue() * (Techniques.striking ? 0.3F : 1));
+    }
+    private static boolean isOurs(LivingEntity e) { return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace().equals(EndlessHeavens.MODID); }
+    private static boolean isOurs(net.minecraft.world.item.Item i) { return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).getNamespace().equals(EndlessHeavens.MODID); }
+
     @SubscribeEvent
     static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof Player player && hasLightBody(player)) event.setDamageMultiplier(0);

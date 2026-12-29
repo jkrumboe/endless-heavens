@@ -84,6 +84,9 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue INNER_DEMONS = BUILDER
             .comment("Whether what the player has done comes back during breakthroughs.")
             .define("innerDemons", true);
+    public static final ModConfigSpec.DoubleValue KNOCKBACK = BUILDER
+            .comment("How far hits push in fights with techniques, relics, cultivators and spirit beasts. 1 is as much as usual in the game.")
+            .defineInRange("knockback", 0.4, 0.0, 2.0);
 
     static final ModConfigSpec SPEC = BUILDER.build();
 

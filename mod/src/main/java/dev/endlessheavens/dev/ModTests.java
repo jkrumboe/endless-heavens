@@ -1813,6 +1813,42 @@ public class ModTests {
     @GameTest(template = ARENA, timeoutTicks = 120)
     public static void swordRainHitsInRooms(GameTestHelper h) { swordRain(h, 5); }
 
+    /** What looks for its enemy itself takes the one that is being fought, not whoever stands around, and does not throw them out of reach. */
+    @GameTest(template = ARENA, batch = "techniques", timeoutTicks = 200)
+    public static void techniquesStayWithTheirEnemy(GameTestHelper h) {
+        ServerPlayer p = player(h, 4.5, 4.5);
+        CultivationLogic.advance(p, Realm.QI_AWAKENING, 0);
+        var foe = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 2, 7));
+        var near = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 2, 1));
+        var cow = h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(1, 2, 7));
+        for (net.minecraft.world.entity.LivingEntity e : java.util.List.of(foe, near, cow)) {
+            e.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+            e.setHealth(1000);
+        }
+        p.setYHeadRot(180); // looks away from it
+        p.setLastHurtMob(foe);
+        h.assertTrue(Techniques.enemyFor(p, 22) == foe, "means " + Techniques.enemyFor(p, 22));
+        p.setLastHurtMob(null);
+        cow.setHealth(1000);
+        h.assertTrue(Techniques.enemyFor(p, 22) != cow, "means a cow");
+        p.setLastHurtMob(foe);
+        Vec3 before = foe.position();
+        for (int i = 0; i < 10; i++) Techniques.hit(new Techniques.Cast(p, Technique.QI_PALM, 2, SpiritRoot.METAL, 0), foe);
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(foe.getHealth() < 1000 && foe.position().distanceTo(before) < 1.5, "thrown " + foe.position().distanceTo(before) + " blocks");
+            h.assertTrue(near.getHealth() == 1000 && cow.getHealth() == 1000, "somebody else was hit");
+            Techniques.cast(new Techniques.Cast(p, Technique.NINE_SUNS, 1, SpiritRoot.METAL, 0));
+        });
+        float[] left = {0};
+        h.runAfterDelay(30, () -> left[0] = foe.getHealth());
+        h.runAfterDelay(140, () -> {
+            float lost = left[0] - foe.getHealth(), others = Math.max(1000 - near.getHealth(), 1000 - cow.getHealth());
+            h.assertTrue(lost > 0 && lost > others * 2, "the enemy lost " + lost + ", somebody else " + others);
+            Techniques.clearOngoing(p);
+            done(h, p);
+        });
+    }
+
     private static void swordRain(GameTestHelper h, int roof) {
         if (roof > 0) for (int x = 2; x < 7; x++) for (int z = 2; z < 7; z++) h.setBlock(new BlockPos(x, roof, z), net.minecraft.world.level.block.Blocks.STONE);
         ServerPlayer p = player(h, 4.5, 2.5);

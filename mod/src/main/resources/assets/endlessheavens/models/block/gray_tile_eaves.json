@@ -16,7 +16,8 @@
     "uoz": "endlessheavens:block/rafters_outer_z",
     "uix": "endlessheavens:block/rafters_inner_x",
     "uiz": "endlessheavens:block/rafters_inner_z",
-    "gable": "endlessheavens:block/gable_low"
+    "gable": "endlessheavens:block/gable_low",
+    "wood": "endlessheavens:block/vermilion_wood"
   },
   "elements": [
     {
@@ -93,6 +94,75 @@
           ],
           "cullface": "north"
         }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        -0.5,
+        5.5
+      ],
+      "to": [
+        16,
+        3.6,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            0.8,
+            8.9,
+            16.0,
+            13.0
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            0.8,
+            8.9,
+            16.0,
+            13.0
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            5.5,
+            8.9,
+            10.5,
+            13.0
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            5.5,
+            8.9,
+            10.5,
+            13.0
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            0.8,
+            5.5,
+            16.0,
+            10.5
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          4.7,
+          8
+        ],
+        "axis": "z",
+        "angle": 22.5,
+        "rescale": true
       }
     },
     {

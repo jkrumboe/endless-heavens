@@ -60,6 +60,7 @@ public final class Techniques {
         int age;
         boolean done;
         Vec3 way = Vec3.ZERO, mark;
+        LivingEntity foe;
         final java.util.Set<Integer> seen = new java.util.HashSet<>();
         final List<LivingEntity> held = new ArrayList<>();
         Ongoing going(Vec3 way) { this.way = way; return this; }
@@ -529,8 +530,7 @@ public final class Techniques {
                     o.cast.level().sendParticles(Qi.of(Qi.Look.SWORD, Qi.color(o.cast.element), 1.3F, 3), user.getX() + Math.cos(a) * 2, user.getY() + 3, user.getZ() + Math.sin(a) * 2, 1, 0, 0, 0, 0);
                 }
                 if (o.ticks % 3 != 0) continue;
-                LivingEntity prey = null;
-                for (LivingEntity t : targets(user, 24)) if (user.hasLineOfSight(t) && (prey == null || user.distanceToSqr(t) < user.distanceToSqr(prey))) prey = t;
+                LivingEntity prey = o.foe = foe(user, o.foe, 24);
                 double a = o.ticks * 0.7;
                 Vec3 from = user.position().add(Math.cos(a) * 2, 3, Math.sin(a) * 2);
                 Vec3 way = prey == null ? user.getLookAngle() : prey.getBoundingBox().getCenter().add(prey.getDeltaMovement().multiply(4, 0, 4)).subtract(from).normalize();
@@ -709,6 +709,9 @@ public final class Techniques {
         return hits;
     }
 
+    /** While a technique hurts somebody. The game would push them with every single hit, techniques push by themselves where they should. */
+    static boolean striking;
+
     /** Deals the technique's damage and adds the element's effect. */
     public static boolean hit(Cast cast, LivingEntity target) {
         ServerLevel level = cast.level();
@@ -719,7 +722,14 @@ public final class Techniques {
         if (user instanceof ServerPlayer p) damage *= Intents.sharpen(p, target);
         // Fast techniques would otherwise be swallowed by the short protection after each hit.
         target.invulnerableTime = 0;
-        boolean hurt = target.hurt(user instanceof ServerPlayer p ? level.damageSources().playerAttack(p) : level.damageSources().mobAttack(user), damage);
+        boolean hurt;
+        striking = true;
+        try {
+            hurt = target.hurt(user instanceof ServerPlayer p ? level.damageSources().playerAttack(p) : level.damageSources().mobAttack(user), damage);
+        } finally {
+            striking = false;
+        }
+        if (hurt && quarrel(user, target) == 1) user.setLastHurtMob(target);
         if (!hurt) return false;
         Qi.send(level, Qi.of(Qi.Look.FLARE, Qi.color(cast.element), 0.9F), target.getX(), target.getY(0.6), target.getZ(), 1, 0.15, 0.2, 0.15, 0);
         switch (cast.element) {
@@ -746,12 +756,28 @@ public final class Techniques {
 
     /** The closest target the user is looking at. */
     private static LivingEntity nearestAhead(LivingEntity user, double range) {
-        LivingEntity best = null;
-        for (LivingEntity t : targets(user, range)) {
-            Vec3 to = t.getBoundingBox().getCenter().subtract(user.getEyePosition());
-            if (to.normalize().dot(user.getLookAngle()) > 0.9 && (best == null || user.distanceToSqr(t) < user.distanceToSqr(best))) best = t;
-        }
-        return best;
+        Vec3 eye = user.getEyePosition(), look = user.getLookAngle(), end = eye.add(look.scale(range + 1));
+        List<LivingEntity> ahead = targets(user, range).stream().filter(t -> t.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) > 0.9).toList();
+        LivingEntity best = first(user, ahead), pointed = ahead.stream().filter(t -> t.getBoundingBox().inflate(0.15).clip(eye, end).isPresent()).min(java.util.Comparator.comparingDouble(user::distanceToSqr)).orElse(null);
+        return pointed != null && (quarrel(user, pointed) < 3 || quarrel(user, best) > 1) ? pointed : best; // passers-by do not catch what is meant for an enemy
+    }
+
+    /** Smaller means more: 0 the one the user has struck last, 1 who fights the user, 2 a monster, 3 somebody who only stands there. */
+    static int quarrel(LivingEntity user, LivingEntity t) {
+        if (user.getLastHurtMob() == t && user.tickCount - user.getLastHurtMobTimestamp() < 300) return 0;
+        if (t instanceof Mob m && m.getTarget() == user || user.getLastHurtByMob() == t) return 1;
+        return t instanceof net.minecraft.world.entity.monster.Enemy ? 2 : 3;
+    }
+    /** Whom a technique means that can only have one: whoever is in the fight comes before everybody else, then whoever is closest. */
+    static LivingEntity first(LivingEntity user, List<LivingEntity> all) {
+        return all.stream().min(java.util.Comparator.<LivingEntity>comparingInt(t -> quarrel(user, t)).thenComparingDouble(user::distanceToSqr)).orElse(null);
+    }
+    public static LivingEntity enemyFor(LivingEntity user, double range) { return foe(user, null, range); }
+    /** For techniques that look for their enemy themselves: they stay with the same one, and leave people alone who have nothing to do with it. */
+    static LivingEntity foe(LivingEntity user, LivingEntity before, double range) {
+        if (before != null && canHit(user, before) && before.level() == user.level() && user.distanceTo(before) <= range) return before;
+        LivingEntity t = first(user, targets(user, range).stream().filter(e -> user instanceof Mob || quarrel(user, e) < 3).toList());
+        return t != null ? t : nearestAhead(user, range); // or whoever the user looks at
     }
 
     /** The user and everybody who belongs to them. */

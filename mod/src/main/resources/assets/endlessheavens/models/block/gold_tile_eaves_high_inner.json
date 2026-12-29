@@ -16,7 +16,8 @@
     "uoz": "endlessheavens:block/rafters_outer_z",
     "uix": "endlessheavens:block/rafters_inner_x",
     "uiz": "endlessheavens:block/rafters_inner_z",
-    "gable": "endlessheavens:block/gable_high"
+    "gable": "endlessheavens:block/gable_high",
+    "wood": "endlessheavens:block/vermilion_wood"
   },
   "elements": [
     {

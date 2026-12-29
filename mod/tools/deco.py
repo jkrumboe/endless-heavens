@@ -144,13 +144,16 @@ def roofs():
             a = kind[0]
             return [plane("z", angle, mid, f"#{a}x", f"#u{a}x"), plane("x", -angle, mid, f"#{a}z", f"#u{a}z")]
         def sides(g): return [el((0, 0, 0), (16, 16, 16), {"south": {"texture": g, "uv": [0, 0, 16, 16], "cullface": "south"}, "north": {"texture": g, "uv": [16, 0, 0, 16], "cullface": "north"}})]
+        def rafter(angle, mid):       # a strong beam under the tiles that runs from the wall to the edge
+            return [el((.8, mid - 5.2, 5.5), (16, mid - 1.1, 10.5), box((.8, 3, 5.5), (16, 7.1, 10.5), "#wood", ("up",))["faces"], {"origin": [8, mid, 8], "axis": "z", "angle": angle, "rescale": True})]
+        def corner(lo, rise): return [box((i * 4 + 1, max(-3.5, lo + rise * i / 4 - 5.4), i * 4 + 1), (i * 4 + 6, lo + rise * i / 4 - .6, i * 4 + 6), "#wood") for i in range(4)]
         def hip(lo, rise): return [box((i * 4, lo + rise * i / 4 - 1, i * 4), (i * 4 + 4, lo + rise * (i + 1) / 4 + 1.6, i * 4 + 4), "#ridge", ("down",)) for i in range(4)]
         for part, angle, mid, lo, rise, g in (("_stairs", 45, 8, 0, 16, "gable"), ("_eaves", 22.5, 4.7, 1.4, 6.6, "gable_low"), ("_eaves_high", 22.5, 11.6, 8.3, 6.6, "gable_high")):
-            t = dict(T, gable=g); lip = part == "_eaves"
-            model(n + part, t, slope("straight", angle, mid) + sides("#gable") + ([box((0, 0, 0), (1.6, 3.2, 16), "#lip")] if lip else []), parent="minecraft:block/block", render="cutout", ao=False)
+            t = dict(T, gable=g, wood="vermilion_wood"); lip = part == "_eaves"
+            model(n + part, t, slope("straight", angle, mid) + sides("#gable") + rafter(angle, mid) + ([box((0, 0, 0), (1.6, 3.2, 16), "#lip")] if lip else []), parent="minecraft:block/block", render="cutout", ao=False)
             model(n + part + "_inner", t, slope("inner", angle, mid) + ([box((0, 0, 0), (1.6, 3.2, 1.6), "#lip")] if lip else []), parent="minecraft:block/block", render="cutout", ao=False)
             horn = [box((0, 0, 0), (1.6, 3.2, 16), "#lip"), box((1.6, 0, 0), (16, 3.2, 1.6), "#lip")] + [box((-p, y, -p), (-p + s, y + s, -p + s), "#ridge") for p, y, s in ((3, 1.2, 4.6), (6, 3, 4.2), (8.5, 5.4, 3.6), (10.2, 8.2, 3), (11, 11, 2.2))] if lip else []
-            model(n + part + "_outer", t, slope("outer", angle, mid) + hip(lo, rise) + horn, parent="minecraft:block/block", render="cutout", ao=False)
+            model(n + part + "_outer", t, slope("outer", angle, mid) + corner(lo, rise) + hip(lo, rise) + horn, parent="minecraft:block/block", render="cutout", ao=False)
         p, q = ROOF_NAMES[name]
         stairs_state(n + "_stairs"); item(n + "_stairs"); named(n + "_stairs", f"{p} Tile Roof", f"{q} Dachschräge")
         stairs_state(n + "_eaves", n + "_eaves_high"); item(n + "_eaves"); named(n + "_eaves", f"{p} Tile Eaves", f"{q} Dachtraufe")
@@ -207,8 +210,8 @@ def others():
     states(d, v); img = Image.new("RGBA", (64, 64)); [img.paste(F.done(F.door(h)), (16, y)) for h, y in ((True, 0), (False, 32))]
     img.save(A + f"textures/item/{d}.png"); write_json(A + f"models/item/{d}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": M + "item/" + d}}); named(d, "Palace Door", "Palasttür", AXE, door=True)
     # brackets under the eaves (dougong)
-    model("bracket_set", {"particle": "vermilion_wood", "a": "vermilion_wood", "b": "painted_beam", "g": "gilding"}, [box((5, 0, 9), (11, 5, 16), "#a"), box((2, 5, 8), (14, 8, 16), "#b"), box((6, 5, 4), (10, 8, 16), "#a"), box((0, 11, 6), (16, 14, 16), "#b"),
-        box((6, 11, 0), (10, 14, 16), "#a"), box((1, 8, 9), (4, 11, 13), "#a"), box((12, 8, 9), (15, 11, 13), "#a"), box((6, 8, 5), (10, 11, 9), "#a"), box((6.5, 11.5, -.6), (9.5, 13.5, 0), "#g"), box((0, 14, 2), (16, 16, 16), "#a")], parent="minecraft:block/block")
+    model("bracket_set", {"particle": "vermilion_wood", "a": "vermilion_wood", "b": "painted_beam", "g": "gilding"}, [box((4, 0, 8), (12, 5, 16), "#a"), box((1, 5, 7), (15, 9, 16), "#b"), box((4.5, 5, 2), (11.5, 9.5, 16), "#a"), box((0, 11, 5), (16, 14.5, 16), "#b"),
+        box((4.5, 10.5, -2), (11.5, 14.8, 16), "#a"), box((1, 9, 8), (5, 11, 14), "#a"), box((11, 9, 8), (15, 11, 14), "#a"), box((5, 9.5, 3), (11, 10.5, 9), "#a"), box((5.5, 11.5, -2.6), (10.5, 13.8, -2), "#g"), box((0, 14.5, 1), (16, 16, 16), "#a")], parent="minecraft:block/block")
     turned("bracket_set"); item("bracket_set"); named("bracket_set", "Roof Brackets", "Dachkonsolen", AXE)
     # lanterns
     for n, c, en, de in (("paper_lantern", (226, 52, 36), "Paper Lantern", "Papierlaterne"), ("palace_lantern", (250, 190, 84), "Palace Lantern", "Palastlaterne")):

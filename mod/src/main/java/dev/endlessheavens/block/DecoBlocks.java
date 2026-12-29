@@ -38,7 +38,7 @@ public final class DecoBlocks {
             String n = ROOFS[i] + "_tile";
             DeferredBlock<Block> full = add(n + "s", () -> new Block(tile.get()));
             add(n + "_eaves", () -> new EavesBlock(full.get().defaultBlockState(), tile.get().noOcclusion()));
-            add(n + "_stairs", () -> new StairBlock(full.get().defaultBlockState(), tile.get().noOcclusion()));
+            add(n + "_stairs", () -> new RoofBlock(full.get().defaultBlockState(), tile.get().noOcclusion()));
             add(n + "_slab", () -> new SlabBlock(tile.get()));
             add(n + "_ridge", () -> new OrnamentBlock(tile.get().noOcclusion(), false, 0, 0, 4, 16, 9, 12));
             add(n + "_ridge_end", () -> new OrnamentBlock(tile.get().noOcclusion(), false, 4, 0, 0, 12, 16, 14));

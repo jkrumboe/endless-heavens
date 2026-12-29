@@ -130,7 +130,7 @@ final class Arts {
                 sound(user, SoundEvents.CHAIN_PLACE, 0.6F);
                 seal(cast, here, 0.06, 2, 30);
                 List<LivingEntity> near = targets(user, 14);
-                near.sort(Comparator.comparingDouble(user::distanceToSqr));
+                near.sort(Comparator.<LivingEntity>comparingInt(t -> Techniques.quarrel(user, t)).thenComparingDouble(user::distanceToSqr));
                 Ongoing o = new Ongoing(cast, master ? 90 : 60, here);
                 for (LivingEntity t : near) if (o.held.size() < (master ? 5 : 3) && hit(cast, t)) seize(o, t, 0.75F * Math.max(1, t.getBbWidth()));
                 begin(o);
@@ -262,6 +262,7 @@ final class Arts {
                 sound(user, SoundEvents.BEACON_ACTIVATE, 0.6F);
                 seal(cast, here, 0.06, 4, 100);
                 Ongoing o = new Ongoing(cast, 27 + 8 * SUNS, here);
+                o.foe = Techniques.foe(user, null, 22);
                 for (int i = 0; i < SUNS; i++) giant(cast, sun(here, i), 0.85F, 20 + 8 * i, flat.scale(0.002));
                 begin(o);
                 return 1;
@@ -509,8 +510,8 @@ final class Arts {
                 if (age % 3 == 0) Qi.send(level, Qi.of(Qi.Look.SPARK, 0xDCEBFF, 2), o.place.x, o.place.y + 6.4, o.place.z, 3, 2.4, 0.6, 2.4, 0);
                 if (age % 10 != 9) return true;
                 List<LivingEntity> below = around(cast, o.place, 8);
-                if (below.isEmpty()) return true;
-                LivingEntity t = below.get(user.getRandom().nextInt(below.size()));
+                LivingEntity t = o.foe != null && below.contains(o.foe) ? o.foe : (o.foe = Techniques.first(user, below));
+                if (t == null) return true;
                 LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
                 bolt.moveTo(t.position());
                 bolt.setVisualOnly(true);
@@ -548,8 +549,8 @@ final class Arts {
             case NINE_SUNS -> {
                 int n = age - 19, i = n / 8;
                 if (n >= 0 && n % 8 == 0 && i < SUNS) { // this one falls
-                    List<LivingEntity> foes = targets(user, 22);
-                    o.mark = foes.isEmpty() ? ground(level, aim(user, 22)) : foes.get(user.getRandom().nextInt(foes.size())).position();
+                    o.foe = Techniques.foe(user, o.foe, 22);
+                    o.mark = o.foe == null ? ground(level, aim(user, 22)) : o.foe.position();
                     Vec3 from = sun(o.place, i);
                     giant(cast, from, 0.85F, 7, o.mark.subtract(from).scale(1 / 6.0));
                     level.playSound(null, BlockPos.containing(from), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.6F, 0.6F);
@@ -642,7 +643,7 @@ final class Arts {
     private static void slow(LivingEntity user, LivingEntity t, int level, int ticks) { t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, level), user); }
 
     private static void lift(LivingEntity t, double up) {
-        t.setDeltaMovement(t.getDeltaMovement().add(0, up, 0));
+        t.setDeltaMovement(t.getDeltaMovement().add(0, up * 0.7, 0));
         t.hurtMarked = true;
     }
 

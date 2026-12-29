@@ -63,15 +63,18 @@ public final class Portals extends SavedData {
 
     /** What an array can do. blocks: how far within its own world. */
     public enum Rank {
-        BREEZE(1500, false), RIVER(4000, false), CLOUD(12000, false), HEAVEN(Integer.MAX_VALUE, true);
+        BREEZE(1500, false, 0x4FE088), RIVER(4000, false, 0x4AA8FF), CLOUD(12000, false, 0xB48CFF), HEAVEN(Integer.MAX_VALUE, true, 0xFFC84A);
         public final int blocks;
         /** Whether it leads to other worlds. */
         public final boolean beyond;
-        Rank(int blocks, boolean beyond) {
+        /** Its light, so that one knows from afar what it can do. */
+        public final int color;
+        Rank(int blocks, boolean beyond, int color) {
+            this.color = color;
             this.blocks = blocks;
             this.beyond = beyond;
         }
-        public Component displayName() { return Component.translatable("array_rank.endlessheavens." + name().toLowerCase(java.util.Locale.ROOT)); }
+        public Component displayName() { return Component.translatable("array_rank.endlessheavens." + name().toLowerCase(java.util.Locale.ROOT)).withColor(color); }
         public Component reach() { return beyond ? Component.translatable("array_rank.endlessheavens.beyond") : Component.translatable("array_rank.endlessheavens.blocks", blocks); }
 
         /** For the arrays that belong to everybody. */

@@ -69,6 +69,8 @@ public class ArrayEntity extends BlockEntity {
     boolean open;
     private long worked;
     private boolean known, connected;
+    /** For arrays of towns and sects the server finds out where they stand, and tells everybody. */
+    @Nullable private Portals.Rank rank;
     // A journey that is about to begin
     public int leaving;
     @Nullable private Portals.Place target;
@@ -82,6 +84,8 @@ public class ArrayEntity extends BlockEntity {
 
     public ArrayKind kind() { return getBlockState().getValue(ArrayBlock.KIND); }
     public Quality quality() { return quality; }
+    public Portals.Rank rank() { return isPublicProperty() ? rank == null ? Portals.Rank.RIVER : rank : Portals.Rank.of(quality); }
+    public int color() { return kind() == ArrayKind.TELEPORT ? rank().color : kind().color; }
     public boolean isOpen() { return open; }
     /** Laid by this player or their sect, not by a city. */
     public boolean belongsTo(Player p) { return owner != null && isMaster(p); }
@@ -240,6 +244,11 @@ public class ArrayEntity extends BlockEntity {
             }
             if (!e.connected && e.isPublicProperty() && level.getGameTime() % 2 == 0) e.connected = Portals.search(level, pos);
             if (level.getGameTime() % 40 == 11 && e.isPublicProperty()) {
+                Portals.Rank rank = Portals.rankAt(level, e);
+                if (rank != e.rank) {
+                    e.rank = rank;
+                    e.changed();
+                }
                 boolean works = !Portals.isBroken(level, e);
                 if (state.getValue(ArrayBlock.LIT) != works) level.setBlockAndUpdate(pos, state.setValue(ArrayBlock.LIT, works));
                 if (!works) Qi.send(level, Qi.of(Qi.Look.EMBER, kind.color, 0.9F), pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 4, 1.2, 0.1, 1.2, 0.03);
@@ -345,7 +354,7 @@ public class ArrayEntity extends BlockEntity {
             if (!entersNow || q.getOwner() instanceof Player p && isMaster(p)) continue;
             q.discard();
             strain(3);
-            Qi.send(level, Qi.of(Qi.Look.FLARE, kind().color, 1.6F), q.getX(), q.getY(), q.getZ(), 1, 0, 0, 0, 0);
+            Qi.send(level, Qi.of(Qi.Look.FLARE, color(), 1.6F), q.getX(), q.getY(), q.getZ(), 1, 0, 0, 0, 0);
             level.playSound(null, q.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 1, 0.8F);
         }
     }
@@ -402,7 +411,7 @@ public class ArrayEntity extends BlockEntity {
             return;
         }
         boolean slips = (quality == Quality.FLAWED || there.quality == Quality.FLAWED) && from.random.nextInt(5) == 0;
-        Qi.far(from, Qi.of(Qi.Look.BEAM, kind().color, 14, 24), middle().x, middle().y, middle().z, 1, 0, 0, 0, 0);
+        Qi.far(from, Qi.of(Qi.Look.BEAM, color(), 14, 24), middle().x, middle().y, middle().z, 1, 0, 0, 0, 0);
         sound(SoundEvents.PLAYER_TELEPORT, 0.8F);
         for (LivingEntity e : all) {
             if (slips && e instanceof ServerPlayer p) {
@@ -425,7 +434,7 @@ public class ArrayEntity extends BlockEntity {
             e.resetFallDistance();
         }
         Vec3 m = there.middle();
-        Qi.far(level, Qi.of(Qi.Look.BEAM, kind().color, 14, 24), m.x, m.y, m.z, 1, 0, 0, 0, 0);
+        Qi.far(level, Qi.of(Qi.Look.BEAM, color(), 14, 24), m.x, m.y, m.z, 1, 0, 0, 0, 0);
         level.playSound(null, to.pos(), SoundEvents.PLAYER_TELEPORT, SoundSource.BLOCKS, 1, 1.2F);
     }
 
@@ -443,18 +452,19 @@ public class ArrayEntity extends BlockEntity {
         if (e.glow < 0.3F) return;
         var random = level.random;
         double x = pos.getX() + 0.5, y = pos.getY() + 0.2, z = pos.getZ() + 0.5, a = random.nextDouble() * Math.PI * 2, r = e.radius();
-        if (random.nextInt(3) == 0) level.addParticle(Qi.of(Qi.Look.MOTE, kind.color, 0.9F), x + Math.cos(a) * r, y + 0.2, z + Math.sin(a) * r, 0, 0.02, 0);
+        if (random.nextInt(3) == 0) level.addParticle(Qi.of(Qi.Look.MOTE, e.color(), 0.9F), x + Math.cos(a) * r, y + 0.2, z + Math.sin(a) * r, 0, 0.02, 0);
         if (kind == ArrayKind.GATHERING) level.addParticle(Qi.of(Qi.Look.GATHER, kind.color, 1), x, y + 0.5, z, Math.cos(a) * r * 0.6, 0.6, Math.sin(a) * r * 0.6);
         else if (kind != ArrayKind.TELEPORT && random.nextInt(12) == 0) level.addParticle(Qi.of(Qi.Look.RUNE, kind.color, 0.9F), x + Math.cos(a) * r * random.nextDouble(), y, z + Math.sin(a) * r * random.nextDouble(), 0, 0.02, 0);
         if (e.leaving > 0) for (int i = 0; i < 4; i++) {
             double b = a + i * Math.PI / 2;
-            level.addParticle(Qi.of(Qi.Look.WISP, kind.color, 1.3F), x + Math.cos(b) * 2.3, y, z + Math.sin(b) * 2.3, 0, 0.16, 0);
+            level.addParticle(Qi.of(Qi.Look.WISP, e.color(), 1.3F), x + Math.cos(b) * 2.3, y, z + Math.sin(b) * 2.3, 0, 0.16, 0);
         }
     }
 
     // --- Saving ---
 
     private void write(CompoundTag tag, HolderLookup.Provider registries) {
+        if (rank != null) tag.putInt("Rank", rank.ordinal());
         tag.putString("Quality", quality.getSerializedName());
         tag.putFloat("Reach", reach);
         tag.putBoolean("Public", open);
@@ -477,6 +487,7 @@ public class ArrayEntity extends BlockEntity {
         for (Quality q : Quality.values()) if (q.getSerializedName().equals(tag.getString("Quality"))) quality = q;
         reach = tag.getFloat("Reach");
         open = tag.getBoolean("Public");
+        rank = tag.contains("Rank") ? Portals.Rank.values()[net.minecraft.util.Mth.clamp(tag.getInt("Rank"), 0, 3)] : null;
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         maker = tag.getString("Maker");
         ownName = tag.contains("Name") ? Component.Serializer.fromJson(tag.getString("Name"), registries) : null;

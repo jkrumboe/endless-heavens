@@ -91,57 +91,81 @@ def stalls():
     for k, (en, de) in GOODS.items(): model("counter_" + k, t, base + goods(k), parent="minecraft:block/block"); turned("counter_" + k); item("counter_" + k); named("counter_" + k, en, de, AXE)
 
 # --- Statues: 16 high, on a small plinth, looking north ------------------------------------------
-def oval(y, rx, rz, x=0, z=0, folds=0, n=20):
-    return [(x + (rx + folds * math.cos(9 * a)) * math.cos(a), y, z - (rz + folds * math.cos(9 * a)) * math.sin(a)) for a in (2 * math.pi * j / n for j in range(n))]
-def arm(m, *joints, r=.62):
-    """From the shoulder over the elbow to the hand, with a wide sleeve."""
-    for (a, b), (r1, r2) in zip(zip(joints, joints[1:]), ((r, r * .92), (r * .95, r * 1.35))): m.tube("s", a, b, r1, r2, 8); m.ball("s", *b, r2 * .98, n=8, rows=5)
-    m.ball("s", *joints[0], r * 1.12, n=8, rows=5); m.ball("s", *joints[-1], .4, n=7, rows=5)
-def figure(beard=False, armor=False, crown="knot"):
-    m = Mesh(); m.box("c", (-3.2, 0, -3.2), (3.2, .7, 3.2)); m.box("c", (-2.7, .7, -2.7), (2.7, 1.2, 2.7))
-    m.loft("s", [oval(1.2, 2.3, 2, folds=.16), oval(3, 1.95, 1.65, folds=.13), oval(5, 1.55, 1.25, folds=.08), oval(6.6, 1.28, .98), oval(7.1, 1.3, 1), oval(8.6, 1.5, 1.05), oval(9.9, 1.75, 1.02), oval(10.6, 1.4, .85), oval(10.95, .55, .5)], cap_top="s")
-    m.loft("c", [oval(6.55, 1.36, 1.06), oval(7.15, 1.36, 1.06)]); m.box("c", (-.35, 3.2, -1.62), (.35, 6.7, -1.16))      # the sash
-    m.lathe("s", [(.42, 10.8), (.4, 11.5)], 8); m.ball("s", 0, 12.35, -.05, .86, 1.08, .9, n=12, rows=8)
-    m.box("s", (-.12, 12.1, -1.12), (.12, 12.45, -.88)); m.ball("s", 0, 12.75, .1, .93, .86, .95, n=12, rows=6)
-    for x in (-1, 1): m.box("s", (x * .5 - .2, 12.42, -.95), (x * .5 + .2, 12.52, -.82))
-    if crown == "knot": m.ball("s", 0, 13.85, .1, .42, n=8, rows=5); m.tube("c", (-.8, 13.8, .1), (.8, 13.8, .1), .07, n=5)
-    elif crown == "helm": m.lathe("c", [(1.02, 12.55), (1, 13), (.7, 13.6), (.2, 13.95), (.12, 14.8)], 10); m.box("c", (-.95, 11.4, -.1), (.95, 12.6, .95))
+PX = .4          # a statue is built like a player, 32 pixels high, and stands on three steps
+
+class Stone(Mesh):
+    """Only cuboids, as everything that lives in this world. s: rough stone, c: smooth stone, d: stone in the shadow, for eyes and gaps. North is in front."""
+    def b(self, t, x, y, z, w, h, d, dark=1.0):
+        """x, y, z: the corner; w, h, d: the size."""
+        return self.add(Mesh().box("s" if t == "d" else t, (x, y, z), (x + w, y + h, z + d)).tint(.42 if t == "d" else dark))
+    def limb(self, at, turns, *boxes):
+        """Boxes that turn around a joint, like the arm of a player around the shoulder."""
+        m = Stone(); [m.b(*q) for q in boxes]
+        for axis, deg in turns: m = m.turn(axis, deg)
+        return self.add(m.move(*at))
+    def plinth(self, r=8): return self.b("c", -r, 0, -r, 2 * r, 2, 2 * r).b("s", -r + 1, 2, -r + 1, 2 * r - 2, 1, 2 * r - 2)
+
+def person(beard=False, armor=False, crown="knot"):
+    m = Stone().plinth(); y = 3
+    # The robe falls in steps down to the ground, with a gap where the legs are
+    m.b("s", -5, y, -4, 10, 3, 8); m.b("s", -4.5, y + 3, -3.5, 9, 4, 7); m.b("s", -4, y + 7, -2.5, 8, 5, 5); m.b("d", -.5, y, -4.1, 1, 7, .4); m.b("c", -5.2, y, -4.2, 10.4, 1, 8.4)
+    for x in (-3.5, 1.5): m.b("c", x, y - .01, -5, 2, 1.2, 1.5)
+    m.b("s", -4, y + 12, -2, 8, 12, 4); m.b("c", -4.3, y + 12, -2.4, 8.6, 2, 4.8); m.b("c", -1, y + 5, -4.3, 2, 8, 1)                                       # body, belt and sash
+    for k in range(4): m.b("c", -2.6 + k * .9, y + 22.5 - k * 2, -2.4, 1.6, 2, .6); m.b("c", 1.0 - k * .9, y + 22.5 - k * 2, -2.3, 1.6, 2, .5)               # collars that cross
+    m.b("s", -4, y + 24, -4, 8, 8, 8)
+    for x in (-3, 1): m.b("d", x, y + 27, -4.1, 2, 1, .4); m.b("c", x - .2, y + 28, -4.3, 2.4, .8, .6)                                                      # eyes and brows
+    m.b("c", -.5, y + 26, -4.6, 1, 2, .8); m.b("d", -1, y + 25, -4.1, 2, .6, .3)
+    if crown != "helm":                                                                                                                                      # hair like the outer layer of a skin
+        m.b("c", -4.5, y + 30, -4.5, 9, 2.5, 9, .92); m.b("c", -4.5, y + 25, -2, 9, 5, 6.5, .92); m.b("c", -3.5, y + 16, 3, 7, 9, 1.6, .92); m.b("c", -2.5, y + 13, 3, 5, 3, 1.4, .86)
+    if crown == "knot": m.b("c", -1.5, y + 32.5, -1.5, 3, 3, 3); m.b("s", -3.5, y + 33.5, -.5, 7, 1, 1)
+    elif crown == "helm":
+        m.b("c", -4.6, y + 29, -4.6, 9.2, 3.4, 9.2); m.b("c", -4.6, y + 23.5, -1.5, 9.2, 5.5, 6.1); m.b("c", -3, y + 32.4, -3, 6, 1.4, 6); m.b("c", -1, y + 33.8, -1, 2, 2.5, 2); m.b("s", -5, y + 28.6, -5, 10, 1, 10); m.b("s", -.8, y + 29.5, -5.2, 1.6, 2.5, .8)
     else:
-        m.lathe("c", [(.62, 13.35), (.72, 14.1)], 8)
-        for i in range(5): a = math.radians(-90 + (i - 2) * 32); m.tube("c", (.6 * math.cos(a), 13.6, .1 + .6 * math.sin(a)), (.85 * math.cos(a), 14.9 - abs(i - 2) * .28, .1 + .85 * math.sin(a)), .1, .04, 5)
-    m.loft("s", [oval(8.6, .5, .28, z=.95), oval(10.8, .72, .3, z=.78), oval(12.8, .8, .32, z=.62)])                      # long hair
-    if beard: m.loft("s", [oval(9.4, .1, .08, z=-1.12, n=10), oval(10.6, .32, .2, z=-1.02, n=10), oval(11.7, .5, .28, z=-.72, n=10)])
+        m.b("s", -3, y + 32.5, -3, 6, 1, 6)
+        for x, z, h in ((-3, -3, 2), (-.75, -3, 4), (1.5, -3, 2), (-3, 1.5, 2), (1.5, 1.5, 2)): m.b("s", x, y + 33.5, z, 1.5, h, 1.5)
+    if beard: m.b("c", -2, y + 22, -4.6, 4, 3, 1.4, .95); m.b("c", -1, y + 18.5, -4.2, 2, 3.5, 1.2, .95)
     if armor:
-        for x in (-1, 1): m.ball("c", x * 1.75, 10, 0, .95, .7, .95, n=10, rows=5); m.box("c", (x * 1.1 - .7, 4.2, -1.6), (x * 1.1 + .7, 6.6, -1.25))
-        m.loft("c", [oval(7.3, 1.45, 1.13), oval(9.6, 1.78, 1.13)])
+        m.b("c", -4.4, y + 15, -2.5, 8.8, 7, 5); [m.b("d", -4.45, y + 15 + i * 2.3, -2.55, 8.9, .35, 5.1) for i in range(1, 3)]
+        for x in (-4.6, .6): m.b("c", x, y + 6, -3.9, 4, 6, 7.8); m.b("d", x + .2, y + 8.8, -3.95, 3.6, .35, 7.9)
     return m
-def blade(m, x, z, y1, y2, w=.42): m.loft("c", [[(x + a * k, y, z + b * k) for a, b in ((w, 0), (0, .12), (-w, 0), (0, -.12))][::-1] for y, k in ((y1, .1), (y1 + .8, 1), (y2, 1))])
+
+def arms(m, right, left, armor=False):
+    """right, left: how far the arm is lifted, how far it turns inwards, and what it holds as boxes below the hand."""
+    for side, (lift, inward, *holds) in ((1, right), (-1, left)):
+        boxes = [("s", -2, -10, -2, 4, 12, 4), ("c", -2.5, -8, -2.5, 5, 3, 5), ("s", -2.4, -5, -2.4, 4.8, 3, 4.8)]
+        if armor: boxes += [("c", -2.8, 0, -3, 5.6, 3, 6), ("s", -2.6, -2, -2.7, 5.2, 2, 5.4)]
+        m.limb((side * 6, 25, 0), (("x", lift), ("y", side * inward)), *boxes, *holds)
+    return m
 
 def statues():
-    """c: the smooth parts, s: the rough ones."""
-    m = figure(); arm(m, (1.55, 10, 0), (2, 8.2, -.9), (.25, 7.9, -1.75)); arm(m, (-1.55, 10, 0), (-2, 8.2, -.9), (-.25, 8, -1.75))
-    blade(m, 0, -1.95, 1.2, 7.2); m.box("c", (-.95, 7.2, -2.15), (.95, 7.5, -1.75)); m.tube("c", (0, 7.5, -1.95), (0, 9.3, -1.95), .16, n=6); m.ball("c", 0, 9.4, -1.95, .28, n=7, rows=5); m_sword = m
-    m = figure(beard=True); arm(m, (1.55, 10, 0), (2.3, 8.4, -.6), (2.5, 8.9, -1.9)); arm(m, (-1.55, 10, 0), (-1.9, 8, -.2), (-.9, 8, -1.5)); m.tube("c", (2.5, 1.2, -1.9), (2.5, 13.6, -1.9), .16, n=6); m.ball("c", 2.5, 14, -1.9, .5, n=8, rows=6); m.lathe("c", [(.7, 13.2), (.75, 13.4)], 8, 2.5, 1.9)
-    m.box("c", (-1.7, 7.7, -1.9), (-.1, 8.2, -1.4)); m_sage = m
-    m = figure(beard=True, armor=True, crown="helm"); arm(m, (1.75, 9.9, 0), (2.6, 8.6, -.4), (2.75, 9.4, -1.7), r=.7); arm(m, (-1.75, 9.9, 0), (-2.7, 8.3, .2), (-1.5, 7.2, -.9), r=.7); m.tube("c", (2.75, 1.2, -1.7), (2.75, 12, -1.7), .17, n=6)
-    m.loft("c", [[(2.75 + a, y, -1.7 + b) for a, b in ((p, 0), (0, .12), (-q, 0), (0, -.12))][::-1] for y, p, q in ((11.8, .25, .25), (12.4, .8, .35), (14, 1.05, .25), (15.9, .1, .05))]); m_general = m
-    m = figure(crown="crown"); arm(m, (1.5, 10, 0), (2.1, 8.6, -.7), (.8, 8.6, -1.9)); arm(m, (-1.5, 10, 0), (-2.2, 8.9, -.5), (-1.7, 10.9, -1.3))
-    for i in range(8): a = math.pi * i / 4; m.ball("c", .55 + math.cos(a) * .5, 9.2, -2 + math.sin(a) * .5, .3, .46, .3, n=6, rows=4)
-    m.ball("c", .55, 9.35, -2, .34, n=7, rows=5)
-    for x in (-1, 1): m.loft("s", [[(x * (2.6 + .5 * math.sin(t * .8)), 1.6 + t * 1.25, .5 + .5 * math.cos(t * .9)), (x * (2.95 + .5 * math.sin(t * .8)), 1.6 + t * 1.25, .75 + .5 * math.cos(t * .9)), (x * (2.75 + .5 * math.sin(t * .8)), 1.6 + t * 1.25, .95 + .5 * math.cos(t * .9))][::x] for t in range(8)])      # ribbons
+    """In front of each one: what it is known for."""
+    # Both hands on the hilt of a sword that stands before the feet
+    m = arms(person(), (48, 38), (48, 38)); [m.b("c", -1, 3 + i, -10, 2, 1, 1, 1.0 if i % 4 else .86) for i in range(13)]; m.b("s", -.4, 3, -10.2, .8, 12, 1.4); m.b("c", -3, 16, -10.5, 6, 1.2, 2); m.b("s", -.7, 17.2, -10.2, 1.4, 5, 1.4); m.b("c", -1.2, 22.2, -10.7, 2.4, 2, 2.4); m_sword = m
+    m = arms(person(beard=True), (52, 0), (62, 30)); m.b("s", 5.3, 3, -9.4, 1.4, 32, 1.4); m.b("c", 4.5, 33, -10.2, 3, 1, 3); m.b("c", 4, 34, -10.7, 4, 4, 4); m.b("s", 5, 38, -9.7, 2, 1, 2); m.b("c", -4.5, 21, -11.5, 5.5, 1.4, 4); m.b("s", -4.2, 22.4, -11.2, 2.3, .5, 3.4); m.b("s", -1.6, 22.4, -11.2, 2.3, .5, 3.4); m_sage = m
+    m = arms(person(beard=True, armor=True, crown="helm"), (56, 0), (0, 0), True); m.b("s", 5.3, 3, -10, 1.4, 27, 1.4); m.b("c", 4.6, 29, -10.6, 2.8, 1.4, 2.6)
+    for i, (z, d) in enumerate(((-11, 3.4), (-12.4, 5), (-13.2, 5.6), (-13.6, 5.4), (-13.6, 4.4), (-13, 2.8), (-12, 1.4))): m.b("c", 5.5, 30.4 + i * 1.4, z, 1, 1.4, d)
+    m.limb((-6, 14, -2), (("x", 28),), ("c", -1, -9, -.5, 1.6, 9, 1), ("s", -1.6, 0, -1.4, 2.8, 1, 2.8), ("s", -.8, 1, -.6, 1.4, 3, 1.4)); m_general = m
+    m = arms(person(crown="crown"), (66, 34), (62, 40)); y = 23
+    m.b("c", -1.2, y - .5, -11.2, 4.4, 1, 4.4); [m.b("c", 1 + dx * 2.4 - 1, y + .4, -9 + dz * 2.4 - 1, 2, 1.8 + .6 * (abs(dx) + abs(dz) > 1), 2) for dx in (-1, 0, 1) for dz in (-1, 0, 1) if dx or dz]; m.b("s", .2, y + .5, -9.8, 1.6, 2.6, 1.6)
+    for x in (-1, 1): [m.b("s", x * (7.6 + (.7 if i % 2 else 0)) - .7, 4 + i * 3, 2.4 + (.6 if i % 2 else 0), 1.4, 3.2, 2) for i in range(7)]         # ribbons
     m_lotus = m
-    m = Mesh(); m.box("c", (-3.2, 0, -3.2), (3.2, .7, 3.2)); m.lathe("c", [(1.3, .7), (1.1, 1.4), (.95, 11), (1.25, 11.6), (1.35, 12.2)], 14); path = []
-    for i in range(61): t = i / 60; a = t * 5.2 * math.pi + math.pi * .3; r = 1.75 - .25 * t; path.append((r * math.cos(a), 1.3 + 10.2 * t, r * math.sin(a), .3 + .42 * math.sin(math.pi * min(1, t * 1.25 + .06))))
-    for i, (p, q) in enumerate(zip(path, path[1:])):
-        m.tube("s", p[:3], q[:3], p[3], q[3], 8)
-        if i % 3 == 0: k = 1 + .5 / 1.7; m.tube("c", (p[0] * (1 + p[3] * .5), p[1] + p[3] * .6, p[2] * (1 + p[3] * .5)), (p[0] * k * 1.12, p[1] + p[3] + .5, p[2] * k * 1.12), .14, .02, 4)
-    e = path[-1]; m.tube("s", e[:3], (0, 12.9, -1.2), .62, .6, 8); m.ball("s", 0, 13.4, -1.5, .85, .72, 1, n=10, rows=6); m.box("s", (-.5, 12.9, -3.1), (.5, 13.45, -1.9)); m.box("s", (-.42, 12.45, -2.8), (.42, 12.75, -1.9)); m.ball("c", 0, 12.2, -3.1, .42, n=9, rows=6)
+    # A dragon of cubes that winds around a square pillar
+    m = Stone().plinth(); m.b("c", -4, 3, -4, 8, 2, 8); m.b("s", -3, 5, -3, 6, 23, 6); m.b("c", -4, 28, -4, 8, 1.5, 8); m.b("c", -4.8, 29.5, -4.8, 9.6, 1.5, 9.6); R = 5; path = []
+    corners = ((R, -R), (R, R), (-R, R), (-R, -R)); n = 44
+    for i in range(n + 1):
+        t = i / n; q = t * 9 + 2.5; k = int(q); f = q - k; a, b = corners[k % 4], corners[(k + 1) % 4]; path.append((a[0] + (b[0] - a[0]) * f, 4 + round((22.5 * t) * 2) / 2, a[1] + (b[1] - a[1]) * f, 1.4 + 3.2 * min(1, t * 2.2)))
+    for i, (x, y, z, w) in enumerate(path):
+        m.b("s", x - w / 2, y, z - w / 2, w, w, w, 1 if i % 2 else .9)
+        if i % 2 == 0 and i > 3: out = max(abs(x), abs(z)); ox, oz = x / out * w * .5, z / out * w * .5; m.b("c", x + ox - .5, y + w * .55, z + oz - .5, 1, 1.4, 1)
+        if i in (18, 33): sx, sz = (1 if x > 0 else -1), (1 if z > 0 else -1); alongx = abs(z) > abs(x); dx, dz = (0, sz) if alongx else (sx, 0); m.b("s", x + dx * 2 - .8, y - 2.4, z + dz * 2 - .8, 1.6, 3.4, 1.6); [m.b("c", x + dx * 3.2 - .4 + (e if alongx else 0), y - 2.6, z + dz * 3.2 - .4 + (0 if alongx else e), .8, 1, .8) for e in (-1.2, 0, 1.2)]
+    x, y, z, w = path[-1]; [m.b("s", x + (0 - x) * f - 1.9, y + (30 - y) * f, z + (-5 - z) * f - 1.9, 3.8, 3.8, 3.8, .95 if i % 2 else 1) for i, f in enumerate((.25, .5, .75, 1))]
+    h = 31; m.b("s", -3.5, h, -8, 7, 6, 7); m.b("s", -2.5, h + 1.4, -13, 5, 2.8, 5); m.limb((0, h + 1.4, -8), (("x", 14),), ("s", -2.2, -1.4, -4.6, 4.4, 1.2, 4.8)); m.b("c", -2.7, h + 3.4, -13.3, 1.6, 1.4, 1.6); m.b("c", 1.1, h + 3.4, -13.3, 1.6, 1.4, 1.6)
     for x in (-1, 1):
-        m.tube("c", (x * .4, 13.9, -1.3), (x * 1, 15.5, -.2), .16, .05, 5); m.tube("c", (x * .75, 14.8, -.75), (x * 1.35, 15.2, -.9), .09, .03, 4); m.tube("c", (x * .45, 13.3, -3), (x * 1.5, 12.4, -3.6), .08, .03, 4); m.ball("c", x * .5, 13.8, -2, .17, n=6, rows=4)
-        m.tube("s", (x * 1.4, 7 + x, -.9), (x * 1.9, 6.6 + x, -2.2), .3, .22, 6); [m.tube("c", (x * 1.9, 6.6 + x, -2.2), (x * 1.9 + d, 6.3 + x, -2.9), .1, .03, 4) for d in (-.35, 0, .35)]
-    m_dragon = m
+        m.b("d", x * 2.2 - .8, h + 3.6, -8.2, 1.6, 1.2, .5); m.b("c", x * 2.2 - 1.2, h + 4.8, -8.6, 2.4, 1, 1); m.limb((x * 2, h + 6, -3), (("x", 40), ("z", -x * 14)), ("c", -.6, -.5, -.6, 1.2, 5, 1.2), ("c", -.5 + x * .8, 2.2, -.5, 1, 2.4, 1)); m.b("c", x * 4.2 - .7, h + .5, -4.5, 1.4, 4, 3)
+        m.b("c", x * 2.8 - .3, h + .2, -15.5, .6, .6, 4); [m.b("c", x * k - .3, h + .6, -13.1, .6, .9, .6) for k in (.7, 1.9)]
+    m.b("c", -1.5, h - 3.6, -12.5, 3, 3, 3); m_dragon = m
     for n, m in zip(STATUES, (m_sword, m_sage, m_general, m_lotus, m_dragon)):
-        m.move(8, 0, 8).write(n, {"s": "statue", "c": "carved_marble" if n == "statue_lotus" else "statue"}, folder="item", item=False)
+        m.scale(PX).move(8, 0, 8).write(n, {"s": "statue", "c": "carved_marble" if n == "statue_lotus" else "statue"}, folder="item", item=False)
         write_json(A + f"models/block/{n}.json", {"textures": {"particle": B + "statue"}}); from deco import states
         states(n, {"": {"model": B + n}}); named(n, *STATUES[n])
 

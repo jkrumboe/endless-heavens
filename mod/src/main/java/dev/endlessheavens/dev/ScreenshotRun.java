@@ -95,6 +95,7 @@ public class ScreenshotRun {
             else if (TOUR && System.getProperty("endlessheavens.only", "").contains("birth")) BirthRun.plan(mc);
             else if (TOUR && System.getProperty("endlessheavens.only", "").contains("story")) StoryRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").endsWith("relic")) RelicRun.plan(mc);
+            else if (System.getProperty("endlessheavens.only", "").startsWith("polish")) PolishRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").endsWith("heart")) { if (TOUR) HeartRun.tour(mc); else HeartRun.plan(mc); }
             else if (TOUR && System.getProperty("endlessheavens.only", "").startsWith("wild") || TOUR && System.getProperty("endlessheavens.only", "").equals("old_wild")) WildRun.tour(mc);
             else if (System.getProperty("endlessheavens.only", "").matches("(old_)?travel_.*")) TravelRun.plan(mc, System.getProperty("endlessheavens.only", ""));

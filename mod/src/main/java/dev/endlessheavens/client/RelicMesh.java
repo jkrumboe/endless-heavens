@@ -19,6 +19,8 @@ import org.joml.Matrix4f;
 final class RelicMesh {
     /** The same order as in tools/relic.py. */
     static final int METAL = 0, TRIM = 1, GRIP = 2, CLOTH = 3, GEM = 4, RUNE = 5, SWAY = 6;
+    /** The whole thing, or the part of it that is drawn on its own when somebody sits. */
+    static final int WHOLE = 0, THIGH = 1, SHIN = 2, SEATED = 3;
     private static final Map<String, RelicMesh> LOADED = new HashMap<>();
     private static final RelicMesh NOTHING = new RelicMesh();
 
@@ -31,6 +33,46 @@ final class RelicMesh {
         int quads;
         byte[] material, color;
         float[] at, normal, uv;
+        private Part[] cuts;
+
+        /** Only what lies between two heights, for those who sit. What crosses a border ends there. */
+        Part cut(int which) {
+            if (which == WHOLE) return this;
+            if (cuts == null) cuts = new Part[4];
+            if (cuts[which] != null) return cuts[which];
+            float low = which == THIGH ? -7.2F : which == SEATED ? -13 : which == SHIN ? -11.5F : -99, high = which == SHIN ? -4.8F : 99;
+            Part p = new Part();
+            p.x = x;
+            p.y = y;
+            p.z = z;
+            int n = 0;
+            int[] kept = new int[quads];
+            for (int q = 0; q < quads; q++) {
+                float least = 99, most = -99;
+                for (int i = 0; i < 4; i++) {
+                    float h = at[(q * 4 + i) * 3 + 1];
+                    least = Math.min(least, h);
+                    most = Math.max(most, h);
+                }
+                if (most > low && least < high) kept[n++] = q;
+            }
+            p.quads = n;
+            p.material = new byte[n];
+            p.at = new float[n * 12];
+            p.normal = new float[n * 12];
+            p.uv = new float[n * 8];
+            p.color = new byte[n * 12];
+            for (int i = 0; i < n; i++) {
+                int q = kept[i];
+                p.material[i] = material[q];
+                System.arraycopy(at, q * 12, p.at, i * 12, 12);
+                System.arraycopy(normal, q * 12, p.normal, i * 12, 12);
+                System.arraycopy(uv, q * 8, p.uv, i * 8, 8);
+                System.arraycopy(color, q * 12, p.color, i * 12, 12);
+                for (int v = i * 12 + 1; v < i * 12 + 12; v += 3) p.at[v] = Mth.clamp(p.at[v], low, high);
+            }
+            return cuts[which] = p;
+        }
     }
 
     /** What it looks like at the moment. Colours are 0xRRGGBB, a glow of 0 means none. */

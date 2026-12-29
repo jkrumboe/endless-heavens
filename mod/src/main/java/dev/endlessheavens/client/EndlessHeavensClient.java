@@ -346,7 +346,7 @@ public class EndlessHeavensClient {
         ModItems.ROBES.values().forEach(i -> event.registerItem(how, i.get()));
         ModItems.GUARD.values().forEach(i -> event.registerItem(how, i.get()));
         event.registerItem(how, ModItems.IRON_JIAN.get(), ModItems.IRON_DAO.get(), ModItems.IRON_QIANG.get());
-        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) if (RelicRenderer.isGreat(item)) event.registerItem(how, item);
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) if (RelicRenderer.isGreat(item) || RelicRenderer.isTrinket(item)) event.registerItem(how, item);
     }
 
     @SubscribeEvent

@@ -1,6 +1,264 @@
 {
-  "parent": "minecraft:item/generated",
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
   "textures": {
-    "layer0": "endlessheavens:item/manual_formless_shadow"
+    "particle": "endlessheavens:item/manual_formless_shadow"
+  },
+  "base": {
+    "parent": "minecraft:builtin/entity",
+    "gui_light": "front",
+    "textures": {
+      "particle": "endlessheavens:item/manual_formless_shadow"
+    },
+    "display": {
+      "thirdperson_righthand": {
+        "rotation": [
+          72,
+          180,
+          0
+        ],
+        "translation": [
+          0,
+          3.2,
+          1.6
+        ],
+        "scale": [
+          0.528,
+          0.528,
+          0.528
+        ]
+      },
+      "thirdperson_lefthand": {
+        "rotation": [
+          72,
+          180,
+          0
+        ],
+        "translation": [
+          0,
+          3.2,
+          1.6
+        ],
+        "scale": [
+          0.528,
+          0.528,
+          0.528
+        ]
+      },
+      "firstperson_righthand": {
+        "rotation": [
+          6,
+          -14,
+          -4
+        ],
+        "translation": [
+          -0.6,
+          4.8,
+          0.2
+        ],
+        "scale": [
+          0.4752,
+          0.4752,
+          0.4752
+        ]
+      },
+      "firstperson_lefthand": {
+        "rotation": [
+          6,
+          14,
+          4
+        ],
+        "translation": [
+          -0.6,
+          4.8,
+          0.2
+        ],
+        "scale": [
+          0.4752,
+          0.4752,
+          0.4752
+        ]
+      },
+      "fixed": {
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.9,
+          0.9,
+          0.9
+        ]
+      },
+      "ground": {
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "translation": [
+          0,
+          3,
+          0
+        ],
+        "scale": [
+          0.49700000000000005,
+          0.49700000000000005,
+          0.49700000000000005
+        ]
+      },
+      "head": {
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "translation": [
+          0,
+          13,
+          7
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "endlessheavens:item/flat",
+      "textures": {
+        "layer0": "endlessheavens:item/manual_formless_shadow"
+      }
+    }
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        72,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        3.2,
+        1.6
+      ],
+      "scale": [
+        0.528,
+        0.528,
+        0.528
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        72,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        3.2,
+        1.6
+      ],
+      "scale": [
+        0.528,
+        0.528,
+        0.528
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        6,
+        -14,
+        -4
+      ],
+      "translation": [
+        -0.6,
+        4.8,
+        0.2
+      ],
+      "scale": [
+        0.4752,
+        0.4752,
+        0.4752
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        6,
+        14,
+        4
+      ],
+      "translation": [
+        -0.6,
+        4.8,
+        0.2
+      ],
+      "scale": [
+        0.4752,
+        0.4752,
+        0.4752
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.49700000000000005,
+        0.49700000000000005,
+        0.49700000000000005
+      ]
+    },
+    "head": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        13,
+        7
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
   }
 }

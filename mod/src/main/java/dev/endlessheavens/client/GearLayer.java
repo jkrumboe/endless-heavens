@@ -28,16 +28,29 @@ class GearLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends Rend
         M model = getParentModel();
         if (model.young && e.isBaby()) return;
         ModelPart[] at = {model.head, model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg};
+        boolean seated = SeatedLegs.now && e instanceof net.minecraft.client.player.AbstractClientPlayer;
+        SeatedLegs.now = false;
+        if (seated && model.body.visible) SeatedLegs.draw(pose, buffers, light, (net.minecraft.client.player.AbstractClientPlayer) e, model.rightLeg, model.leftLeg);
         float walk = model.riding ? 0 : Math.min(1, amount) * (0.55F + 0.45F * Math.abs(Mth.cos(swing * 0.6662F)));
         for (EquipmentSlot slot : SLOTS) {
             ItemStack stack = e.getItemBySlot(slot);
             if (!(stack.getItem() instanceof ArmorItem a) || a.getEquipmentSlot() != slot || !BuiltInRegistries.ITEM.getKey(a).getNamespace().equals(EndlessHeavens.MODID)) continue;
             for (int i = 0; i < PARTS.length; i++) {
+                if (seated && i >= 4 && model.body.visible) {
+                    for (int half = 0; half < 2; half++) {
+                        pose.pushPose();
+                        SeatedLegs.bend(pose, at[i], i == 5, half == 1);
+                        pose.scale(-1 / 16F, -1 / 16F, 1 / 16F);
+                        RelicRenderer.worn(stack, PARTS[i], half == 0 ? RelicMesh.THIGH : RelicMesh.SHIN, pose, buffers, 0, light, OverlayTexture.NO_OVERLAY);
+                        pose.popPose();
+                    }
+                    continue;
+                }
                 if (!at[i].visible) continue;
                 pose.pushPose();
                 at[i].translateAndRotate(pose);
                 pose.scale(-1 / 16F, -1 / 16F, 1 / 16F); // the shapes are drawn with y up
-                RelicRenderer.worn(stack, PARTS[i], pose, buffers, walk, light, OverlayTexture.NO_OVERLAY);
+                RelicRenderer.worn(stack, PARTS[i], seated && i == 1 ? RelicMesh.SEATED : RelicMesh.WHOLE, pose, buffers, walk, light, OverlayTexture.NO_OVERLAY);
                 pose.popPose();
             }
         }

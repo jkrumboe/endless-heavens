@@ -2,7 +2,7 @@
 import math, json, os, random, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-import mapart, travel_texts, arrays, arrays_texts, arts, clan_texts, clans, city, city_texts, artisan, beasts, crafts, deco, divine, finer, flora, games, gui, hidden, hidden_texts, jianghu, jianghu_texts, keepsakes, lang, more_texts, own, particles, pastimes, regalia, relics, rituals, robe_texts, saga, sigils, sites, skins, openheaven, openheaven_texts, spirit, starsea, starsea_texts, stories, structures, title_texts, wild, wild_texts, heart, heart_texts, worldgen
+import trinkets, mapart, travel_texts, arrays, arrays_texts, arts, clan_texts, clans, city, city_texts, artisan, beasts, crafts, deco, divine, finer, flora, games, gui, hidden, hidden_texts, jianghu, jianghu_texts, keepsakes, lang, more_texts, own, particles, pastimes, regalia, relics, rituals, robe_texts, saga, sigils, sites, skins, openheaven, openheaven_texts, spirit, starsea, starsea_texts, stories, structures, title_texts, wild, wild_texts, heart, heart_texts, worldgen
 from common import A, D, MC, write_json
 
 def shade(c, f):
@@ -87,7 +87,7 @@ if __name__ == "__main__":
     worldgen.run(); wild.run(item, canvas, loot_self); heart.run(item); divine.run(item)
     structures.run(); jianghu.run(loot_self)
     spirit.run(); starsea.run(item, loot_self); openheaven.run(item, loot_self); relics.run(); robe_texts.data()
-    arrays.void(); hidden.data(); mapart.run()
+    arrays.void(); hidden.data(); mapart.run(); trinkets.run()
     sites.run(); sites.data(structures.salt)
     write_json(D + "tags/worldgen/structure/places.json", {"values": ["endlessheavens:" + n for n in (*structures.STRUCTURES, *sites.ALL)]})
     own.run(item, canvas, shade, save); finer.people(A + "textures/entity/")

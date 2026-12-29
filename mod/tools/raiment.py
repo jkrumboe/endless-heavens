@@ -12,6 +12,12 @@ class Look:
 
 def hull(s, cell, mat, color, rows, rep=None, r=1.7, caps=False, k=2):
     """rows: (y, half width, half depth[, x, z]) from the bottom upwards."""
+    rows = [tuple(w) for w in rows]; first = rows[0]; head = first[2] >= 4.4 and (len(first) < 4 or first[3] == 0)
+    # What lies on the body has to cover its corners: (half width, half depth, where it ends above)
+    cx, cz, top = (4.5 if first[1] < 4.7 else 4, 4.5 if first[1] < 4.7 else 4, 0) if head else (2, 2, 2) if len(first) > 3 and first[3] >= .9 else (4, 2, 0) if first[1] > 4 else (2, 2, 0)
+    if not head and rows[-1][0] > top >= rows[0][0] and rows[-1][1] < cx + .3 and len(rows) > 1 and rows[-2][1] > cx and rows[-2][0] < top + .06:
+        rows[-1:] = [(top + .06, *rows[-2][1:]), (max(rows[-1][0], top + .4), *rows[-1][1:])]
+    free = [min(w[1] - cx, w[2] - cz) for w in rows if w[0] <= top + .07 and w[1] > cx and w[2] > cz]; r = max(.25, min([r, *(3.3 * f if not FAR else 1.9 * f for f in free)]))
     s.loft(cell, mat, color, [box_ring(w[1], w[2], w[0], r, w[3] if len(w) > 3 else 0, w[4] if len(w) > 4 else 0, k) for w in rows], rep=rep, caps=caps); return s
 
 def rim(s, color, y, hx, hz, t=.28, r=1.7, cell="gold", x=0, z=0): s.sweep(cell, TRIM, color, box_ring(hx, hz, y, r, x, z, 2), t, t * .7, 5, (0, 1, 0), True); return s
@@ -34,12 +40,13 @@ def shoulder(s, look, y, reach, high, layers=3, drop=1.15, horn=False, cell=None
     for i in range(layers):
         k = 1 - i * .02; rows = []
         for a in lin(0, 1, 7):
-            t = a * 1.35; w = reach * k * math.sin(t) + .3 * i; h = high * math.cos(t) - i * drop; rows.append([(-1.6 + (w + 1.4) * 1.0 if a else -1.4, y + h, z * (2.9 + .28 * i) * (.72 + .28 * math.sin(min(1.57, t * 1.6)))) for z in lin(-1, 1, 9)])
+            t = a * 1.35; w = max(reach, 4.4) * k * math.sin(t) ** .85 + .3 * i; h = .95 + high * math.cos(t) ** .55 - i * drop - .55 * a * a; rows.append([(-1.6 + (w + 1.4) * 1.0 if a else -1.4, y + h - low * (1 - .55 * a), z * (2.95 + .25 * i) * (.92 + .08 * math.sin(min(1.57, t * 1.6)))) for z, low in ((-1, 2.3), (-1, 1.1), (-.95, .3), (-.6, 0), (0, 0), (.6, 0), (.95, .3), (1, 1.1), (1, 2.3))])
         m = Mesh()
         for a in range(6):
             for b in range(8):
                 q = [rows[a][b], rows[a][b + 1], rows[a + 1][b + 1], rows[a + 1][b]]; uv = [(b / 8, a / 6), ((b + 1) / 8, a / 6), ((b + 1) / 8, (a + 1) / 6), (b / 8, (a + 1) / 6)]; f = Mesh().face("t", q, uv)
-                if f.faces[0][1][0][2][0] + f.faces[0][1][0][2][1] < 0: f = Mesh().face("t", q[::-1], uv[::-1])
+                nn = f.faces[0][1][0][2]; side = sum(p[2] for p in q)      # plates bend down in front and behind, and are seen from outside
+                if nn[0] + nn[1] + (2 * nn[2] * math.copysign(1, side) if abs(side) > 6 else 0) < 0: f = Mesh().face("t", q[::-1], uv[::-1])
                 m.add(f)
         s.put(cell or look.plate, mat, mix(look.metal, INK, .06 * i) if mat == METAL else look.cloth, m); s.sweep("gold", TRIM, look.trim, rows[-1], .22, .2, 6, (1, 0, 0))
     if horn: s.sweep("metal", TRIM, look.trim, [(1.2 + 2.4 * t, y + high * (.75 + .1 * t) + 2.2 * t * t, 0) for t in lin(0, 1, 7)], lambda t: .52 * (1 - t) + .03, None, 8)
@@ -129,8 +136,8 @@ def coat(look, beast=True):
     for i in range(4): y = -8.6 + i * 2.0; hull(b, look.plate, METAL, mix(look.metal, INK, .05 * (3 - i)), [(y - .5, 4.86 - .04 * i, 2.96), (y + 1.9, 4.62 - (.5 if i == 3 else 0), 2.76)], (4, 1)); rim(b, look.trim, y - .5, 4.88 - .04 * i, 2.98, .13)
     mirrors(b, look); belt(b, look); hull(b, "leather", CLOTH, look.cloth, [(-.7, 4.0, 2.9), (.5, 3.2, 2.6), (1.0, 3.0, 2.5)]); rim(b, look.trim, 1.0, 3.05, 2.55, .2); sign(b, look, 0, -7.4, -1.4, .95, 3.06); a = Shape(); hull(a, "silk", CLOTH, look.under, [(-6, 2.35, 2.35, 1), (1.6, 2.4, 2.4, 1), (2.2, 1.9, 1.9, .8)], (2, 2)); shoulder(a, look, 1.2, 4.0, 1.9, 3); bracer(a, look)
     if beast:   # a small beast looks out from the shoulder
-        a.ball("scales", TRIM, look.trim, 2.6, 2.7, -.9, 1.1, .9, 1.3, 12, 7)
-        for k in (-1, 1): a.ball("jade", GEM, look.stone, 2.6 + k * .5, 3.1, -1.9, .2); a.sweep("gold", TRIM, look.trim, [(2.6 + k * .6, 3.3, -.8), (2.6 + k * 1.1, 4.3, -.2), (2.6 + k * 1.0, 4.9, .7)], lambda t: .2 * (1 - .85 * t), None, 6)
+        a.ball("scales", TRIM, look.trim, 2.6, 3.5, -.9, 1.1, .9, 1.3, 12, 7)
+        for k in (-1, 1): a.ball("jade", GEM, look.stone, 2.6 + k * .5, 3.9, -1.9, .2); a.sweep("gold", TRIM, look.trim, [(2.6 + k * .6, 4.1, -.8), (2.6 + k * 1.1, 5.1, -.2), (2.6 + k * 1.0, 5.7, .7)], lambda t: .2 * (1 - .85 * t), None, 6)
     return {"body": b, "right_arm": a}
 
 def bulwark(look, spikes=True, cell="metal"):
@@ -193,7 +200,7 @@ def moon():
     look = Look((124, 34, 46), (222, 92, 80), (60, 18, 28), (36, 24, 30), (255, 66, 80), "scales"); p = coat(look, False); b = p["body"]; cape(b, look, -18, 4.8, 6.0, "brocade", 2.4); b.torus("gold", TRIM, (255, 206, 190), 0, -1.6, 4.4, 4.4, .62, .34, 36, 8, "z", 160, 380, lambda t: .08 + math.sin(t * math.pi)); b.torus("jade", GEM, look.stone, 0, -1.6, 4.15, 4.4, .26, .2, 36, 6, "z", 170, 370, lambda t: .05 + math.sin(t * math.pi)); return p
 def heart():
     look = Look((112, 116, 128), (240, 184, 88), (78, 54, 46), (54, 46, 48), (255, 122, 40), "stone"); p = bulwark(look, False, "stone"); a = p["right_arm"]
-    for i, (x, z, h, lean) in enumerate(((1.6, -.9, 2.6, 8), (2.8, .7, 3.2, 20), (3.9, -.6, 2.4, 38), (4.6, .9, 1.7, 56))): a.put("jade", GEM, mix(look.stone, (255, 220, 140), .15 * i), Mesh().crystal("t", 0, 0, 0, .55, h, 6, .4, lean, 0).move(x, 2.9 - i * .5, z))
+    for i, (x, z, h, lean) in enumerate(((1.6, -.9, 2.6, 8), (2.8, .7, 3.2, 20), (3.9, -.6, 2.4, 38), (4.6, .9, 1.7, 56))): a.put("jade", GEM, mix(look.stone, (255, 220, 140), .15 * i), Mesh().crystal("t", 0, 0, 0, .55, h, 6, .4, lean, 0).move(x, 3.7 - i * .5, z))
     return p
 def evergreen():
     look = Look((186, 206, 160), (236, 214, 124), (74, 142, 88), (240, 240, 220), (255, 176, 206)); p = robe(look, 1.9, False); b, a = p["body"], p["right_arm"]
