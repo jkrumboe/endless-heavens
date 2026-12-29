@@ -14,7 +14,7 @@ import net.minecraft.util.Mth;
 /** The beasts that have chosen a player, and which of them is at their side. */
 public final class Herd {
     /** What is needed to rise from one realm to the next. */
-    private static final int[] NEEDED = {120, 300, 700, 1400, 2600, 4200};
+    private static final int[] NEEDED = {120, 300, 700, 1400, 2600, 4200, 6500};
 
     /** One beast. Its body in the world comes and goes, this stays. */
     public static final class Friend {

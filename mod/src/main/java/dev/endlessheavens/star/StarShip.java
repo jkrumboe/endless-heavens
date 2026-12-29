@@ -32,6 +32,12 @@ public class StarShip extends Entity {
     private int leg, timer;
     /** At the end of the way lies another world instead of a dock. */
     private boolean crossing;
+    @Nullable private net.minecraft.resources.ResourceKey<Level> beyond;
+    /** Which world lies at the end of the way. */
+    public StarShip beyond(net.minecraft.resources.ResourceKey<Level> world) {
+        beyond = world;
+        return this;
+    }
     @Nullable private StarMap.Star goal;
 
     private int lerpSteps;
@@ -149,7 +155,7 @@ public class StarShip extends Entity {
         List<ServerPlayer> people = new ArrayList<>();
         for (Entity e : getPassengers()) if (e instanceof ServerPlayer p) people.add(p);
         if (crossing) {
-            StarSea.cross(this, people);
+            StarSea.cross(this, people, beyond);
             discard();
             return;
         }

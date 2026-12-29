@@ -30,9 +30,11 @@ public class DialogueScreen extends Screen implements Ui.Framed {
     protected void init() {
         left = (width - W) / 2;
         int n = page.options().size();
-        columns = n > 7 ? 2 : 1; // long lists stand next to each other, only the last answer gets the whole width
-        int rows = columns == 1 ? n : (n - 1 + 1) / 2 + 1;
         textHeight = Math.max(speaker() == null ? 14 : PORTRAIT + 2, font.split(page.text(), W - textX() - 16).size() * 10 + (speaker() == null ? 4 : 20));
+        // long lists stand next to each other and only the last answer gets the whole width, but not if that hides words for which there is room
+        boolean cut = page.options().stream().limit(Math.max(0, n - 1)).anyMatch(o -> font.width(o) > (W - 26) / 2 - 20);
+        columns = n > 7 && !(cut && (height - 46 - textHeight) / n >= 14) ? 2 : 1;
+        int rows = columns == 1 ? n : (n - 1 + 1) / 2 + 1;
         row = Math.clamp((height - 46 - textHeight) / Math.max(1, rows), 13, 21);
         answers = 26 + textHeight;
         h = answers + rows * row + 11;
@@ -69,6 +71,7 @@ public class DialogueScreen extends Screen implements Ui.Framed {
         Ui.plate(g, title, left + W / 2, top - 8);
         Ui.paragraph(g, page.text(), left + textX(), top + 20, W - textX() - 16, Ui.TEXT);
         for (var child : children()) if (child instanceof InkButton b && !b.icon.isEmpty() && Ui.over(mouseX, mouseY, b.getX(), b.getY(), 22, b.getHeight())) g.renderTooltip(font, b.icon, mouseX, mouseY);
+            else if (child instanceof InkButton b && font.width(b.getMessage()) > b.getWidth() - (b.icon.isEmpty() ? 20 : 38) && Ui.over(mouseX, mouseY, b.getX(), b.getY(), b.getWidth(), b.getHeight())) g.renderTooltip(font, font.split(b.getMessage(), 220), mouseX, mouseY);
     }
 
     @Override

@@ -87,7 +87,9 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
         /** Glides between the stars and comes down where something glows. */
         VOID_RAY(1.1, 0.8, 0.3, SpiritRoot.SHADOW, 4, 0.5),
         /** Rules over a piece of a star, and lets everybody know. */
-        ASTRAL_LION(1.6, 1.3, 0.33, SpiritRoot.METAL, 5, 1.15);
+        ASTRAL_LION(1.6, 1.3, 0.33, SpiritRoot.METAL, 5, 1.15),
+        /** So large that small clouds follow it. It has never needed to be angry. */
+        CLOUD_KUN(2.6, 0.9, 0.28, SpiritRoot.WATER, 5, 2.3);
 
         final double health, damage, speed;
         final SpiritRoot element;
@@ -107,8 +109,10 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
 
         public String id() { return name().toLowerCase(Locale.ROOT); }
         /** Runs from people it does not know. */
-        public boolean isShy() { return this == MOON_HARE || this == STAR_DEER || this == CLOUD_CRANE; }
-        public boolean flies() { return this == CLOUD_CRANE || this == VOID_RAY; }
+        public boolean isShy() { return this == MOON_HARE || this == STAR_DEER || this == CLOUD_CRANE || this == CLOUD_KUN; }
+        public boolean flies() { return this == CLOUD_CRANE || this == VOID_RAY || this == CLOUD_KUN; }
+        /** Never still for long, and at home where there is no ground. */
+        public boolean drifts() { return this == VOID_RAY || this == CLOUD_KUN; }
         /** Defends the ground around its nest. */
         public boolean isTerritorial() { return this == MIST_TIGER || this == FROST_WOLF || this == MARSH_SERPENT || this == IRONBACK_BOAR || this == ASTRAL_LION; }
         /** Came with the wild. These do not stay forever where nobody looks. */
@@ -118,7 +122,7 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
             return switch (this) {
                 case SPIRIT_FOX, MIST_TIGER, FROST_WOLF, MARSH_SERPENT, ASTRAL_LION -> s.is(ItemTags.MEAT);
                 case VOID_RAY -> s.is(Items.GLOW_BERRIES) || s.is(Items.GLOWSTONE_DUST) || s.is(ModItems.HERBS);
-                case MIRROR_TORTOISE, CLOUD_CRANE -> s.is(ItemTags.FISHES);
+                case MIRROR_TORTOISE, CLOUD_CRANE, CLOUD_KUN -> s.is(ItemTags.FISHES);
                 case IRONBACK_BOAR -> s.is(ModItems.HERBS) || s.is(Items.CARROT) || s.is(Items.POTATO) || s.is(Items.BEETROOT) || s.is(Items.APPLE);
                 case MOON_HARE -> s.is(ModItems.HERBS) || s.is(Items.CARROT);
                 case QILIN, STAR_DEER -> s.is(ModItems.HERBS);
@@ -186,7 +190,7 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
             }
             case MIRROR_TORTOISE -> goalSelector.addGoal(1, new CastGoal(Technique.QI_PALM, 1, 0, 4, 25, 160));
             case CLOUD_CRANE -> goalSelector.addGoal(1, new CastGoal(Technique.PETAL_BLADES, 1, 3, 12, 15, 120));
-            case STAR_DEER, MOON_HARE -> {}
+            case STAR_DEER, MOON_HARE, CLOUD_KUN -> {}
             case VOID_RAY -> goalSelector.addGoal(1, new CastGoal(Technique.SWORD_WAVE, 1, 4, 14, 15, 110));
             case ASTRAL_LION -> {
                 goalSelector.addGoal(1, new CastGoal(Technique.LIONS_ROAR, 1, 0, 7, 22, 200));
@@ -397,10 +401,10 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
             setDeltaMovement(getDeltaMovement().lerp(course.scale(0.42), 0.18));
             if (course.horizontalDistanceSqr() > 0.01) setYRot((float) Math.toDegrees(Math.atan2(-course.x, course.z)));
             yBodyRot = getYRot();
-        } else if (!onGround() && getDeltaMovement().y < (kind() == Kind.VOID_RAY ? -0.04 : -0.12)) setDeltaMovement(getDeltaMovement().x, kind() == Kind.VOID_RAY ? -0.04 : -0.12, getDeltaMovement().z);
-        if (kind() == Kind.VOID_RAY && aloft == 0 && !isLying() && getTarget() == null && random.nextInt(onGround() ? 30 : 70) == 0) { // never still for long, and never far from land
+        } else if (!onGround() && getDeltaMovement().y < (kind().drifts() ? -0.04 : -0.12)) setDeltaMovement(getDeltaMovement().x, kind().drifts() ? -0.04 : -0.12, getDeltaMovement().z);
+        if (kind().drifts() && aloft == 0 && !isLying() && getTarget() == null && random.nextInt(onGround() ? 30 : 70) == 0) { // never still for long, and never far from land
             var top = net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING;
-            boolean land = level().getHeight(top, (int) (getX() + getForward().x * 16), (int) (getZ() + getForward().z * 16)) > getY() - 24, low = level().getHeight(top, getBlockX(), getBlockZ()) > getY() - 5;
+            boolean land = level().getHeight(top, (int) (getX() + getForward().x * 16), (int) (getZ() + getForward().z * 16)) > getY() - 24, low = level().getHeight(top, getBlockX(), getBlockZ()) > getY() - (kind() == Kind.CLOUD_KUN ? 16 : 5);
             Vec3 ahead = getForward().multiply(1, 0, 1).normalize().yRot((float) (land ? random.nextGaussian() * 0.7 : Math.PI + random.nextGaussian() * 0.3));
             fly(ahead.add(0, low ? 0.35 : -0.1, 0), 30 + random.nextInt(50));
         }
@@ -452,7 +456,7 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
         if (!isNoGravity()) setNoGravity(true);
         if (!isControlledByLocalInstance()) return;
         Vec3 look = p.getLookAngle();
-        double speed = (kind() == Kind.VOID_RAY ? 0.95 : 0.46) * (1 + 0.08 * getRealm().ordinal());
+        double speed = (kind() == Kind.VOID_RAY ? 0.95 : kind() == Kind.CLOUD_KUN ? 0.75 : 0.46) * (1 + 0.08 * getRealm().ordinal());
         Vec3 to = p.zza > 0 ? look.scale(speed) : new Vec3(0, onGround() ? 0 : -0.045, 0);
         if (p.xxa != 0) to = to.add(new Vec3(p.xxa * 0.2, 0, 0).yRot((float) -Math.toRadians(p.getYRot())));
         setDeltaMovement(getDeltaMovement().lerp(to, 0.14));
@@ -562,6 +566,7 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
             case FROST_WOLF -> SoundEvents.WOLF_AMBIENT;
             case MARSH_SERPENT -> SoundEvents.CAT_HISS;
             case VOID_RAY -> SoundEvents.PHANTOM_FLAP;
+            case CLOUD_KUN -> SoundEvents.CONDUIT_AMBIENT;
             case ASTRAL_LION -> SoundEvents.RAVAGER_AMBIENT;
         };
     }
@@ -579,6 +584,7 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
             case FROST_WOLF -> SoundEvents.WOLF_HURT;
             case MARSH_SERPENT -> SoundEvents.CAT_HURT;
             case VOID_RAY -> SoundEvents.PHANTOM_HURT;
+            case CLOUD_KUN -> SoundEvents.DOLPHIN_HURT;
             case ASTRAL_LION -> SoundEvents.RAVAGER_HURT;
         };
     }
@@ -596,6 +602,7 @@ public class SpiritBeast extends CultivatorMob implements PlayerRideableJumping 
             case FROST_WOLF -> SoundEvents.WOLF_DEATH;
             case MARSH_SERPENT -> SoundEvents.CAT_DEATH;
             case VOID_RAY -> SoundEvents.PHANTOM_DEATH;
+            case CLOUD_KUN -> SoundEvents.DOLPHIN_DEATH;
             case ASTRAL_LION -> SoundEvents.RAVAGER_DEATH;
         };
     }

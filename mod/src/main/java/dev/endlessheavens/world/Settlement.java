@@ -26,7 +26,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStruct
 
 /** A village, town or city with a name and a history of its own. Both follow from where it stands, so nothing has to be saved. The texts are in tools/stories.py. */
 public record Settlement(String kind, int sphere, long seed, int x, int z) {
-    public static final int EARTH = 0, SKY = 1, STARS = 2;
+    public static final int EARTH = 0, SKY = 1, STARS = 2, HEAVEN = 3;
     public static final TagKey<Structure> PLACES = TagKey.create(Registries.STRUCTURE, EndlessHeavens.id("places"));
     public static final int LEGENDS = 12, SKY_LEGENDS = 8, STAR_LEGENDS = 4;
 
@@ -34,7 +34,7 @@ public record Settlement(String kind, int sphere, long seed, int x, int z) {
 
     /** Whether this is a place of the Spirit World. */
     public boolean above() { return sphere == SKY; }
-    public static int sphere(net.minecraft.world.level.Level level) { return dev.endlessheavens.star.StarSea.is(level) ? STARS : SpiritWorld.is(level) ? SKY : EARTH; }
+    public static int sphere(net.minecraft.world.level.Level level) { return dev.endlessheavens.open.OpenHeaven.is(level) ? HEAVEN : dev.endlessheavens.star.StarSea.is(level) ? STARS : SpiritWorld.is(level) ? SKY : EARTH; }
     private int of(int earth, int sky, int stars) { return sphere == EARTH ? earth : sphere == SKY ? sky : stars; }
 
     /** The settlement at this position, or null. */
@@ -49,6 +49,7 @@ public record Settlement(String kind, int sphere, long seed, int x, int z) {
 
     /** What this kind of place is measured by. Each world begins where the one below ends. */
     public Realm realm() {
+        if (sphere == HEAVEN) return Realm.SAINT;
         if (sphere == STARS) return Realm.DOMAIN_LORD;
         return switch (kind) {
             case "village" -> Realm.BODY_TEMPERING;
@@ -58,7 +59,7 @@ public record Settlement(String kind, int sphere, long seed, int x, int z) {
         };
     }
 
-    private String sky() { return sphere == EARTH ? "" : sphere == SKY ? "sky_" : "star_"; }
+    private String sky() { return sphere == EARTH ? "" : sphere == SKY ? "sky_" : sphere == STARS ? "star_" : "open_"; }
     private int pick(int salt, int count) {
         long hash = RandomSupport.mixStafford13(RandomSupport.mixStafford13(RandomSupport.mixStafford13(seed + x * 341873128712L) + z * 132897987541L) + salt);
         return (int) Math.floorMod(hash, (long) count);
@@ -81,7 +82,7 @@ public record Settlement(String kind, int sphere, long seed, int x, int z) {
 
     /** How it began, what changed it, and what people talk about today. */
     public List<Component> history() {
-        int years = of(120, 2000, 9000) + pick(5, sphere == EARTH ? 78 : 700) * 10;
+        int years = (sphere == HEAVEN ? 40000 : of(120, 2000, 9000)) + pick(5, sphere == EARTH ? 78 : 700) * 10;
         return List.of(Component.translatable(legendKey() + "begin", name(), founder(), String.valueOf(years)), Component.translatable(legendKey() + "turn", name(), founder()),
                 Component.translatable("city.endlessheavens." + sky() + "today." + pick(6, sphere == EARTH ? 8 : 6)));
     }

@@ -1,0 +1,85 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.7,
+  "downfall": 0.5,
+  "effects": {
+    "sky_color": 11067552,
+    "fog_color": 15268040,
+    "water_color": 4249776,
+    "water_fog_color": 2132072,
+    "grass_color": 5820520,
+    "foliage_color": 4769888,
+    "mood_sound": {
+      "block_search_extent": 8,
+      "offset": 2.0,
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000
+    },
+    "music": {
+      "max_delay": 14000,
+      "min_delay": 6000,
+      "replace_current_music": false,
+      "sound": "minecraft:music.overworld.lush_caves"
+    },
+    "particle": {
+      "options": {
+        "type": "endlessheavens:mote",
+        "color": 13172656,
+        "size": 1.0
+      },
+      "probability": 0.004
+    }
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "endlessheavens:spirit_stone_rich",
+      "endlessheavens:radiant_ore"
+    ],
+    [],
+    [],
+    [
+      "endlessheavens:heaven_tree",
+      "minecraft:flower_cherry",
+      "minecraft:flower_meadow",
+      "minecraft:patch_tall_grass_2",
+      "minecraft:patch_grass_plain",
+      "minecraft:patch_large_fern",
+      "endlessheavens:spirit_grass",
+      "endlessheavens:moon_orchid",
+      "endlessheavens:jade_shoot",
+      "endlessheavens:cloud_ginseng",
+      "endlessheavens:blood_lotus",
+      "endlessheavens:snow_lotus",
+      "endlessheavens:purple_lingzhi",
+      "endlessheavens:dragonbeard_fern"
+    ],
+    [
+      "endlessheavens:heaven_things"
+    ]
+  ],
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "misc": [],
+    "water_ambient": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "creature": [],
+    "monster": [
+      {
+        "type": "endlessheavens:rogue_cultivator",
+        "weight": 60,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ]
+  }
+}

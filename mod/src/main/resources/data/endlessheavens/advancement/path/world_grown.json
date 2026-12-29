@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/world_creator",
+  "display": {
+    "icon": {
+      "id": "minecraft:cherry_sapling"
+    },
+    "title": {
+      "translate": "path.endlessheavens.world_grown"
+    },
+    "description": {
+      "translate": "path.endlessheavens.world_grown.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

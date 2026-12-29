@@ -272,6 +272,8 @@ public class EndlessHeavensClient {
         });
         event.register(EndlessHeavens.id("secret_realm"), new HiddenSky());
         event.register(EndlessHeavens.id("star_sea"), new StarSky());
+        event.register(EndlessHeavens.id("open_heaven"), new HeavenSky(false));
+        event.register(EndlessHeavens.id("inner_world"), new HeavenSky(true));
         // Between the worlds there is no sun, no horizon and no end
         event.register(EndlessHeavens.id("void_rift"), new DimensionSpecialEffects(Float.NaN, false, DimensionSpecialEffects.SkyType.END, true, false) {
             @Override

@@ -36,7 +36,7 @@ public class ScreenshotRun {
     private static final String MULTI = System.getProperty("endlessheavens.multi", "");
     private static boolean started;
     private static final List<Step> steps = new ArrayList<>();
-    private static int next, wait = 60, repeats;
+    private static int next, wait = 60, repeats, asked;
     private static boolean repeat;
     /** Otherwise the question where to be born would get in the way of the script. */
     static boolean birthWanted;
@@ -70,18 +70,22 @@ public class ScreenshotRun {
                     r -> r.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(TOUR ? ResourceKey.create(Registries.WORLD_PRESET, EndlessHeavens.id("jianghu")) : WorldPresets.FLAT).createWorldDimensions(), mc.screen);
             return;
         }
-        if (mc.level == null && mc.screen != null && System.getProperty("endlessheavens.only", "").startsWith("old_")) { // the questions before an older world opens
+        if (mc.level == null && mc.screen != null && mc.isRunning() && System.getProperty("endlessheavens.only", "").startsWith("old_")) { // the questions before an older world opens
             var buttons = mc.screen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.Button b && b.active).map(c -> (net.minecraft.client.gui.components.Button) c).toList();
             if (mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen || buttons.size() < 2) return;
             EndlessHeavens.LOGGER.info("SHOTRUN asked: {} {}", mc.screen.getTitle().getString(), buttons.stream().map(b -> b.getMessage().getString()).toList());
-            buttons.get(mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen ? 1 : 0).onPress();
+            // Only questions that are known get an answer. Anything else, such as a world that is missing, ends the run: its first button may open a browser.
+            if (mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen) buttons.get(1).onPress();
+            else if (mc.screen instanceof net.minecraft.client.gui.screens.ConfirmScreen && !(mc.screen instanceof net.minecraft.client.gui.screens.ConfirmLinkScreen) && asked++ < 5) buttons.get(0).onPress();
+            else { EndlessHeavens.LOGGER.error("SHOTRUN PROBLEM: the old world does not open"); mc.stop(); }
             return;
         }
         if (mc.player == null || mc.level == null) return;
         if (mc.screen instanceof dev.endlessheavens.client.screen.BirthScreen && !birthWanted) mc.setScreen(null);
         if (mc.screen instanceof dev.endlessheavens.client.screen.RollScreen && (TOUR || !System.getProperty("endlessheavens.only", "").equals("rituals")) && !System.getProperty("endlessheavens.only", "").matches(".*(birth|story).*")) mc.setScreen(null); // it would cover the pictures
         if (steps.isEmpty()) {
-            if (System.getProperty("endlessheavens.only", "").matches("(old_)?star.*")) StarRun.plan(mc, System.getProperty("endlessheavens.only", ""));
+            if (System.getProperty("endlessheavens.only", "").matches("(old_)?heaven.*")) HeavenRun.plan(mc, System.getProperty("endlessheavens.only", ""));
+            else if (System.getProperty("endlessheavens.only", "").matches("(old_)?star.*")) StarRun.plan(mc, System.getProperty("endlessheavens.only", ""));
             else if (TOUR && System.getProperty("endlessheavens.only", "").contains("birth")) BirthRun.plan(mc);
             else if (TOUR && System.getProperty("endlessheavens.only", "").contains("story")) StoryRun.plan(mc);
             else if (System.getProperty("endlessheavens.only", "").endsWith("relic")) RelicRun.plan(mc);

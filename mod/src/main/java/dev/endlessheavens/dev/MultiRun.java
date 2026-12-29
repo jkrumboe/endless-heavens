@@ -158,7 +158,26 @@ final class MultiRun {
         step(5, () -> shot(mc, "m8_host_on_ship"));
         step(20, () -> { if (!(dev.endlessheavens.star.StarSea.is(mc.level) && !mc.player.isPassenger()) && left[0]-- > 0) again(); });
         step(10, () -> both(mc, (host, guest) -> check("both have landed in the Star Sea", dev.endlessheavens.star.StarSea.is(host.level()) && host.level() == guest.level() && !guest.isPassenger() && host.distanceToSqr(guest) < 100 && host.onGround() && guest.onGround())));
-        step(200, () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        step(20, () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        step(60, () -> both(mc, (host, guest) -> { // one of them carries a world, the other one is asked in
+            var c = CultivationLogic.get(host);
+            CultivationLogic.advance(host, Realm.WORLD_CREATOR, 0);
+            for (var part : dev.endlessheavens.open.WorldPart.values()) c.worldPart(part, 1);
+            guest.teleportTo(host.serverLevel(), host.getX() + 1, host.getY(), host.getZ(), 0, 0);
+            CultivationLogic.tryBreakthrough(host);
+        }));
+        step(20, () -> both(mc, (host, guest) -> {
+            check("the host is in their own world", dev.endlessheavens.open.InnerWorld.is(host.level()) && !dev.endlessheavens.open.InnerWorld.is(guest.level()));
+            choose(guest, "world.follow");
+        }));
+        step(10, () -> { mc.setScreen(null); both(mc, (host, guest) -> check("the guest has followed", dev.endlessheavens.open.InnerWorld.is(guest.level()) && guest.distanceTo(host) < 40)); });
+        step(5, () -> shot(mc, "n0_host_world"));
+        step(60, () -> both(mc, (host, guest) -> CultivationLogic.tryBreakthrough(host)));
+        step(20, () -> both(mc, (host, guest) -> {
+            check("the host is outside and the guest may stay", dev.endlessheavens.star.StarSea.is(host.level()) && dev.endlessheavens.open.InnerWorld.is(guest.level()));
+            dev.endlessheavens.open.InnerWorld.leave(guest);
+        }));
+        step(200, () -> both(mc, (host, guest) -> check("the guest is back where they came from", dev.endlessheavens.star.StarSea.is(guest.level()) && guest.distanceTo(host) < 12)));
         step(20, () -> check("the crane has left with the guest", mc.getSingleplayerServer().overworld().getEntitiesOfClass(dev.endlessheavens.entity.SpiritBeast.class, mc.player.getBoundingBox().inflate(150), b -> b.master() != null).isEmpty()));
         step(5, () -> check("guest left in peace", mc.getSingleplayerServer().getPlayerCount() == 1));
     }
@@ -196,5 +215,9 @@ final class MultiRun {
         step(5, () -> shot(mc, "m9_guest_on_ship"));
         step(20, () -> { if (!dev.endlessheavens.star.StarSea.is(mc.level) || mc.player.isPassenger()) again(); });
         step(5, () -> { shot(mc, "m9_guest_landed"); check("the guest knows the stars", mc.player.getData(EndlessHeavens.CULTIVATION).starSeed != 0); });
+        step(20, () -> { if (!dev.endlessheavens.open.InnerWorld.is(mc.level)) again(); });
+        step(10, () -> { mc.setScreen(null); shot(mc, "n1_guest_in_world"); });
+        step(20, () -> { if (dev.endlessheavens.open.InnerWorld.is(mc.level)) again(); });
+        step(60, () -> {});
     }
 }

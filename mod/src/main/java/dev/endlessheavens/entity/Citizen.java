@@ -416,14 +416,14 @@ public class Citizen extends CultivatorMob {
             if (here != null) family.option("option.ask_history", q -> history(here, 0));
             return family.leave();
         }
-        boolean stars = dev.endlessheavens.star.StarSea.is(level()); // nobody here knows what happens below
-        String place = stars ? "stars" : SpiritWorld.is(level()) ? "spirit" : "jianghu";
+        boolean heaven = dev.endlessheavens.open.OpenHeaven.is(level()), small = dev.endlessheavens.open.InnerWorld.is(level()), stars = heaven || small || dev.endlessheavens.star.StarSea.is(level()); // nobody here knows what happens below
+        String place = small ? "own" : heaven ? "heaven" : stars ? "stars" : SpiritWorld.is(level()) ? "spirit" : "jianghu";
         Page page = Page.of(switch (getKind()) {
             case GUARD -> "citizen.guard." + random.nextInt(4);
             case MONK -> "citizen.monk." + random.nextInt(4);
             case CHILD -> "citizen.child." + random.nextInt(4);
             case LORD -> "citizen.lord." + random.nextInt(4);
-            default -> "citizen." + place + "." + random.nextInt(LINES / 2);
+            default -> "citizen." + place + "." + random.nextInt(stars ? 10 : LINES / 2);
         });
         String mood = RootTest.mood(CultivationLogic.get(p)); // word gets around
         if (!stars && !mood.isEmpty() && !mood.equals("plain") && random.nextInt(3) == 0) page = Page.of("root.citizen." + mood + "." + random.nextInt(2));

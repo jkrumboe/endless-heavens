@@ -1,12 +1,12 @@
 """Texts of the wild: beasts that go with people, nests and tides, old herbs, veins with owners and medicinal baths."""
-import starsea, wild
+import openheaven, starsea, wild
 
 M = "endlessheavens."
 
 def names(add):
-    add("entity." + M, {**wild.BEASTS, **starsea.BEASTS})
+    add("entity." + M, {**wild.BEASTS, **starsea.BEASTS, **openheaven.BEASTS})
     add("entity." + M, {"tide_leader": ("%s, Leader of the Tide", "%s, Haupt der Flut")})
-    add("item." + M, {k + "_spawn_egg": (en + " Spawn Egg", de + "-Spawn-Ei") for k, (en, de) in {**wild.BEASTS, **starsea.BEASTS}.items()})
+    add("item." + M, {k + "_spawn_egg": (en + " Spawn Egg", de + "-Spawn-Ei") for k, (en, de) in {**wild.BEASTS, **starsea.BEASTS, **openheaven.BEASTS}.items()})
     add("block." + M, wild.HERBS)
     add("block." + M, {"beast_nest": ("Beast Nest", "Bestiennest"), "vein_stone": ("Vein Stone", "Aderstein"), "bath_tub": ("Bath Tub", "Badezuber")})
     add("item." + M, {"beast_whistle": ("Beast Whistle", "Bestienpfeife"), "beast_whistle.text": ("Calls the beasts that have chosen you, or sends them home", "Ruft die Bestien, die dich gewählt haben, oder schickt sie heim"),

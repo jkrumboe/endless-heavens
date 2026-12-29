@@ -89,7 +89,12 @@ public class CultivationScreen extends Screen implements Ui.Framed {
         sure = false;
         switch (tab) {
             case OVERVIEW -> breakthrough = addRenderableWidget(new InkButton(left + 10, top + H - 28, 140, 18,
-                    Component.translatable("screen.endlessheavens.breakthrough"), InkButton.Look.MAIN, () -> {
+                    Component.translatable(!data().realm().isLast() ? "screen.endlessheavens.breakthrough" : dev.endlessheavens.open.InnerWorld.is(minecraft.level) ? "screen.endlessheavens.world_leave" : "screen.endlessheavens.world_enter"), InkButton.Look.MAIN, () -> {
+                if (data().realm().isLast()) { // the last realm breaks through to somewhere else
+                    Network.send(Network.Action.BREAKTHROUGH, 1, 0);
+                    onClose();
+                    return;
+                }
                 boolean barred = CultivationLogic.breakthroughBarrier(data()) != null, risky = CultivationLogic.riskLevel(CultivationLogic.breakthroughRisk(data())) > 0;
                 if (!barred && risky && !sure) {
                     sure = true;
@@ -689,7 +694,7 @@ public class CultivationScreen extends Screen implements Ui.Framed {
 
     // --- Guide ---
 
-    private static final int GUIDE_PAGES = 61;
+    private static final int GUIDE_PAGES = 63;
 
     private void guide(GuiGraphics g) {
         g.drawCenteredString(font, Component.translatable("guide.endlessheavens." + guidePage + ".title").withStyle(ChatFormatting.BOLD), left + W / 2, top + 12, 0xC9A24B);

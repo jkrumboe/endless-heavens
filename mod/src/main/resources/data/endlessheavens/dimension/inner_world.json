@@ -1,0 +1,17 @@
+{
+  "type": "endlessheavens:inner_world",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "endlessheavens:inner_world",
+    "biome_source": {
+      "type": "minecraft:checkerboard",
+      "biomes": [
+        "endlessheavens:inner_meadow",
+        "endlessheavens:inner_lakes",
+        "endlessheavens:inner_peaks",
+        "endlessheavens:inner_embers"
+      ],
+      "scale": 7
+    }
+  }
+}

@@ -36,7 +36,7 @@ public class Cultivation {
 
     /** Seconds of plain meditation needed to finish each stage. */
     private static final double[] CORE_BONUS = {0, 0.05, 0.11, 0.2};
-    private static final int[] REQUIRED = {60, 90, 120, 180, 240, 300, 360, 420, 480, 660, 780, 900, 1050, 1200, 1400, 1650, 1900, 2200, 2550, 2900, 3300};
+    private static final int[] REQUIRED = {60, 90, 120, 180, 240, 300, 360, 420, 480, 660, 780, 900, 1050, 1200, 1400, 1650, 1900, 2200, 2550, 2900, 3300, 3700, 4200, 4700};
 
     private Realm realm = Realm.BODY_TEMPERING;
     private int stage;
@@ -99,6 +99,27 @@ public class Cultivation {
     /** In the Star Sea, where Domain Lords become Saints. */
     boolean amongStars;
     public void amongStars(boolean there) { amongStars = above = there; }
+    /** In Open Heaven, where Saints make worlds. */
+    boolean inHeaven;
+    public void inHeaven(boolean there) { inHeaven = above = there; }
+    /** What has been chosen for a world of one's own, in the order of WorldPart. -1 is still open. */
+    private final int[] worldParts = {-1, -1, -1, -1};
+    /** Where somebody was before they went into a small world. */
+    @Nullable public Vec3 worldFrom;
+    public String worldFromName = "";
+    /** The sky of the small world somebody is in. Only sent. */
+    public int worldSky;
+    public int[] worldParts() { return worldParts.clone(); }
+    public int worldPart(dev.endlessheavens.open.WorldPart p) { return worldParts[p.ordinal()]; }
+    public void worldPart(dev.endlessheavens.open.WorldPart p, int choice) {
+        worldParts[p.ordinal()] = Mth.clamp(choice, -1, 3);
+        markChanged();
+    }
+    public boolean hasWorldParts() { return java.util.Arrays.stream(worldParts).allMatch(i -> i >= 0); }
+    /** The law of one's own world, or -1. */
+    public int law() { return realm.atLeast(Realm.WORLD_CREATOR) ? worldParts[3] : -1; }
+    /** Waves that are left, as a tone. */
+    public int strikesForShow() { return Math.max(0, 9 - strikesLeft); }
     /** Where the next wave of a Saint's tribulation will strike: x and z. */
     double[][] marks = {};
     /** Lets the client draw the right stars in the sky. Only sent, never needed again. */
@@ -199,6 +220,15 @@ public class Cultivation {
         tag.putLong("soulReady", soulReady);
         tag.putBoolean("above", above);
         tag.putBoolean("amongStars", amongStars);
+        tag.putBoolean("inHeaven", inHeaven);
+        tag.putIntArray("worldParts", worldParts);
+        tag.putInt("worldSky", worldSky);
+        if (worldFrom != null) {
+            tag.putDouble("worldX", worldFrom.x);
+            tag.putDouble("worldY", worldFrom.y);
+            tag.putDouble("worldZ", worldFrom.z);
+            tag.putString("worldFrom", worldFromName);
+        }
         if (amongStars) tag.putLong("starSeed", starSeed);
         if (mortalGate != null) tag.putLong("mortalGate", mortalGate.asLong());
         if (!riftWorld.isEmpty() && riftFrom != null) {
@@ -250,6 +280,14 @@ public class Cultivation {
         c.soulReady = tag.getLong("soulReady");
         c.above = tag.getBoolean("above");
         c.amongStars = tag.getBoolean("amongStars");
+        c.inHeaven = tag.getBoolean("inHeaven");
+        int[] parts = tag.getIntArray("worldParts");
+        for (int i = 0; i < Math.min(4, parts.length); i++) c.worldParts[i] = Mth.clamp(parts[i], -1, 3);
+        c.worldSky = Mth.clamp(tag.getInt("worldSky"), 0, 3);
+        if (tag.contains("worldFrom")) {
+            c.worldFrom = new Vec3(tag.getDouble("worldX"), tag.getDouble("worldY"), tag.getDouble("worldZ"));
+            c.worldFromName = tag.getString("worldFrom");
+        }
         c.starSeed = tag.getLong("starSeed");
         if (tag.contains("mortalGate")) c.mortalGate = BlockPos.of(tag.getLong("mortalGate"));
         if (tag.contains("riftWorld")) {
@@ -352,6 +390,7 @@ public class Cultivation {
         }
         if (constitution != null) for (Stat.Bonus b : constitution.bonuses) if (b.stat() == stat) sum += b.amount() * Constitution.share(body);
         for (Stat.Bonus b : manual.bonuses) if (b.stat() == stat) sum += b.amount();
+        if (law() >= 0) for (Stat.Bonus b : dev.endlessheavens.open.WorldPart.law(law())) if (b.stat() == stat) sum += b.amount();
         return sum;
     }
 

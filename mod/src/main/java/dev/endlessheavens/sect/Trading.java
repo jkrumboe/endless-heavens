@@ -87,7 +87,7 @@ public final class Trading {
             all.add(new Offer(new ItemStack(ModBlocks.FORMATION_CORE.get()), 24));
             for (var kind : new dev.endlessheavens.array.ArrayKind[] {dev.endlessheavens.array.ArrayKind.HEALING, dev.endlessheavens.array.ArrayKind.BARRIER, dev.endlessheavens.array.ArrayKind.TELEPORT}) all.add(new Offer(kind.stack(), 70));
             all.add(new Offer(new ItemStack(ModItems.VOID_SHARD.get(), 2), 26));
-            if (dev.endlessheavens.star.StarSea.is(p.level())) {
+            if (dev.endlessheavens.world.Settlement.sphere(p.level()) >= dev.endlessheavens.world.Settlement.STARS) {
                 all.add(new Offer(new ItemStack(ModItems.STAR_IRON.get(), 2), 45));
                 all.add(new Offer(new ItemStack(ModItems.VOID_PEARL.get()), 70));
             }

@@ -21,7 +21,8 @@ public enum Realm {
     GOLDEN_CORE("golden_core", 0xFFD24A),
     NASCENT_SOUL("nascent_soul", 0xFF9AD5),
     DOMAIN_LORD("domain_lord", 0xFF6A4D),
-    SAINT("saint", 0x8FA8FF);
+    SAINT("saint", 0x8FA8FF),
+    WORLD_CREATOR("world_creator", 0xFFE2A0);
 
     public static final int STAGES = 3;
     private static final Realm[] VALUES = values();
@@ -62,6 +63,7 @@ public enum Realm {
     public static Realm inTheWild(ServerLevelAccessor level, BlockPos pos) {
         double distance = Math.sqrt(pos.distSqr(level.getLevel().getSharedSpawnPos().atY(pos.getY())));
         double luck = level.getRandom().nextDouble() - Math.min(distance / 12000, 0.45);
+        if (dev.endlessheavens.open.OpenHeaven.is(level.getLevel())) return luck < -0.15 ? WORLD_CREATOR : luck < 0.6 ? SAINT : DOMAIN_LORD;
         if (StarSea.is(level.getLevel())) return luck < -0.1 ? SAINT : luck < 0.4 ? DOMAIN_LORD : NASCENT_SOUL;
         if (SpiritWorld.is(level.getLevel())) return luck < 0.04 ? DOMAIN_LORD : luck < 0.34 ? NASCENT_SOUL : GOLDEN_CORE; // here, this is the bottom
         return luck < -0.36 ? GOLDEN_CORE : luck < 0.02 ? QI_TRANSFORMATION : luck < 0.32 ? QI_AWAKENING : BODY_TEMPERING;

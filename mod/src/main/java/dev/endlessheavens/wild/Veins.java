@@ -216,7 +216,7 @@ public final class Veins extends SavedData {
         int dice = (int) Math.floorMod(h, 100L), more = c.grade == 3 ? 25 : 0;
         c.owner = dice < 40 - more ? Owner.NOBODY : dice < 60 - more / 2 ? Owner.BEAST : dice < 80 ? Owner.SECT : Owner.CLAN;
         boolean above = SpiritWorld.is(level);
-        if (dev.endlessheavens.star.StarSea.is(level) && c.owner != Owner.NOBODY) c.owner = Owner.BEAST; // no sect has come this far
+        if (dev.endlessheavens.world.Settlement.sphere(level) >= dev.endlessheavens.world.Settlement.STARS && c.owner != Owner.NOBODY) c.owner = Owner.BEAST; // no sect has come this far
         if (c.owner == Owner.SECT) c.which = above ? Sect.NINE_HEAVENS.ordinal() : (int) Math.floorMod(h >>> 8, 5L);
         if (c.owner == Owner.CLAN) c.which = (int) Math.floorMod(h >>> 8, (long) Clan.values().length);
     }

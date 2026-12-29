@@ -46,7 +46,7 @@ public final class StarSea {
     public static final String ARRIVED = "star_sea", DOCK_SEEN = "star_dock", ALL_KINDS = "star_kinds";
     /** Weight between the stars, and how much more Qi flying costs there for anybody below a Saint. */
     private static final float VOID_WEIGHT = 0.3F, VOID_DRAIN = 6;
-    private static final int BOTTOM = 6, FEE = 12, SHOWN = 5;
+    private static final int BOTTOM = 6, FEE = 12, HIGH_FEE = 60, SHOWN = 5;
     /** The deck of the template lies this high above its lowest block. */
     static final int DECK = 8;
 
@@ -54,7 +54,7 @@ public final class StarSea {
 
     public static boolean is(Level level) { return level.dimension() == KEY; }
     /** Whether this is a world above the mortal one. */
-    public static boolean isAbove(Level level) { return is(level) || SpiritWorld.is(level); }
+    public static boolean isAbove(Level level) { return is(level) || SpiritWorld.is(level) || dev.endlessheavens.open.OpenHeaven.is(level); }
 
     public static StarMap map(ServerLevel stars) { return StarMap.of(stars.getChunkSource().randomState().getOrCreateNoise(StarMap.NOISE)); }
 
@@ -161,7 +161,7 @@ public final class StarSea {
     }
 
     /** Builds a template around the middle of its deck. */
-    static void place(net.minecraft.world.level.ServerLevelAccessor level, BlockPos middle, String name, int deck) {
+    public static void place(net.minecraft.world.level.ServerLevelAccessor level, BlockPos middle, String name, int deck) {
         var template = level.getLevel().getStructureManager().getOrCreate(EndlessHeavens.id(name));
         BlockPos corner = middle.offset(-template.getSize().getX() / 2, -deck, -template.getSize().getZ() / 2);
         template.placeInWorld(level, corner, corner, new StructurePlaceSettings(), level.getRandom(), 2);
@@ -198,6 +198,14 @@ public final class StarSea {
         boolean free = own || p.getInventory().hasAnyMatching(s -> s.is(ModItems.STAR_SHIP.get()));
         Vec3 start = own ? p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(5)).add(0, 0.4, 0) : null;
         ServerLevel level = p.serverLevel();
+        if (dev.endlessheavens.open.OpenHeaven.is(level)) {
+            Vec3 from = start != null ? start : berth(dev.endlessheavens.open.OpenHeaven.map(level).city(p.getX(), p.getZ()).dock());
+            Dialogue.open(p, null, name, Page.of("star.heaven").option(Component.translatable("dialogue.endlessheavens.star.down", price(free ? 0 : FEE)), free || Purse.count(p) >= FEE, q -> {
+                if (free || Purse.take(q, FEE)) StarShip.call(q, from, List.of(from.add(0, 4, 40), from.add(0, 60, 150)), null, true).beyond(KEY);
+                return null;
+            }).leave());
+            return;
+        }
         if (!is(level)) {
             Page page = Page.of(CultivationLogic.get(p).hasDiscovered(ARRIVED) ? "star.spirit_again" : "star.spirit");
             Dialogue.open(p, null, name, page.option(Component.translatable("dialogue.endlessheavens.star.set_sail", price(free ? 0 : FEE)), free || Purse.count(p) >= FEE, q -> {
@@ -232,6 +240,12 @@ public final class StarSea {
             StarShip.call(q, from, List.of(from.add(0, 4, 40), from.add(0, 70, 150)), null, true);
             return null;
         });
+        if (c.realm().atLeast(Realm.SAINT) || p.isCreative()) page.option(Component.translatable("dialogue.endlessheavens.star.up", price(free ? 0 : HIGH_FEE)), free || Purse.count(p) >= HIGH_FEE, q -> {
+            if (!free && !Purse.take(q, HIGH_FEE)) return null;
+            Vec3 from = start != null ? start : berth(here.dock());
+            StarShip.call(q, from, List.of(from.add(0, 4, 40), from.add(0, 90, 130)), null, true).beyond(dev.endlessheavens.open.OpenHeaven.KEY);
+            return null;
+        });
         Dialogue.open(p, null, name, page.leave());
     }
 
@@ -250,12 +264,13 @@ public final class StarSea {
     }
 
     /** The ship has reached the border between the worlds. Everybody on it wakes up on another one, on the other side. */
-    static void cross(StarShip ship, List<ServerPlayer> crew) {
+    static void cross(StarShip ship, List<ServerPlayer> crew, @Nullable ResourceKey<Level> to) {
         if (crew.isEmpty()) return;
-        boolean up = !is(crew.getFirst().level());
-        ServerLevel there = crew.getFirst().server.getLevel(up ? KEY : SpiritWorld.KEY);
+        ResourceKey<Level> goal = to != null ? to : is(crew.getFirst().level()) ? SpiritWorld.KEY : KEY;
+        boolean up = goal == KEY, heaven = goal == dev.endlessheavens.open.OpenHeaven.KEY;
+        ServerLevel there = crew.getFirst().server.getLevel(goal);
         if (there == null) return;
-        BlockPos dock = up ? map(there).star(0, 0).dock() : spiritDock(there);
+        BlockPos dock = heaven ? dev.endlessheavens.open.OpenHeaven.map(there).land(0, 0).dock() : up ? map(there).star(0, 0).dock() : spiritDock(there);
         Vec3 end = berth(dock), start = end.add(up ? 40 : 0, up ? 60 : 24, up ? 330 : 170);
         for (ServerPlayer p : crew) {
             p.stopRiding();
@@ -269,6 +284,7 @@ public final class StarSea {
         for (ServerPlayer p : crew) {
             there.playSound(null, BlockPos.containing(start), SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.3F, 1.6F);
             Cultivation c = CultivationLogic.get(p);
+            if (heaven) dev.endlessheavens.open.OpenHeaven.welcome(p);
             if (!up || !c.discover(ARRIVED)) continue;
             CultivationLogic.title(p, Component.translatable("place.endlessheavens.star_sea"), "ant_among_stars");
             for (int i = 0; i < 3; i++) p.sendSystemMessage(Component.translatable("message.endlessheavens.star.arrival." + i).withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));

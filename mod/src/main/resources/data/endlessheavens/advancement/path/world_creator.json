@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/open_heaven",
+  "display": {
+    "icon": {
+      "id": "endlessheavens:world_cradle"
+    },
+    "title": {
+      "translate": "path.endlessheavens.world_creator"
+    },
+    "description": {
+      "translate": "path.endlessheavens.world_creator.text"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

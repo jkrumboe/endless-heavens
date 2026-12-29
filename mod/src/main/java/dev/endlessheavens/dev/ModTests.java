@@ -655,7 +655,7 @@ public class ModTests {
                 h.assertTrue(template.isPresent() && template.get().getSize().getX() > 0, s.site() + " lacks the tile " + site.tile(i));
             }
         }
-        h.assertTrue(sites == 27, "expected 27 settlements, found " + sites);
+        h.assertTrue(sites == 28, "expected 28 settlements, found " + sites);
         h.succeed();
     }
 
@@ -682,7 +682,7 @@ public class ModTests {
             for (String key : town.key().split("\\|")) h.assertTrue(texts.has(key), "missing name " + key);
             h.assertTrue(texts.has(((net.minecraft.network.chat.contents.TranslatableContents) town.kindName().getContents()).getKey()), "missing kind");
         }
-        h.assertTrue(texts.has("guide.endlessheavens.60.text") && !texts.has("guide.endlessheavens.61.text"), "the guide has another number of pages than its screen");
+        h.assertTrue(texts.has("guide.endlessheavens.62.text") && !texts.has("guide.endlessheavens.63.text"), "the guide has another number of pages than its screen");
         h.assertTrue(names.size() > 230, "only " + names.size() + " different names");
         h.succeed();
     }

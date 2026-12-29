@@ -52,6 +52,7 @@ All keys can be changed in the controls menu.
 - **Cracks in space** that lead to broken land between the worlds, for ten minutes
 - **The Spirit World** behind that gate: floating islands, four regions, and people who find you weak
 - **The Star Sea** above it: six kinds of stars with their own weight and sky, reached by star ship, with harbour cities where nobody has heard of you, and the realm of the Saint
+- **Open Heaven** beyond the last star: four lands under one law each, the city of people who carry worlds, and the realm of the World Creator. Build a small world of your own from what you collected in all the others, hold it together while it is born, and carry it with you
 - **Your own sect:** raise a banner, take in disciples, build five halls, survive raids, invite friends
 - English and German
 

@@ -120,7 +120,7 @@ public final class ModItems {
         for (RobeItem.Piece piece : RobeItem.Piece.EVERY) ROBES.put(piece, ITEMS.registerItem(piece.id(), p -> new RobeItem(p, piece)));
         for (ArmorItem.Type t : ArmorItem.Type.values()) if (t != ArmorItem.Type.BODY) GUARD.put(t, ITEMS.registerItem("iron_guard_" + t.getName(), p -> new ArmorItem(RobeItem.IRON, t, p.durability(t.getDurability(15)))));
         for (ArrayKind kind : ArrayKind.values()) ARRAYS.put(kind, ITEMS.registerItem(kind.id() + "_array", p -> new ArrayItem(p, kind), new Item.Properties().stacksTo(16)));
-        int[][] eggs = {{0xF4EFE6, 0xE8743A}, {0xDDE4E8, 0x3A4654}, {0x6B5140, 0x9AA3AD}, {0x3F9C8C, 0xE8C860}, {0x46605C, 0xCEE8E2}, {0xF8F8F4, 0xCE2C30}, {0x4A5480, 0xFAF0BE}, {0xF2F4FA, 0xEEBAC4}, {0x5C7296, 0xE6F0FF}, {0x92222A, 0xE2B05C}, {0x1A1E46, 0x78E2F4}, {0x2C3268, 0xF6CE6E}};
+        int[][] eggs = {{0xF4EFE6, 0xE8743A}, {0xDDE4E8, 0x3A4654}, {0x6B5140, 0x9AA3AD}, {0x3F9C8C, 0xE8C860}, {0x46605C, 0xCEE8E2}, {0xF8F8F4, 0xCE2C30}, {0x4A5480, 0xFAF0BE}, {0xF2F4FA, 0xEEBAC4}, {0x5C7296, 0xE6F0FF}, {0x92222A, 0xE2B05C}, {0x1A1E46, 0x78E2F4}, {0x2C3268, 0xF6CE6E}, {0xDCE8F4, 0x5C8CC0}};
         for (SpiritBeast.Kind kind : SpiritBeast.Kind.values()) {
             int[] colors = eggs[kind.ordinal()];
             ITEMS.register(kind.id() + "_spawn_egg", () -> new DeferredSpawnEggItem(EndlessHeavens.BEASTS.get(kind), colors[0], colors[1], new Item.Properties()));

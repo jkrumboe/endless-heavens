@@ -110,7 +110,7 @@ public class BeastModel extends HierarchicalModel<SpiritBeast> {
             left.zRot += beat;
             right.zRot -= beat;
         }
-        if (beast.kind() == SpiritBeast.Kind.VOID_RAY && left != null && right != null) { // its wings never fold, they only grow slower
+        if (beast.kind().drifts() && left != null && right != null) { // its wings never fold, they only grow slower
             float beat = Mth.sin(age * (air ? 0.16F : 0.07F)) * (air ? 0.42F : 0.14F);
             left.zRot += beat;
             right.zRot -= beat;

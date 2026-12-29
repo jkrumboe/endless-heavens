@@ -42,6 +42,13 @@ public final class Wilds {
             "star_iron", List.of(Kind.ASTRAL_LION, Kind.VOID_RAY, Kind.IRONBACK_BOAR),
             "star_broken", List.of(Kind.VOID_RAY, Kind.VOID_RAY, Kind.ASTRAL_LION),
             "star_void", List.of());
+    private static final Map<String, List<Kind>> HEAVEN = Map.of(
+            "heaven_city", List.of(Kind.CLOUD_KUN),
+            "heaven_life", List.of(Kind.STAR_DEER, Kind.MOON_HARE, Kind.CLOUD_KUN, Kind.CLOUD_CRANE),
+            "heaven_calm", List.of(Kind.MIRROR_TORTOISE, Kind.CLOUD_CRANE, Kind.CLOUD_KUN),
+            "heaven_force", List.of(Kind.ASTRAL_LION, Kind.VOID_RAY),
+            "heaven_end", List.of(Kind.VOID_RAY, Kind.ASTRAL_LION, Kind.CLOUD_KUN),
+            "heaven_sea", List.of(Kind.CLOUD_KUN));
     private static final Map<String, List<Kind>> PEACE = Map.of(
             "cloud_pillars", List.of(Kind.CLOUD_CRANE, Kind.STAR_DEER, Kind.CLOUD_CRANE, Kind.FROST_WOLF),
             "bamboo_sea", List.of(Kind.MOON_HARE, Kind.CLOUD_CRANE, Kind.MOON_HARE, Kind.STAR_DEER),
@@ -65,6 +72,7 @@ public final class Wilds {
         Holder<Biome> biome = level.getBiome(pos);
         List<Kind> own = PEACE.get(region(biome));
         if (own == null) own = STARS.get(region(biome));
+        if (own == null) own = HEAVEN.get(region(biome));
         if (own != null) return own;
         if (biome.is(Tags.Biomes.IS_SWAMP)) return List.of(Kind.MARSH_SERPENT, Kind.MIRROR_TORTOISE);
         if (biome.is(BiomeTags.IS_RIVER) || biome.is(BiomeTags.IS_BEACH)) return List.of(Kind.MIRROR_TORTOISE, Kind.CLOUD_CRANE);
@@ -81,6 +89,8 @@ public final class Wilds {
         boolean other = (Mth.getSeed(pos) >> 11 & 1) == 0;
         return switch (region(biome)) {
             case "star_harbour", "star_verdant", "star_ember", "star_iron", "star_broken" -> Kind.ASTRAL_LION;
+            case "heaven_life", "heaven_calm" -> other ? Kind.MIST_TIGER : Kind.CLOUD_CRANE;
+            case "heaven_force", "heaven_end", "heaven_city" -> Kind.ASTRAL_LION;
             case "star_frost" -> Kind.FROST_WOLF;
             case "cloud_pillars", "thunder_peaks" -> other ? Kind.FROST_WOLF : Kind.CLOUD_CRANE;
             case "bamboo_sea", "star_forest" -> other ? Kind.MIST_TIGER : Kind.CLOUD_CRANE;
@@ -114,7 +124,7 @@ public final class Wilds {
     static boolean isWild(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         return p.isAlive() && !p.isSpectator() && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING) && level.dimensionType().hasSkyLight()
-                && !dev.endlessheavens.rift.Rift.is(level) && !dev.endlessheavens.hidden.HiddenRealms.is(level) && !level.dimensionType().hasCeiling();
+                && !dev.endlessheavens.rift.Rift.is(level) && !dev.endlessheavens.open.InnerWorld.is(level) && !dev.endlessheavens.hidden.HiddenRealms.is(level) && !level.dimensionType().hasCeiling();
     }
 
     @SubscribeEvent
@@ -139,7 +149,7 @@ public final class Wilds {
             List<Kind> all = living(level, at);
             if (all.isEmpty()) return List.of();
             Kind kind = all.get(r.nextInt(all.size()));
-            if (!level.getFluidState(at.below()).isEmpty() && kind != Kind.MIRROR_TORTOISE) continue;
+            if (!level.getFluidState(at.below()).isEmpty() && kind != Kind.MIRROR_TORTOISE && kind != Kind.CLOUD_KUN) continue;
             Vec3 way = Vec3.atCenterOf(at).subtract(p.position()).normalize();
             if (i < 7 && level.players().stream().anyMatch(o -> o.getLookAngle().dot(way) > 0.6)) continue;
             return group(level, kind, at, group(kind, r));

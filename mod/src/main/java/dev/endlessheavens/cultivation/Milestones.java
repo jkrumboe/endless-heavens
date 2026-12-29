@@ -29,6 +29,10 @@ public final class Milestones {
         ALL.put("nascent_soul", c -> c.realm().ordinal() >= 4);
         ALL.put("domain_lord", c -> c.realm().ordinal() >= 5);
         ALL.put("saint", c -> c.realm().atLeast(Realm.SAINT));
+        ALL.put("world_creator", c -> c.realm().atLeast(Realm.WORLD_CREATOR));
+        ALL.put("open_heaven", c -> c.hasDiscovered(dev.endlessheavens.open.OpenHeaven.ARRIVED));
+        ALL.put("all_laws", c -> c.hasDiscovered(dev.endlessheavens.open.OpenHeaven.ALL_LAWS));
+        ALL.put("world_grown", c -> c.hasDiscovered(dev.endlessheavens.open.InnerWorld.GROWN));
         ALL.put("star_sea", c -> c.hasDiscovered(dev.endlessheavens.star.StarSea.ARRIVED));
         ALL.put("star_kinds", c -> c.hasDiscovered(dev.endlessheavens.star.StarSea.ALL_KINDS));
         ALL.put("array", c -> c.hasDiscovered("array_made"));

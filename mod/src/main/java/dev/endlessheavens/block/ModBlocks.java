@@ -65,6 +65,13 @@ public final class ModBlocks {
     public static final DeferredBlock<StationBlock> STAR_HELM = block("star_helm", () -> new StationBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(-1F, 3600000F).noLootTable()
             .sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 12).pushReaction(PushReaction.BLOCK), Block.box(1, 0, 1, 15, 28, 15), dev.endlessheavens.star.StarSea::helm));
 
+    /** Stands in the middle of every land of Open Heaven and knows its law. */
+    public static final DeferredBlock<StationBlock> LAW_STONE = block("law_stone", () -> new StationBlock(BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(-1F, 3600000F).noLootTable()
+            .sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> 14).pushReaction(PushReaction.BLOCK), Block.box(3, 0, 3, 13, 48, 13), dev.endlessheavens.open.OpenHeaven::stone));
+    /** Here worlds are made, and in every one of them stands another. */
+    public static final DeferredBlock<StationBlock> WORLD_CRADLE = block("world_cradle", () -> new StationBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(-1F, 3600000F).noLootTable()
+            .sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> 15).pushReaction(PushReaction.BLOCK), Block.box(1, 0, 1, 15, 26, 15), dev.endlessheavens.open.OpenHeaven::cradle));
+
     public static final DeferredBlock<WorkshopBlock> ALCHEMY_CAULDRON = block("alchemy_cauldron", () -> new WorkshopBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_ORANGE).requiresCorrectToolForDrops().strength(3F, 6F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 9), Craft.ALCHEMY, 1, 0, 1, 15, 16, 15));
     public static final DeferredBlock<WorkshopBlock> SPIRIT_FORGE = block("spirit_forge", () -> new WorkshopBlock(BlockBehaviour.Properties.of()

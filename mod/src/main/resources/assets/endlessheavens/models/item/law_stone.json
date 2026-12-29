@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:block/law_stone",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -3.08,
+        0
+      ],
+      "scale": [
+        0.221,
+        0.221,
+        0.221
+      ]
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:block/world_cradle",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -1.26,
+        0
+      ],
+      "scale": [
+        0.467,
+        0.467,
+        0.467
+      ]
+    }
+  }
+}

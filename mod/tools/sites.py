@@ -22,6 +22,8 @@ AZURE_RICH = Style(E + "azure_tile", E + "vermilion_pillar", E + "white_plaster"
 MARSH = Style(E + "gray_tile", "stripped_mangrove_log", "mangrove_planks", "mangrove", base="mud_brick", floor="mangrove_planks", lamp="soul_lantern", banner="red", beam="stripped_dark_oak_log")
 
 STAR = Style(E + "azure_tile", E + "gilded_pillar", E + "white_plaster", "dark_oak", base=MARBLE, floor="polished_andesite", lamp=E + "palace_lantern", banner="blue", beam="stripped_warped_hyphae", pave=[E + "white_marble", E + "white_marble", E + "white_marble", "polished_diorite", "polished_andesite"])
+DAWN = Style(E + "crimson_tile", E + "gilded_pillar", E + "white_marble", "cherry", base=MARBLE, floor="polished_diorite", lamp=E + "palace_lantern", banner="orange", pave=HEAVEN.pave)
+JADE_DAWN = Style(E + "jade_tile", E + "gilded_pillar", E + "white_plaster", "cherry", base=MARBLE, floor="cherry_planks", lamp=E + "palace_lantern", banner="orange", pave=HEAVEN.pave)
 
 class Look:
     """What a settlement is built of. st: the best houses, wall: walls and gates, mix: everybody else, trees: replaces willow and blossom."""
@@ -29,6 +31,7 @@ class Look:
 LOOKS = {"plain": Look(RICH, TOWN, [TOWN, HOUSE, TOWN, RICH, HOUSE]), "jade": Look(JADE_RICH, TOWN, [HERBS, JADE_RICH, HERBS, HOUSE], {"willow": "blossom"}), "azure": Look(AZURE_RICH, TOWN, [AZURE, AZURE_RICH, HOUSE, AZURE], {"blossom": "maple"}),
          "fort": Look(FORT_RICH, FORT, [FORT, FORT, FORT_RICH, HOUSE], {"willow": "pine", "blossom": "pine"}), "marsh": Look(MARSH, FORT, [MARSH, MARSH, HOUSE], {"willow": "ghost", "blossom": "blood"}),
          "sky": Look(HEAVEN, HEAVEN, [SKY, SKY, HEAVEN, SKY], palace=HEAVEN), "sky_gold": Look(HEAVEN, HEAVEN, [HEAVEN, HEAVEN, SKY], {"willow": "maple", "blossom": "maple"}, HEAVEN),
+         "dawn": Look(DAWN, DAWN, [DAWN, HEAVEN, JADE_DAWN, DAWN, AZURE_RICH], {"willow": "blossom"}, HEAVEN),
          "star": Look(STAR, STAR, [STAR, AZURE_RICH, STAR, SKY], {"willow": "blossom"}, HEAVEN)}
 
 class Site(Build):
@@ -688,7 +691,9 @@ ABOVE = {"nine_heavens": (nine_heavens, 3, SKY_LAND, [], 90, ""), "sky_market": 
 # Too large for one building of the game, so they are built from nine starts. name: (as above, spacing, separation, distance of the starts in chunks)
 GIANTS = {"imperial_capital": ((lambda: metropolis(city(seed=61), 305, "plain", 62, 0), 1, ["plum_valley", "jade_lakes", "bamboo_sea"], MEADOWS + ["minecraft:savanna"], 60, "capital"), 84, 44, 7),
           "sky_city": ((lambda: metropolis(city(True, seed=63), 305, "sky", 64, 3), 1, SKY_LAND, [], 120, "city"), 58, 40, 7),
-          "sky_capital": ((lambda: metropolis(city(True, "sky_gold", 65, 3), 401, "sky_gold", 66, 4, wall=16), 1, SKY_LAND, [], 140, "capital"), 104, 60, 9)}
+          "sky_capital": ((lambda: metropolis(city(True, "sky_gold", 65, 3), 401, "sky_gold", 66, 4, wall=16), 1, SKY_LAND, [], 140, "capital"), 104, 60, 9),
+          # in Open Heaven, always in the middle of its land, see open/HeavenMap.java
+          "open_capital": ((lambda: metropolis(city(look="dawn", seed=81, realm=4), 305, "dawn", 82, 4), 1, ["heaven_city"], [], 60, "capital"), 160, 159, 7)}
 # In the Star Sea. One star in every 64 chunks, always in the middle of its square, so the grid leaves nothing to chance. name: (as above, site file, floating)
 STARS = {"star_harbour": ((lambda: city(look="star", seed=71, realm=3), 1, ["star_harbour"], [], 40, "city"), "star_harbour", False), "star_ruin": ((None, 1, ["star_broken"], [], 90, ""), "fallen_palace", True)}
 BUILT = {n: v[0] for n, v in STARS.items() if v[0][0]}
@@ -710,8 +715,8 @@ def data(salt):
         write_json(D + f"worldgen/structure_set/{name}.json", {"placement": {"type": E + "spread", **grid, "avoid": [{"other_set": E + o, "chunk_count": n} for o, n in avoid]}, "structures": [{"structure": E + n, "weight": w} for n, w in entries]})
     # large ones first: whatever is smaller keeps out of their way
     giants = {}
-    for n, (_, spacing, separation, step) in GIANTS.items(): giants[n] = {"spacing": spacing, "separation": separation, "salt": salt(n), "step": step}; structure(n, n.startswith("sky"), giants[n])
-    places("imperial_capital", giants["imperial_capital"], [], [("imperial_capital", 1)]); places("sky_capital", giants["sky_capital"], [], [("sky_capital", 1)]); places("sky_city", giants["sky_city"], [("sky_capital", 26)], [("sky_city", 1)])
+    for n, (_, spacing, separation, step) in GIANTS.items(): giants[n] = {"spacing": spacing, "separation": separation, "salt": salt(n), "step": step}; structure(n, n.startswith("sky"), giants[n], world="heaven" if n.startswith("open") else None)
+    places("imperial_capital", giants["imperial_capital"], [], [("imperial_capital", 1)]); places("sky_capital", giants["sky_capital"], [], [("sky_capital", 1)]); places("sky_city", giants["sky_city"], [("sky_capital", 26)], [("sky_city", 1)]); places("open_capital", giants["open_capital"], [], [("open_capital", 1)])
     for group, extra, spacing, separation, around, floating in (("great_places", [("sealed_gate", 3)], 24, 16, [("imperial_capital", 20)], False), ("spirit_places", [], 25, 16, [("sky_capital", 23), ("sky_city", 20)], True)):
         group_ = ABOVE if floating else PLACES
         for n in group_: structure(n, floating)

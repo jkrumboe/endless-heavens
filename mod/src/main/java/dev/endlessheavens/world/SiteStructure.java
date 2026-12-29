@@ -94,7 +94,7 @@ public class SiteStructure extends Structure {
         List<Rotation> rotations = Util.toShuffledList(Arrays.stream(Rotation.values()), dice);
         Rotation best = rotations.getFirst();
         int bestStep = Integer.MAX_VALUE;
-        if (sphere() == Settlement.STARS) best = Rotation.NONE; // the dock is always in the south
+        if (sphere() >= Settlement.STARS) best = Rotation.NONE; // the dock is always in the south
         else if (!floating) for (Rotation r : rotations) {
             BlockPos front = chosen.offset(new BlockPos(0, 0, s.depth / 2 + 6).rotate(r));
             int high = Math.abs(ground(c, front.getX(), front.getZ()) - base);
@@ -161,7 +161,7 @@ public class SiteStructure extends Structure {
     public String kind() { return kind; }
     public boolean isAbove() { return sphere() == Settlement.SKY; }
     /** Which world this belongs to: Settlement.EARTH, SKY or STARS. */
-    public int sphere() { return world.equals("stars") ? Settlement.STARS : floating ? Settlement.SKY : Settlement.EARTH; }
+    public int sphere() { return world.equals("heaven") ? Settlement.HEAVEN : world.equals("stars") ? Settlement.STARS : floating ? Settlement.SKY : Settlement.EARTH; }
     /** How many chunks lie between the starts of a giant place, 0 for all others. */
     public int starts() { return grid.map(SpreadPlacement.Grid::step).orElse(0); }
 

@@ -37,6 +37,8 @@ public final class QiDensity {
         else if (biome.is(BiomeTags.IS_NETHER)) density -= 0.4F;
         else if (biome.is(BiomeTags.IS_END)) density += 0.3F;
         if (dev.endlessheavens.rift.Rift.is(level)) return 2.2F + dev.endlessheavens.array.ArrayEntity.gatheredQi(level, pos); // wild, but there is much of it
+        if (dev.endlessheavens.open.InnerWorld.is(level)) return dev.endlessheavens.open.InnerWorld.density(level, pos) + Math.max(FormationEntity.gatheredQi(level, pos), dev.endlessheavens.array.ArrayEntity.gatheredQi(level, pos));
+        if (dev.endlessheavens.open.OpenHeaven.is(level)) density += 2;
         if (dev.endlessheavens.star.StarSea.is(level)) density += 1.5F;
         if (SpiritWorld.is(level)) density += biome.is(EndlessHeavens.id("thunder_peaks")) ? 1.5F : 1.1F;
         density += Mth.clamp((pos.getY() - 80) / 200F, -0.2F, 0.4F);

@@ -176,7 +176,7 @@ Each version is playable, and is tested by you before the next one starts.
 | **1.10 Master and Intent** | A master of your own, weapon intent, inner demons, rank exams for crafts | Built, balance needs real play |
 | **1.11 Steel and Silk** | Weapons as real shapes, auras by grade, spirit armor | Built, balance needs real play |
 | **2.0 The Star Sea** | Third world, realm 7 | Built, balance needs real play |
-| **3.0 Open Heaven** | Fourth world, realm 8, your own small world | |
+| **3.0 Open Heaven** | Fourth world, realm 8, your own small world | Built, balance needs real play |
 
 ### Where the mod stands
 Compared in December 2026 with a long list of what makes murim and cultivation stories feel whole. Most of it is there. What is missing is less a system than **movement between the systems**.
@@ -236,6 +236,10 @@ Compared in December 2026 with a long list of what makes murim and cultivation s
 - **Star Sea:** island stars, each with its own sky, weight and city, reached by star ship. Own beasts, materials and powers, realm 7. The people there have never heard of you.
 - **Open Heaven:** realm 8 and a small world of your own, built from what you collected in the others.
 - **Old worlds stay useful:** herbs, disciples, clans and your sect at home supply what the next world does not have.
+- **Laws are given, not found:** each of the four lands asks for something else: age, calm, strength, letting go. No law can be bought.
+- **A world of one's own** costs something from all three worlds below, and so does every size it grows. Its law works everywhere, its heart only inside.
+
+**Built.** To be watched in real play: what a world costs at each size, how strong the four laws are next to each other, whether the tears at a birth leave enough time on foot, and how smoothly a world grows on slow computers.
 
 ### Left out on purpose
 Good ideas that would make the mod larger but not better:

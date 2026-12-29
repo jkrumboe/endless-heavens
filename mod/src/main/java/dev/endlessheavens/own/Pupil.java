@@ -19,7 +19,7 @@ public final class Pupil {
     private static final String[] FAMILY = {"Lin", "Zhao", "Bai", "Shen", "Mo", "Gu", "Ye", "Xu", "Han", "Jiang", "Luo", "Qin", "Su", "Wei", "Tang", "Yun"};
     private static final String[] GIVEN = {"Feng", "Yue", "Hao", "Xue", "Chen", "Lan", "Ruo", "Tian", "Mei", "Shan", "Jun", "Qing", "Zhen", "An", "Rong", "Lei", "Hua", "Yi", "Ning", "Bao"};
     /** Experience needed to leave each realm. */
-    private static final int[] NEEDED = {20, 60, 140, 300, 600, 1100};
+    private static final int[] NEEDED = {20, 60, 140, 300, 600, 1100, 2000};
 
     public final UUID id;
     public final String name;

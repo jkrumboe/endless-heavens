@@ -73,7 +73,7 @@ public class StarTests {
             all.putInt("realm", r.ordinal());
             h.assertTrue(Cultivation.load(all).realm() == r, r + " is lost in an old cultivation");
         }
-        h.assertTrue(Realm.values()[Realm.values().length - 1] == Realm.SAINT && Realm.SAINT.ordinal() == 6, "realms may only be added at the end");
+        h.assertTrue(Realm.values()[Realm.values().length - 1] == Realm.WORLD_CREATOR && Realm.SAINT.ordinal() == 6 && Realm.WORLD_CREATOR.ordinal() == 7, "realms may only be added at the end");
         h.succeed();
     }
 

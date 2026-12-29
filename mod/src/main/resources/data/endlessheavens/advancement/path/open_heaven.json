@@ -1,0 +1,22 @@
+{
+  "parent": "endlessheavens:path/saint",
+  "display": {
+    "icon": {
+      "id": "minecraft:sunflower"
+    },
+    "title": {
+      "translate": "path.endlessheavens.open_heaven"
+    },
+    "description": {
+      "translate": "path.endlessheavens.open_heaven.text"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

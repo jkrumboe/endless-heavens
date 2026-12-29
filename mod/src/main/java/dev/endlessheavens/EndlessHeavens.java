@@ -116,7 +116,11 @@ public class EndlessHeavens {
     public static final DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, dev.endlessheavens.wild.NestFeature> NESTS = FEATURES.register("nest", dev.endlessheavens.wild.NestFeature::new);
     public static final DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, dev.endlessheavens.star.StarFeature> STAR_THINGS = FEATURES.register("star_things", dev.endlessheavens.star.StarFeature::new);
     private static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.levelgen.DensityFunction>> DENSITIES = DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, MODID);
-    static { DENSITIES.register("stars", () -> dev.endlessheavens.star.StarDensity.DATA); }
+    static {
+        DENSITIES.register("stars", () -> dev.endlessheavens.star.StarDensity.DATA);
+        DENSITIES.register("heaven", () -> dev.endlessheavens.open.HeavenDensity.DATA);
+        FEATURES.register("heaven_things", dev.endlessheavens.open.HeavenFeature::new);
+    }
     /** Never saved: whoever leaves the game on board wakes up at a dock. */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.endlessheavens.star.StarShip>> STAR_SHIP =
             ENTITIES.register("star_ship", () -> EntityType.Builder.<dev.endlessheavens.star.StarShip>of(dev.endlessheavens.star.StarShip::new, MobCategory.MISC)
@@ -174,6 +178,7 @@ public class EndlessHeavens {
         beast(SpiritBeast.Kind.MARSH_SERPENT, MobCategory.CREATURE, 1.1F, 0.9F);
         beast(SpiritBeast.Kind.VOID_RAY, MobCategory.CREATURE, 1.4F, 0.7F);
         beast(SpiritBeast.Kind.ASTRAL_LION, MobCategory.CREATURE, 1.3F, 1.5F);
+        beast(SpiritBeast.Kind.CLOUD_KUN, MobCategory.CREATURE, 4.6F, 3.4F);
     }
 
     private static void beast(SpiritBeast.Kind kind, MobCategory category, float width, float height) {

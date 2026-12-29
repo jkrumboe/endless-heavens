@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "endlessheavens:models/block/law_stone.obj",
+  "shade_quads": false,
+  "automatic_culling": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "endlessheavens:block/white_marble",
+    "s": "endlessheavens:block/white_marble",
+    "g": "endlessheavens:block/ingot_gold",
+    "l": "endlessheavens:block/flame",
+    "c": "endlessheavens:block/crystal_2"
+  }
+}

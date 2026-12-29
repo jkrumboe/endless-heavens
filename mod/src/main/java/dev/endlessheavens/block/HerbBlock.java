@@ -85,7 +85,7 @@ public class HerbBlock extends BushBlock {
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         int age = state.getValue(AGE);
-        double chance = Config.HERB_GROWTH.get() / (ASKED * DAYS[age]);
+        double chance = dev.endlessheavens.open.InnerWorld.growth(level, pos) * Config.HERB_GROWTH.get() / (ASKED * DAYS[age]);
         if (random.nextFloat() >= chance * 3) return; // most of the time nobody has to ask for the Qi
         if (random.nextFloat() * 3 >= speed(QiDensity.at(level, pos))) return;
         level.setBlock(pos, state.setValue(AGE, age + 1), 2);

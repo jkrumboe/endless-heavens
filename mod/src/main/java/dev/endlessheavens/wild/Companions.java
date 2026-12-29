@@ -350,6 +350,7 @@ public final class Companions {
             case QILIN -> c.setDeviation(c.deviation() - 0.4F);
             case MIRROR_TORTOISE -> { if (p.isUnderWater()) effect(p, MobEffects.WATER_BREATHING, 0); }
             case ASTRAL_LION -> { if (!level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(14), e -> e instanceof Enemy && e.isAlive()).isEmpty()) effect(p, MobEffects.DAMAGE_BOOST, 0); }
+            case CLOUD_KUN -> { if (!level.isDay() || p.getY() > 140) effect(p, MobEffects.REGENERATION, 0); if (!p.onGround() && p.fallDistance > 4 && !p.isPassenger()) effect(p, MobEffects.SLOW_FALLING, 0); }
             case CLOUD_CRANE, VOID_RAY -> { if (!p.onGround() && p.fallDistance > 4 && !p.isPassenger()) effect(p, MobEffects.SLOW_FALLING, 0); }
             case STAR_DEER -> { if (b.getTarget() == null) effect(p, MobEffects.MOVEMENT_SPEED, 0); }
             case MOON_HARE -> sniff(p, b);
