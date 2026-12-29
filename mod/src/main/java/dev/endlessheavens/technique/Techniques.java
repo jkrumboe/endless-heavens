@@ -249,7 +249,7 @@ public final class Techniques {
             case SWORD_RAIN -> {
                 sound(user, SoundEvents.TRIDENT_THUNDER.value(), 1.6F);
                 Vec3 at = aim(user, 22);
-                seal(cast, at, 9.2, 4.2F, (master ? 60 : 40) + 14); // the swords come out of the sky
+                seal(cast, at, sky(user, at) + 0.2, 4.2F, (master ? 60 : 40) + 14); // the swords come out of the sky
                 seal(cast, at, 0.08, 3, (master ? 60 : 40) + 14);
                 ONGOING.add(new Ongoing(cast, master ? 60 : 40, at));
                 return 1;
@@ -547,7 +547,17 @@ public final class Techniques {
                 var random = user.getRandom();
                 QiProjectile sword = new QiProjectile(EndlessHeavens.QI_PROJECTILE.get(), o.cast.level());
                 sword.setup(o.cast, QiProjectile.SWORD, 2);
-                sword.setPos(o.place.add(random.nextGaussian() * 1.8, 9, random.nextGaussian() * 1.8));
+                // Every fifth falls right on the target, also when the ones before have pushed it aside.
+                LivingEntity prey = o.ticks % 10 != 0 ? null : around(o, 6).stream().min(java.util.Comparator.comparingDouble(t -> t.position().distanceToSqr(o.place))).orElse(null);
+                Vec3 to = prey == null ? o.place : prey.position();
+                double wide = o.ticks % 10 == 0 ? 0 : 1.8;
+                Vec3 from = to.add(random.nextGaussian() * wide, sky(user, to), random.nextGaussian() * wide);
+                List<LivingEntity> under = around(o, 12).stream().filter(t -> t.getBoundingBox().inflate(0.3).contains(from)).toList();
+                if (!under.isEmpty()) { // the ceiling is so low that the sword appears in them
+                    hit(o.cast, under.getFirst());
+                    continue;
+                }
+                sword.setPos(from);
                 sword.setDeltaMovement(0, -1.4, 0);
                 o.cast.level().addFreshEntity(sword);
                 if (o.ticks % 6 == 0) sound(user, SoundEvents.TRIDENT_HIT_GROUND, 1.5F);
@@ -566,6 +576,13 @@ public final class Techniques {
                 if (strike(o.cast, 3.5, t -> true, 0.15, 0) > 0) sound(user, SoundEvents.PLAYER_ATTACK_SWEEP, 1.6F);
             }
         }
+    }
+
+    /** How high above a place something can start to fall: nine blocks, less under a roof. */
+    private static double sky(LivingEntity user, Vec3 place) {
+        Vec3 from = place.add(0, 0.1, 0);
+        var roof = user.level().clip(new ClipContext(from, place.add(0, 9.4, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
+        return roof.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? 9 : Math.max(0.1, roof.getLocation().y - place.y - 0.4);
     }
 
     /** The enemy ahead, or the spot the user looks at. */

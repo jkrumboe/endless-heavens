@@ -331,7 +331,11 @@ public class CultivationScreen extends Screen implements Ui.Framed {
         for (Meridian[] path : paths) {
             for (int i = 1; i < path.length; i++) {
                 boolean lit = c.meridian(path[i - 1]) != 0 && c.meridian(path[i]) != 0;
-                line(g, nodeX(path[i - 1]), nodeY(path[i - 1]), nodeX(path[i]), nodeY(path[i]), lit ? 0xFF7FE9F5 : 0x80708098);
+                int color = lit ? 0xFF7FE9F5 : 0x80A0B0C8, x1 = nodeX(path[i - 1]), y1 = nodeY(path[i - 1]), x2 = nodeX(path[i]), y2 = nodeY(path[i]);
+                boolean limb = path.length == 2; // over the shoulder or the hip, then straight down
+                int bend = y1 + 9;
+                if (limb) line(g, x1, y1, x2, bend, color);
+                line(g, limb ? x2 : x1, limb ? bend : y1, x2, y2, color);
             }
         }
         long time = System.currentTimeMillis();

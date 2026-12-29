@@ -65,17 +65,25 @@ def pictures():
     icon("insight", lambda q: (q.poly([(.6, 6), (3.4, 3), (8.6, 3), (11.4, 6), (8.6, 9), (3.4, 9)], (226, 214, 246)), q.dot(6, 6, 2.5, (140, 92, 210)), q.dot(6, 6, 1.1, (40, 22, 66)), q.dot(5.2, 5.2, .6, (255, 255, 255))))
     icon("deviation", lambda q: (q.poly([(6, .6), (9.6, 5.4), (9.4, 9), (6, 11.4), (2.6, 9), (2.4, 5.4)], (200, 40, 40)), q.poly([(6, 4.6), (7.8, 7.4), (6, 10.4), (4.2, 7.4)], (255, 170, 70))))
     icon("density", lambda q: ([q.dot(x, y, r, (236, 244, 250)) for x, y, r in ((4, 6.6, 2.4), (7.4, 5.4, 2.9), (9.6, 7.4, 1.8), (2.6, 7.6, 1.5))], q.line([(1.4, 9.4), (10.6, 9.4)], (170, 214, 232), 1)))
-    # Someone who stands at rest, in ink and light, 110 x 187 like the map of the meridians
-    w, h, k = 118, 190, 8; m = Image.new("L", (w * k, h * k)); d = ImageDraw.Draw(m); at = lambda x, y: ((x * 1.1 + 4) * k, (y * 1.1 + 1) * k)
-    def limb(pts):
-        for (x1, y1, r1), (x2, y2, r2) in zip(pts, pts[1:]):
-            for i in range(41): t = i / 40; x, y = at(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t); r = (r1 + (r2 - r1) * t) * 1.1 * k; d.ellipse((x - r, y - r, x + r, y + r), fill=255)
-    limb([(50, 9, 6), (50, 15, 8.6), (50, 19, 7), (50, 23, 4)]); limb([(50, 1, 2.8), (50, 3, 3)]); limb([(50, 24, 4), (50, 34, 4.6)])                                 # head, topknot, neck
-    limb([(50, 38, 8), (50, 50, 15), (50, 64, 13), (50, 80, 11.5), (50, 96, 14)]); [limb([(50, 38, 6), (50 + s * 17, 42, 6.4), (50 + s * 23, 56, 4.8), (50 + s * 28, 70, 4), (50 + s * 33, 84, 3.2), (50 + s * 35, 91, 3)]) for s in (-1, 1)]
-    [limb([(50 + s * 7, 96, 9), (50 + s * 11, 116, 7.4), (50 + s * 13, 136, 5.6), (50 + s * 14, 160, 3.8), (50 + s * 17, 166, 3.6)]) for s in (-1, 1)]
-    a = np.asarray(m, float) / 255; soft = np.asarray(m.filter(ImageFilter.GaussianBlur(26)), float) / 255; deep = np.asarray(m.filter(ImageFilter.GaussianBlur(50)), float) / 255
-    edge = np.clip(a - soft, 0, 1); rgb = np.stack([28 + 46 * edge * 2 + 10 * deep, 34 + 120 * edge * 2 + 16 * deep, 52 + 130 * edge * 2 + 22 * deep], -1); out = np.clip(a * 1.0, 0, 1); glow = np.clip(soft * .5, 0, 1) * (1 - a)
-    al = np.clip(out * 235 + glow * 200, 0, 255); col = rgb * a[..., None] + np.array([50, 150, 180]) * (1 - a[..., None]); Image.fromarray(np.dstack([np.clip(col, 0, 255), al]).astype("uint8"), "RGBA").resize((w * 4, h * 4), Image.LANCZOS).save(P + "body.png")
+    # Someone who stands at rest, built like a player: 16 x 32 cells of 5.5 pixels on the map of the meridians
+    w, h, c = 118, 190, 22; ox, oy = 15 * 4, 26; cells = {}
+    parts = {"head": (4, 0, 8, 8), "body": (4, 8, 8, 12), "arm_r": (0, 8, 4, 12), "arm_l": (12, 8, 4, 12), "leg_r": (4, 20, 4, 12), "leg_l": (8, 20, 4, 12)}
+    rnd = random.Random(12)
+    for n, (px, py, pw, ph) in parts.items():
+        for x in range(pw):
+            for y in range(ph):
+                rim = x in (0, pw - 1) or y in (0, ph - 1); v = (.4 if rim else .2) + .1 * (1 - y / ph) + rnd.uniform(-.035, .035)
+                if n == "head": v += .16 if y < 2 or (y < 4 and x in (0, 7)) else 0; v -= .3 if y == 5 and x in (1, 2, 5, 6) else 0            # hair, closed eyes
+                if n == "body": v += .16 if (y < 6 and x == 2 + y // 2) or (y < 4 and x == 5 - y // 2) else 0; v += .24 if y == 8 else 0         # collar and belt of a robe
+                if n[:3] == "arm": v += .16 if y == 8 else 0                                                                                 # cuffs
+                if n[:3] == "leg": v += .18 if y == 9 else 0                                                                                 # boots
+                cells[px + x, py + y] = max(0, min(1, v))
+    m = Image.new("L", (w * 4, h * 4)); fig = Image.new("RGBA", m.size); d, f = ImageDraw.Draw(m), ImageDraw.Draw(fig)
+    for (x, y), v in cells.items():
+        q = (ox + x * c, oy + y * c, ox + x * c + c - 1, oy + y * c + c - 1); d.rectangle(q, fill=255); f.rectangle(q, fill=(*mix((20, 28, 46), (104, 204, 232), v), 238))
+    for px, py, pw, ph in parts.values(): f.rectangle((ox + px * c, oy + py * c, ox + (px + pw) * c - 1, oy + (py + ph) * c - 1), outline=(98, 186, 212, 255), width=4)
+    glow = np.asarray(m.filter(ImageFilter.GaussianBlur(16)), float) / 255; light = np.zeros((h * 4, w * 4, 4)); light[..., :3] = (50, 150, 180); light[..., 3] = glow * 130
+    out = Image.fromarray(light.astype("uint8"), "RGBA"); out.alpha_composite(fig); out.save(P + "body.png")
 
 def ceremony():
     """The five runes of the testing stone, one pixel here is one pixel of the screen's own grid: nothing is shrunk or turned, so nothing blurs."""

@@ -1803,6 +1803,37 @@ public class ModTests {
         h.runAfterDelay(130, () -> done(h, p));
     }
 
+    /** Every fifth sword falls on the target: four of twenty, the others by chance. Under a roof too. */
+    @GameTest(template = ARENA, timeoutTicks = 120)
+    public static void swordRainHitsWhoStandsStill(GameTestHelper h) { swordRain(h, 0); }
+
+    /** In a tunnel two blocks high and in a room three blocks high. */
+    @GameTest(template = ARENA, timeoutTicks = 120)
+    public static void swordRainHitsInTunnels(GameTestHelper h) { swordRain(h, 4); }
+    @GameTest(template = ARENA, timeoutTicks = 120)
+    public static void swordRainHitsInRooms(GameTestHelper h) { swordRain(h, 5); }
+
+    private static void swordRain(GameTestHelper h, int roof) {
+        if (roof > 0) for (int x = 2; x < 7; x++) for (int z = 2; z < 7; z++) h.setBlock(new BlockPos(x, roof, z), net.minecraft.world.level.block.Blocks.STONE);
+        ServerPlayer p = player(h, 4.5, 2.5);
+        CultivationLogic.advance(p, Realm.QI_AWAKENING, 0);
+        var husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(4, 2, 4)); // does not burn in the sun
+        husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+        husk.setHealth(1000);
+        p.setYHeadRot(0);
+        Techniques.cast(new Techniques.Cast(p, Technique.SWORD_RAIN, 2, SpiritRoot.METAL, 0));
+        float[] last = {1000};
+        int[] hits = {0};
+        h.onEachTick(() -> {
+            if (husk.getHealth() < last[0]) hits[0]++;
+            last[0] = husk.getHealth();
+        });
+        h.runAfterDelay(70, () -> {
+            h.assertTrue(hits[0] >= 3, "only " + hits[0] + " swords have hit"); // four, but two may hit in the same moment
+            done(h, p);
+        });
+    }
+
     /** Every technique can be used, by people and by others, and does something. In a batch of its own, because some of them reach far. */
     @GameTest(template = ARENA, batch = "techniques", timeoutTicks = 6000)
     public static void everyTechniqueDoesSomething(GameTestHelper h) {

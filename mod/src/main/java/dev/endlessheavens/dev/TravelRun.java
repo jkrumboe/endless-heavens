@@ -365,6 +365,12 @@ final class TravelRun {
         scene(mc, "y55_intent", 0, 1.6, 5.5, 0, 1.8, -1.4, 40, p -> { put(p, -3, 0, -1, "great_moon_saber"); put(p, 0, 0, -1, "great_dawn_sword"); put(p, 3, 0, -1, "great_shadow_fang"); });
         step(20, () -> { mc.options.hideGui = false; now(mc, p -> CultivationLogic.get(p).set(Realm.QI_TRANSFORMATION, 1)); mc.setScreen(CultivationScreen.open(1)); });
         step(4, () -> shot(mc, "y05_meridians"));
+        step(20, () -> now(mc, p -> {
+            var c = CultivationLogic.get(p);
+            for (var m : dev.endlessheavens.cultivation.Meridian.ALL) if (m.ordinal() < 9) c.setMeridian(m, 1 + m.ordinal() % 2);
+        }));
+        step(30, () -> { if (mc.screen instanceof CultivationScreen s) s.select(dev.endlessheavens.cultivation.Meridian.LEFT_ARM); });
+        step(4, () -> shot(mc, "y05_open"));
         step(4, () -> mc.setScreen(null));
     }
 
